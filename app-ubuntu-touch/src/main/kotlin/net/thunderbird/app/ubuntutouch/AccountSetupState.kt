@@ -37,6 +37,7 @@ internal data class AccountSetupState(
     val signingIn: Boolean = false,
     val cancelling: Boolean = false,
     val cleanupPending: Boolean = false,
+    val preset: MailProviderPreset? = null,
 ) {
     override fun toString(): String = "AccountSetupState(redacted)"
 
@@ -58,11 +59,46 @@ internal data class AccountSetupState(
         val cleared = AccountField.entries.associateWith { TextFieldValue(it.initial) } + fields.filterKeys {
             it == AccountField.NAME || it == AccountField.ADDRESS
         }
-        return copy(providerId = id, fields = cleared, message = null)
+        return copy(providerId = id, fields = cleared, preset = null, message = null)
     }
 
-    fun changeField(field: AccountField, value: TextFieldValue): AccountSetupState =
-        if (field in visibleFields) copy(fields = fields + (field to value)) else this
+    fun applyPreset(preset: MailProviderPreset): AccountSetupState {
+        if (!editing || editingId != null || providerId != null) return this
+        val user = TextFieldValue(text(AccountField.ADDRESS).trim())
+        return copy(
+            preset = preset,
+            imapStartTls = false,
+            smtpStartTls = false,
+            fields = fields + mapOf(
+                AccountField.IMAP_HOST to TextFieldValue(preset.imapHost),
+                AccountField.IMAP_PORT to TextFieldValue(preset.imapPort.toString()),
+                AccountField.IMAP_USER to user,
+                AccountField.SMTP_HOST to TextFieldValue(preset.smtpHost),
+                AccountField.SMTP_PORT to TextFieldValue(preset.smtpPort.toString()),
+                AccountField.SMTP_USER to user,
+            ),
+            message = null,
+        )
+    }
+
+    fun chooseSetup(event: AccountSetupEvent): AccountSetupState = when (event) {
+        is AccountSetupEvent.SelectProvider -> selectProvider(event.id)
+        is AccountSetupEvent.ApplyPreset -> applyPreset(event.preset)
+        else -> this
+    }
+
+    fun changeField(field: AccountField, value: TextFieldValue): AccountSetupState = when {
+        field !in visibleFields -> this
+        preset == null || field != AccountField.ADDRESS -> copy(fields = fields + (field to value))
+        else -> copy(fields = fields + (field to value) + usernamesFollowing(value.text.trim()))
+    }
+
+    // With a preset the username is the address, so keep usernames that still follow it.
+    private fun usernamesFollowing(address: String): Map<AccountField, TextFieldValue> {
+        val previous = text(AccountField.ADDRESS).trim()
+        return listOf(AccountField.IMAP_USER, AccountField.SMTP_USER).filter { text(it) == previous }
+            .associateWith { TextFieldValue(address) }
+    }
 
     val providerAvailable: Boolean get() = providerId == null || providers.any { it.id == providerId }
 
@@ -86,6 +122,7 @@ internal data class AccountSetupState(
 
 internal sealed interface AccountSetupEvent {
     data class SelectProvider(val id: String?) : AccountSetupEvent
+    data class ApplyPreset(val preset: MailProviderPreset) : AccountSetupEvent
     data object New : AccountSetupEvent
     data class Edit(val id: AccountId) : AccountSetupEvent
     data class Change(val field: AccountField, val value: TextFieldValue) : AccountSetupEvent {

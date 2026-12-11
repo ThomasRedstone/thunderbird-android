@@ -44,4 +44,19 @@ class AccountSetupScreenTest : ComposeUiTestHarness() {
         onNodeWithText("Cancel").performScrollTo().performClick()
         assertThat(cancelled).isTrue()
     }
+
+    @Test
+    fun `preset button fills servers and shows the app password hint`() = runComposeTest {
+        val state = mutableStateOf(AccountSetupState(emptyList(), editing = true))
+        setContent {
+            ThunderbirdBoltTheme {
+                AccountSetupScreen(state.value, { event ->
+                    if (event is AccountSetupEvent.ApplyPreset) state.value = state.value.applyPreset(event.preset)
+                }, null)
+            }
+        }
+        onNodeWithText("Gmail").performScrollTo().performClick()
+        assertThat(state.value.text(AccountField.IMAP_HOST)).isEqualTo("imap.gmail.com")
+        onNodeWithText(MailProviderPreset.GMAIL.appPasswordHint).performScrollTo()
+    }
 }

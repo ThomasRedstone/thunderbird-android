@@ -102,6 +102,13 @@ private fun AccountAuthenticationChoices(state: AccountSetupState, onEvent: (Acc
             ButtonText(provider.name, { onEvent(AccountSetupEvent.SelectProvider(provider.id)) }, enabled = !state.busy)
         }
     }
+    if (state.editingId == null && state.providerId == null) {
+        TextBodyLarge("Fill in server settings for:")
+        MailProviderPreset.entries.forEach { preset ->
+            ButtonText(preset.label, { onEvent(AccountSetupEvent.ApplyPreset(preset)) }, enabled = !state.busy)
+        }
+        state.preset?.let { TextBodyLarge(it.appPasswordHint) }
+    }
     if (state.providerId != null) {
         TextBodyLarge(
             if (state.providerAvailable) {

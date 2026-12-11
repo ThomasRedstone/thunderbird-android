@@ -39,7 +39,8 @@ internal class AccountSetupViewModel(
                 mutableState.value = initial().copy(editing = true)
             }
 
-            is AccountSetupEvent.SelectProvider -> mutableState.value = current.selectProvider(event.id)
+            is AccountSetupEvent.SelectProvider, is AccountSetupEvent.ApplyPreset ->
+                mutableState.value = current.chooseSetup(event)
 
             is AccountSetupEvent.Edit -> edit(event.id)
 

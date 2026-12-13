@@ -1,0 +1,6 @@
+FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential cmake qt6-base-dev qt6-webengine-dev qt6-webengine-dev-tools \
+    libqt6webenginecore6-bin qml6-module-qtwebengine qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-templates qml6-module-qtqml-workerscript xvfb xauth fonts-dejavu-core imagemagick xdotool ca-certificates \
+    && rm -rf /var/lib/apt/lists/*

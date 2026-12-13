@@ -25,7 +25,8 @@ class ValidateMviConventions {
     @Test
     fun `view models should extend an MVI base view model`() {
         assertNoViolations(
-            message = "Extend $BASE_VIEW_MODEL or $BASE_STATE_MACHINE_VIEW_MODEL (see the ViewModel section of $DOC).",
+            message = "Extend $BASE_VIEW_MODEL, $BASE_STATE_MACHINE_VIEW_MODEL or " +
+                "$CONTRACT_STATE_MACHINE_VIEW_MODEL (see the ViewModel section of $DOC).",
             declarations = viewModels.filterNot { it.hasParentIn(BASE_VIEW_MODELS) },
             baseline = MviBaseline.viewModelsWithoutBase,
         )
@@ -120,7 +121,8 @@ class ValidateMviConventions {
         const val VIEW_MODEL = "ViewModel"
         const val BASE_VIEW_MODEL = "net.thunderbird.core.ui.contract.mvi.BaseViewModel"
         const val BASE_STATE_MACHINE_VIEW_MODEL = "net.thunderbird.core.ui.compose.common.mvi.BaseStateMachineViewModel"
-        val BASE_VIEW_MODELS = setOf(BASE_VIEW_MODEL, BASE_STATE_MACHINE_VIEW_MODEL)
+        const val CONTRACT_STATE_MACHINE_VIEW_MODEL = "net.thunderbird.core.ui.contract.mvi.BaseStateMachineViewModel"
+        val BASE_VIEW_MODELS = setOf(BASE_VIEW_MODEL, BASE_STATE_MACHINE_VIEW_MODEL, CONTRACT_STATE_MACHINE_VIEW_MODEL)
         val MVI_TYPES = BASE_VIEW_MODELS + "net.thunderbird.core.ui.contract.mvi.UnidirectionalViewModel"
         const val KOIN_VIEW_MODEL = "koinViewModel"
         val CONTRACT_TYPES = setOf("State", "Event", "Effect")

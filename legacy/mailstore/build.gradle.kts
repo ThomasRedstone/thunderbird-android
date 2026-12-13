@@ -6,6 +6,7 @@ dependencies {
     implementation(projects.legacy.message)
 
     implementation(projects.core.common)
+    api(projects.core.logging.api)
     implementation(projects.core.android.account)
     implementation(projects.feature.mail.account.api)
     implementation(projects.feature.mail.folder.api)
@@ -16,6 +17,7 @@ dependencies {
     testImplementation(projects.core.android.account.fake)
     testImplementation(libs.mockito.kotlin)
     testImplementation(libs.turbine)
+    testImplementation(libs.tb.mobile.components.core.logging.testing)
     testImplementation(projects.feature.account.fake)
 }
 

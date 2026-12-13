@@ -2,7 +2,7 @@ package com.fsck.k9.storage.messages
 
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
-import com.fsck.k9.helper.Utility
+import com.fsck.k9.helper.MessageIdUtility
 import com.fsck.k9.mail.Message
 import com.fsck.k9.mail.message.MessageHeaderParser
 
@@ -193,11 +193,11 @@ LIMIT 1
     }
 
     private fun String?.extractMessageIdValues(): List<String> {
-        return this?.let { headerValue -> Utility.extractMessageIds(headerValue) } ?: emptyList()
+        return this?.let { headerValue -> MessageIdUtility.extractMessageIds(headerValue) } ?: emptyList()
     }
 
     private fun String?.extractMessageIdValue(): String? {
-        return this?.let { headerValue -> Utility.extractMessageId(headerValue) }
+        return this?.let { headerValue -> MessageIdUtility.extractMessageId(headerValue) }
     }
 }
 

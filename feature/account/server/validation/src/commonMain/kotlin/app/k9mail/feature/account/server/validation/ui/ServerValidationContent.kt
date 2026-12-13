@@ -13,18 +13,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import app.k9mail.feature.account.common.ui.item.ErrorItem
 import app.k9mail.feature.account.common.ui.item.ListItem
 import app.k9mail.feature.account.common.ui.item.LoadingItem
 import app.k9mail.feature.account.oauth.ui.AccountOAuthContract
 import app.k9mail.feature.account.oauth.ui.AccountOAuthView
-import app.k9mail.feature.account.server.validation.R
+import app.k9mail.feature.account.server.validation.resources.Res
+import app.k9mail.feature.account.server.validation.resources.account_server_validation_incoming_loading_error
+import app.k9mail.feature.account.server.validation.resources.account_server_validation_incoming_loading_message
+import app.k9mail.feature.account.server.validation.resources.account_server_validation_incoming_success
+import app.k9mail.feature.account.server.validation.resources.account_server_validation_outgoing_loading_error
+import app.k9mail.feature.account.server.validation.resources.account_server_validation_outgoing_loading_message
+import app.k9mail.feature.account.server.validation.resources.account_server_validation_outgoing_success
+import app.k9mail.feature.account.server.validation.resources.account_server_validation_sign_in
 import app.k9mail.feature.account.server.validation.ui.ServerValidationContract.Event
 import app.k9mail.feature.account.server.validation.ui.ServerValidationContract.State
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleMedium
 import net.thunderbird.components.ui.bolt.template.ResponsiveWidthContainer
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
+import org.jetbrains.compose.resources.stringResource
 
 @Suppress("LongMethod", "ViewModelForwarding")
 @Composable
@@ -56,10 +63,10 @@ internal fun ServerValidationContent(
                     // TODO add raw error message
                     ErrorItem(
                         title = stringResource(
-                            id = if (isIncomingValidation) {
-                                R.string.account_server_validation_incoming_loading_error
+                            if (isIncomingValidation) {
+                                Res.string.account_server_validation_incoming_loading_error
                             } else {
-                                R.string.account_server_validation_outgoing_loading_error
+                                Res.string.account_server_validation_outgoing_loading_error
                             },
                         ),
                         message = state.error.toResourceString(),
@@ -70,10 +77,10 @@ internal fun ServerValidationContent(
                 item(key = "success") {
                     LoadingItem(
                         message = stringResource(
-                            id = if (isIncomingValidation) {
-                                R.string.account_server_validation_incoming_success
+                            if (isIncomingValidation) {
+                                Res.string.account_server_validation_incoming_success
                             } else {
-                                R.string.account_server_validation_outgoing_success
+                                Res.string.account_server_validation_outgoing_success
                             },
                         ),
                     )
@@ -88,7 +95,7 @@ internal fun ServerValidationContent(
                         ) {
                             TextTitleMedium(
                                 text = stringResource(
-                                    id = R.string.account_server_validation_sign_in,
+                                    Res.string.account_server_validation_sign_in,
                                 ),
                             )
                             Spacer(modifier = Modifier.padding(BoltTheme.spacings.default))
@@ -103,10 +110,10 @@ internal fun ServerValidationContent(
                 item(key = "loading") {
                     LoadingItem(
                         message = stringResource(
-                            id = if (isIncomingValidation) {
-                                R.string.account_server_validation_incoming_loading_message
+                            if (isIncomingValidation) {
+                                Res.string.account_server_validation_incoming_loading_message
                             } else {
-                                R.string.account_server_validation_outgoing_loading_message
+                                Res.string.account_server_validation_outgoing_loading_message
                             },
                         ),
                     )

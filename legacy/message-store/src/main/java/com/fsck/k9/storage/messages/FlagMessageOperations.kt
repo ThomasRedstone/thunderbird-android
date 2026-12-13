@@ -1,13 +1,13 @@
 package com.fsck.k9.storage.messages
 
-import android.content.ContentValues
-import android.database.sqlite.SQLiteDatabase
-import com.fsck.k9.mailstore.LockableDatabase
+import net.thunderbird.legacy.sqlite.ContentValues
+import net.thunderbird.legacy.sqlite.SQLiteDatabase
+import net.thunderbird.legacy.sqlite.LockableDatabase
 import net.thunderbird.core.common.mail.Flag
 
-internal val SPECIAL_FLAGS = setOf(Flag.SEEN, Flag.FLAGGED, Flag.ANSWERED, Flag.FORWARDED)
+val SPECIAL_FLAGS = setOf(Flag.SEEN, Flag.FLAGGED, Flag.ANSWERED, Flag.FORWARDED)
 
-internal class FlagMessageOperations(private val lockableDatabase: LockableDatabase) {
+class FlagMessageOperations(private val lockableDatabase: LockableDatabase) {
 
     fun setFlag(messageIds: Collection<Long>, flag: Flag, set: Boolean) {
         require(messageIds.isNotEmpty()) { "'messageIds' must not be empty" }
@@ -87,7 +87,7 @@ internal class FlagMessageOperations(private val lockableDatabase: LockableDatab
             if (!cursor.moveToFirst()) error("Message not found $folderId:$messageServerId")
 
             if (!cursor.isNull(0)) {
-                cursor.getString(0).split(',').map { flagString -> Flag.valueOf(flagString) }.toSet()
+                cursor.getString(0)!!.split(',').map { flagString -> Flag.valueOf(flagString) }.toSet()
             } else {
                 emptySet()
             }

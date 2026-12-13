@@ -1,9 +1,10 @@
 package com.fsck.k9.storage.messages
 
-import android.content.ContentValues
-import com.fsck.k9.mailstore.LockableDatabase
+import net.thunderbird.legacy.sqlite.ContentValues
+import net.thunderbird.legacy.sqlite.LockableDatabase
+import net.thunderbird.legacy.sqlite.getStringOrThrow
 
-internal class FolderNameSanitizer(private val lockableDatabase: LockableDatabase) {
+class FolderNameSanitizer(private val lockableDatabase: LockableDatabase) {
     fun removeGmailPrefixFromFolders() {
         lockableDatabase.execute(false) { db ->
             val cursor = db.query(
@@ -18,7 +19,7 @@ internal class FolderNameSanitizer(private val lockableDatabase: LockableDatabas
 
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(cursor.getColumnIndexOrThrow("id"))
-                val name = cursor.getString(cursor.getColumnIndexOrThrow("name"))
+                val name = cursor.getStringOrThrow("name")
                 val updatedName = name
                     .replace("[Gmail]/", "")
                     .replace("[Google Mail]/", "")

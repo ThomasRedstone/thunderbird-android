@@ -28,7 +28,7 @@ class DefaultMessageStoreFactory(
         if (account.incomingServerSettings.host.isGoogle() ||
             account.outgoingServerSettings.host.isGoogle()
         ) {
-            val folderNameSanitizer = FolderNameSanitizer(lockableDatabase = localStore.database)
+            val folderNameSanitizer = FolderNameSanitizer(FrameworkLockableDatabase(localStore.database))
             folderNameSanitizer.removeGmailPrefixFromFolders()
         }
         val storageFilesProvider = storageFilesProviderFactory.createStorageFilesProvider(account.id)

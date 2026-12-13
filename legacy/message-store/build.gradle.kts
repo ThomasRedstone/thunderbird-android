@@ -8,6 +8,7 @@ dependencies {
     api(projects.legacy.mailstore)
     api(projects.core.preference.api)
     api(projects.core.logging.api)
+    implementation(projects.core.common)
 
     testImplementation(projects.core.testing)
     testImplementation(projects.feature.mail.message.list.api)

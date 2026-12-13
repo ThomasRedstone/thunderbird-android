@@ -55,14 +55,14 @@ class K9MessageStore(
         localMessageUidPrefixProvider = localMessageUidPrefixProvider,
         logger = logger,
     )
-    private val flagMessageOperations = FlagMessageOperations(database)
-    private val updateMessageOperations = UpdateMessageOperations(database)
+    private val flagMessageOperations = FlagMessageOperations(sharedDatabase)
+    private val updateMessageOperations = UpdateMessageOperations(sharedDatabase)
     private val retrieveMessageOperations = RetrieveMessageOperations(database, localMessageUidPrefixProvider)
     private val retrieveMessageListOperations = RetrieveMessageListOperations(database)
     private val deleteMessageOperations = DeleteMessageOperations(sharedDatabase, attachmentFileManager)
     private val createFolderOperations = CreateFolderOperations(database, accountId)
     private val retrieveFolderOperations = RetrieveFolderOperations(database)
-    private val checkFolderOperations = CheckFolderOperations(database)
+    private val checkFolderOperations = CheckFolderOperations(sharedDatabase)
     private val updateFolderOperations = UpdateFolderOperations(database)
     private val deleteFolderOperations = DeleteFolderOperations(sharedDatabase, attachmentFileManager)
     private val keyValueStoreOperations = KeyValueStoreOperations(sharedDatabase)

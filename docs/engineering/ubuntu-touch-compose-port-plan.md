@@ -39,22 +39,21 @@ Compose Desktop app reuses it instead of keeping local copies.
   Behaviour change: reply drops `Aw:` as Thunderbird does.
 - Tests: `ResponseSubjectTest` (commonTest) plus the existing `ResponseDraftFactoryTest`.
 
+## Also moved (commonJvm source set of the same module)
+
+- `ReplyToParser` (Kotlin conversion in place; `List-Post` parsing is injected as `ListPostAddresses`
+  because `MailTo` needs Android `Uri`), `IdentityHelper`, `ReplyThreading` (In-Reply-To/References,
+  extracted from `MessageCompose`), `TextQuoteCreator` and `QuoteDateFormatter`.
+- `QuoteResources` is the narrow slice of `CoreResourceProvider` the quote code needs; the Android
+  provider extends it.
+- Their Robolectric/mock tests stay in `legacy/core` with updated imports; `ReplyThreadingTest` is new.
+
 ## Remaining steps, in order
 
-1. Move the quote helpers (`TextQuoteCreator`, `HtmlQuoteCreator`); they need `Message`, `Address` and
-   `CoreResourceProvider` in commonMain first, so they follow step 3.
-2. Move recipient parsing/dedup (validator is done) and replace the UT recipient handling in
-   `ComposerViewModel`. Note the validator regex uses JVM-only `&&` class intersection; fine for the
-   jvm/android targets, rewrite before adding any other target.
-3. Move reply-to / reply-all target selection (`ReplyToParser`) once the `Message`/`Address` types
-   are reachable from commonMain; delete `replyTargets` and own-address filtering from
-   `ResponseDraftFactory`.
-4. Move the threading header logic (`In-Reply-To`, `References`) out of `MessageCompose` and
-   `ResponseDraftFactory` into one shared function.
-5. Move identity selection (`IdentityHeaderParser`, match-to-recipient) and give UT multiple
-   identities.
-6. Split `MessageBuilder` into a pure plain-text builder in commonMain and the Android-only
-   attachment/PGP parts; have `OutgoingMailSender` use it.
-7. Replace `ComposerScreen` pieces with shared Compose components: recipient chips, then quoted-text
-   toggle and identity picker, following the nav drawer and setup wizard conversions.
-8. HTML compose, attachments and PGP, after the above.
+1. `HtmlQuoteCreator` and `InsertableHtmlContent` (need `HtmlConverter`, `DI`, `HTMLTag`).
+2. Recipient parsing/dedup beyond the validator; use it in UT `ComposerViewModel`.
+3. Make `ResponseDraftFactory` use `ReplyToParser`, `IdentityHelper`, `ReplyThreading` and
+   `TextQuoteCreator` instead of its own copies (needs a `LegacyAccount` per UT account).
+4. Split `MessageBuilder` into a pure plain-text builder and the Android-only attachment/PGP parts.
+5. Shared Compose components for recipient chips, quoted-text toggle and identity picker.
+6. HTML compose, attachments and PGP.

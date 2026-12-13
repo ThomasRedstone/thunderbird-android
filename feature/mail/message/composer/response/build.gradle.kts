@@ -27,6 +27,8 @@ kotlin {
         getByName("commonJvmMain").dependencies {
             api(projects.mail.common)
             api(projects.core.android.account)
+            api(projects.feature.mail.message.reader.html)
+            implementation(projects.core.preference.api)
         }
         getByName("commonJvmTest").dependencies {
             implementation(libs.mockito.kotlin)

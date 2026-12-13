@@ -1,12 +1,12 @@
 package com.fsck.k9.storage.messages
 
-import com.fsck.k9.mailstore.LockableDatabase
+import net.thunderbird.legacy.sqlite.LockableDatabase
 import com.fsck.k9.mailstore.StorageFilesProvider
 import net.thunderbird.components.core.logging.Logger
 
 private const val TAG = "DatabaseOperations"
 
-internal class DatabaseOperations(
+class DatabaseOperations(
     private val lockableDatabase: LockableDatabase,
     private val storageFilesProvider: StorageFilesProvider,
     private val logger: Logger,

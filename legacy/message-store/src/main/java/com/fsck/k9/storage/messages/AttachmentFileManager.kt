@@ -8,7 +8,7 @@ import net.thunderbird.core.preference.GeneralSettingsManager
 
 private const val TAG = "AttachmentFileManager"
 
-internal class AttachmentFileManager(
+class AttachmentFileManager(
     private val storageFilesProvider: StorageFilesProvider,
     private val generalSettingsManager: GeneralSettingsManager,
     private val logger: Logger,

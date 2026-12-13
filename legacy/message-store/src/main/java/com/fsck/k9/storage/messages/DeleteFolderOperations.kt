@@ -1,9 +1,9 @@
 package com.fsck.k9.storage.messages
 
-import android.database.sqlite.SQLiteDatabase
-import com.fsck.k9.mailstore.LockableDatabase
+import net.thunderbird.legacy.sqlite.SQLiteDatabase
+import net.thunderbird.legacy.sqlite.LockableDatabase
 
-internal class DeleteFolderOperations(
+class DeleteFolderOperations(
     private val lockableDatabase: LockableDatabase,
     private val attachmentFileManager: AttachmentFileManager,
 ) {

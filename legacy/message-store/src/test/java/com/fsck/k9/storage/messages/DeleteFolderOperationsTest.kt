@@ -1,6 +1,7 @@
 package com.fsck.k9.storage.messages
 
-import android.database.sqlite.SQLiteDatabase
+import net.thunderbird.legacy.sqlite.ConnectionLockableDatabase
+import net.thunderbird.legacy.sqlite.ConnectionSQLiteDatabase
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.extracting
@@ -8,16 +9,15 @@ import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
 import com.fsck.k9.mailstore.StorageFilesProvider
-import com.fsck.k9.storage.RobolectricTest
 import net.thunderbird.components.core.logging.testing.TestLogger
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.mock
 
-class DeleteFolderOperationsTest : RobolectricTest() {
+class DeleteFolderOperationsTest {
     private val messagePartDirectory = createRandomTempDirectory()
-    private lateinit var sqliteDatabase: SQLiteDatabase
+    private lateinit var sqliteDatabase: ConnectionSQLiteDatabase
     private lateinit var deleteFolderOperations: DeleteFolderOperations
 
     @Before
@@ -27,7 +27,7 @@ class DeleteFolderOperationsTest : RobolectricTest() {
             override fun getDatabaseFile() = error("Not implemented")
             override fun getAttachmentDirectory() = messagePartDirectory
         }
-        val lockableDatabase = createLockableDatabaseMock(sqliteDatabase)
+        val lockableDatabase = ConnectionLockableDatabase(sqliteDatabase)
         val attachmentFileManager = AttachmentFileManager(storageFilesProvider, mock(), TestLogger())
         deleteFolderOperations = DeleteFolderOperations(lockableDatabase, attachmentFileManager)
     }

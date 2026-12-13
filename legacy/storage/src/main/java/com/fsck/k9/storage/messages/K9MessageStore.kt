@@ -30,6 +30,7 @@ class K9MessageStore(
     localMessageUidPrefixProvider: LocalMessageUidPrefixProvider,
     logger: Logger,
 ) : MessageStore {
+    private val sharedDatabase = FrameworkLockableDatabase(database)
     private val attachmentFileManager = AttachmentFileManager(storageFilesProvider, generalSettingsManager, logger)
     private val threadMessageOperations = ThreadMessageOperations()
     private val saveMessageOperations = SaveMessageOperations(
@@ -58,15 +59,14 @@ class K9MessageStore(
     private val updateMessageOperations = UpdateMessageOperations(database)
     private val retrieveMessageOperations = RetrieveMessageOperations(database, localMessageUidPrefixProvider)
     private val retrieveMessageListOperations = RetrieveMessageListOperations(database)
-    private val deleteMessageOperations = DeleteMessageOperations(database, attachmentFileManager)
+    private val deleteMessageOperations = DeleteMessageOperations(sharedDatabase, attachmentFileManager)
     private val createFolderOperations = CreateFolderOperations(database, accountId)
     private val retrieveFolderOperations = RetrieveFolderOperations(database)
     private val checkFolderOperations = CheckFolderOperations(database)
     private val updateFolderOperations = UpdateFolderOperations(database)
-    private val deleteFolderOperations = DeleteFolderOperations(database, attachmentFileManager)
-    private val sharedDatabase = FrameworkLockableDatabase(database)
+    private val deleteFolderOperations = DeleteFolderOperations(sharedDatabase, attachmentFileManager)
     private val keyValueStoreOperations = KeyValueStoreOperations(sharedDatabase)
-    private val databaseOperations = DatabaseOperations(database, storageFilesProvider, logger)
+    private val databaseOperations = DatabaseOperations(sharedDatabase, storageFilesProvider, logger)
 
     override fun saveRemoteMessage(folderId: Long, messageServerId: String, messageData: SaveMessageData) {
         saveMessageOperations.saveRemoteMessage(folderId, messageServerId, messageData)

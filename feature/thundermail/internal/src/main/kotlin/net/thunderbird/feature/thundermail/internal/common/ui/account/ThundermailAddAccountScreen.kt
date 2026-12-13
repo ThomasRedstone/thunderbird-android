@@ -34,8 +34,10 @@ import net.thunderbird.components.ui.bolt.template.ResponsiveWidthContainer
 import net.thunderbird.components.ui.bolt.template.Scaffold
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.feature.thundermail.internal.common.R
+import net.thunderbird.feature.thundermail.resources.feature_thundermail_button_panel_sign_in
 import net.thunderbird.feature.thundermail.ui.ThundermailTestTags
-import net.thunderbird.feature.thundermail.R as ThundermailApiR
+import org.jetbrains.compose.resources.stringResource
+import net.thunderbird.feature.thundermail.resources.Res as ThundermailApiRes
 
 @Composable
 fun ThundermailAddAccountScreen(
@@ -106,7 +108,7 @@ private fun ButtonsPanel(
             },
         )
         ButtonOutlined(
-            text = stringResource(ThundermailApiR.string.feature_thundermail_button_panel_sign_in),
+            text = stringResource(ThundermailApiRes.string.feature_thundermail_button_panel_sign_in),
             onClick = onSignInWithThundermail,
             icon = Icons.Filled.Thundermail,
             colors = ButtonDefaults.outlinedButtonColors(

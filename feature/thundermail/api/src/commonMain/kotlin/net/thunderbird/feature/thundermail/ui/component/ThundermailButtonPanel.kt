@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import net.thunderbird.components.ui.bolt.atom.DividerHorizontal
 import net.thunderbird.components.ui.bolt.atom.button.ButtonDefaults
@@ -17,7 +16,11 @@ import net.thunderbird.components.ui.bolt.atom.text.TextBodySmall
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
-import net.thunderbird.feature.thundermail.R
+import net.thunderbird.feature.thundermail.resources.Res
+import net.thunderbird.feature.thundermail.resources.feature_thundermail_button_panel_scan_qr_code
+import net.thunderbird.feature.thundermail.resources.feature_thundermail_button_panel_sign_in
+import net.thunderbird.feature.thundermail.resources.feature_thundermail_button_panel_sign_in_or
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @Composable
@@ -41,7 +44,7 @@ fun ThundermailButtonPanel(
                 verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
             ) {
                 ButtonOutlined(
-                    text = stringResource(R.string.feature_thundermail_button_panel_sign_in),
+                    text = stringResource(Res.string.feature_thundermail_button_panel_sign_in),
                     onClick = onThundermailClick,
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = BoltTheme.colors.primary,
@@ -54,7 +57,7 @@ fun ThundermailButtonPanel(
                     icon = Icons.Filled.Thundermail,
                 )
                 ButtonOutlined(
-                    text = stringResource(R.string.feature_thundermail_button_panel_scan_qr_code),
+                    text = stringResource(Res.string.feature_thundermail_button_panel_scan_qr_code),
                     onClick = onScanQrCodeClick,
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = BoltTheme.colors.primary,
@@ -73,7 +76,7 @@ fun ThundermailButtonPanel(
             ) {
                 DividerHorizontal(modifier = Modifier.weight(weight = 1f))
                 TextBodySmall(
-                    text = stringResource(R.string.feature_thundermail_button_panel_sign_in_or),
+                    text = stringResource(Res.string.feature_thundermail_button_panel_sign_in_or),
                     modifier = Modifier.weight(weight = 0.25f),
                     textAlign = TextAlign.Center,
                 )

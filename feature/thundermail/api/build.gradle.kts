@@ -1,20 +1,23 @@
 plugins {
-    id(ThunderbirdPlugins.Library.androidCompose)
+    id(ThunderbirdPlugins.Library.kmpCompose)
 }
 
-android {
-    namespace = "net.thunderbird.feature.thundermail"
+kotlin {
+    android {
+        namespace = "net.thunderbird.feature.thundermail"
+    }
 
-    testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.core.featureflag)
+            implementation(projects.core.ui.navigation)
         }
     }
 }
 
-dependencies {
-    implementation(projects.core.featureflag)
-    implementation(projects.core.ui.navigation)
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "net.thunderbird.feature.thundermail.resources"
 }
 
 codeCoverage {

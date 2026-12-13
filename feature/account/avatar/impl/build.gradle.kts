@@ -1,20 +1,28 @@
 plugins {
-    id(ThunderbirdPlugins.Library.androidCompose)
+    id(ThunderbirdPlugins.Library.kmpCompose)
 }
 
-android {
-    namespace = "net.thunderbird.feature.account.avatar.impl"
-    resourcePrefix = "account_avatar_"
+kotlin {
+    android {
+        namespace = "net.thunderbird.feature.account.avatar.impl"
+    }
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.core.common)
+            implementation(projects.core.ui.compose.common)
+            implementation(projects.core.file)
+
+            implementation(projects.feature.account.avatar.api)
+        }
+        jvmTest.dependencies {
+            implementation(projects.core.testing)
+        }
+    }
 }
 
-dependencies {
-    implementation(projects.core.common)
-    implementation(projects.core.ui.compose.common)
-    implementation(projects.core.file)
-
-    implementation(projects.feature.account.avatar.api)
-
-    testImplementation(projects.core.ui.compose.testing)
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "net.thunderbird.feature.account.avatar.impl.resources"
 }
 
 codeCoverage {

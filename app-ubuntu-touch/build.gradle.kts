@@ -33,12 +33,16 @@ dependencies {
     implementation(projects.appComposition)
     implementation(projects.mail.common)
     implementation(projects.core.common)
+    implementation(projects.core.android.account)
     implementation(projects.core.preference.api)
     implementation(projects.core.android.account)
     implementation(projects.feature.account.storage.api)
     implementation(projects.feature.account.api)
     implementation(projects.feature.mail.account.api)
     implementation(projects.feature.mail.folder.api)
+    implementation(projects.legacy.messageStore)
+    implementation(projects.legacy.mailstore)
+    implementation(projects.legacy.sqlite)
     implementation(projects.feature.navigation.drawer.api)
     implementation(projects.feature.navigation.drawer.dropdown)
     implementation(projects.feature.account.avatar.api)
@@ -65,6 +69,8 @@ dependencies {
     testImplementation(libs.tb.mobile.components.ui.testing)
     testImplementation(libs.jetbrains.compose.ui.test)
     testImplementation(libs.greenmail)
+    testImplementation(projects.mail.testing)
+    testImplementation(libs.tb.mobile.components.core.logging.testing)
     implementation(
         when (providers.gradleProperty("utTargetArch").orNull) {
             null -> compose.desktop.currentOs

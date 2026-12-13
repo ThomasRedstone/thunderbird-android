@@ -15,6 +15,10 @@
     <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$7</ID>
     <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$8</ID>
     <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$9</ID>
+    <ID>ReturnCount:PreviewTextExtractor.kt:PreviewTextExtractor$private fun extractUnquotedText: String</ID>
+    <ID>ReturnCount:TextPartFinder.kt:TextPartFinder$private fun findTextPartInMultipart: Part?</ID>
+    <ID>ReturnCount:TextPartFinder.kt:TextPartFinder$private fun findTextPartInMultipartAlternative: Part?</ID>
+    <ID>TooManyFunctions:K9BackendFolder.kt:K9BackendFolder : BackendFolder</ID>
     <ID>TooManyFunctions:RetrieveFolderOperations.kt:RetrieveFolderOperations</ID>
     <ID>TooManyFunctions:UpdateFolderOperations.kt:UpdateFolderOperations</ID>
     <ID>LongMethod:RetrieveMessageListOperations.kt:RetrieveMessageListOperations$fun &lt;T&gt; getThreadedMessages: List&lt;T&gt;</ID>

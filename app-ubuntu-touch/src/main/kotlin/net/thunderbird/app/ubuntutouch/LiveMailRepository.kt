@@ -1,5 +1,6 @@
 package net.thunderbird.app.ubuntutouch
 
+import app.k9mail.legacy.mailstore.FolderDetailsAccessor
 import com.fsck.k9.mail.Message
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
@@ -70,6 +71,7 @@ internal class PersistentLiveMailRepository(
     private val database: MailDatabase,
     private val sessions: ForegroundMailSessionFactory,
     private val bodyHtml: MessageBodyHtml? = null,
+    private val stores: UtMessageStoreProvider? = null,
 ) : LiveMailRepository {
     private val actions = PendingFlagStore(database)
 
@@ -89,15 +91,49 @@ internal class PersistentLiveMailRepository(
 
     override fun pendingFlags(account: AccountId): Int = actions.list(account).size
 
-    override fun folders(account: AccountId): List<MailFolder> =
-        database.query("SELECT server_id,name FROM folders WHERE account=? ORDER BY name", account.toString()) {
+    override fun folders(account: AccountId): List<MailFolder> {
+        val fromStore = stores?.get(account)?.getFolders(excludeLocalOnly = true) {
+            MailFolder(it.serverIdOrThrow(), it.name)
+        }
+        // An install that predates the store keeps showing its older cache until the first sync fills the store.
+        if (!fromStore.isNullOrEmpty()) return fromStore.sortedBy { it.name }
+        return database.query("SELECT server_id,name FROM folders WHERE account=? ORDER BY name", account.toString()) {
             MailFolder(getText(0), getText(1))
         }
+    }
 
-    override fun neverChecked(account: AccountId, folder: String): Boolean =
-        folder in storage(account).getFolderServerIds() && storage(account).getFolder(folder).lastChecked() == null
+    override fun neverChecked(account: AccountId, folder: String): Boolean {
+        val checked = storedFolder(account, folder) { it.lastChecked }
+        if (checked != null) return checked.value == null
+        return folder in storage(account).getFolderServerIds() &&
+            storage(account).getFolder(folder).lastChecked() == null
+    }
 
     override fun messages(account: AccountId, folder: String): List<MailSummary> {
+        val store = stores?.get(account)
+        val stored = storedFolder(account, folder) { it.id to it.lastChecked }
+        if (store != null && stored != null && stored.value.second != null) {
+            return store.getMessages(
+                selection = "folder_id = ?",
+                selectionArgs = arrayOf(stored.value.first.toString()),
+                sortOrder = "date DESC, messages.id DESC",
+            ) { message ->
+                val flags = buildSet {
+                    if (message.isRead) add(Flag.SEEN)
+                    if (message.isStarred) add(Flag.FLAGGED)
+                    if (message.isAnswered) add(Flag.ANSWERED)
+                    if (message.isForwarded) add(Flag.FORWARDED)
+                }.let { actions.overlay(account, folder, message.messageServerId, it) }
+                MailSummary(
+                    message.messageServerId,
+                    message.subject ?: "(No subject)",
+                    message.fromAddresses.joinToString { it.toString() },
+                    Flag.SEEN !in flags,
+                    Flag.FLAGGED in flags,
+                    message.messageDate,
+                )
+            }
+        }
         val cached = storage(account).getFolder(folder)
         return cached.getAllMessagesAndEffectiveDates().entries.sortedByDescending {
             it.value ?: 0L
@@ -105,6 +141,12 @@ internal class PersistentLiveMailRepository(
             cached.withCachedMessage(uid) { message -> summary(account, folder, cached, uid, message, date) }
         }
     }
+
+    /** Wraps a value so a missing store folder is distinguishable from a null value read inside it. */
+    private class Found<T>(val value: T)
+
+    private fun <T> storedFolder(account: AccountId, folder: String, read: (FolderDetailsAccessor) -> T): Found<T>? =
+        stores?.get(account)?.getFolder(folder) { Found(read(it)) }
 
     override fun content(account: AccountId, folder: String, uid: String): MailContent {
         val cached = storage(account).getFolder(folder)

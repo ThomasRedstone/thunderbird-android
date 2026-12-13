@@ -1,5 +1,6 @@
 package net.thunderbird.app.ubuntutouch
 
+import com.fsck.k9.backend.api.BackendStorage
 import com.fsck.k9.backend.api.SyncConfig
 import com.fsck.k9.backend.imap.ImapBackend
 import com.fsck.k9.backend.imap.ImapPushConfigProvider
@@ -33,6 +34,7 @@ internal class ForegroundMailSessionFactory(
     logger: Logger,
     mimeDirectory: Path = Path.of(System.getProperty("java.io.tmpdir"), "mail-mime"),
     private val oauth: OAuthMailAuthentication? = null,
+    private val stores: UtMessageStoreProvider? = null,
 ) {
     private val engineLogger: Logger = initializeMailRuntime(logger, mimeDirectory)
 
@@ -60,7 +62,7 @@ internal class ForegroundMailSessionFactory(
             operation?.ensureActive()
             resources.ensureActive()
             val binding = mailCacheBinding(account)
-            val storage = PersistentBackendStorage(database, id.toString(), binding)
+
             val imap = DefaultImapStoreFactory().create(
                 authentication.incoming,
                 PreviewImapConfig,
@@ -72,7 +74,7 @@ internal class ForegroundMailSessionFactory(
                 SmtpTransport(authentication.outgoing, ownedSockets, authentication.outgoingProvider, engineLogger)
             val backend = ImapBackend(
                 accountId = id.toString(),
-                backendStorage = storage,
+                backendStorage = syncStorage(id, binding),
                 imapStore = imap,
                 powerManager = ForegroundOnlyPlatform,
                 idleRefreshManager = ForegroundOnlyPlatform,
@@ -86,7 +88,7 @@ internal class ForegroundMailSessionFactory(
                 smtp,
                 resources,
                 operation,
-                moveHandoff(account, storage, binding),
+                moveHandoff(account, PersistentBackendStorage(database, id.toString(), binding), binding),
             )
         } catch (failure: Throwable) {
             try {
@@ -99,6 +101,13 @@ internal class ForegroundMailSessionFactory(
             throw failure
         }
     }
+
+    /** Sync writes go through Thunderbird's store when one is configured, mirrored into the older cache. */
+    private fun syncStorage(id: AccountId, binding: String): BackendStorage {
+        val legacy = PersistentBackendStorage(database, id.toString(), binding)
+        return stores?.let { MirroredBackendStorage(it.backendStorage(id), legacy) } ?: legacy
+    }
+
     private fun moveHandoff(
         account: UtMailAccount,
         storage: PersistentBackendStorage,

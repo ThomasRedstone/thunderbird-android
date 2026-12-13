@@ -17,6 +17,7 @@ android {
 disableReleaseUnitTests()
 
 dependencies {
+    implementation(libs.jetbrains.compose.components.resources)
     implementation(projects.core.ui.contract)
     implementation(projects.core.common)
 

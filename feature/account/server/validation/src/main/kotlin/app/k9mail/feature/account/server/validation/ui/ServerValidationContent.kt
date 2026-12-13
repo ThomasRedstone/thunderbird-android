@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import app.k9mail.feature.account.common.ui.item.ErrorItem
@@ -37,8 +36,6 @@ internal fun ServerValidationContent(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    val resources = LocalResources.current
-
     ResponsiveWidthContainer(
         modifier = Modifier
             .testTag("AccountValidationContent")
@@ -65,7 +62,7 @@ internal fun ServerValidationContent(
                                 R.string.account_server_validation_outgoing_loading_error
                             },
                         ),
-                        message = state.error.toResourceString(resources),
+                        message = state.error.toResourceString(),
                         onRetry = { onEvent(Event.OnRetryClicked) },
                     )
                 }

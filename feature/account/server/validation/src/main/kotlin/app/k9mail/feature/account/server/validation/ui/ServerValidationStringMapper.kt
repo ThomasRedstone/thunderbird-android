@@ -1,25 +1,30 @@
 package app.k9mail.feature.account.server.validation.ui
 
-import android.content.res.Resources
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import app.k9mail.feature.account.common.resources.account_common_error_server_message
 import app.k9mail.feature.account.server.validation.R
 import app.k9mail.feature.account.server.validation.ui.ServerValidationContract.Error
-import app.k9mail.feature.account.common.R as CommonR
+import org.jetbrains.compose.resources.StringResource
+import app.k9mail.feature.account.common.resources.Res as CommonRes
+import org.jetbrains.compose.resources.stringResource as composeStringResource
 
-internal fun Error.toResourceString(resources: Resources): String {
+@Composable
+internal fun Error.toResourceString(): String {
     return when (this) {
         is Error.CertificateError -> error("Handle CertificateError using ServerCertificateErrorScreen")
 
         is Error.AuthenticationError -> {
-            resources.buildErrorString(
+            buildErrorString(
                 titleResId = R.string.account_server_validation_error_authentication,
-                detailsResId = CommonR.string.account_common_error_server_message,
+                details = CommonRes.string.account_common_error_server_message,
                 detailsMessage = serverMessage,
             )
         }
 
         is Error.NetworkError -> {
-            resources.buildErrorString(
+            buildErrorString(
                 titleResId = R.string.account_server_validation_error_network,
                 detailsResId = R.string.account_server_validation_error_details,
                 detailsMessage = exception.message,
@@ -27,15 +32,15 @@ internal fun Error.toResourceString(resources: Resources): String {
         }
 
         is Error.ServerError -> {
-            resources.buildErrorString(
+            buildErrorString(
                 titleResId = R.string.account_server_validation_error_server,
-                detailsResId = CommonR.string.account_common_error_server_message,
+                details = CommonRes.string.account_common_error_server_message,
                 detailsMessage = serverMessage,
             )
         }
 
         is Error.UnknownError -> {
-            resources.buildErrorString(
+            buildErrorString(
                 titleResId = R.string.account_server_validation_error_unknown,
                 detailsResId = R.string.account_server_validation_error_details,
                 detailsMessage = message,
@@ -43,15 +48,15 @@ internal fun Error.toResourceString(resources: Resources): String {
         }
 
         Error.ClientCertificateExpired -> {
-            resources.getString(R.string.account_server_validation_error_client_certificate_expired)
+            stringResource(R.string.account_server_validation_error_client_certificate_expired)
         }
 
         Error.ClientCertificateRetrievalFailure -> {
-            resources.getString(R.string.account_server_validation_error_client_certificate_retrieval_failure)
+            stringResource(R.string.account_server_validation_error_client_certificate_retrieval_failure)
         }
 
         is Error.MissingServerCapabilityError -> {
-            resources.buildErrorString(
+            buildErrorString(
                 titleResId = R.string.account_server_validation_error_missing_server_capability,
                 detailsResId = R.string.account_server_validation_error_missing_server_capability_details,
                 detailsMessage = capabilityName,
@@ -60,15 +65,29 @@ internal fun Error.toResourceString(resources: Resources): String {
     }
 }
 
-private fun Resources.buildErrorString(
+@Composable
+private fun buildErrorString(
     @StringRes titleResId: Int,
     @StringRes detailsResId: Int,
     detailsMessage: String?,
 ): String {
-    val title = getString(titleResId)
+    val title = stringResource(titleResId)
     return if (detailsMessage != null) {
-        val details = getString(detailsResId, detailsMessage)
-        "$title\n\n$details"
+        "$title\n\n${stringResource(detailsResId, detailsMessage)}"
+    } else {
+        title
+    }
+}
+
+@Composable
+private fun buildErrorString(
+    @StringRes titleResId: Int,
+    details: StringResource,
+    detailsMessage: String?,
+): String {
+    val title = stringResource(titleResId)
+    return if (detailsMessage != null) {
+        "$title\n\n${composeStringResource(details, detailsMessage)}"
     } else {
         title
     }

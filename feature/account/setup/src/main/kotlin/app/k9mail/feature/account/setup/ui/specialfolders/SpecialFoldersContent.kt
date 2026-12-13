@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import app.k9mail.feature.account.common.resources.account_common_error_server_message
 import app.k9mail.feature.account.common.ui.AppTitleTopHeader
 import app.k9mail.feature.account.setup.R
 import app.k9mail.feature.account.setup.ui.specialfolders.SpecialFoldersContract.Event
@@ -18,7 +19,8 @@ import net.thunderbird.components.ui.bolt.molecule.ErrorView
 import net.thunderbird.components.ui.bolt.molecule.LoadingView
 import net.thunderbird.components.ui.bolt.template.ResponsiveWidthContainer
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
-import app.k9mail.feature.account.common.R as CommonR
+import app.k9mail.feature.account.common.resources.Res as CommonRes
+import org.jetbrains.compose.resources.stringResource as composeStringResource
 
 @Composable
 fun SpecialFoldersContent(
@@ -80,7 +82,7 @@ private fun SpecialFoldersErrorView(
     val message = when (failure) {
         is SpecialFoldersContract.Failure.LoadFoldersFailed -> {
             failure.messageFromServer?.let { messageFromServer ->
-                stringResource(id = CommonR.string.account_common_error_server_message, messageFromServer)
+                composeStringResource(CommonRes.string.account_common_error_server_message, messageFromServer)
             }
         }
     }

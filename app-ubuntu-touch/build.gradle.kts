@@ -54,6 +54,8 @@ dependencies {
     implementation(libs.koin.compose.viewmodel)
     implementation(projects.feature.mail.message.list.api)
     implementation(projects.feature.mail.message.reader.api)
+    implementation(projects.feature.mail.message.reader.impl)
+    implementation(projects.core.ui.contract)
     implementation(projects.feature.mail.message.reader.html)
     implementation(projects.core.featureflag)
     implementation(libs.tb.mobile.components.ui.bolt)

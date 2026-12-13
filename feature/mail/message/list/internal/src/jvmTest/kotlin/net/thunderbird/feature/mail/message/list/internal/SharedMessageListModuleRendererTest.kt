@@ -9,9 +9,9 @@ import org.koin.dsl.koinApplication
 
 class SharedMessageListModuleRendererTest {
     @Test
-    fun `sharedMessageListModule should provide the canonical screen renderer`() {
+    fun `sharedMessageListDiModule should provide the canonical screen renderer`() {
         // Arrange
-        val koin = koinApplication { modules(sharedMessageListModule) }.koin
+        val koin = koinApplication { modules(sharedMessageListDiModule) }.koin
 
         // Act
         val testSubject = koin.get<MessageListContract.MessageListScreenRenderer>()

@@ -12,7 +12,7 @@ import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import org.koin.dsl.module
 
 /** Canonical message-list state and data orchestration; platform hosts supply the external contracts. */
-val sharedMessageListModule = module {
+val sharedMessageListDiModule = module {
     includes(messageListSideEffectsDiModule)
     factory<DomainContract.UseCase.GetAccountFolders> { GetAccountFolders(remoteFolderQueryRepository = get()) }
     factory<DomainContract.UseCase.GetMessageListPreferences> {

@@ -17,7 +17,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val featureMailMessageListDiModule = module {
-    includes(sharedMessageListModule)
+    includes(sharedMessageListDiModule)
     factory<DomainContract.UseCase.CreateArchiveFolder> {
         CreateArchiveFolder(
             accountManager = get(),

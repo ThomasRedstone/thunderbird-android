@@ -1,5 +1,6 @@
 package com.fsck.k9.storage.messages
 
+import net.thunderbird.legacy.sqlite.ConnectionSQLiteDatabase
 import net.thunderbird.legacy.sqlite.SQLiteDatabase
 import app.k9mail.legacy.mailstore.SaveMessageData
 import app.k9mail.legacy.message.extractors.PreviewResult
@@ -34,7 +35,7 @@ class SaveMessageOperationsTest {
     private var localMessageUidProvider = FakeLocalMessageUidPrefixProvider()
 
     private val messagePartDirectory = createRandomTempDirectory()
-    private lateinit var sqliteDatabase: SQLiteDatabase
+    private lateinit var sqliteDatabase: ConnectionSQLiteDatabase
     private lateinit var saveMessageOperations: SaveMessageOperations
 
     @Before

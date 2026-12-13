@@ -42,7 +42,7 @@ class K9MessageStore(
         localMessageUidPrefixProvider = localMessageUidPrefixProvider,
     )
     private val copyMessageOperations = CopyMessageOperations(
-        lockableDatabase = database,
+        lockableDatabase = sharedDatabase,
         attachmentFileManager = attachmentFileManager,
         threadMessageOperations = threadMessageOperations,
         accountId = accountId,

@@ -111,7 +111,7 @@ class SaveMessageOperations(
         messageData: SaveMessageData,
     ): Long {
         val threadInfo = threadMessageOperations.doMessageThreading(
-            FrameworkSQLiteDatabase(database),
+            database,
             folderId,
             message.toThreadHeaders(),
         )
@@ -128,7 +128,7 @@ class SaveMessageOperations(
 
         if (threadInfo?.threadId == null) {
             threadMessageOperations.createThreadEntry(
-                FrameworkSQLiteDatabase(database),
+                database,
                 messageId,
                 threadInfo?.rootId,
                 threadInfo?.parentId,

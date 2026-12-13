@@ -36,5 +36,32 @@
     <ID>MaxLineLength:RetrieveMessageListOperationsTest.kt:RetrieveMessageListOperationsTest$fun</ID>
     <ID>LongMethod:MoveMessageOperationsTest.kt:MoveMessageOperationsTest$@Test fun `move message when destination has empty message entry`</ID>
     <ID>LongMethod:ThreadMessageOperationsTest.kt:ThreadMessageOperationsTest$@Test fun `merge two existing threads`</ID>
+    <ID>LongMethod:CopyMessageOperationsTest.kt:CopyMessageOperationsTest$@Test fun `copy message into an existing thread`</ID>
+    <ID>LongMethod:CopyMessageOperationsTest.kt:CopyMessageOperationsTest$@Test fun `copy message that is part of a thread`</ID>
+    <ID>LongMethod:SaveMessageOperationsTest.kt:SaveMessageOperationsTest$@Test fun `save local message`</ID>
+    <ID>LongMethod:SaveMessageOperationsTest.kt:SaveMessageOperationsTest$@Test fun `save message with multipart body`</ID>
+    <ID>LongMethod:SaveMessageOperationsTest.kt:SaveMessageOperationsTest$@Test fun `save message with text_plain body`</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$10</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$11</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$12</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$13</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$14</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$15</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$16</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$17</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$18</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$19</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$20</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$21</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$3</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$4</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$5</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$6</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$7</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$8</ID>
+    <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$9</ID>
+    <ID>ReturnCount:SaveMessageOperationsTest.kt:SaveMessageOperationsTest$private fun Message.getDownloadState: MessageDownloadState</ID>
+    <ID>SwallowedException:SaveMessageOperations.kt:SaveMessageOperations$e: IOException</ID>
+    <ID>TooManyFunctions:SaveMessageOperations.kt:SaveMessageOperations</ID>
   </CurrentIssues>
 </SmellBaseline>

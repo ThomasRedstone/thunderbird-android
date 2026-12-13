@@ -1,17 +1,17 @@
 package com.fsck.k9.storage.messages
 
-import android.content.ContentValues
-import android.database.Cursor
-import android.database.sqlite.SQLiteDatabase
-import androidx.core.database.getBlobOrNull
-import androidx.core.database.getLongOrNull
-import androidx.core.database.getStringOrNull
-import com.fsck.k9.mailstore.LockableDatabase
+import net.thunderbird.legacy.sqlite.ContentValues
+import net.thunderbird.legacy.sqlite.Cursor
+import net.thunderbird.legacy.sqlite.SQLiteDatabase
+import net.thunderbird.legacy.sqlite.getBlobOrNull
+import net.thunderbird.legacy.sqlite.getLongOrNull
+import net.thunderbird.legacy.sqlite.getStringOrNull
+import net.thunderbird.legacy.sqlite.LockableDatabase
 import java.util.UUID
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.list.LocalMessageUidPrefixProvider
 
-internal class CopyMessageOperations(
+class CopyMessageOperations(
     private val lockableDatabase: LockableDatabase,
     private val attachmentFileManager: AttachmentFileManager,
     private val threadMessageOperations: ThreadMessageOperations,
@@ -35,11 +35,10 @@ internal class CopyMessageOperations(
     ): Long {
         val rootMessagePart = copyMessageParts(database, messageId)
 
-        val sharedDatabase = FrameworkSQLiteDatabase(database)
         val threadInfo = threadMessageOperations.doMessageThreading(
-            sharedDatabase,
+            database,
             folderId = destinationFolderId,
-            threadHeaders = threadMessageOperations.getMessageThreadHeaders(sharedDatabase, messageId),
+            threadHeaders = threadMessageOperations.getMessageThreadHeaders(database, messageId),
         )
         val threadedMessageId = threadInfo?.messageId
 
@@ -61,7 +60,7 @@ internal class CopyMessageOperations(
 
             if (threadInfo?.threadId == null) {
                 threadMessageOperations.createThreadEntry(
-                    sharedDatabase,
+                    database,
                     newMessageId,
                     threadInfo?.rootId,
                     threadInfo?.parentId,

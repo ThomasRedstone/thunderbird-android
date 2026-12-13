@@ -1,7 +1,7 @@
 package com.fsck.k9.preferences.migration
 
 import android.database.sqlite.SQLiteDatabase
-import com.fsck.k9.EmailAddressValidator
+import net.thunderbird.feature.mail.message.composer.response.EmailAddressValidator
 
 /**
  * Make sure identities are using a syntactically valid email address.

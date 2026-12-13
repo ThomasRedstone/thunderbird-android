@@ -32,16 +32,20 @@ Compose Desktop app reuses it instead of keeping local copies.
 - New KMP module `:feature:mail:message:composer:response` (`commonMain`, no dependencies).
 - `ResponseSubject.reply` and `ResponseSubject.forward` carry MessageCompose's rules: drop a German
   `Aw:` prefix, add `Re:`/`Fwd:` only if absent (case-insensitive), null subject becomes empty.
-- `ResponseDraftFactory` (UT) now calls them in place of its local `prefix()`.
+- `MessageCompose` (Android) and `ResponseDraftFactory` (UT) both call them; the inline copy and the
+  local `prefix()` are deleted.
+- `Utility.stripSubject` is now `SubjectStripper.strip` and `EmailAddressValidator` moved with `git mv`;
+  every Android caller points at the shared code and no copy is left. Both carry their own commonTest.
   Behaviour change: reply drops `Aw:` as Thunderbird does.
 - Tests: `ResponseSubjectTest` (commonTest) plus the existing `ResponseDraftFactoryTest`.
 
 ## Remaining steps, in order
 
-1. Move `Utility.stripSubject` and the quote helpers (`QuoteHelper`, quote header formatting) into the
-   same module; cover with the existing Java tests ported to Kotlin.
-2. Move `EmailAddressValidator` and recipient parsing/dedup to commonMain, and replace the UT
-   recipient handling in `ComposerViewModel`.
+1. Move the quote helpers (`TextQuoteCreator`, `HtmlQuoteCreator`); they need `Message`, `Address` and
+   `CoreResourceProvider` in commonMain first, so they follow step 3.
+2. Move recipient parsing/dedup (validator is done) and replace the UT recipient handling in
+   `ComposerViewModel`. Note the validator regex uses JVM-only `&&` class intersection; fine for the
+   jvm/android targets, rewrite before adding any other target.
 3. Move reply-to / reply-all target selection (`ReplyToParser`) once the `Message`/`Address` types
    are reachable from commonMain; delete `replyTargets` and own-address filtering from
    `ResponseDraftFactory`.

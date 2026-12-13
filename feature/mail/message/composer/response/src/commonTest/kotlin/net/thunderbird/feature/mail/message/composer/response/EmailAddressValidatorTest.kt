@@ -1,9 +1,9 @@
-package com.fsck.k9
+package net.thunderbird.feature.mail.message.composer.response
 
 import assertk.assertThat
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
-import org.junit.Test
+import kotlin.test.Test
 
 class EmailAddressValidatorTest {
     private val validator = EmailAddressValidator()

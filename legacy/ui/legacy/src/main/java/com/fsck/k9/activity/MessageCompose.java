@@ -7,11 +7,9 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -140,6 +138,7 @@ import net.thunderbird.components.core.outcome.OutcomeKt;
 import net.thunderbird.core.android.account.Identity;
 import net.thunderbird.core.android.account.LegacyAccount;
 import net.thunderbird.core.android.account.LegacyAccountManager;
+import net.thunderbird.feature.mail.message.composer.response.ResponseSubject;
 import net.thunderbird.core.android.common.camera.CameraCaptureHandler;
 import net.thunderbird.core.android.common.startup.DatabaseUpgradeInterceptor;
 import net.thunderbird.core.android.contact.ContactIntentHelper;
@@ -239,14 +238,6 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private static final int REQUEST_MASK_MESSAGE_BUILDER = (1 << 11);
 
 
-
-    /**
-     * Regular expression to remove the first localized "Re:" prefix in subjects.
-     *
-     * Currently:
-     * - "Aw:" (german: abbreviation for "Antwort")
-     */
-    private static final Pattern PREFIX = Pattern.compile("^AW[:\\s]\\s*", Pattern.CASE_INSENSITIVE);
 
     private final MessageLoaderHelperFactory messageLoaderHelperFactory = DI.get(MessageLoaderHelperFactory.class);
     private final DefaultFolderProvider defaultFolderProvider = DI.get(DefaultFolderProvider.class);
@@ -1574,17 +1565,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private void processMessageToReplyTo(MessageViewInfo messageViewInfo) throws MessagingException {
         Message message = messageViewInfo.message;
 
-        if (messageViewInfo.subject != null) {
-            final String subject = PREFIX.matcher(messageViewInfo.subject).replaceFirst("");
-
-            if (!subject.toLowerCase(Locale.US).startsWith("re:")) {
-                subjectView.setText("Re: " + subject);
-            } else {
-                subjectView.setText(subject);
-            }
-        } else {
-            subjectView.setText("");
-        }
+        subjectView.setText(ResponseSubject.INSTANCE.reply(messageViewInfo.subject));
 
         /*
          * If a reply-to was included with the message use that, otherwise use the from
@@ -1619,12 +1600,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private void processMessageToForward(MessageViewInfo messageViewInfo, boolean asAttachment) throws MessagingException {
         Message message = messageViewInfo.message;
 
-        String subject = messageViewInfo.subject;
-        if (subject != null && !subject.toLowerCase(Locale.US).startsWith("fwd:")) {
-            subjectView.setText("Fwd: " + subject);
-        } else {
-            subjectView.setText(subject);
-        }
+        subjectView.setText(ResponseSubject.INSTANCE.forward(messageViewInfo.subject));
 
         // "Be Like Thunderbird" - on forwarded messages, set the message ID
         // of the forwarded message in the references and the reply to.  TB

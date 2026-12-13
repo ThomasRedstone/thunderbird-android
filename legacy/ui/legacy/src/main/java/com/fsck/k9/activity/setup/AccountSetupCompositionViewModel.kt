@@ -1,6 +1,6 @@
 package com.fsck.k9.activity.setup
 
-import com.fsck.k9.EmailAddressValidator
+import net.thunderbird.feature.mail.message.composer.response.EmailAddressValidator
 import com.fsck.k9.activity.account.identity.LegacyIdentitySignatureWebViewConfigurator
 import com.fsck.k9.activity.setup.AccountSetupCompositionContract.Effect
 import com.fsck.k9.activity.setup.AccountSetupCompositionContract.Effect.Back

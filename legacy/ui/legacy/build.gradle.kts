@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     api(projects.feature.changelog.api)
+    implementation(projects.feature.mail.message.composer.response)
     api(projects.legacy.ui.base)
     api(projects.core.ui.account)
     api(projects.legacy.ui.folder)

@@ -1,13 +1,10 @@
-package com.fsck.k9
+package net.thunderbird.feature.mail.message.composer.response
 
-import java.util.regex.Pattern
+public class EmailAddressValidator {
 
-class EmailAddressValidator {
+    public fun isValidAddressOnly(text: CharSequence): Boolean = EMAIL_ADDRESS_PATTERN.matches(text)
 
-    fun isValidAddressOnly(text: CharSequence): Boolean = EMAIL_ADDRESS_PATTERN.matcher(text).matches()
-
-    companion object {
-
+    private companion object {
         // https://www.rfc-editor.org/rfc/rfc2396.txt (3.2.2)
         // https://www.rfc-editor.org/rfc/rfc5321.txt (4.1.2)
 
@@ -19,7 +16,7 @@ class EmailAddressValidator {
         private const val DOMAIN_LABEL = "(($ALPHANUM($ALPHANUM|\\-|_)*$ALPHANUM)|$ALPHANUM)"
         private const val HOST_NAME = "((($DOMAIN_LABEL\\.)+$TOP_LABEL)|$DOMAIN_LABEL)"
 
-        private val EMAIL_ADDRESS_PATTERN = Pattern.compile(
+        private val EMAIL_ADDRESS_PATTERN = Regex(
             "^($ATEXT+(\\.$ATEXT+)*|\"$QCONTENT+\")" +
                 "\\@$HOST_NAME",
         )

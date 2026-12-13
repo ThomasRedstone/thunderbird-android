@@ -3,14 +3,13 @@ package net.thunderbird.app.ubuntutouch
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
-import com.fsck.k9.backend.api.FolderInfo
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
-import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.ServerSettings
 import java.nio.file.Path
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
 import org.junit.Test
@@ -34,14 +33,14 @@ class MessageSaveViewModelTest {
     @Test
     fun `attachment selection is local and changed cached bytes cannot export a stale reference`() = runTest {
         com.fsck.k9.mail.internet.BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
-        fixture { database, accounts, controller, broker ->
+        fixture { stores, accounts, controller, broker ->
             val account = accounts.findAll().single().id
             val raw = "Content-Type: multipart/mixed; boundary=x\r\n\r\n" +
                 "--x\r\nContent-Type: text/plain\r\n\r\nBody\r\n" +
                 "--x\r\nContent-Type: application/octet-stream\r\n" +
                 "Content-Disposition: attachment; filename=file.bin\r\n" +
                 "Content-Transfer-Encoding: base64\r\n\r\nAAECAw==\r\n--x--\r\n"
-            database.execute("UPDATE messages SET mime=?", raw.toByteArray())
+            stores.seedMessage(account, "1", raw)
             val testSubject = MessageSaveViewModel(controller, accounts, backgroundScope)
             testSubject.state.first { !it.busy }
             testSubject.event(MessageSaveEvent.Attachments(MailMessageKey(account, "INBOX", "1")))
@@ -49,7 +48,7 @@ class MessageSaveViewModelTest {
             val reference = listed.attachments.single().reference
             assertThat(listed.pending).isEqualTo(null)
             assertThat(broker.charges).isEqualTo(0)
-            database.execute("UPDATE messages SET mime=?", raw.replace("AAECAw==", "BAUGBw==").toByteArray())
+            stores.seedMessage(account, "1", raw.replace("AAECAw==", "BAUGBw=="))
             testSubject.event(MessageSaveEvent.Prepare(account, "INBOX", "1", reference))
             val rejected = testSubject.state.first { !it.busy }
             assertThat(rejected.pending?.record).isEqualTo(null)
@@ -61,14 +60,14 @@ class MessageSaveViewModelTest {
     @Test
     fun `reader attachment position resolves current protected part and rejects mismatched metadata`() = runTest {
         com.fsck.k9.mail.internet.BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
-        fixture { database, accounts, controller, broker ->
+        fixture { stores, accounts, controller, broker ->
             val account = accounts.findAll().single().id
             val raw = "Content-Type: multipart/mixed; boundary=x\r\n\r\n" +
                 "--x\r\nContent-Type: text/plain\r\n\r\nBody\r\n" +
                 "--x\r\nContent-Type: application/octet-stream\r\n" +
                 "Content-Disposition: attachment; filename=file.bin\r\n" +
                 "Content-Transfer-Encoding: base64\r\n\r\nAAECAw==\r\n--x--\r\n"
-            database.execute("UPDATE messages SET mime=?", raw.toByteArray())
+            stores.seedMessage(account, "1", raw)
             val testSubject = MessageSaveViewModel(controller, accounts, backgroundScope)
             testSubject.state.first { !it.busy }
             val key = MailMessageKey(account, "INBOX", "1")
@@ -86,7 +85,7 @@ class MessageSaveViewModelTest {
 
     @Test
     fun `receiver discovery failure keeps prepared export visible and refresh can retry selection`() = runTest {
-        fixture { database, accounts, controller, broker ->
+        fixture { stores, accounts, controller, broker ->
             val testSubject = MessageSaveViewModel(controller, accounts, backgroundScope)
             testSubject.state.first { !it.busy }
             broker.discoveryFails = true
@@ -103,7 +102,7 @@ class MessageSaveViewModelTest {
             val sent = testSubject.state.first { !it.busy }
             assertThat(sent.pending?.state).isEqualTo(ExportBrokerState.CHARGED)
             assertThat(broker.charges).isEqualTo(1)
-            assertThat(database.query("SELECT count(*) FROM messages") { getLong(0) }.single()).isEqualTo(1L)
+            assertThat(stores.get(accounts.findAll().single().id).isMessagePresent(1L, "1")).isTrue()
         }
     }
 
@@ -128,41 +127,33 @@ class MessageSaveViewModelTest {
     }
 
     private suspend fun fixture(
-        work: suspend (MailDatabase, UtAccountManager, ContentExportController, SaveBroker) -> Unit,
+        work: suspend (UtMessageStoreProvider, UtAccountManager, ContentExportController, SaveBroker) -> Unit,
     ) {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
-            val accounts = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
-            val account = UtMailAccount(
-                AccountIdFactory.create(),
-                "Fixture",
-                "fixture@example.invalid",
-                server("imap", 993),
-                server("smtp", 465),
-                "fixture-key",
-            )
-            accounts.createWithPasswords(account, AccountPasswords("fixture", "fixture"))
-            val storage = PersistentBackendStorage(database, account.id.toString())
-            storage.createFolderUpdater().use {
-                it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
+            UtMessageStoreProvider(directory.root.toPath(), TestLogger()).use { stores ->
+                val accounts = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
+                val account = UtMailAccount(
+                    AccountIdFactory.create(),
+                    "Fixture",
+                    "fixture@example.invalid",
+                    server("imap", 993),
+                    server("smtp", 465),
+                    "fixture-key",
+                )
+                accounts.createWithPasswords(account, AccountPasswords("fixture", "fixture"))
+                val mime = directory.newFolder()
+                withBinaryTempDirectory(mime) { stores.seedMessage(account.id, "1", "Subject: Fixture\r\n\r\nFixture") }
+                val exports = directory.root.toPath().resolve("exports")
+                val broker = SaveBroker()
+                val controller = ContentExportController(
+                    CachedMessageExport(stores, exports),
+                    ContentExportJournal(directory.root.toPath().resolve("journal"), exports),
+                    broker,
+                    { accounts.findById(it) != null },
+                    CachedAttachmentStore(stores, exports),
+                )
+                work(stores, accounts, controller, broker)
             }
-            val folder = storage.getFolder("INBOX").id
-            database.execute(
-                "INSERT INTO messages(folder,uid,mime) VALUES(?,?,?)",
-                folder,
-                "1",
-                "Fixture".toByteArray(),
-            )
-            database.execute("INSERT INTO flags(folder,uid,flag) VALUES(?,?,'X_DOWNLOADED_FULL')", folder, "1")
-            val exports = directory.root.toPath().resolve("exports")
-            val broker = SaveBroker()
-            val controller = ContentExportController(
-                CachedMessageExport(database, exports),
-                ContentExportJournal(directory.root.toPath().resolve("journal"), exports),
-                broker,
-                { accounts.findById(it) != null },
-                CachedAttachmentStore(database, exports),
-            )
-            work(database, accounts, controller, broker)
         }
     }
 

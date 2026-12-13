@@ -2,7 +2,6 @@ package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.mail.Message
 import net.thunderbird.core.android.account.QuoteStyle
-import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.composer.response.QuoteDateFormatter
 import net.thunderbird.feature.mail.message.composer.response.ReplyThreading
@@ -24,13 +23,12 @@ internal data class ResponseSeed(
 }
 
 /** Creates a saved local draft only, using the shared Thunderbird response code. */
-internal class ResponseDraftFactory(private val database: MailDatabase) {
+internal class ResponseDraftFactory(private val database: MailDatabase, private val stores: UtMessageStoreProvider) {
     fun create(account: AccountId, folder: String, uid: String, mode: ResponseMode): String {
         val accounts = AccountSettingsStorage(database).all()
         check(accounts.any { it.id == account }) { "Account absent" }
-        val cached = PersistentBackendStorage(database, account.toString()).getFolder(folder)
-        check(Flag.X_DOWNLOADED_FULL in cached.getMessageFlags(uid)) { "Download the complete message first" }
-        val seed = cached.withCachedMessage(uid) { message ->
+        val seed = stores.withStoredMessage(account, folder, uid) { message ->
+            check(isStoredMessageComplete(message)) { "Download the complete message first" }
             val text = checkNotNull(plainTextBody(message)) { "A plain-text body is required" }
             seed(message, text, accounts, account, mode)
         }

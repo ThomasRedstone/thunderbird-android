@@ -3,9 +3,9 @@ package net.thunderbird.app.ubuntutouch
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
-import com.fsck.k9.backend.api.FolderInfo
-import com.fsck.k9.mail.FolderType
+import com.fsck.k9.mail.MessageDownloadState
 import com.fsck.k9.mail.internet.BinaryTempFileBody
+import com.fsck.k9.mail.internet.MimeMessage
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
@@ -15,6 +15,7 @@ import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
 import net.thunderbird.components.core.logging.LogSink
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.After
@@ -26,6 +27,7 @@ import org.junit.rules.TemporaryFolder
 class CachedAttachmentStoreTest {
     @get:Rule val directory = TemporaryFolder()
     private lateinit var database: MailDatabase
+    private lateinit var stores: UtMessageStoreProvider
     private lateinit var exports: Path
     private val account = AccountIdFactory.create()
     private val foreign = AccountIdFactory.create()
@@ -42,6 +44,7 @@ class CachedAttachmentStoreTest {
             directory.root.toPath().resolve("mime"),
         )
         database = MailDatabase(directory.root.toPath().resolve("mail.sqlite"))
+        stores = UtMessageStoreProvider(directory.root.toPath(), TestLogger())
         exports = directory.root.toPath().resolve("exports")
         seed(account)
         seed(foreign)
@@ -49,13 +52,14 @@ class CachedAttachmentStoreTest {
 
     @After
     fun cleanup() {
+        stores.close()
         database.close()
         BinaryTempFileBody.setTempDirectory(previous)
     }
 
     @Test
     fun `decoded binary export is private bounded to its lease and repeatable without MIME leftovers`() {
-        val testSubject = CachedAttachmentStore(database, exports)
+        val testSubject = CachedAttachmentStore(stores, exports)
         val info = testSubject.list(account, "INBOX", "1").single()
         assertThat(info.displayName).isEqualTo("café.bin")
         assertThat(info.reference.toString()).isEqualTo("AttachmentReference(redacted)")
@@ -81,7 +85,7 @@ class CachedAttachmentStoreTest {
 
     @Test
     fun `context fingerprints ordinals full cache and raw size are enforced before export`() {
-        val testSubject = CachedAttachmentStore(database, exports)
+        val testSubject = CachedAttachmentStore(stores, exports)
         val reference = testSubject.list(account, "INBOX", "1").single().reference
         assertThat(runCatching { testSubject.prepare(foreign, "INBOX", "1", reference) }.isFailure).isTrue()
         assertThat(runCatching { testSubject.prepare(account, "Other", "1", reference) }.isFailure).isTrue()
@@ -95,25 +99,24 @@ class CachedAttachmentStoreTest {
         assertThat(runCatching { testSubject.prepare(account, "INBOX", "1", reference) }.isFailure).isTrue()
         assertThat(
             runCatching {
-                CachedAttachmentStore(database, exports, maximumRawBytes = 1).list(account, "INBOX", "1")
+                CachedAttachmentStore(stores, exports, maximumRawBytes = 1).list(account, "INBOX", "1")
             }.isFailure,
         ).isTrue()
-        val cached = PersistentBackendStorage(database, account.toString()).getFolder("INBOX")
-        database.execute("DELETE FROM flags WHERE folder=? AND uid='1'", cached.id)
+        stores.seedMessage(account, "1", raw(), state = MessageDownloadState.ENVELOPE)
         assertThat(runCatching { testSubject.list(account, "INBOX", "1") }.isFailure).isTrue()
         assertClean()
     }
 
     @Test
     fun `decoded limit and cancellation remove partial exports and parsed MIME resources`() {
-        val testSubject = CachedAttachmentStore(database, exports, maximumDecodedBytes = 5)
+        val testSubject = CachedAttachmentStore(stores, exports, maximumDecodedBytes = 5)
         val reference = testSubject.list(account, "INBOX", "1").single().reference
         assertThat(runCatching { testSubject.prepare(account, "INBOX", "1", reference) }.isFailure).isTrue()
         assertClean()
         val cancelled = CancellationException("Controlled cancellation")
         var checks = 0
         val caught = runCatching {
-            CachedAttachmentStore(database, exports).prepare(account, "INBOX", "1", reference) {
+            CachedAttachmentStore(stores, exports).prepare(account, "INBOX", "1", reference) {
                 checks++
                 if (checks == 4) throw cancelled
             }
@@ -137,7 +140,7 @@ class CachedAttachmentStoreTest {
             account,
             raw().replace("Content-Transfer-Encoding: base64", "Content-Transfer-Encoding: unknown-sensitive"),
         )
-        val testSubject = CachedAttachmentStore(database, exports)
+        val testSubject = CachedAttachmentStore(stores, exports)
         val reference = testSubject.list(account, "INBOX", "1").single().reference
         assertThat(runCatching { testSubject.prepare(account, "INBOX", "1", reference) }.isFailure).isTrue()
         assertClean()
@@ -147,7 +150,7 @@ class CachedAttachmentStoreTest {
     fun `size limit removes an export after bytes have actually reached the private file`() {
         val bytes = ByteArray(20_000) { it.toByte() }
         update(account, raw().replace("AAECAwQF", Base64.getEncoder().encodeToString(bytes)))
-        val testSubject = CachedAttachmentStore(database, exports, maximumDecodedBytes = 10_000)
+        val testSubject = CachedAttachmentStore(stores, exports, maximumDecodedBytes = 10_000)
         val reference = testSubject.list(account, "INBOX", "1").single().reference
         var observed = 0L
         val failure = runCatching {
@@ -176,7 +179,7 @@ class CachedAttachmentStoreTest {
         )
         for ((raw, expected) in variants) {
             update(account, raw)
-            val testSubject = CachedAttachmentStore(database, exports)
+            val testSubject = CachedAttachmentStore(stores, exports)
             val reference = testSubject.list(account, "INBOX", "1").single().reference
             testSubject.prepare(account, "INBOX", "1", reference).use {
                 assertThat(Files.readAllBytes(it.file).contentEquals(expected)).isTrue()
@@ -188,7 +191,7 @@ class CachedAttachmentStoreTest {
     @Test
     fun `empty attachments remain valid empty files`() {
         update(account, raw().replace("AAECAwQF", ""))
-        val testSubject = CachedAttachmentStore(database, exports)
+        val testSubject = CachedAttachmentStore(stores, exports)
         val reference = testSubject.list(account, "INBOX", "1").single().reference
         testSubject.prepare(account, "INBOX", "1", reference).use {
             assertThat(it.sizeBytes).isEqualTo(0L)
@@ -204,7 +207,7 @@ class CachedAttachmentStoreTest {
         val sentinel = destination.resolve("retained")
         Files.writeString(sentinel, "Keep")
         Files.createSymbolicLink(exports, destination)
-        val testSubject = CachedAttachmentStore(database, exports)
+        val testSubject = CachedAttachmentStore(stores, exports)
         val reference = testSubject.list(account, "INBOX", "1").single().reference
         assertThat(runCatching { testSubject.prepare(account, "INBOX", "1", reference) }.isFailure).isTrue()
         assertThat(Files.readString(sentinel)).isEqualTo("Keep")
@@ -222,14 +225,17 @@ class CachedAttachmentStoreTest {
             "Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" +
             "Qm9keSDOuw==\r\n--outer--\r\n"
         update(account, raw)
-        val testSubject = CachedAttachmentStore(database, exports)
+        val testSubject = CachedAttachmentStore(stores, exports)
         val info = testSubject.list(account, "INBOX", "1").single()
         assertThat(info.mimeType).isEqualTo("message/rfc822")
         testSubject.prepare(account, "INBOX", "1", info.reference).use { prepared ->
             val bytes = Files.readAllBytes(prepared.file)
-            withParsedCachedMime(bytes) { message ->
+            val message = MimeMessage.parseMimeMessage(bytes.inputStream(), true, silentEngineLogger)
+            try {
                 assertThat(message.subject).isEqualTo("Attached fixture")
                 assertThat(plainTextBody(message)?.trim()).isEqualTo("Body λ")
+            } finally {
+                closeOwnedMimeResources(message)
             }
         }
         assertClean()
@@ -237,7 +243,7 @@ class CachedAttachmentStoreTest {
 
     @Test
     fun `duplicate filenames have independent leases and closing one preserves the other`() {
-        val testSubject = CachedAttachmentStore(database, exports)
+        val testSubject = CachedAttachmentStore(stores, exports)
         val reference = testSubject.list(account, "INBOX", "1").single().reference
         testSubject.prepare(account, "INBOX", "1", reference).use { first ->
             testSubject.prepare(account, "INBOX", "1", reference).use { second ->
@@ -252,7 +258,7 @@ class CachedAttachmentStoreTest {
     @Test
     fun `encoded traversal and newline filename remains inside a fresh private directory`() {
         update(account, raw().replace("caf%C3%A9.bin", "..%2F..%2Fescape%0A.bin"))
-        val testSubject = CachedAttachmentStore(database, exports)
+        val testSubject = CachedAttachmentStore(stores, exports)
         val info = testSubject.list(account, "INBOX", "1").single()
         testSubject.prepare(account, "INBOX", "1", info.reference).use {
             assertThat(it.file.parent.parent).isEqualTo(exports)
@@ -274,6 +280,7 @@ class CachedAttachmentStoreTest {
         val testSubject = PersistentLiveMailRepository(
             database,
             ForegroundMailSessionFactory(manager, database, JvmTrustedSocketFactory(), logger),
+            stores = stores,
         )
         val content = testSubject.content(account, "INBOX", "1")
         assertThat(content.body.trim()).isEqualTo("Body")
@@ -287,8 +294,7 @@ class CachedAttachmentStoreTest {
         val html = testSubject.content(account, "INBOX", "1")
         assertThat(html.plainText).isEqualTo(false)
         assertThat(html.attachments).isEqualTo(content.attachments)
-        val folder = PersistentBackendStorage(database, account.toString()).getFolder("INBOX")
-        database.execute("DELETE FROM flags WHERE folder=? AND flag='X_DOWNLOADED_FULL'", folder.id)
+        update(account, raw(), MessageDownloadState.ENVELOPE)
         val partial = testSubject.content(account, "INBOX", "1")
         assertThat(partial.complete).isEqualTo(false)
         assertThat(partial.attachments).isEqualTo(emptyList())
@@ -297,13 +303,13 @@ class CachedAttachmentStoreTest {
 
     @Test
     fun `attachment handoff retains decoded bytes across journal recovery and never repeats Charge`() {
-        val attachments = CachedAttachmentStore(database, exports)
+        val attachments = CachedAttachmentStore(stores, exports)
         val reference = attachments.list(account, "INBOX", "1").single().reference
         val journalPath = directory.root.toPath().resolve("journal")
         val journal = ContentExportJournal(journalPath, exports)
         val broker = AttachmentExportBroker()
         val testSubject = ContentExportController(
-            CachedMessageExport(database, exports),
+            CachedMessageExport(stores, exports),
             journal,
             broker,
             { it == account },
@@ -316,7 +322,7 @@ class CachedAttachmentStoreTest {
         assertThat(pending.phase).isEqualTo(ExportLeasePhase.CHARGING)
         val reopened = ContentExportJournal(journalPath, exports)
         val recovered = ContentExportController(
-            CachedMessageExport(database, exports),
+            CachedMessageExport(stores, exports),
             reopened,
             broker,
             { true },
@@ -333,7 +339,7 @@ class CachedAttachmentStoreTest {
 
     @Test
     fun `attachment reservation precedes bytes and preparation failure leaves recoverable cleanup metadata`() {
-        val attachments = CachedAttachmentStore(database, exports)
+        val attachments = CachedAttachmentStore(stores, exports)
         val reference = attachments.list(account, "INBOX", "1").single().reference
         val journal = ContentExportJournal(directory.root.toPath().resolve("journal"), exports)
         val failure = runCatching {
@@ -347,7 +353,7 @@ class CachedAttachmentStoreTest {
         assertThat(journal.records().single().phase).isEqualTo(ExportLeasePhase.PREPARING)
         val broker = AttachmentExportBroker()
         val testSubject = ContentExportController(
-            CachedMessageExport(database, exports),
+            CachedMessageExport(stores, exports),
             journal,
             broker,
             { true },
@@ -364,18 +370,10 @@ class CachedAttachmentStoreTest {
         if (Files.exists(exports)) Files.list(exports).use { assertThat(it.count()).isEqualTo(0L) }
     }
 
-    private fun seed(id: AccountId) {
-        val storage = PersistentBackendStorage(database, id.toString())
-        storage.createFolderUpdater().use { it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX))) }
-        val folder = storage.getFolder("INBOX")
-        database.execute("INSERT INTO messages(folder,uid,mime) VALUES(?,?,?)", folder.id, "1", raw().toByteArray())
-        database.execute("INSERT INTO flags(folder,uid,flag) VALUES(?,?,'X_DOWNLOADED_FULL')", folder.id, "1")
-    }
+    private fun seed(id: AccountId) = stores.seedMessage(id, "1", raw())
 
-    private fun update(id: AccountId, raw: String) {
-        val folder = PersistentBackendStorage(database, id.toString()).getFolder("INBOX")
-        database.execute("UPDATE messages SET mime=? WHERE folder=? AND uid='1'", raw.toByteArray(), folder.id)
-    }
+    private fun update(id: AccountId, raw: String, state: MessageDownloadState = MessageDownloadState.FULL) =
+        stores.seedMessage(id, "1", raw, state = state)
 
     private fun raw() = "Subject: Attachment fixture\r\nContent-Type: multipart/mixed; boundary=fixture\r\n\r\n" +
         "--fixture\r\nContent-Type: text/plain\r\n\r\nBody\r\n" +

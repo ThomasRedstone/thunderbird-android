@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 
 /** One application-owned transfer model and connection, independent of mailbox navigation. Construct on IO. */
 internal class MessageSaveRuntime(
-    database: MailDatabase,
+    stores: UtMessageStoreProvider,
     accounts: UtAccountManager,
     data: Path,
     appId: String,
@@ -19,11 +19,11 @@ internal class MessageSaveRuntime(
     private val broker = DbusContentExportBroker(appId, exports)
     val model = MessageSaveViewModel(
         ContentExportController(
-            CachedMessageExport(database, exports),
+            CachedMessageExport(stores, exports),
             ContentExportJournal(data.resolve("message-export-journal"), exports),
             broker,
             { accounts.findById(it) != null },
-            CachedAttachmentStore(database, exports),
+            CachedAttachmentStore(stores, exports),
         ),
         accounts,
         changes = broker.changes,

@@ -3,10 +3,9 @@ package net.thunderbird.app.ubuntutouch
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
-import com.fsck.k9.backend.api.FolderInfo
-import com.fsck.k9.mail.FolderType
 import java.nio.file.Files
 import java.nio.file.Path
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
 import org.junit.Test
@@ -19,12 +18,12 @@ class ContentExportControllerTest {
 
     @Test
     fun `no transfer starts before destination choice and collected files survive until finalization`() = fixture {
-            database,
+            stores,
             exports,
             journal,
         ->
         val broker = FakeExportBroker(destination)
-        val testSubject = ContentExportController(CachedMessageExport(database, exports), journal, broker, { true })
+        val testSubject = ContentExportController(CachedMessageExport(stores, exports), journal, broker, { true })
         val ready = testSubject.prepare(account, "INBOX", "1", authorized = { true })
         assertThat(broker.creates).isEqualTo(0)
         val sent = checkNotNull(testSubject.send(ready, destination).record)
@@ -43,12 +42,12 @@ class ContentExportControllerTest {
 
     @Test
     fun `lost Charge reply and new controller never resend or delete an uncertain export`() = fixture {
-            database,
+            stores,
             exports,
             journal,
         ->
         val broker = FakeExportBroker(destination).apply { loseChargeReply = true }
-        val exporter = CachedMessageExport(database, exports)
+        val exporter = CachedMessageExport(stores, exports)
         val first = ContentExportController(exporter, journal, broker, { true })
         val ready = first.prepare(account, "INBOX", "1", authorized = { true })
         val uncertain = checkNotNull(first.send(ready, destination).record)
@@ -68,12 +67,12 @@ class ContentExportControllerTest {
 
     @Test
     fun `local preparation can be cancelled or recovered after restart without any broker call`() = fixture {
-            database,
+            stores,
             exports,
             journal,
         ->
         val broker = FakeExportBroker(destination)
-        val exporter = CachedMessageExport(database, exports)
+        val exporter = CachedMessageExport(stores, exports)
         val first = ContentExportController(exporter, journal, broker, { true })
         val ready = first.prepare(account, "INBOX", "1", authorized = { true })
         assertThat(first.cancel(ready.id).record).isEqualTo(null)
@@ -87,12 +86,12 @@ class ContentExportControllerTest {
 
     @Test
     fun `receiver abort during Start prevents Charge and stale destination cannot initiate a transfer`() = fixture {
-            database,
+            stores,
             exports,
             journal,
         ->
         val broker = FakeExportBroker(destination).apply { abortOnStart = true }
-        val testSubject = ContentExportController(CachedMessageExport(database, exports), journal, broker, { true })
+        val testSubject = ContentExportController(CachedMessageExport(stores, exports), journal, broker, { true })
         val ready = testSubject.prepare(account, "INBOX", "1", authorized = { true })
         assertThat(testSubject.send(ready, ExportDestination("other", "Other")).record).isEqualTo(ready)
         assertThat(broker.creates).isEqualTo(0)
@@ -103,13 +102,13 @@ class ContentExportControllerTest {
 
     @Test
     fun `account authorization revoked during Start aborts without exposing message bytes`() = fixture {
-            database,
+            stores,
             exports,
             journal,
         ->
         var authorized = true
         val broker = FakeExportBroker(destination).apply { onStart = { authorized = false } }
-        val testSubject = ContentExportController(CachedMessageExport(database, exports), journal, broker, { true })
+        val testSubject = ContentExportController(CachedMessageExport(stores, exports), journal, broker, { true })
         val ready = testSubject.prepare(account, "INBOX", "1", authorized = { authorized })
         val result = testSubject.send(ready, destination)
         assertThat(result.record).isEqualTo(null)
@@ -121,12 +120,12 @@ class ContentExportControllerTest {
 
     @Test
     fun `explicit review can remove an uncertain local copy without claiming receiver cancellation`() = fixture {
-            database,
+            stores,
             exports,
             journal,
         ->
         val broker = FakeExportBroker(destination).apply { loseChargeReply = true }
-        val testSubject = ContentExportController(CachedMessageExport(database, exports), journal, broker, { true })
+        val testSubject = ContentExportController(CachedMessageExport(stores, exports), journal, broker, { true })
         val ready = testSubject.prepare(account, "INBOX", "1", authorized = { true })
         val uncertain = checkNotNull(testSubject.send(ready, destination).record)
         val file = journal.file(uncertain)
@@ -136,29 +135,19 @@ class ContentExportControllerTest {
         assertThat(journal.records()).isEqualTo(emptyList())
         assertThat(broker.charges).isEqualTo(1)
         assertThat(broker.aborts).isEqualTo(0)
-        assertThat(database.query("SELECT mime FROM messages") { String(getBlob(0)) }.single())
-            .isEqualTo("Synthetic message")
+        assertThat(stores.get(account).isMessagePresent(1L, "1")).isEqualTo(true)
         assertThat(
             testSubject.observed(uncertain.id, broker.reference, ExportBrokerState.FINALIZED).record,
         ).isEqualTo(null)
     }
 
-    private fun fixture(work: (MailDatabase, Path, ContentExportJournal) -> Unit) {
-        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
-            val storage = PersistentBackendStorage(database, account.toString())
-            storage.createFolderUpdater().use {
-                it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
+    private fun fixture(work: (UtMessageStoreProvider, Path, ContentExportJournal) -> Unit) {
+        withBinaryTempDirectory(directory.root) {
+            UtMessageStoreProvider(directory.root.toPath(), TestLogger()).use { stores ->
+                stores.seedMessage(account, "1", "Subject: Fixture\r\n\r\nSynthetic message")
+                val exports = directory.root.toPath().resolve("exports")
+                work(stores, exports, ContentExportJournal(directory.root.toPath().resolve("journal"), exports))
             }
-            val folder = storage.getFolder("INBOX").id
-            database.execute(
-                "INSERT INTO messages(folder,uid,mime) VALUES(?,?,?)",
-                folder,
-                "1",
-                "Synthetic message".toByteArray(),
-            )
-            database.execute("INSERT INTO flags(folder,uid,flag) VALUES(?,?,'X_DOWNLOADED_FULL')", folder, "1")
-            val exports = directory.root.toPath().resolve("exports")
-            work(database, exports, ContentExportJournal(directory.root.toPath().resolve("journal"), exports))
         }
     }
 }
@@ -183,7 +172,7 @@ private class FakeExportBroker(private val destination: ExportDestination) : Con
         onStart()
     }
     override fun charge(reference: ExportTransferReference, file: Path) {
-        check(Files.readString(file) == "Synthetic message")
+        check(Files.readString(file).contains("Synthetic message"))
         charges++
         current = ExportBrokerState.CHARGED
         check(!loseChargeReply) { "sensitive-broker-details" }

@@ -4,10 +4,37 @@ import com.fsck.k9.mail.Message
 import com.fsck.k9.mail.Multipart
 import com.fsck.k9.mail.Part
 import com.fsck.k9.mail.internet.BinaryTempFileBody
+import com.fsck.k9.mail.internet.MimeMessage
 import java.io.IOException
 import java.nio.file.Files
 import java.util.Collections
 import java.util.IdentityHashMap
+import net.thunderbird.core.common.mail.Flag
+import net.thunderbird.feature.account.AccountId
+
+/**
+ * Reassembles a stored message with Thunderbird's own part-tree rebuild
+ * ([com.fsck.k9.storage.messages.K9MessageStore.loadMessage]).
+ * The bodies are the store's own (in memory or its attachment files), so nothing here needs releasing; the
+ * callback must still return detached data.
+ */
+internal fun <T> UtMessageStoreProvider.withStoredMessage(
+    account: AccountId,
+    folder: String,
+    uid: String,
+    read: (MimeMessage) -> T,
+): T {
+    val store = get(account)
+    val folderId = checkNotNull(store.getFolderId(folder)) { "Folder absent from store" }
+    return read(checkNotNull(store.loadMessage(folderId, uid)) { "Message absent from store" })
+}
+
+/**
+ * Thunderbird's test for a message it can show whole (`MessageViewInfoExtractor`): downloaded in full and no part
+ * missing.
+ */
+internal fun isStoredMessageComplete(message: Message): Boolean =
+    message.isSet(Flag.X_DOWNLOADED_FULL) && !engineMessageExtractor.hasMissingParts(message)
 
 /** The callback must return detached data, never the parsed Message/Part/Body or an open body stream. */
 internal fun <T> PersistentBackendFolder.withCachedMessage(uid: String, read: (Message) -> T): T {
@@ -39,12 +66,6 @@ private class OwnedMimeResources(val message: Message) : AutoCloseable {
         }
         failure?.let { throw IllegalStateException("Unable to release cached message resources", it) }
     }
-}
-
-/** Own a fresh parse of an immutable cached snapshot, returning detached data only. */
-internal fun <T> withParsedCachedMime(raw: ByteArray, read: (Message) -> T): T {
-    val message = com.fsck.k9.mail.internet.MimeMessage.parseMimeMessage(raw.inputStream(), true, silentEngineLogger)
-    return OwnedMimeResources(message).use { read(it.message) }
 }
 
 /** Only for a newly fetched message owned solely by the caller, after detached fields are copied. */

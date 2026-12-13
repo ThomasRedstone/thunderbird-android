@@ -1,45 +1,53 @@
 plugins {
-    id(ThunderbirdPlugins.Library.androidCompose)
+    id(ThunderbirdPlugins.Library.kmpCompose)
 }
 
-android {
-    namespace = "net.thunderbird.feature.navigation.drawer.dropdown"
-    resourcePrefix = "navigation_drawer_dropdown_"
+kotlin {
+    android {
+        namespace = "net.thunderbird.feature.navigation.drawer.dropdown"
+    }
+    sourceSets {
+        commonMain.dependencies {
+            api(projects.feature.navigation.drawer.api)
 
-    testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
+            implementation(projects.core.ui.contract)
+            implementation(projects.core.ui.theme.api)
+
+            implementation(projects.feature.account.avatar.api)
+            implementation(projects.feature.account.avatar.impl)
+            implementation(projects.feature.mail.account.api)
+            implementation(projects.feature.mail.folder.api)
+            implementation(projects.feature.notification.api)
+
+            implementation(projects.core.featureflag)
+        }
+        androidMain.dependencies {
+            implementation(projects.core.android.account)
+
+            implementation(projects.feature.search.implLegacy)
+            implementation(projects.legacy.mailstore)
+            implementation(projects.legacy.message)
+            implementation(projects.legacy.ui.folder)
+
+            // Fakes used by the previews
+            implementation(projects.feature.account.fake)
+        }
+        jvmTest.dependencies {
+            implementation(libs.mockito.kotlin)
+            implementation(projects.feature.account.fake)
+        }
+        androidHostTest.dependencies {
+            implementation(projects.core.ui.compose.testing)
+            implementation(projects.feature.account.fake)
+
+            implementation(libs.mockito.kotlin)
         }
     }
 }
 
-// Unit tests depend on code from the debug source set
-disableReleaseUnitTests()
-
-dependencies {
-    api(projects.feature.navigation.drawer.api)
-
-    implementation(projects.core.android.account)
-    implementation(projects.core.ui.contract)
-    implementation(projects.core.ui.theme.api)
-
-    implementation(projects.feature.account.avatar.impl)
-    implementation(projects.feature.mail.account.api)
-    implementation(projects.feature.mail.folder.api)
-    implementation(projects.feature.notification.api)
-
-    implementation(projects.feature.search.implLegacy)
-    implementation(projects.legacy.mailstore)
-    implementation(projects.legacy.message)
-    implementation(projects.legacy.ui.folder)
-    implementation(projects.core.featureflag)
-    testImplementation(projects.core.ui.compose.testing)
-
-    testImplementation(libs.mockito.kotlin)
-
-    // Fakes
-    debugImplementation(projects.feature.account.fake)
-    testImplementation(projects.feature.account.fake)
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "net.thunderbird.feature.navigation.drawer.dropdown.resources"
 }
 
 codeCoverage {

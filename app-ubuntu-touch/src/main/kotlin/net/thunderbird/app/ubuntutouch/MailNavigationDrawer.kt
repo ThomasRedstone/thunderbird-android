@@ -21,6 +21,7 @@ internal fun MailNavigationDrawer(
     state: LiveMailState,
     onEvent: (LiveMailEvent) -> Unit,
     onAccounts: () -> Unit,
+    onAddAccount: () -> Unit = onAccounts,
     content: @Composable (openDrawer: () -> Unit) -> Unit,
 ) {
     val source = koinInject<UtDrawerSource>()
@@ -62,7 +63,7 @@ internal fun MailNavigationDrawer(
                     },
                     openUnifiedFolder = {},
                     openSettings = onAccounts,
-                    openAddAccount = onAccounts,
+                    openAddAccount = onAddAccount,
                     closeDrawer = closeDrawer,
                 )
             }

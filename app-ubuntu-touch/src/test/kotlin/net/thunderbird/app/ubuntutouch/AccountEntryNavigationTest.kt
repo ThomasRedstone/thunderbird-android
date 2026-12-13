@@ -3,71 +3,80 @@ package net.thunderbird.app.ubuntutouch
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import net.thunderbird.components.ui.bolt.theme.thunderbird.ThunderbirdBoltTheme
 import net.thunderbird.components.ui.testing.ComposeUiTestHarness
+import net.thunderbird.components.ui.testing.ComposeUiTestScope
+import net.thunderbird.core.featureflag.FeatureFlagProvider
+import net.thunderbird.core.featureflag.FeatureFlagResult
 import net.thunderbird.feature.account.AccountId
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.koin.core.context.GlobalContext
+import org.koin.dsl.module
 
 class AccountEntryNavigationTest : ComposeUiTestHarness() {
-    @get:Rule
-    val koin = DrawerKoinRule()
-
     @get:Rule val directory = TemporaryFolder()
 
+    private val database by lazy { MailDatabase(directory.root.toPath().resolve("mail.sqlite")) }
+
+    @get:Rule
+    val koin = DrawerKoinRule(
+        module {
+            single { UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore()) }
+            single<FeatureFlagProvider> { FeatureFlagProvider { FeatureFlagResult.Unavailable } }
+        },
+        utAccountSetupModule,
+    )
+
     @Test
-    fun `empty mailbox opens account setup through the app UI`() = runComposeTest {
-        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
-            val manager = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
-            var accountsModel: AccountSetupViewModel? = null
-            setContent {
-                val scope = rememberCoroutineScope()
-                val lifecycle = remember { MailWindowLifecycle(scope) }
-                ThunderbirdBoltTheme {
-                    MailApplicationScreen(
-                        keyboard = null,
-                        createAccounts = { AccountSetupViewModel(manager).also { accountsModel = it } },
-                        createMailbox = { LiveMailViewModel(manager, EmptyMailRepository()) },
-                        createComposer = { error("Composer should not open") },
-                        lifecycle = lifecycle,
-                    )
-                }
-            }
+    fun `empty mailbox opens Thunderbird's account setup wizard and returns`() = runComposeTest {
+        showApp(hasAccounts = true)
 
-            var checkpoint = 0
-            suspend fun awaitText(text: String) {
-                checkpoint++
-                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-                while (runCatching { onNodeWithText(text).fetchSemanticsNode() }.isFailure) {
-                    check(System.nanoTime() < deadline) {
-                        "Account setup navigation did not finish at checkpoint $checkpoint"
-                    }
-                    waitForIdle()
-                    withContext(Dispatchers.IO) { delay(10) }
-                }
-            }
+        awaitText("Set up account")
+        onNodeWithText("Set up account").performClick()
+        awaitText("Next")
+        onNodeWithText("Back").performClick()
+        awaitText("Set up account")
+    }
 
-            awaitText("Set up account")
-            onNodeWithText("Set up account").performClick()
-            awaitText("Add account")
-            onNodeWithText("Demo mailbox").assertDoesNotExist()
-            onNodeWithText("Add account").performClick()
-            awaitText("Account setup")
-            onNodeWithText("Cancel").performScrollTo().performClick()
+    @Test
+    fun `first run without accounts starts Thunderbird's onboarding`() = runComposeTest {
+        showApp(hasAccounts = false)
+
+        awaitText("Get started")
+        onNodeWithText("Get started").performClick()
+        awaitText("Next")
+    }
+
+    private fun ComposeUiTestScope.showApp(hasAccounts: Boolean) {
+        val manager = GlobalContext.get().get<UtAccountManager>()
+        setContent {
+            val scope = rememberCoroutineScope()
+            val lifecycle = remember { MailWindowLifecycle(scope) }
+            ThunderbirdBoltTheme {
+                MailApplicationScreen(
+                    keyboard = null,
+                    createAccounts = { AccountSetupViewModel(manager) },
+                    createMailbox = { LiveMailViewModel(manager, EmptyMailRepository()) },
+                    createComposer = { error("Composer should not open") },
+                    lifecycle = lifecycle,
+                    hasAccounts = { hasAccounts },
+                )
+            }
+        }
+    }
+
+    private suspend fun ComposeUiTestScope.awaitText(text: String) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (runCatching { onNodeWithText(text).fetchSemanticsNode() }.isFailure) {
+            check(System.nanoTime() < deadline) { "Account entry did not show $text" }
             waitForIdle()
-            check(accountsModel?.state?.value?.editing == false) {
-                "Cancel did not leave account editing (model=${accountsModel != null}, " +
-                    "editing=${accountsModel?.state?.value?.editing}, busy=${accountsModel?.state?.value?.busy})"
-            }
-            awaitText("Add account")
-            onNodeWithText("Mailboxes").performClick()
-            awaitText("Set up account")
+            withContext(Dispatchers.IO) { delay(10) }
         }
     }
 }

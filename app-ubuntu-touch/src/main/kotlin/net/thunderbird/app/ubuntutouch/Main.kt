@@ -77,6 +77,7 @@ fun main() {
                             messageListRenderer = koin.get<MessageListContract.MessageListScreenRenderer>(),
                             messageListStateMachineFactory = koin.get<MessageListContract.StateMachineFactory>(),
                             createServerSearch = { koin.get<ServerSearchViewModel>() },
+                            hasAccounts = { koin.get<UtAccountManager>().findAll().isNotEmpty() },
                         )
                     }
                 }
@@ -137,11 +138,12 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single { MaliitKeyboard(get()) }
         },
         utDrawerModule,
+        utAccountSetupModule,
         featureNavigationDrawerDropdownDiModule,
     )
 }.koin
 
-private fun currentAppId(): String = System.getenv("APP_ID") ?: "mail-demo.thomasredstone_mail-demo_0.1.32"
+internal fun currentAppId(): String = System.getenv("APP_ID") ?: "mail-demo.thomasredstone_mail-demo_0.1.32"
 
 @Composable
 private fun KeyboardWindowFocus(window: java.awt.Window, keyboard: MaliitKeyboard?, lifecycle: MailWindowLifecycle) {

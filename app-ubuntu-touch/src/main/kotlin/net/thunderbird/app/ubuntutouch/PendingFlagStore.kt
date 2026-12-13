@@ -84,8 +84,10 @@ internal class PendingFlagStore(private val database: MailDatabase) {
         database.execute("DELETE FROM pending_flags WHERE account=?", account.toString())
 
     fun overlay(account: AccountId, folder: String, uid: String, flags: Set<Flag>): Set<Flag> {
-        val validity = PersistentBackendStorage(database, account.toString()).getFolder(folder)
-            .getFolderExtraNumber("imapUidValidity")
+        val storage = PersistentBackendStorage(database, account.toString())
+        // A folder only the store knows has never had a flag queued against it, so there is nothing to overlay.
+        if (folder !in storage.getFolderServerIds()) return flags
+        val validity = storage.getFolder(folder).getFolderExtraNumber("imapUidValidity")
         return flags.toMutableSet().apply {
             list(account).filter { it.folder == folder && it.uid == uid && it.uidValidity == validity }.forEach {
                 if (it.enabled) add(it.flag) else remove(it.flag)

@@ -139,7 +139,13 @@ class ResponseDraftFactoryTest {
         val previous = BinaryTempFileBody.getTempDirectory()
         try {
             BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
-            MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { block(ResponseDraftFactory(it)) }
+            MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+                UtMessageStoreProvider(
+                    directory.root.toPath(),
+                    net.thunderbird.components.core.logging.testing.TestLogger(),
+                )
+                    .use { stores -> block(ResponseDraftFactory(database, stores)) }
+            }
         } finally {
             BinaryTempFileBody.setTempDirectory(previous)
         }

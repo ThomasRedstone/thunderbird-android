@@ -1,7 +1,5 @@
 package net.thunderbird.app.ubuntutouch
 
-import com.fsck.k9.backend.api.FolderInfo
-import com.fsck.k9.mail.FolderType
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
@@ -26,18 +24,8 @@ object ConfinedMessageSourceProbe {
                     PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")),
                 )
                 try {
-                    MailDatabase(directory.resolve("mail.sqlite")).use { database ->
-                        val storage = PersistentBackendStorage(database, account().toString())
-                        storage.createFolderUpdater().use {
-                            it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
-                        }
-                        val folder = storage.getFolder("INBOX").id
-                        database.execute("INSERT INTO messages(folder,uid,mime) VALUES(?,?,?)", folder, "1", raw())
-                        database.execute(
-                            "INSERT INTO flags(folder,uid,flag) VALUES(?,?,'X_DOWNLOADED_FULL')",
-                            folder,
-                            "1",
-                        )
+                    UtMessageStoreProvider(directory, silentEngineLogger).use {
+                        it.seedMessage(account(), "1", raw())
                     }
                     verify(directory)
                     println("Enforcing cached binary source paging, escaping and scope isolation: PASS")
@@ -64,33 +52,46 @@ object ConfinedMessageSourceProbe {
     }
 
     private fun verify(directory: Path) {
-        MailDatabase(directory.resolve("mail.sqlite")).use { database ->
+        UtMessageStoreProvider(directory, silentEngineLogger).use { stores ->
+            val expected = stores.withStoredMessage(account(), "INBOX", "1") { message ->
+                java.io.ByteArrayOutputStream().also { message.writeTo(it) }.toByteArray()
+            }
+            check(expected.size > SOURCE_PAGE_BYTES * 2)
             var offset: Long? = 0
             val text = StringBuilder()
             var pages = 0
             while (offset != null) {
-                val page = cachedMessageSource(database, account(), "INBOX", "1", offset)
-                check(page.complete && page.totalBytes == raw().size.toLong())
+                val page = storedMessageSource(stores, account(), "INBOX", "1", offset)
+                check(page.complete && page.totalBytes == expected.size.toLong())
                 check(page.sizeBytes <= SOURCE_PAGE_BYTES)
                 text.append(page.text)
                 offset = page.nextOffset
                 pages++
             }
-            check(pages == 3 && text.toString() == escapedSourceBytes(raw()))
+            check(
+                pages == (expected.size + SOURCE_PAGE_BYTES - 1) / SOURCE_PAGE_BYTES &&
+                    text.toString() == escapedSourceBytes(expected),
+            )
             val foreign = AccountIdFactory.of("00000000-0000-0000-0000-000000000002")
-            check(runCatching { cachedMessageSource(database, foreign, "INBOX", "1", 0) }.isFailure)
-            check(runCatching { cachedMessageSource(database, account(), "Archive", "1", 0) }.isFailure)
-            check(runCatching { cachedMessageSource(database, account(), "INBOX", "missing", 0) }.isFailure)
-            check(runCatching { cachedMessageSource(database, account(), "INBOX", "1", Long.MAX_VALUE) }.isFailure)
-            check(database.query("PRAGMA quick_check") { getText(0) } == listOf("ok"))
+            check(runCatching { storedMessageSource(stores, foreign, "INBOX", "1", 0) }.isFailure)
+            check(runCatching { storedMessageSource(stores, account(), "Archive", "1", 0) }.isFailure)
+            check(runCatching { storedMessageSource(stores, account(), "INBOX", "missing", 0) }.isFailure)
+            check(runCatching { storedMessageSource(stores, account(), "INBOX", "1", Long.MAX_VALUE) }.isFailure)
         }
     }
 
     private fun account() = AccountIdFactory.of("00000000-0000-0000-0000-000000000001")
-    private fun raw() = ByteArray(SOURCE_PAGE_BYTES * 2 + 17) { ((it * 31) xor (it ushr 8) xor (it ushr 16)).toByte() }
+    private fun raw(): ByteArray = (
+        "From: sender@example.invalid\r\nSubject: Source fixture\r\n" +
+            "Content-Type: multipart/mixed; boundary=x\r\n\r\n--x\r\nContent-Type: text/plain\r\n\r\nBody\r\n" +
+            "--x\r\nContent-Type: application/octet-stream\r\n" +
+            "Content-Disposition: attachment; filename=fixture.bin\r\nContent-Transfer-Encoding: base64\r\n\r\n" +
+            java.util.Base64.getMimeEncoder(76, "\r\n".toByteArray()).encodeToString(
+                ByteArray(SOURCE_PAGE_BYTES * 2) { ((it * 31) xor (it ushr 8) xor (it ushr 16)).toByte() },
+            ) + "\r\n--x--\r\n"
+        ).toByteArray()
     private fun cleanup(directory: Path) {
-        Files.list(directory).use { files -> files.forEach { Files.delete(it) } }
-        Files.delete(directory)
+        check(directory.toFile().deleteRecursively())
     }
 
     private const val PROFILE = "mail-demo.thomasredstone_mail-demo_0.1.27"

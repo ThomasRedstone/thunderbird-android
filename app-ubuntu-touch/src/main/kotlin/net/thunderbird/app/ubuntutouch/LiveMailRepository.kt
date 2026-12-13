@@ -79,10 +79,12 @@ internal class PersistentLiveMailRepository(
     private val actions = PendingFlagStore(database)
 
     override fun source(account: AccountId, folder: String, uid: String, offset: Long): MailSourcePage =
-        cachedMessageSource(database, account, folder, uid, offset)
+        storedMessageSource(requireStores("Source inspection"), account, folder, uid, offset)
 
     override fun respond(account: AccountId, folder: String, uid: String, mode: ResponseMode): String =
-        ResponseDraftFactory(database).create(account, folder, uid, mode)
+        ResponseDraftFactory(database, requireStores("Responses")).create(account, folder, uid, mode)
+
+    private fun requireStores(use: String) = checkNotNull(stores) { "$use is unavailable without the message store" }
 
     override fun changeFlag(account: AccountId, folder: String, uid: String, flag: Flag, value: Boolean) =
         actions.enqueue(account, folder, uid, flag, value)
@@ -120,30 +122,35 @@ internal class PersistentLiveMailRepository(
     }
 
     override fun messages(account: AccountId, folder: String): List<MailSummary> {
-        val store = stores?.get(account)
-        val stored = storedFolder(account, folder) { it.id to it.lastChecked }
-        if (store != null && stored != null && stored.value.second != null) {
-            return store.getMessages(
-                selection = "folder_id = ?",
-                selectionArgs = arrayOf(stored.value.first.toString()),
-                sortOrder = "date DESC, messages.id DESC",
-            ) { message ->
-                val flags = buildSet {
-                    if (message.isRead) add(Flag.SEEN)
-                    if (message.isStarred) add(Flag.FLAGGED)
-                    if (message.isAnswered) add(Flag.ANSWERED)
-                    if (message.isForwarded) add(Flag.FORWARDED)
-                }.let { actions.overlay(account, folder, message.messageServerId, it) }
-                MailSummary(
-                    message.messageServerId,
-                    message.subject ?: "(No subject)",
-                    message.fromAddresses.joinToString { it.toString() },
-                    Flag.SEEN !in flags,
-                    Flag.FLAGGED in flags,
-                    message.messageDate,
-                )
-            }
+        val store = stores?.get(account) ?: return messagesInOlderCache(account, folder)
+        // With the store open, a folder it lacks has no messages yet; the older cache never stands in.
+        val folderId = store.getFolderId(folder)
+        return if (folderId == null) emptyList() else storedSummaries(account, folder, folderId, uid = null)
+    }
+
+    private fun storedSummaries(account: AccountId, folder: String, folderId: Long, uid: String?): List<MailSummary> =
+        checkNotNull(stores).get(account).getMessages(
+            selection = if (uid == null) "folder_id = ?" else "folder_id = ? AND messages.uid = ?",
+            selectionArgs = listOfNotNull(folderId.toString(), uid).toTypedArray(),
+            sortOrder = "date DESC, messages.id DESC",
+        ) { message ->
+            val flags = buildSet {
+                if (message.isRead) add(Flag.SEEN)
+                if (message.isStarred) add(Flag.FLAGGED)
+                if (message.isAnswered) add(Flag.ANSWERED)
+                if (message.isForwarded) add(Flag.FORWARDED)
+            }.let { actions.overlay(account, folder, message.messageServerId, it) }
+            MailSummary(
+                message.messageServerId,
+                message.subject ?: "(No subject)",
+                message.fromAddresses.joinToString { it.toString() },
+                Flag.SEEN !in flags,
+                Flag.FLAGGED in flags,
+                message.messageDate,
+            )
         }
+
+    private fun messagesInOlderCache(account: AccountId, folder: String): List<MailSummary> {
         val cached = storage(account).getFolder(folder)
         return cached.getAllMessagesAndEffectiveDates().entries.sortedByDescending {
             it.value ?: 0L
@@ -159,6 +166,29 @@ internal class PersistentLiveMailRepository(
         stores?.get(account)?.getFolder(folder) { Found(read(it)) }
 
     override fun content(account: AccountId, folder: String, uid: String): MailContent {
+        // Only a repository built without the store (server-search results, which sync does not yet write to it)
+        // still reads the older cache.
+        val readers = stores ?: return contentInOlderCache(account, folder, uid)
+        val folderId = checkNotNull(readers.get(account).getFolderId(folder)) { "Folder absent from store" }
+        val summary =
+            storedSummaries(account, folder, folderId, uid).singleOrNull() ?: error("Message absent from store")
+        return readers.withStoredMessage(account, folder, uid) { message ->
+            val text = plainTextBody(message)
+            val complete = isStoredMessageComplete(message)
+            MailContent(
+                summary,
+                text ?: htmlTextBody(message) ?: "No cached readable body.",
+                complete,
+                text != null,
+                if (complete) attachmentParts(message).map(::attachmentInfoWithSize) else emptyList(),
+                bodyHtml?.let { renderer -> runCatching { renderer.render(message) }.getOrNull() },
+                mailRecipients(message),
+                replyActions(message, AccountSettingsStorage(database).all().find { it.id == account }?.address),
+            )
+        }
+    }
+
+    private fun contentInOlderCache(account: AccountId, folder: String, uid: String): MailContent {
         val cached = storage(account).getFolder(folder)
         return cached.withCachedMessage(uid) { message ->
             val text = plainTextBody(message)

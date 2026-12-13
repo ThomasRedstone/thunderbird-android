@@ -156,6 +156,53 @@ class StoreBackedSyncTest {
         }
     }
 
+    @Test
+    fun `content source and summary come from the store with nothing in the older cache`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            UtMessageStoreProvider(directory.root.toPath(), TestLogger()).use { stores ->
+                val (account, manager) = createAccount(database)
+                stores.seedMessage(
+                    account,
+                    "7",
+                    "From: sender@example.invalid\r\nSubject: Stored only\r\n\r\nStored body",
+                    flags = setOf(Flag.SEEN),
+                )
+                stores.seedMessage(
+                    account,
+                    "8",
+                    "From: sender@example.invalid\r\nSubject: Header only\r\n\r\n",
+                    state = MessageDownloadState.ENVELOPE,
+                )
+                val repository = PersistentLiveMailRepository(
+                    database,
+                    ForegroundMailSessionFactory(
+                        manager,
+                        database,
+                        JvmTrustedSocketFactory(),
+                        TestLogger(),
+                        directory.root.toPath().resolve("mime"),
+                        stores = stores,
+                    ),
+                    stores = stores,
+                )
+                assertThat(PersistentBackendStorage(database, account.toString()).getFolderServerIds())
+                    .isEqualTo(emptyList())
+                assertThat(repository.messages(account, "INBOX").map { it.subject }.toSet())
+                    .isEqualTo(setOf("Stored only", "Header only"))
+                val full = repository.content(account, "INBOX", "7")
+                assertThat(full.body.trim()).isEqualTo("Stored body")
+                assertThat(full.complete).isTrue()
+                assertThat(full.summary.unread).isFalse()
+                val partial = repository.content(account, "INBOX", "8")
+                assertThat(partial.complete).isFalse()
+                val source = repository.source(account, "INBOX", "7", 0)
+                assertThat(source.text.contains("Subject: Stored only")).isTrue()
+                assertThat(source.complete).isTrue()
+                assertThat(runCatching { repository.content(account, "INBOX", "missing") }.isFailure).isTrue()
+            }
+        }
+    }
+
     private fun createAccount(database: MailDatabase): Pair<AccountId, UtAccountManager> {
         val account = AccountIdFactory.create()
         val manager = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())

@@ -1,7 +1,5 @@
 package net.thunderbird.app.ubuntutouch
 
-import com.fsck.k9.backend.api.FolderInfo
-import com.fsck.k9.mail.FolderType
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
@@ -58,16 +56,16 @@ object ConfinedAttachmentProbe {
 
     internal fun prepareFixture(directory: Path) {
         initialize(directory)
-        MailDatabase(directory.resolve("mail.sqlite")).use { database ->
-            populate(database)
+        UtMessageStoreProvider(directory, silentEngineLogger).use { stores ->
+            populate(stores)
             val exports = directory.resolve("exports")
-            val attachments = CachedAttachmentStore(database, exports)
+            val attachments = CachedAttachmentStore(stores, exports)
             val selected = attachments.list(accountId(), "INBOX", "1").single()
             check(selected.displayName == NAME)
             val journal = ContentExportJournal(directory.resolve("journal"), exports)
             val broker = AttachmentProbeBroker()
             val controller = ContentExportController(
-                CachedMessageExport(database, exports),
+                CachedMessageExport(stores, exports),
                 journal,
                 broker,
                 { it == accountId() },
@@ -94,8 +92,7 @@ object ConfinedAttachmentProbe {
 
     internal fun verifyFixture(directory: Path) {
         initialize(directory)
-        MailDatabase(directory.resolve("mail.sqlite")).use { database ->
-            check(database.query("PRAGMA quick_check") { getText(0) } == listOf("ok"))
+        UtMessageStoreProvider(directory, silentEngineLogger).use { stores ->
             val exports = directory.resolve("exports")
             val journal = ContentExportJournal(directory.resolve("journal"), exports)
             val pending = journal.records().single()
@@ -104,11 +101,11 @@ object ConfinedAttachmentProbe {
             check(Files.readAllBytes(journal.file(pending)).contentEquals(bytes()))
             val broker = AttachmentProbeBroker()
             val controller = ContentExportController(
-                CachedMessageExport(database, exports),
+                CachedMessageExport(stores, exports),
                 journal,
                 broker,
                 { true },
-                CachedAttachmentStore(database, exports),
+                CachedAttachmentStore(stores, exports),
             )
             check(controller.recover().single().record == pending)
             check(broker.charges == 0)
@@ -118,20 +115,14 @@ object ConfinedAttachmentProbe {
         }
     }
 
-    private fun populate(database: MailDatabase) {
-        val storage = PersistentBackendStorage(database, accountId().toString())
-        storage.createFolderUpdater().use {
-            it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
-        }
+    private fun populate(stores: UtMessageStoreProvider) {
         val raw = "Content-Type: multipart/mixed; boundary=x\r\n\r\n" +
             "--x\r\nContent-Type: text/plain\r\n\r\nBody\r\n" +
             "--x\r\nContent-Type: application/octet-stream\r\n" +
             "Content-Disposition: attachment; filename*=utf-8''caf%C3%A9%20final.bin\r\n" +
             "Content-Transfer-Encoding: base64\r\n\r\n" +
             Base64.getMimeEncoder().encodeToString(bytes()) + "\r\n--x--\r\n"
-        val folder = storage.getFolder("INBOX").id
-        database.execute("INSERT INTO messages(folder,uid,mime) VALUES(?,'1',?)", folder, raw.toByteArray())
-        database.execute("INSERT INTO flags(folder,uid,flag) VALUES(?,'1','X_DOWNLOADED_FULL')", folder)
+        stores.seedMessage(accountId(), "1", raw)
     }
 
     private fun initialize(directory: Path) {
@@ -150,6 +141,8 @@ object ConfinedAttachmentProbe {
                 Files.delete(path)
             }
         }
+        val store = directory.resolve("thunderbird-store")
+        if (Files.exists(store, LinkOption.NOFOLLOW_LINKS)) check(store.toFile().deleteRecursively())
         val owned = setOf("mail.sqlite", "mail.sqlite-journal", "mail.sqlite-wal", "mail.sqlite-shm")
         Files.list(directory).use { stream ->
             val paths = stream.toList()

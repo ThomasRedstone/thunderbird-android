@@ -56,34 +56,38 @@ internal object SearchRuntimeFixture {
         val path = directory.resolve("mail.sqlite")
         val primary = account("Primary")
         val secondary = account("Secondary")
-        MailDatabase(path).use { database -> seed(database, listOf(primary, secondary)) }
+        UtMessageStoreProvider(directory, logger).use { stores ->
+            MailDatabase(path).use { database -> seed(database, stores, listOf(primary, secondary)) }
+        }
         val before = bodyFiles(directory.resolve("mime"))
-        MailDatabase(path).use { database ->
-            val manager = UtAccountManager(AccountSettingsStorage(database), noSecrets)
-            val sessions =
-                ForegroundMailSessionFactory(
-                    manager,
-                    database,
-                    JvmTrustedSocketFactory(),
-                    logger,
-                    directory.resolve("mime"),
-                )
-            val repository = PersistentLiveMailRepository(database, sessions)
-            val model = withContext(Dispatchers.Main) { LiveMailViewModel(manager, repository) }
-            try {
-                withContext(Dispatchers.Main) { navigate(model, primary, secondary) }
-                check(PendingFlagStore(database).list(primary.id).isEmpty())
-                check(PendingFlagStore(database).list(secondary.id).single().folder == "INBOX")
-                check(OutgoingMailStore(database).list(primary.id).isEmpty())
-                check(OutgoingMailStore(database).list(secondary.id).single().state == OutgoingState.DRAFT)
-                val attachments = CachedAttachmentStore(database, directory.resolve("exports"))
-                val info = attachments.list(secondary.id, "INBOX", "1").single()
-                attachments.prepare(secondary.id, "INBOX", "1", info.reference).use {
-                    check(Files.readAllBytes(it.file).contentEquals(byteArrayOf(0, 1, 2, 3, 4, 5)))
+        UtMessageStoreProvider(directory, logger).use { stores ->
+            MailDatabase(path).use { database ->
+                val manager = UtAccountManager(AccountSettingsStorage(database), noSecrets)
+                val sessions =
+                    ForegroundMailSessionFactory(
+                        manager,
+                        database,
+                        JvmTrustedSocketFactory(),
+                        logger,
+                        directory.resolve("mime"),
+                    )
+                val repository = PersistentLiveMailRepository(database, sessions, stores = stores)
+                val model = withContext(Dispatchers.Main) { LiveMailViewModel(manager, repository) }
+                try {
+                    withContext(Dispatchers.Main) { navigate(model, primary, secondary) }
+                    check(PendingFlagStore(database).list(primary.id).isEmpty())
+                    check(PendingFlagStore(database).list(secondary.id).single().folder == "INBOX")
+                    check(OutgoingMailStore(database).list(primary.id).isEmpty())
+                    check(OutgoingMailStore(database).list(secondary.id).single().state == OutgoingState.DRAFT)
+                    val attachments = CachedAttachmentStore(stores, directory.resolve("exports"))
+                    val info = attachments.list(secondary.id, "INBOX", "1").single()
+                    attachments.prepare(secondary.id, "INBOX", "1", info.reference).use {
+                        check(Files.readAllBytes(it.file).contentEquals(byteArrayOf(0, 1, 2, 3, 4, 5)))
+                    }
+                    Files.list(directory.resolve("exports")).use { check(it.count() == 0L) }
+                } finally {
+                    withContext(Dispatchers.Main) { model.close() }
                 }
-                Files.list(directory.resolve("exports")).use { check(it.count() == 0L) }
-            } finally {
-                withContext(Dispatchers.Main) { model.close() }
             }
         }
         check(bodyFiles(directory.resolve("mime")) == before) { "Cached MIME resources were not released" }
@@ -118,7 +122,7 @@ internal object SearchRuntimeFixture {
         check(model.state.value.searchHits.size == 2 && model.state.value.notice == null)
     }
 
-    private suspend fun seed(database: MailDatabase, accounts: List<UtMailAccount>) {
+    private suspend fun seed(database: MailDatabase, stores: UtMessageStoreProvider, accounts: List<UtMailAccount>) {
         for (account in accounts) {
             AccountSettingsStorage(database).insert(account)
             val storage = PersistentBackendStorage(database, account.id.toString())
@@ -141,6 +145,7 @@ internal object SearchRuntimeFixture {
                     "1"
             }
             folder.saveMessage(message, MessageDownloadState.FULL)
+            stores.seedMessage(account.id, "1", raw)
         }
     }
 

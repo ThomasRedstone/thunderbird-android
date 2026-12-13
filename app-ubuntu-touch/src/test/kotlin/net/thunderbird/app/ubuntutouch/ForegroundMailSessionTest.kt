@@ -1069,7 +1069,16 @@ class ForegroundMailSessionTest {
         server.userManager.getUser("fixture").deliver(
             JakartaMessage(JakartaSession.getInstance(Properties()), raw.byteInputStream()),
         )
-        var repository = PersistentLiveMailRepository(database, factory())
+        val stores = UtMessageStoreProvider(directory.root.toPath(), logger)
+        fun storeFactory() = ForegroundMailSessionFactory(
+            accounts,
+            database,
+            JvmTrustedSocketFactory(systemTrustManager(trustedCertificates)),
+            logger,
+            directory.root.toPath().resolve("mime"),
+            stores = stores,
+        )
+        var repository = PersistentLiveMailRepository(database, storeFactory(), stores = stores)
         repository.refresh(account.id, "INBOX")
         val uid = repository.messages(account.id, "INBOX").single().id
         val draft = repository.respond(account.id, "INBOX", uid, ResponseMode.REPLY)
@@ -1088,9 +1097,8 @@ class ForegroundMailSessionTest {
                 .isEqualTo("<response-root@example.invalid> <response-parent@example.invalid>")
             assertThat(received.content.toString().contains("> Body λ")).isTrue()
         }
-        repository = PersistentLiveMailRepository(database, factory())
-        val cached = PersistentBackendStorage(database, account.id.toString()).getFolder("INBOX")
-        cached.setMessageFlag(uid, Flag.X_DOWNLOADED_FULL, false)
+        repository = PersistentLiveMailRepository(database, storeFactory(), stores = stores)
+        stores.backendStorage(account.id).getFolder("INBOX").setMessageFlag(uid, Flag.X_DOWNLOADED_FULL, false)
         val before = store.list(account.id).size
         assertThat(
             runCatching {
@@ -1098,6 +1106,7 @@ class ForegroundMailSessionTest {
             }.isFailure,
         ).isTrue()
         assertThat(store.list(account.id).size).isEqualTo(before)
+        stores.close()
     }
 
     @Test

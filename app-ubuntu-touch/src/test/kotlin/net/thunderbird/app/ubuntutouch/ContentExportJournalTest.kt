@@ -3,11 +3,10 @@ package net.thunderbird.app.ubuntutouch
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
-import com.fsck.k9.backend.api.FolderInfo
-import com.fsck.k9.mail.FolderType
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 import kotlinx.coroutines.CancellationException
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
 import org.junit.Test
@@ -67,34 +66,34 @@ class ContentExportJournalTest {
 
     @Test
     fun `preparing record survives source transaction rollback and can forget only the removed lease`() {
-        val path = directory.root.toPath().resolve("mail.sqlite")
         val exports = directory.root.toPath().resolve("exports")
         val root = directory.root.toPath().resolve("journal")
         val journal = ContentExportJournal(root, exports)
-        MailDatabase(path).use { database ->
-            val account = AccountIdFactory.create()
-            val storage = PersistentBackendStorage(database, account.toString())
-            storage.createFolderUpdater().use {
-                it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
+        withBinaryTempDirectory(directory.root) {
+            UtMessageStoreProvider(directory.root.toPath(), TestLogger()).use { stores ->
+                val account = AccountIdFactory.create()
+                stores.seedMessage(account, "1", "Subject: Fixture\r\n\r\n" + "x".repeat(100003))
+                var reserved: ExportLeaseRecord? = null
+                var checks = 0
+                val testSubject = CachedMessageExport(stores, exports)
+                assertThat(
+                    runCatching {
+                        testSubject.prepare(
+                            account,
+                            "INBOX",
+                            "1",
+                            reserved = { reserved = journal.reserve(it, account) },
+                        ) {
+                            if (++checks == 3) throw CancellationException("Synthetic cancellation")
+                        }
+                    }.exceptionOrNull() is CancellationException,
+                ).isTrue()
+                val pending = checkNotNull(reserved)
+                assertThat(ContentExportJournal(root, exports).records()).isEqualTo(listOf(pending))
+                journal.forgetReleased(pending)
+                assertThat(journal.records()).isEqualTo(emptyList())
+                assertThat(stores.get(account).isMessagePresent(1L, "1")).isTrue()
             }
-            val folder = storage.getFolder("INBOX").id
-            database.execute("INSERT INTO messages(folder,uid,mime) VALUES(?,?,?)", folder, "1", ByteArray(100003))
-            database.execute("INSERT INTO flags(folder,uid,flag) VALUES(?,?,'X_DOWNLOADED_FULL')", folder, "1")
-            var reserved: ExportLeaseRecord? = null
-            var checks = 0
-            val testSubject = CachedMessageExport(database, exports)
-            assertThat(
-                runCatching {
-                    testSubject.prepare(account, "INBOX", "1", reserved = { reserved = journal.reserve(it, account) }) {
-                        if (++checks == 3) throw CancellationException("Synthetic cancellation")
-                    }
-                }.exceptionOrNull() is CancellationException,
-            ).isTrue()
-            val pending = checkNotNull(reserved)
-            assertThat(ContentExportJournal(root, exports).records()).isEqualTo(listOf(pending))
-            journal.forgetReleased(pending)
-            assertThat(journal.records()).isEqualTo(emptyList())
-            assertThat(database.query("SELECT length(mime) FROM messages") { getLong(0) }.single()).isEqualTo(100003L)
         }
     }
 

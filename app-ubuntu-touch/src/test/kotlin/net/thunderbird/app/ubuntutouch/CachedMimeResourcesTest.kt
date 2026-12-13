@@ -49,51 +49,56 @@ class CachedMimeResourcesTest {
     @Test
     fun `repeated cached summaries body search and replies release parsed body files`() = runTest {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
-            val account = seed(database)
-            val manager = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
-            val sessions = ForegroundMailSessionFactory(
-                manager,
-                database,
-                JvmTrustedSocketFactory(),
-                logger,
-                directory.root.toPath(),
-            )
-            val testSubject = PersistentLiveMailRepository(database, sessions)
-            val before = bodyFiles()
-            repeat(3) {
-                assertThat(testSubject.messages(account.id, "INBOX").single().subject).isEqualTo("Resource fixture")
-                assertThat(testSubject.content(account.id, "INBOX", "1").body.trim()).isEqualTo("Body λ")
-                assertThat(testSubject.searchAccount(account.id, "body", {}).size).isEqualTo(1)
-                testSubject.respond(account.id, "INBOX", "1", ResponseMode.REPLY)
+            UtMessageStoreProvider(directory.root.toPath(), logger).use { stores ->
+                val account = seed(database, stores = stores)
+                val manager = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
+                val sessions = ForegroundMailSessionFactory(
+                    manager,
+                    database,
+                    JvmTrustedSocketFactory(),
+                    logger,
+                    directory.root.toPath(),
+                )
+                val testSubject = PersistentLiveMailRepository(database, sessions, stores = stores)
+                val before = bodyFiles()
+                repeat(3) {
+                    assertThat(testSubject.messages(account.id, "INBOX").single().subject).isEqualTo("Resource fixture")
+                    assertThat(testSubject.content(account.id, "INBOX", "1").body.trim()).isEqualTo("Body λ")
+                    assertThat(testSubject.searchAccount(account.id, "body", {}).size).isEqualTo(1)
+                    testSubject.respond(account.id, "INBOX", "1", ResponseMode.REPLY)
+                }
+                assertThat(bodyFiles()).isEqualTo(before)
+                assertThat(OutgoingMailStore(database).list(account.id).size).isEqualTo(3)
             }
-            assertThat(bodyFiles()).isEqualTo(before)
-            assertThat(OutgoingMailStore(database).list(account.id).size).isEqualTo(3)
         }
     }
 
     @Test
     fun `HTML-only cached message displays inert text without remote references`() = runTest {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
-            val account = seed(database)
-            val html = "From: sender@example.invalid\r\nSubject: HTML fixture\r\n" +
-                "Content-Type: text/html; charset=utf-8\r\n\r\n" +
-                "<html><body><p>Hello &amp; World</p>" +
-                "<img src='https://remote.example.invalid/pixel'>" +
-                "<script>secret-script</script><style>secret-style</style>" +
-                "<a href='https://remote.example.invalid/click'>offer</a></body></html>"
-            database.execute("UPDATE messages SET mime=?", html.toByteArray())
-            val manager = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
-            val sessions = ForegroundMailSessionFactory(
-                manager,
-                database,
-                JvmTrustedSocketFactory(),
-                logger,
-                directory.root.toPath(),
-            )
-            val content = PersistentLiveMailRepository(database, sessions).content(account.id, "INBOX", "1")
-            assertThat(content.body).isEqualTo("Hello & World offer")
-            assertThat(content.plainText).isEqualTo(false)
-            assertThat(content.complete).isEqualTo(true)
+            UtMessageStoreProvider(directory.root.toPath(), logger).use { stores ->
+                val account = seed(database)
+                val html = "From: sender@example.invalid\r\nSubject: HTML fixture\r\n" +
+                    "Content-Type: text/html; charset=utf-8\r\n\r\n" +
+                    "<html><body><p>Hello &amp; World</p>" +
+                    "<img src='https://remote.example.invalid/pixel'>" +
+                    "<script>secret-script</script><style>secret-style</style>" +
+                    "<a href='https://remote.example.invalid/click'>offer</a></body></html>"
+                stores.seedMessage(account.id, "1", html)
+                val manager = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
+                val sessions = ForegroundMailSessionFactory(
+                    manager,
+                    database,
+                    JvmTrustedSocketFactory(),
+                    logger,
+                    directory.root.toPath(),
+                )
+                val content = PersistentLiveMailRepository(database, sessions, stores = stores)
+                    .content(account.id, "INBOX", "1")
+                assertThat(content.body).isEqualTo("Hello & World offer")
+                assertThat(content.plainText).isEqualTo(false)
+                assertThat(content.complete).isEqualTo(true)
+            }
         }
     }
 
@@ -163,7 +168,11 @@ class CachedMimeResourcesTest {
 
     private fun bodyFiles() = directory.root.listFiles().orEmpty().filter { it.name.startsWith("body") }.toSet()
 
-    private suspend fun seed(database: MailDatabase, nested: Boolean = false): UtMailAccount {
+    private suspend fun seed(
+        database: MailDatabase,
+        nested: Boolean = false,
+        stores: UtMessageStoreProvider? = null,
+    ): UtMailAccount {
         val id = AccountIdFactory.create()
         val settings = ServerSettings(
             "imap",
@@ -201,6 +210,7 @@ class CachedMimeResourcesTest {
         }
         val message = MimeMessage.parseMimeMessage(raw.byteInputStream(), true, silentEngineLogger).apply { uid = "1" }
         storage.getFolder("INBOX").saveMessage(message, MessageDownloadState.FULL)
+        stores?.seedMessage(id, "1", raw)
         return account
     }
 }

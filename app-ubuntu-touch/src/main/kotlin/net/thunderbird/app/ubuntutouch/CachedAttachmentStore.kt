@@ -5,6 +5,7 @@ import com.fsck.k9.mail.Message
 import com.fsck.k9.mail.Part
 import com.fsck.k9.mail.internet.MimeUtility
 import com.fsck.k9.mail.internet.RawDataBody
+import java.io.IOException
 import java.io.OutputStream
 import java.nio.channels.FileChannel
 import java.nio.file.Path
@@ -45,7 +46,7 @@ internal class PreparedAttachment(
 
 /** Local cached access only. Exporting a file does not itself open/share it with another application. */
 internal class CachedAttachmentStore(
-    private val database: MailDatabase,
+    private val stores: UtMessageStoreProvider,
     private val exportRoot: Path,
     private val maximumRawBytes: Long = DEFAULT_RAW_LIMIT,
     private val maximumDecodedBytes: Long = DEFAULT_DECODED_LIMIT,
@@ -54,15 +55,12 @@ internal class CachedAttachmentStore(
         require(maximumRawBytes > 0 && maximumDecodedBytes > 0)
     }
 
-    fun list(account: AccountId, folder: String, uid: String): List<CachedAttachment> {
-        val raw = snapshot(account, folder, uid)
-        val fingerprint = fingerprint(raw)
-        return withParsedCachedMime(raw) { message ->
+    fun list(account: AccountId, folder: String, uid: String): List<CachedAttachment> =
+        snapshot(account, folder, uid) { message, fingerprint ->
             attachmentParts(message).mapIndexed { index, part ->
                 describe(AttachmentReference(account, folder, uid, fingerprint, index), part)
             }
         }
-    }
 
     @Suppress("TooGenericExceptionCaught") // Release a provisional export on every failure; rethrow unchanged.
     fun prepare(
@@ -75,11 +73,10 @@ internal class CachedAttachmentStore(
     ): PreparedAttachment {
         require(reference.account == account && reference.folder == folder && reference.uid == uid)
         checkActive()
-        val raw = snapshot(account, folder, uid)
-        check(fingerprint(raw) == reference.fingerprint) { "Cached message changed; reload attachments" }
         var target: AttachmentTarget? = null
         try {
-            val result = withParsedCachedMime(raw) { message ->
+            val result = snapshot(account, folder, uid) { message, fingerprint ->
+                check(fingerprint == reference.fingerprint) { "Cached message changed; reload attachments" }
                 val part = attachmentParts(message).getOrNull(reference.ordinal) ?: error("Attachment absent")
                 val info = describe(reference, part)
                 checkActive()
@@ -112,15 +109,23 @@ internal class CachedAttachmentStore(
         }
     }
 
-    private fun snapshot(account: AccountId, folder: String, uid: String): ByteArray = database.query(
-        """SELECT m.mime FROM messages m JOIN folders f ON f.id=m.folder
-            WHERE f.account=? AND f.server_id=? AND m.uid=? AND length(m.mime)<=?
-            AND EXISTS(SELECT 1 FROM flags WHERE folder=m.folder AND uid=m.uid AND flag='X_DOWNLOADED_FULL')""",
-        account.toString(),
-        folder,
-        uid,
-        maximumRawBytes,
-    ) { getBlob(0) }.singleOrNull() ?: error("A complete cached message within the attachment size limit is required")
+    /**
+     * One reassembly of the stored message, read whole (Thunderbird's test for a complete message) and within the raw
+     * size limit, with the fingerprint of exactly what Thunderbird serialises for it.
+     */
+    private fun <T> snapshot(account: AccountId, folder: String, uid: String, read: (Message, String) -> T): T =
+        stores.withStoredMessage(account, folder, uid) { message ->
+            check(isStoredMessageComplete(message)) {
+                "A complete cached message within the attachment size limit is required"
+            }
+            read(message, fingerprint(message))
+        }
+
+    private fun fingerprint(message: Message): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        message.writeTo(DigestOutput(digest, maximumRawBytes))
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
 
     private fun describe(reference: AttachmentReference, part: Part): CachedAttachment {
         val info = attachmentInfo(part)
@@ -143,9 +148,6 @@ internal class CachedAttachmentStore(
 
 private const val DEFAULT_RAW_LIMIT = 96L * 1024 * 1024
 private const val DEFAULT_DECODED_LIMIT = 64L * 1024 * 1024
-private fun fingerprint(raw: ByteArray): String =
-    MessageDigest.getInstance("SHA-256").digest(raw).joinToString("") { "%02x".format(it) }
-
 private val SUPPORTED_ENCODINGS = setOf("7bit", "8bit", "binary", "base64", "quoted-printable")
 
 private class BoundedAttachmentOutput(
@@ -175,4 +177,26 @@ private class BoundedAttachmentOutput(
     }
 
     override fun flush() = output.flush()
+}
+
+/** Feeds a digest, refusing a message bigger than the raw limit. */
+private class DigestOutput(private val digest: MessageDigest, private val limit: Long) : OutputStream() {
+    private var size = 0L
+
+    override fun write(value: Int) {
+        reserve(1)
+        digest.update(value.toByte())
+    }
+
+    override fun write(bytes: ByteArray, offset: Int, length: Int) {
+        reserve(length)
+        digest.update(bytes, offset, length)
+    }
+
+    private fun reserve(count: Int) {
+        if (size > limit - count) {
+            throw IOException("A complete cached message within the attachment size limit is required")
+        }
+        size += count
+    }
 }

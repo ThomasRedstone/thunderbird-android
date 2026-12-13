@@ -34,5 +34,7 @@
     <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$8</ID>
     <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$9</ID>
     <ID>MaxLineLength:RetrieveMessageListOperationsTest.kt:RetrieveMessageListOperationsTest$fun</ID>
+    <ID>LongMethod:MoveMessageOperationsTest.kt:MoveMessageOperationsTest$@Test fun `move message when destination has empty message entry`</ID>
+    <ID>LongMethod:ThreadMessageOperationsTest.kt:ThreadMessageOperationsTest$@Test fun `merge two existing threads`</ID>
   </CurrentIssues>
 </SmellBaseline>

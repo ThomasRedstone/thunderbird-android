@@ -35,17 +35,19 @@ internal class CopyMessageOperations(
     ): Long {
         val rootMessagePart = copyMessageParts(database, messageId)
 
+        val sharedDatabase = FrameworkSQLiteDatabase(database)
         val threadInfo = threadMessageOperations.doMessageThreading(
-            database,
+            sharedDatabase,
             folderId = destinationFolderId,
-            threadHeaders = threadMessageOperations.getMessageThreadHeaders(database, messageId),
+            threadHeaders = threadMessageOperations.getMessageThreadHeaders(sharedDatabase, messageId),
         )
+        val threadedMessageId = threadInfo?.messageId
 
-        return if (threadInfo?.messageId != null) {
+        return if (threadedMessageId != null) {
             updateMessageRow(
                 database,
                 sourceMessageId = messageId,
-                destinationMessageId = threadInfo.messageId,
+                destinationMessageId = threadedMessageId,
                 destinationFolderId,
                 rootMessagePart,
             )
@@ -59,7 +61,7 @@ internal class CopyMessageOperations(
 
             if (threadInfo?.threadId == null) {
                 threadMessageOperations.createThreadEntry(
-                    database,
+                    sharedDatabase,
                     newMessageId,
                     threadInfo?.rootId,
                     threadInfo?.parentId,

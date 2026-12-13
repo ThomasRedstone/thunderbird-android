@@ -49,7 +49,7 @@ class K9MessageStore(
         localMessageUidPrefixProvider = localMessageUidPrefixProvider,
     )
     private val moveMessageOperations = MoveMessageOperations(
-        database = database,
+        database = sharedDatabase,
         threadMessageOperations = threadMessageOperations,
         accountId = accountId,
         localMessageUidPrefixProvider = localMessageUidPrefixProvider,

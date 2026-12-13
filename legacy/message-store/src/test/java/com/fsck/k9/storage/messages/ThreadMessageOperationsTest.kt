@@ -1,18 +1,18 @@
 package com.fsck.k9.storage.messages
 
-import android.database.sqlite.SQLiteDatabase
+
 import assertk.assertThat
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
-import com.fsck.k9.storage.RobolectricTest
+import net.thunderbird.legacy.sqlite.ConnectionSQLiteDatabase
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
-class ThreadMessageOperationsTest : RobolectricTest() {
-    private lateinit var sqliteDatabase: SQLiteDatabase
+class ThreadMessageOperationsTest  {
+    private lateinit var sqliteDatabase: ConnectionSQLiteDatabase
     private lateinit var threadMessageOperations: ThreadMessageOperations
 
     @Before

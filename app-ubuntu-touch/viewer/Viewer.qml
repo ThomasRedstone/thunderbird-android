@@ -61,9 +61,9 @@ ApplicationWindow {
                 return
             request.reject()
             if (request.navigationType === WebEngineNavigationRequest.LinkClickedNavigation)
-                bridge.openLink(request.url)
+                confirmLink.ask(request.url)
         }
-        onNewWindowRequested: function(request) { bridge.openLink(request.requestedUrl) }
+        onNewWindowRequested: function(request) { confirmLink.ask(request.requestedUrl) }
         onLoadingChanged: function(info) {
             if (info.status === WebEngineView.LoadSucceededStatus)
                 bridge.loaded(window, true, title)
@@ -71,5 +71,45 @@ ApplicationWindow {
                 bridge.loaded(window, false, title)
         }
         onContextMenuRequested: function(request) { request.accepted = true }
+
+        // Desktop Chromium ignores the viewport meta tag, so a message laid out wider than the window
+        // (a fixed-width newsletter table, say) is zoomed out to fit. Text alone never needs it: the
+        // reader styles give the body the window's width. No page script is involved.
+        function fitToWidth() {
+            if (width <= 0 || contentsSize.width <= 0) return
+            const laidOut = contentsSize.width / zoomFactor
+            const fit = Math.max(minimumZoom, Math.min(1, width / laidOut))
+            if (Math.abs(fit - zoomFactor) < 0.01) return
+            zoomFactor = fit
+            bridge.zoomed(fit)
+        }
+        readonly property real minimumZoom: 0.3
+        onContentsSizeChanged: fitToWidth()
+        onWidthChanged: fitToWidth()
+    }
+
+    // A tapped link is shown in full before anything opens it, so a misleading link text can be checked.
+    Dialog {
+        id: confirmLink
+        objectName: "confirmLink"
+        property url target
+        function ask(url) {
+            target = url
+            open()
+        }
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 480)
+        modal: true
+        title: "Open this link?"
+        standardButtons: Dialog.Open | Dialog.Cancel
+        Label {
+            width: parent.width
+            text: confirmLink.target.toString()
+            textFormat: Text.PlainText
+            wrapMode: Text.WrapAnywhere
+            maximumLineCount: 8
+            elide: Text.ElideRight
+        }
+        onAccepted: bridge.openLink(target)
     }
 }

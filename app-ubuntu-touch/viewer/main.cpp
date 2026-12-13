@@ -74,6 +74,9 @@ public:
         out() << "link " << url.toString(QUrl::FullyEncoded) << Qt::endl;
     }
 
+    // Reports the fit-to-width zoom, for the PC check; the mail app ignores it.
+    Q_INVOKABLE void zoomed(qreal factor) { out() << "zoom " << QString::number(factor, 'f', 2) << Qt::endl; }
+
     // Reports the outcome of a load without any document content.
     Q_INVOKABLE void loaded(QQuickWindow *window, bool ok, const QString &title)
     {

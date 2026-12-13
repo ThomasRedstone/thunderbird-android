@@ -34,19 +34,6 @@
     <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$7</ID>
     <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$8</ID>
     <ID>MagicNumber:CopyMessageOperations.kt:CopyMessageOperations$9</ID>
-    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$10</ID>
-    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$11</ID>
-    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$12</ID>
-    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$13</ID>
-    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$14</ID>
-    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$15</ID>
-    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$3</ID>
-    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$4</ID>
-    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$5</ID>
-    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$6</ID>
-    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$7</ID>
-    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$8</ID>
-    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$9</ID>
     <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$10</ID>
     <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$11</ID>
     <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$12</ID>
@@ -76,8 +63,6 @@
     <ID>SwallowedException:SaveMessageOperations.kt:SaveMessageOperations$e: IOException</ID>
     <ID>TooManyFunctions:K9MessageStore.kt:K9MessageStore : MessageStore</ID>
     <ID>TooManyFunctions:MigrationTo73.kt:MigrationTo73</ID>
-    <ID>TooManyFunctions:RetrieveFolderOperations.kt:RetrieveFolderOperations</ID>
     <ID>TooManyFunctions:SaveMessageOperations.kt:SaveMessageOperations</ID>
-    <ID>TooManyFunctions:UpdateFolderOperations.kt:UpdateFolderOperations</ID>
   </CurrentIssues>
 </SmellBaseline>

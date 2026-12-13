@@ -9,6 +9,11 @@ dependencies {
     api(projects.core.preference.api)
     api(projects.core.logging.api)
     implementation(projects.core.common)
+    implementation(projects.legacy.message)
+    implementation(projects.mail.common)
+    implementation(projects.feature.mail.folder.api)
+    implementation(projects.feature.mail.account.api)
+    implementation(projects.feature.search.implLegacy)
 
     testImplementation(projects.core.testing)
     testImplementation(projects.feature.mail.message.list.api)

@@ -1,12 +1,12 @@
 package com.fsck.k9.storage.messages
 
-import android.content.ContentValues
+import net.thunderbird.legacy.sqlite.ContentValues
 import app.k9mail.legacy.mailstore.CreateFolderInfo
-import com.fsck.k9.mailstore.LockableDatabase
+import net.thunderbird.legacy.sqlite.LockableDatabase
 import com.fsck.k9.mailstore.toDatabaseFolderType
 import net.thunderbird.feature.account.AccountId
 
-internal class CreateFolderOperations(
+class CreateFolderOperations(
     private val lockableDatabase: LockableDatabase,
     private val accountId: AccountId,
 ) {

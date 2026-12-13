@@ -1,6 +1,7 @@
 package com.fsck.k9.storage.messages
 
-import android.database.sqlite.SQLiteDatabase
+import net.thunderbird.legacy.sqlite.ConnectionLockableDatabase
+import net.thunderbird.legacy.sqlite.ConnectionSQLiteDatabase
 import app.k9mail.legacy.mailstore.MoreMessages
 import assertk.assertFailure
 import assertk.assertThat
@@ -14,20 +15,19 @@ import assertk.assertions.isTrue
 import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mailstore.FolderNotFoundException
 import com.fsck.k9.mailstore.toDatabaseFolderType
-import com.fsck.k9.storage.RobolectricTest
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
-class RetrieveFolderOperationsTest : RobolectricTest() {
-    private lateinit var sqliteDatabase: SQLiteDatabase
+class RetrieveFolderOperationsTest {
+    private lateinit var sqliteDatabase: ConnectionSQLiteDatabase
     private lateinit var retrieveFolderOperations: RetrieveFolderOperations
 
     @Before
     fun setUp() {
         sqliteDatabase = createDatabase()
-        val lockableDatabase = createLockableDatabaseMock(sqliteDatabase)
+        val lockableDatabase = ConnectionLockableDatabase(sqliteDatabase)
         retrieveFolderOperations = RetrieveFolderOperations(lockableDatabase)
     }
 

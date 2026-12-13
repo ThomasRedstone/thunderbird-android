@@ -50,29 +50,31 @@ Consumers:
 Tests: `ReaderRecipientsTest` (commonTest, run by `:feature:mail:message:reader:api:jvmTest`) and
 `MailRecipientsTest` (app).
 
-## Not done in this slice
+## Also moved (second round)
 
-- The extractor on Android still has its own selection loop; it should call the shared function once the Android
-  formatter can return a plain string (contact colour spans make it a `CharSequence` today).
-- Identity matching in UT is by the account address only; Thunderbird's multi-identity descriptions need identities in
-  the UT account model.
-- Contact names (`ContactNameProvider`): UT has no contact source.
-- `MessageViewFragment` was not touched.
+- `extractDisplayRecipients` is now generic over address and name types; Android `DisplayRecipientsExtractor`
+  delegates to it, so there is one selection loop.
+- `ReaderDateStyle.kt`: which date parts to show (`readerDateStyle`) and ISO text. Android `RelativeDateTimeFormatter`
+  maps the style to `DateUtils` flags; UT maps it to `java.time` patterns. The reader shows the sent date.
+- `AttachmentUiItems.kt`: `toAttachmentUiItem` picks the item kind. Android `DefaultAttachmentViewInfoMapper`
+  delegates; UT adapts cached attachments and `MessageReaderPageContent.attachments` is now `AttachmentUiItem`
+  (`MessageReaderAttachment` is gone).
+- `expandedRecipientGroups` and a "Show all recipients" toggle in `MessageReaderPage`. Android's header has no
+  expanded list to repoint (it opens the headers screen), so only UT uses this today.
+
+## Not done
+
+- UT attachment sizes show nothing: `MailAttachmentInfo` has no size yet (`UNKNOWN_ATTACHMENT_SIZE`).
+- Identity matching in UT is by account address only; UT has no contact names.
+- `MessageViewFragment` and the XML header are untouched.
 
 ## Remaining steps, in order
 
-1. Date and time in the header: move the message-view date formatting (`DateFormatter` use in `MessageHeader`) to a
-   commonMain formatter taking a locale; show the date under the sender.
-2. Expandable header: tap the recipient line to show full To/Cc/Bcc (Android `RecipientNamesView` behaviour) as a
-   `MessageReaderPage` state; move the expanded-list model to `reader/api`.
-3. Attachment model: make `AttachmentUiItem` (already commonMain) the UT attachment type, replacing
-   `MessageReaderAttachment`, with Thunderbird's size formatting and icon choice (`AttachmentCard` is androidMain;
-   split a commonMain composable out of it).
-4. Header actions: replace the button rows in `MessageReaderPage` with the Bolt reader toolbar that
-   `MessageReaderBottomSheet` / `MessageReaderAction` already describe.
-5. Adopt `MessageReaderViewModel` from `reader/impl` in the UT host, so state and actions come from Thunderbird.
-6. Crypto/status chips and the "show images" prompt: move the status model; UT's HTML viewer decides blocking.
-7. Make the Android extractor and `MessageHeader` use the shared recipient functions (step above), then retire the
-   duplicated Android code. Needs the Android side tested on a device or emulator.
+1. Carry attachment size from the cached part into `MailAttachmentInfo`; add a commonMain size formatter for UT.
+2. Split a commonMain composable out of androidMain `AttachmentCard` and use it for UT attachments.
+3. Header actions: use the Bolt reader toolbar that `MessageReaderBottomSheet` / `MessageReaderAction` describe.
+4. Adopt `MessageReaderViewModel` from `reader/impl` in the UT host.
+5. Crypto/status chips and the "show images" prompt: move the status model; UT's HTML viewer decides blocking.
+6. Multi-identity names and contact lookup behind an interface.
 
-Body rendering stays in the Qt viewer throughout; none of these steps change it.
+Body rendering stays in the Qt viewer throughout.

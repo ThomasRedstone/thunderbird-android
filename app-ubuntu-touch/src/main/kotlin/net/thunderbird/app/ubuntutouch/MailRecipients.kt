@@ -2,9 +2,21 @@ package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.mail.Address
 import com.fsck.k9.mail.Message
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderAddress
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderDateStyle
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRecipientFormatter
+import net.thunderbird.feature.mail.message.reader.api.domain.expandedRecipientGroups
 import net.thunderbird.feature.mail.message.reader.api.domain.extractDisplayRecipients
+import net.thunderbird.feature.mail.message.reader.api.domain.formatIsoDateTime
+import net.thunderbird.feature.mail.message.reader.api.domain.readerDateStyle
+import net.thunderbird.feature.mail.message.reader.api.domain.summary
 
 private const val ME_TEXT = "me"
 private const val MAX_DISPLAY_RECIPIENTS = 5
@@ -43,8 +55,37 @@ internal fun MailContent.readerRecipients(accountAddress: String?): String? {
         cc = recipients.cc,
         bcc = recipients.bcc,
         isIdentity = { accountAddress != null && it.address.equals(accountAddress, ignoreCase = true) },
-        formatter = ReaderRecipientFormatter(ME_TEXT),
-        meText = ME_TEXT,
+        identityName = { ME_TEXT },
+        displayName = ReaderRecipientFormatter(ME_TEXT)::displayName,
         maxNumberOfDisplayRecipients = MAX_DISPLAY_RECIPIENTS,
     ).summary()
+}
+
+/** Every recipient by header for the expanded reader header. */
+internal fun MailContent.readerRecipientGroups(accountAddress: String?) = expandedRecipientGroups(
+    to = recipients.to,
+    cc = recipients.cc,
+    bcc = recipients.bcc,
+    isIdentity = { accountAddress != null && it.address.equals(accountAddress, ignoreCase = true) },
+    formatter = ReaderRecipientFormatter(ME_TEXT),
+    meText = ME_TEXT,
+)
+
+/** The sent date as Thunderbird's contextual message-view style, localized by the JVM. */
+internal fun MailContent.readerDate(
+    now: Instant = Clock.System.now(),
+    zone: TimeZone = TimeZone.currentSystemDefault(),
+    locale: Locale = Locale.getDefault(),
+): String? {
+    val timestamp = summary.effectiveDate ?: return null
+    val local = java.time.Instant.ofEpochMilli(timestamp).atZone(java.time.ZoneId.of(zone.id))
+    val formatter = when (readerDateStyle(timestamp, MessageListDateTimeFormat.Contextual, now, zone)) {
+        ReaderDateStyle.Time -> DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+        ReaderDateStyle.Weekday -> DateTimeFormatter.ofPattern("EEE")
+        ReaderDateStyle.MonthDay -> DateTimeFormatter.ofPattern("MMM d")
+        ReaderDateStyle.NumericDate -> DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
+        ReaderDateStyle.NumericDateTime -> DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+        ReaderDateStyle.Iso -> null
+    }
+    return formatter?.withLocale(locale)?.format(local) ?: formatIsoDateTime(timestamp, zone)
 }

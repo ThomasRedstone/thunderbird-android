@@ -3,6 +3,9 @@ package net.thunderbird.app.ubuntutouch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import java.util.Locale
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderAddress
 
 class MailRecipientsTest {
@@ -37,5 +40,29 @@ class MailRecipientsTest {
     @Test
     fun `recipient line is absent without recipients`() {
         assertNull(content(MailRecipients()).readerRecipients("me@example.org"))
+    }
+
+    @Test
+    fun `date is absent without a sent date`() {
+        assertNull(content(MailRecipients()).readerDate())
+    }
+
+    @Test
+    fun `date within the past week shows the weekday`() {
+        val sent = Instant.parse("2026-12-12T10:00:00Z").toEpochMilliseconds()
+        val dated = MailContent(summary.copy(effectiveDate = sent), "Body", true)
+
+        val text = dated.readerDate(Instant.parse("2026-12-13T12:00:00Z"), TimeZone.UTC, Locale.ENGLISH)
+
+        assertEquals("Sat", text)
+    }
+
+    @Test
+    fun `expanded groups list each header`() {
+        val groups = content(
+            MailRecipients(to = listOf(ReaderAddress("me@example.org")), cc = listOf(ReaderAddress("a@example.org"))),
+        ).readerRecipientGroups("me@example.org")
+
+        assertEquals(listOf(listOf("me"), listOf("a@example.org")), groups.map { it.names })
     }
 }

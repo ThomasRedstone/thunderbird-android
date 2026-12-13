@@ -31,33 +31,60 @@ class ReaderRecipientFormatter(
     }
 }
 
-data class ReaderDisplayRecipients(val recipientNames: List<String>, val numberOfRecipients: Int) {
+data class ReaderDisplayRecipients<out T>(val recipientNames: List<T>, val numberOfRecipients: Int) {
     override fun toString(): String = "ReaderDisplayRecipients(redacted)"
+}
 
-    /** "me, Alice, +2" style line; the count is of recipients not named. */
-    fun summary(): String {
-        val hidden = numberOfRecipients - recipientNames.size
-        return (recipientNames + listOfNotNull(if (hidden > 0) "+$hidden" else null)).joinToString(", ")
-    }
+/** "me, Alice, +2" style line; the count is of recipients not named. */
+fun ReaderDisplayRecipients<String>.summary(): String {
+    val hidden = numberOfRecipients - recipientNames.size
+    return (recipientNames + listOfNotNull(if (hidden > 0) "+$hidden" else null)).joinToString(", ")
 }
 
 /**
  * Pick the recipients to show in the collapsed header, moved from the Android `DisplayRecipientsExtractor`:
- * the user's own identity (if addressed) comes first as [meText], then others in To, Cc, Bcc order.
+ * the user's own identity (if addressed) comes first, then others in To, Cc, Bcc order, up to
+ * [maxNumberOfDisplayRecipients] names in total.
+ *
+ * Generic over the address type [A] and name type [T] so Android can keep styled names.
  */
-fun extractDisplayRecipients(
+fun <A, T> extractDisplayRecipients(
+    to: List<A>,
+    cc: List<A>,
+    bcc: List<A>,
+    isIdentity: (A) -> Boolean,
+    identityName: (A) -> T,
+    displayName: (A) -> T,
+    maxNumberOfDisplayRecipients: Int,
+): ReaderDisplayRecipients<T> {
+    val all = to + cc + bcc
+    val identityIndex = all.indexOfFirst(isIdentity)
+    val limit = if (identityIndex >= 0) maxNumberOfDisplayRecipients - 1 else maxNumberOfDisplayRecipients
+    val others = all.filterIndexed { index, _ -> index != identityIndex }.take(limit.coerceAtLeast(0))
+        .map(displayName)
+    val names = if (identityIndex >= 0) listOf(identityName(all[identityIndex])) + others else others
+    return ReaderDisplayRecipients(names, all.size)
+}
+
+enum class ReaderRecipientKind { To, Cc, Bcc }
+
+/** One labelled row of the expanded header. */
+data class ReaderRecipientGroup(val kind: ReaderRecipientKind, val names: List<String>) {
+    override fun toString(): String = "ReaderRecipientGroup(redacted)"
+}
+
+/** Every recipient, grouped by header, for the expanded header. Empty groups are left out. */
+fun expandedRecipientGroups(
     to: List<ReaderAddress>,
     cc: List<ReaderAddress>,
     bcc: List<ReaderAddress>,
     isIdentity: (ReaderAddress) -> Boolean,
     formatter: ReaderRecipientFormatter,
     meText: String,
-    maxNumberOfDisplayRecipients: Int,
-): ReaderDisplayRecipients {
-    val all = to + cc + bcc
-    val identity = all.firstOrNull(isIdentity)
-    val limit = if (identity != null) maxNumberOfDisplayRecipients - 1 else maxNumberOfDisplayRecipients
-    val others = all.asSequence().filter { it !== identity }.map(formatter::displayName).take(limit.coerceAtLeast(0))
-    val names = if (identity != null) listOf(meText) + others else others.toList()
-    return ReaderDisplayRecipients(names.toList(), all.size)
+): List<ReaderRecipientGroup> = listOf(
+    ReaderRecipientKind.To to to,
+    ReaderRecipientKind.Cc to cc,
+    ReaderRecipientKind.Bcc to bcc,
+).filter { (_, addresses) -> addresses.isNotEmpty() }.map { (kind, addresses) ->
+    ReaderRecipientGroup(kind, addresses.map { if (isIdentity(it)) meText else formatter.displayName(it) })
 }

@@ -9,11 +9,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRecipientGroup
+import net.thunderbird.feature.mail.message.reader.api.ui.attachment.AttachmentUiItem
 
 /** The platform host supplies content from its own account-scoped message repository. */
 data class MessageReaderPageContent(
@@ -23,6 +29,10 @@ data class MessageReaderPageContent(
     val accountName: String? = null,
     /** Collapsed recipient line such as "me, Alice, +2"; null when the host has no recipients to show. */
     val recipients: String? = null,
+    /** Every recipient by header, for the expanded view; empty when the host has none. */
+    val recipientGroups: List<ReaderRecipientGroup> = emptyList(),
+    /** Localized, already formatted sent date. */
+    val date: String? = null,
     val complete: Boolean = true,
     val plainText: Boolean = true,
     val unread: Boolean = false,
@@ -30,13 +40,9 @@ data class MessageReaderPageContent(
     val previousAvailable: Boolean = false,
     val nextAvailable: Boolean = false,
     val busy: Boolean = false,
-    val attachments: List<MessageReaderAttachment> = emptyList(),
+    val attachments: List<AttachmentUiItem<*>> = emptyList(),
 ) {
     override fun toString(): String = "MessageReaderPageContent(redacted)"
-}
-
-data class MessageReaderAttachment(val filename: String, val mimeType: String) {
-    override fun toString(): String = "MessageReaderAttachment(redacted)"
 }
 
 enum class MessageReaderPageAction {
@@ -68,8 +74,7 @@ fun MessageReaderPage(
             }
         }
         TextTitleLarge(content.subject)
-        TextBodyLarge(content.sender)
-        content.recipients?.takeIf { it.isNotBlank() }?.let { TextBodyLarge("To: $it") }
+        ReaderHeaderDetails(content)
         content.accountName?.let { TextBodyLarge("Account: $it") }
         if (onAction != null) {
             Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -109,18 +114,37 @@ fun MessageReaderPage(
 }
 
 @Composable
+private fun ReaderHeaderDetails(content: MessageReaderPageContent) {
+    var expanded by remember(content.sender, content.subject) { mutableStateOf(false) }
+    TextBodyLarge(content.sender)
+    content.date?.takeIf { it.isNotBlank() }?.let { TextBodyLarge(it) }
+    if (expanded && content.recipientGroups.isNotEmpty()) {
+        content.recipientGroups.forEach { group ->
+            TextBodyLarge("${group.kind}: ${group.names.joinToString(", ")}")
+        }
+    } else {
+        content.recipients?.takeIf { it.isNotBlank() }?.let { TextBodyLarge("To: $it") }
+    }
+    if (content.recipientGroups.isNotEmpty()) {
+        ButtonText(if (expanded) "Hide recipients" else "Show all recipients", { expanded = !expanded })
+    }
+}
+
+@Composable
 private fun ReaderAttachments(content: MessageReaderPageContent, onAttachment: ((Int) -> Unit)?) {
     if (!content.complete) {
         TextBodyLarge("Download the complete message to list attachments.")
     } else if (content.attachments.isNotEmpty()) {
         TextBodyLarge("Attachments (${content.attachments.size})")
         content.attachments.forEachIndexed { index, attachment ->
+            val name = attachment.filename ?: "attachment"
             if (onAttachment == null) {
-                TextBodyLarge(attachment.filename)
+                TextBodyLarge(name)
             } else {
-                ButtonText("Save ${attachment.filename}", { onAttachment(index) }, enabled = !content.busy)
+                ButtonText("Save $name", { onAttachment(index) }, enabled = !content.busy)
             }
-            TextBodyLarge(attachment.mimeType)
+            attachment.mimeType?.let { TextBodyLarge(it) }
+            if (attachment.formattedSize.isNotBlank()) TextBodyLarge(attachment.formattedSize)
         }
     }
 }

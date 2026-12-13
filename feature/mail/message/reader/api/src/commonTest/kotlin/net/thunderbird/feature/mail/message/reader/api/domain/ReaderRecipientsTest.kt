@@ -71,5 +71,13 @@ class ReaderRecipientsTest {
         to: List<ReaderAddress> = emptyList(),
         cc: List<ReaderAddress> = emptyList(),
         max: Int = 5,
-    ) = extractDisplayRecipients(to, cc, emptyList(), { it.address == me.address }, formatter, "me", max)
+    ) = extractDisplayRecipients(
+        to = to,
+        cc = cc,
+        bcc = emptyList(),
+        isIdentity = { it.address == me.address },
+        identityName = { "me" },
+        displayName = formatter::displayName,
+        maxNumberOfDisplayRecipients = max,
+    )
 }

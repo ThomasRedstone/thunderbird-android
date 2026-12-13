@@ -179,8 +179,11 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
         var event: LiveMailEvent? = null
         setContent { ThunderbirdBoltTheme { LiveMailScreen(state.value) { event = it } } }
         onNodeWithText("Reply").performClick()
+        waitForIdle()
         assertThat(event).isEqualTo(LiveMailEvent.Respond(ResponseMode.REPLY))
+        event = null
         onNodeWithText("Reply all").performClick()
+        waitForIdle()
         assertThat(event).isEqualTo(LiveMailEvent.Respond(ResponseMode.REPLY_ALL))
         onNodeWithText("Forward text").performClick()
         assertThat(event).isEqualTo(LiveMailEvent.Respond(ResponseMode.FORWARD))

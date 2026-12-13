@@ -139,7 +139,11 @@ internal class UtDrawerSource(private val counts: DrawerFolderCounts? = null) :
 
 /** Binds [UtDrawerSource] as the host side of Thunderbird's drawer (`featureNavigationDrawerDropdownDiModule`). */
 internal val utDrawerModule = module {
-    single { UtDrawerSource(getOrNull<MailDatabase>()?.let(::CachedDrawerFolderCounts)) }
+    single {
+        val older = getOrNull<MailDatabase>()?.let(::CachedDrawerFolderCounts)
+        val stores = getOrNull<UtMessageStoreProvider>()
+        UtDrawerSource(if (older != null && stores != null) StoreDrawerFolderCounts(stores, older) else older)
+    }
     single<UseCase.GetDisplayAccounts> { get<UtDrawerSource>() }
     single<UseCase.GetDisplayFoldersForAccount> { get<UtDrawerSource>() }
     single<UseCase.SyncAllAccounts> { get<UtDrawerSource>() }

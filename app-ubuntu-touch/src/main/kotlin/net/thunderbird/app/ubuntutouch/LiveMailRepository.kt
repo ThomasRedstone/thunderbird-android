@@ -57,6 +57,9 @@ internal interface LiveMailRepository {
     fun content(account: AccountId, folder: String, uid: String): MailContent
     fun refresh(account: AccountId, folder: String?)
     fun refresh(account: AccountId, folder: String?, operation: MailOperation) = refresh(account, folder)
+
+    /** App start: fetch the account's folder list and sync its Inbox, whatever is already stored. */
+    fun refreshStartup(account: AccountId, operation: MailOperation) = refresh(account, null, operation)
     fun download(account: AccountId, folder: String, uid: String)
     fun download(
         account: AccountId,
@@ -92,17 +95,24 @@ internal class PersistentLiveMailRepository(
     override fun pendingFlags(account: AccountId): Int = actions.list(account).size
 
     override fun folders(account: AccountId): List<MailFolder> {
-        val fromStore = stores?.get(account)?.getFolders(excludeLocalOnly = true) {
-            MailFolder(it.serverIdOrThrow(), it.name)
-        }
-        // An install that predates the store keeps showing its older cache until the first sync fills the store.
-        if (!fromStore.isNullOrEmpty()) return fromStore.sortedBy { it.name }
-        return database.query("SELECT server_id,name FROM folders WHERE account=? ORDER BY name", account.toString()) {
-            MailFolder(getText(0), getText(1))
-        }
+        val store = stores?.get(account)
+            ?: return database.query(
+                "SELECT server_id,name FROM folders WHERE account=? ORDER BY name",
+                account.toString(),
+            ) { MailFolder(getText(0), getText(1)) }
+        // With the store open, an empty store means nothing has been fetched yet; the older cache never stands in.
+        return store.getFolders(excludeLocalOnly = true) { MailFolder(it.serverIdOrThrow(), it.name) }
+            .sortedBy { it.name }
     }
 
     override fun neverChecked(account: AccountId, folder: String): Boolean {
+        val store = stores?.get(account) ?: return neverCheckedInOlderCache(account, folder)
+        // The store alone decides: a folder it lacks, has never synced or holds nothing for counts as never checked.
+        val stored = storedFolder(account, folder) { it.id to it.lastChecked }
+        return stored == null || stored.value.second == null || store.getMessageCount(stored.value.first) == 0
+    }
+
+    private fun neverCheckedInOlderCache(account: AccountId, folder: String): Boolean {
         val checked = storedFolder(account, folder) { it.lastChecked }
         if (checked != null) return checked.value == null
         return folder in storage(account).getFolderServerIds() &&
@@ -172,7 +182,7 @@ internal class PersistentLiveMailRepository(
         sessions.open(account, operation).use {
             it.refreshFolders()
             operation.ensureActive()
-            if (folder != null && folder in storage(account).getFolderServerIds()) {
+            if (folder != null && folder in folderServerIds(account)) {
                 it.sync(folder)
                 for (action in actions.list(account).filter { action -> action.folder == folder }) {
                     operation.ensureActive()
@@ -200,6 +210,25 @@ internal class PersistentLiveMailRepository(
 
     override fun download(account: AccountId, folder: String, uid: String, operation: MailOperation) {
         sessions.open(account, operation).use { it.downloadMessage(folder, uid) }
+    }
+
+    private fun folderServerIds(account: AccountId): List<String> =
+        stores?.get(account)?.getFolders(excludeLocalOnly = true) { it.serverIdOrThrow() }
+            ?: storage(account).getFolderServerIds()
+
+    private fun inboxServerId(account: AccountId): String? =
+        stores?.get(account)?.getFolders(excludeLocalOnly = true) { it.serverIdOrThrow() to it.type }
+            ?.firstOrNull { it.second == com.fsck.k9.mail.FolderType.INBOX }?.first
+
+    override fun refreshStartup(account: AccountId, operation: MailOperation) {
+        sessions.open(account, operation).use {
+            it.refreshFolders()
+            operation.ensureActive()
+            inboxServerId(account)?.let { inbox ->
+                it.sync(inbox)
+                operation.ensureActive()
+            }
+        }
     }
 
     private fun storage(account: AccountId) = PersistentBackendStorage(database, account.toString())

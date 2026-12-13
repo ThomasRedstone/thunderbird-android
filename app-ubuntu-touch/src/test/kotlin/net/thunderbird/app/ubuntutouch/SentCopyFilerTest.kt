@@ -28,8 +28,15 @@ class SentCopyFilerTest {
         BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
     }
 
+    private val registry = StoreFixtureRegistry { directory.root }
+
     @After
-    fun cleanup() = BinaryTempFileBody.setTempDirectory(previous)
+    fun cleanup() {
+        registry.close()
+        BinaryTempFileBody.setTempDirectory(previous)
+    }
+
+    private fun seeds(database: MailDatabase): StoreTestFixtures = registry.of(database)
 
     @Test
     fun `automatic copy succeeds without UIDPLUS and a repeated send or file never resubmits`() {
@@ -39,7 +46,7 @@ class SentCopyFilerTest {
             val draft = queued(store, account)
             var smtp = 0
             var copies = 0
-            val filer = SentCopyFiler(SentCopyStore(database)) { _, _, claim, _ ->
+            val filer = SentCopyFiler(SentCopyStore(database, seeds(database).stores)) { _, _, claim, _ ->
                 copies++
                 assertThat(claim.allowAppend).isTrue()
                 SentCopyResult.Saved(null)
@@ -62,7 +69,7 @@ class SentCopyFilerTest {
             val draft = queued(store, account)
             var smtp = 0
             var appends = 0
-            val testSubject = SentCopyFiler(SentCopyStore(database)) { _, _, claim, _ ->
+            val testSubject = SentCopyFiler(SentCopyStore(database, seeds(database).stores)) { _, _, claim, _ ->
                 if (claim.allowAppend) {
                     appends++
                     if (appends == 1) error("Synthetic post-acceptance result loss")
@@ -91,14 +98,14 @@ class SentCopyFilerTest {
             val store = OutgoingMailStore(database)
             val draft = queued(store, account)
             OutgoingMailSender(store) { _, _ -> }.send(account.id, draft.id)
-            val copies = SentCopyStore(database)
+            val copies = SentCopyStore(database, seeds(database).stores)
             checkNotNull(copies.claim(account.id, draft.id, false))
             assertThat(copies.claim(account.id, draft.id, false)).isEqualTo(null)
             account.id to draft.id
         }
         MailDatabase(path).use { database ->
             val (account, id) = reference
-            val testSubject = SentCopyFiler(SentCopyStore(database)) { _, _, claim, _ ->
+            val testSubject = SentCopyFiler(SentCopyStore(database, seeds(database).stores)) { _, _, claim, _ ->
                 assertThat(claim.allowAppend).isFalse()
                 SentCopyResult.Saved("7")
             }
@@ -115,7 +122,7 @@ class SentCopyFilerTest {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val account = account(database)
             val other = account(database)
-            val copies = SentCopyStore(database)
+            val copies = SentCopyStore(database, seeds(database).stores)
             assertThat(copies.target(account.id)).isEqualTo("Sent")
             copies.configure(account.id, null)
             assertThat(copies.target(account.id)).isEqualTo(null)
@@ -157,9 +164,7 @@ class SentCopyFilerTest {
             UUID.randomUUID().toString(),
         )
         AccountSettingsStorage(database).insert(account)
-        PersistentBackendStorage(database, account.id.toString()).createFolderUpdater().use {
-            it.createFolders(listOf(FolderInfo("Sent", "Sent", FolderType.SENT)))
-        }
+        seeds(database).createFolders(account.id, FolderInfo("Sent", "Sent", FolderType.SENT))
         return account
     }
 }

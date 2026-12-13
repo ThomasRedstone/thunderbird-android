@@ -22,7 +22,9 @@ private const val MOVE_PAYLOAD_SCHEMA_VERSION = 15L
 private const val COPY_KIND_SCHEMA_VERSION = 16L
 private const val MOVE_IDENTITY_SCHEMA_VERSION = 17L
 private const val PROTECTED_PAYLOAD_SCHEMA_VERSION = 18L
-private const val CURRENT_SCHEMA_VERSION = 19L
+private const val PROTECTED_POINTER_SCHEMA_VERSION = 19L
+private const val STORE_KEYED_SCHEMA_VERSION = 20L
+private const val CURRENT_SCHEMA_VERSION = STORE_KEYED_SCHEMA_VERSION
 
 /** One owner serialises access; callers run blocking backend operations on Dispatchers.IO. */
 @Suppress("TooGenericExceptionCaught", "TooManyFunctions") // Versioned migrations; roll back every failure unchanged.
@@ -55,7 +57,8 @@ internal class MailDatabase(path: Path) : AutoCloseable {
             if (version < COPY_KIND_SCHEMA_VERSION) createCopyKindSchema()
             if (version < MOVE_IDENTITY_SCHEMA_VERSION) createMoveIdentitySchema()
             if (version < PROTECTED_PAYLOAD_SCHEMA_VERSION) createProtectedPayloadSchema()
-            if (version < CURRENT_SCHEMA_VERSION) createProtectedPointerSchema()
+            if (version < PROTECTED_POINTER_SCHEMA_VERSION) createProtectedPointerSchema()
+            if (version < CURRENT_SCHEMA_VERSION) createStoreKeyedSchema()
             // A process stopped before its SMTP result was committed. Never automatically resend these rows.
             execute("UPDATE outgoing SET state='UNCERTAIN',uncertain_attempt=1 WHERE state='SENDING'")
             execute("UPDATE sent_copies SET state='UNKNOWN',uncertain_attempt=1 WHERE state='WORKING'")
@@ -101,6 +104,57 @@ internal class MailDatabase(path: Path) : AutoCloseable {
     @Synchronized
     override fun close() = connection.close()
 
+    /**
+     * UT-only state is keyed by folder and message server id, not by the old cache's `folders.id`, so it no longer
+     * depends on the old cache tables. Rows from earlier versions are carried over; each step is one transaction.
+     */
+    private fun createStoreKeyedSchema() = transaction {
+        execute(
+            """CREATE TABLE IF NOT EXISTS message_origins (
+                account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, folder TEXT NOT NULL,
+                uid TEXT NOT NULL, binding TEXT NOT NULL, PRIMARY KEY(account,folder,uid))""",
+        )
+        execute(
+            """INSERT OR IGNORE INTO message_origins(account,folder,uid,binding)
+                SELECT f.account,f.server_id,m.uid,m.origin_binding FROM messages m JOIN folders f ON f.id=m.folder
+                WHERE m.origin_binding!='' AND f.account IN (SELECT id FROM accounts)""",
+        )
+        val keyedByFolderId = query("PRAGMA table_info(pending_flags)") { getText(1) to getText(2) }
+            .any { it.first == "folder" && it.second.equals("INTEGER", ignoreCase = true) }
+        if (keyedByFolderId) {
+            execute(
+                """CREATE TABLE pending_flags_v20 (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+                    folder TEXT NOT NULL, uid TEXT NOT NULL, flag TEXT NOT NULL, enabled INTEGER NOT NULL,
+                    uid_validity INTEGER NOT NULL, UNIQUE(account,folder,uid,flag))""",
+            )
+            execute(
+                """INSERT INTO pending_flags_v20(id,account,folder,uid,flag,enabled,uid_validity)
+                    SELECT p.id,p.account,f.server_id,p.uid,p.flag,p.enabled,p.uid_validity FROM pending_flags p
+                    JOIN folders f ON f.id=p.folder AND f.account=p.account ORDER BY p.id""",
+            )
+            execute("DROP TABLE pending_flags")
+            execute("ALTER TABLE pending_flags_v20 RENAME TO pending_flags")
+        }
+        execute(
+            """CREATE TABLE IF NOT EXISTS folder_roles (
+                account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, role TEXT NOT NULL,
+                folder TEXT NOT NULL, binding TEXT NOT NULL, PRIMARY KEY(account,role))""",
+        )
+        // A role mapped to more than one folder was already unreadable (conflicting mappings); it is not carried over.
+        execute(
+            """INSERT OR IGNORE INTO folder_roles(account,role,folder,binding)
+                SELECT m.account,substr(m.name,length('extra:ut-mail-role-')+1),MIN(f.server_id),MIN(m.text_value)
+                FROM metadata m JOIN folders f ON f.id=m.folder AND f.account=m.account
+                WHERE m.name LIKE 'extra:ut-mail-role-%' AND m.text_value IS NOT NULL
+                    AND m.account IN (SELECT id FROM accounts)
+                GROUP BY m.account,m.name HAVING COUNT(*)=1""",
+        )
+        execute("DELETE FROM metadata WHERE name LIKE 'extra:ut-mail-role-%'")
+        execute("PRAGMA user_version=$STORE_KEYED_SCHEMA_VERSION")
+    }
+
     private fun createProtectedPointerSchema() = transaction {
         val columns = query("PRAGMA table_info(protected_payload_roots)") { getText(1) }
         if ("cleanup_pending" !in columns) {
@@ -109,7 +163,7 @@ internal class MailDatabase(path: Path) : AutoCloseable {
         if ("pointer_attempted" !in columns) {
             execute("ALTER TABLE protected_payload_roots ADD COLUMN pointer_attempted INTEGER NOT NULL DEFAULT 0")
         }
-        execute("PRAGMA user_version=$CURRENT_SCHEMA_VERSION")
+        execute("PRAGMA user_version=$PROTECTED_POINTER_SCHEMA_VERSION")
     }
 
     private fun createProtectedPayloadSchema() = transaction {

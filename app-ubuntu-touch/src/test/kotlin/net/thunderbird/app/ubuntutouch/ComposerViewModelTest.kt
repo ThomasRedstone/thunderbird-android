@@ -5,8 +5,10 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
+import com.fsck.k9.backend.api.FolderInfo
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
+import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.ServerSettings
 import java.util.UUID
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -234,10 +236,8 @@ class ComposerViewModelTest {
         MailDatabase(directory.root.toPath().resolve("sent.sqlite")).use { database ->
             val manager = manager(database)
             val account = manager.findAll().single().id
-            database.execute(
-                "INSERT INTO folders(account,server_id,name,type) VALUES(?,'Sent','Sent','SENT')",
-                account.toString(),
-            )
+            val seeds = StoreTestFixtures(database, directory.root)
+            seeds.createFolders(account, FolderInfo("Sent", "Sent", FolderType.SENT))
             val store = OutgoingMailStore(database)
             val draft = store.create(account)
             store.save(account, draft.id, "recipient@example.invalid", "Fixture", "Body")
@@ -245,7 +245,7 @@ class ComposerViewModelTest {
             var smtp = 0
             var appends = 0
             lateinit var testSubject: ComposerViewModel
-            val filer = SentCopyFiler(SentCopyStore(database)) { _, _, claim, _ ->
+            val filer = SentCopyFiler(SentCopyStore(database, seeds.stores)) { _, _, claim, _ ->
                 assertThat(testSubject.state.value.selected?.state).isEqualTo(OutgoingState.SENT)
                 if (claim.allowAppend) {
                     appends++

@@ -3,20 +3,25 @@ package net.thunderbird.app.ubuntutouch
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
-import com.fsck.k9.backend.api.FolderInfo
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.FolderType
+import com.fsck.k9.mail.MessageDownloadState
 import com.fsck.k9.mail.ServerSettings
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class MailMoveStoreTest {
     @get:Rule val directory = TemporaryFolder()
+    private val registry = StoreFixtureRegistry { directory.root }
+
+    @After
+    fun closeStores() = registry.close()
 
     @Test
     fun `filing subject bounds headers and decodes folded unicode without parsing bodies`() = fixture {
@@ -25,11 +30,11 @@ class MailMoveStoreTest {
             testSubject,
         ->
         val key = MailMessageKey(account, "INBOX", "1")
-        database.execute("UPDATE messages SET mime=?", "Subject: Café\r\n continued\r\n\r\nBody".toByteArray())
+        seeds(database).saveMessage(account, "INBOX", "1", "Subject: Café\r\n continued\r\n\r\nBody")
         val queued = testSubject.enqueue(key, "Archive")
         assertThat(queued.subject).isEqualTo("Café continued")
         testSubject.cancelQueued(queued)
-        database.execute("UPDATE messages SET mime=?", ("Subject: " + "x".repeat(65536) + "\r\n\r\n").toByteArray())
+        seeds(database).saveMessage(account, "INBOX", "1", "Subject: " + "x".repeat(65536) + "\r\n\r\nBody")
         assertThat(testSubject.enqueue(key, "Archive").subject).isEqualTo(null)
     }
 
@@ -39,13 +44,17 @@ class MailMoveStoreTest {
         lateinit var record: MailMove
         MailDatabase(path).use { database ->
             val account = populate(database)
-            record = MailMoveStore(database).enqueue(MailMessageKey(account, "INBOX", "1"), "Archive")
+            record =
+                MailMoveStore(
+                    database,
+                    seeds(database).stores,
+                ).enqueue(MailMessageKey(account, "INBOX", "1"), "Archive")
             database.execute("ALTER TABLE mail_moves DROP COLUMN message_subject")
             database.execute("ALTER TABLE mail_moves DROP COLUMN message_date")
             database.execute("PRAGMA user_version=16")
         }
         MailDatabase(path).use { database ->
-            val recovered = MailMoveStore(database).get(record.account, record.id)
+            val recovered = MailMoveStore(database, seeds(database).stores).get(record.account, record.id)
             assertThat(recovered.subject).isEqualTo(null)
             assertThat(recovered.messageDate).isEqualTo(null)
             assertThat(recovered.messageIdentity()).isEqualTo("Message identity unavailable")
@@ -58,18 +67,21 @@ class MailMoveStoreTest {
         lateinit var record: MailMove
         MailDatabase(path).use { database ->
             val account = populate(database)
-            database.execute(
-                "UPDATE messages SET mime=?,effective_date=42",
-                "Subject: =?UTF-8?B?Q2Fmw6k=?=\r\n\r\nBody".toByteArray(),
+            seeds(database).saveMessage(
+                account,
+                "INBOX",
+                "1",
+                "Subject: =?UTF-8?B?Q2Fmw6k=?=\r\nDate: Thu, 01 Jan 1970 00:00:42 +0000\r\n\r\nBody",
             )
-            val testSubject = MailMoveStore(database)
+            val date = checkNotNull(StoreMailReads(seeds(database).stores).effectiveDate(account, "INBOX", "1"))
+            val testSubject = MailMoveStore(database, seeds(database).stores)
             record = testSubject.enqueue(MailMessageKey(account, "INBOX", "1"), "Archive")
-            assertThat(record.messageDate).isEqualTo(42L)
+            assertThat(record.messageDate).isEqualTo(date)
             assertThat(record.subject).isEqualTo("Café")
-            database.execute("DELETE FROM messages")
+            seeds(database).folder(account, "INBOX").destroyMessages(listOf("1"))
         }
         MailDatabase(path).use { database ->
-            val testSubject = MailMoveStore(database)
+            val testSubject = MailMoveStore(database, seeds(database).stores)
             assertThat(testSubject.get(record.account, record.id)).isEqualTo(record)
             assertThat(record.toString()).isEqualTo("MailMove(redacted)")
         }
@@ -80,8 +92,7 @@ class MailMoveStoreTest {
         val key = MailMessageKey(account, "INBOX", "1")
         val first = store.enqueue(key, "Archive", MailMoveKind.COPY)
         store.finish(store.claim(first), confirmed = true)
-        PersistentBackendStorage(database, account.toString()).getFolder("Archive")
-            .setFolderExtraNumber("imapUidValidity", 3)
+        seeds(database).folder(account, "Archive").setFolderExtraNumber("imapUidValidity", 3)
         assertThat(store.enqueue(key, "Archive", MailMoveKind.COPY).targetValidity).isEqualTo(3L)
     }
 
@@ -98,9 +109,8 @@ class MailMoveStoreTest {
         val changed = original.copy(incoming = original.incoming.copy(host = "changed.example.invalid"))
         settings.update(changed)
         val binding = mailCacheBinding(changed)
-        database.execute("UPDATE messages SET origin_binding=?", binding)
-        PersistentBackendStorage(database, account.toString()).getFolder("Archive")
-            .setFolderExtraString(CACHE_BINDING_KEY, binding)
+        MessageOriginStore(database).record(account, "INBOX", "1", binding)
+        seeds(database).folder(account, "Archive").setFolderExtraString(CACHE_BINDING_KEY, binding)
         assertThat(store.enqueue(key, "Archive", MailMoveKind.COPY).binding).isEqualTo(binding)
     }
 
@@ -131,11 +141,11 @@ class MailMoveStoreTest {
         lateinit var id: String
         MailDatabase(path).use { database ->
             account = populate(database)
-            val store = MailMoveStore(database)
+            val store = MailMoveStore(database, seeds(database).stores)
             id = store.claim(store.enqueue(MailMessageKey(account, "INBOX", "1"), "Archive", MailMoveKind.COPY)).id
         }
         MailDatabase(path).use { database ->
-            val store = MailMoveStore(database)
+            val store = MailMoveStore(database, seeds(database).stores)
             val recovered = store.get(account, id)
             assertThat(recovered.kind).isEqualTo(MailMoveKind.COPY)
             assertThat(recovered.state).isEqualTo(MailMoveState.UNKNOWN)
@@ -146,7 +156,9 @@ class MailMoveStoreTest {
                     store.enqueue(MailMessageKey(account, "INBOX", "1"), "Archive")
                 }.isFailure,
             ).isTrue()
-            assertThat(MailMovePayloadStore(database).info(account, id)?.bytes).isEqualTo(7L)
+            assertThat(
+                MailMovePayloadStore(database, seeds(database).stores).info(account, id)?.bytes,
+            ).isEqualTo(rawSize(database, account))
         }
     }
 
@@ -156,43 +168,52 @@ class MailMoveStoreTest {
         lateinit var account: AccountId
         MailDatabase(path).use { database ->
             account = populate(database)
-            val store = MailMoveStore(database)
+            val store = MailMoveStore(database, seeds(database).stores)
             store.claim(store.enqueue(MailMessageKey(account, "INBOX", "1"), "Archive"))
             database.execute("ALTER TABLE mail_moves DROP COLUMN kind")
             database.execute("PRAGMA user_version=15")
         }
         MailDatabase(path).use { database ->
-            val recovered = MailMoveStore(database).list(account).single()
+            val recovered = MailMoveStore(database, seeds(database).stores).list(account).single()
             assertThat(recovered.kind).isEqualTo(MailMoveKind.MOVE)
             assertThat(recovered.state).isEqualTo(MailMoveState.UNKNOWN)
-            assertThat(MailMovePayloadStore(database).info(account, recovered.id)?.bytes).isEqualTo(7L)
-            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(19L)
+            assertThat(
+                MailMovePayloadStore(database, seeds(database).stores).info(account, recovered.id)?.bytes,
+            ).isEqualTo(rawSize(database, account))
+            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(20L)
         }
     }
 
     @Test
     fun `retained binary bytes flags and completeness survive source folder removal and database reopen`() {
         val path = directory.root.toPath().resolve("mail.sqlite")
-        val raw = ByteArray(SOURCE_PAGE_BYTES * 2 + 17) { (it * 31).toByte() }
+        lateinit var raw: ByteArray
+        var date = 0L
         lateinit var account: AccountId
         lateinit var id: String
         MailDatabase(path).use { database ->
             account = populate(database)
-            val folder = PersistentBackendStorage(database, account.toString()).getFolder("INBOX")
-            database.execute("UPDATE messages SET mime=?,effective_date=42 WHERE folder=? AND uid='1'", raw, folder.id)
-            database.execute("INSERT INTO flags(folder,uid,flag) VALUES(?,'1','X_DOWNLOADED_FULL')", folder.id)
-            database.execute("INSERT INTO flags(folder,uid,flag) VALUES(?,'1','SEEN')", folder.id)
-            val store = MailMoveStore(database)
+            val seeded = seeds(database)
+            seeded.saveMessage(
+                account,
+                "INBOX",
+                "1",
+                "Subject: Large\r\nDate: Thu, 01 Jan 1970 00:00:42 +0000\r\n\r\n" +
+                    "b".repeat(SOURCE_PAGE_BYTES * 2 + 17),
+            )
+            seeded.folder(account, "INBOX").setMessageFlag("1", Flag.SEEN, true)
+            val reads = StoreMailReads(seeded.stores)
+            raw = checkNotNull(reads.raw(account, "INBOX", "1"))
+            date = checkNotNull(reads.effectiveDate(account, "INBOX", "1"))
+            val store = MailMoveStore(database, seeds(database).stores)
             val queued = store.enqueue(MailMessageKey(account, "INBOX", "1"), "Archive")
             id = queued.id
             store.finish(store.claim(queued), confirmed = true)
-            PersistentBackendStorage(database, account.toString()).createFolderUpdater().use {
-                it.deleteFolders(listOf("INBOX"))
-            }
+            seeded.storage(account).createFolderUpdater().use { it.deleteFolders(listOf("INBOX")) }
         }
         MailDatabase(path).use { database ->
-            val testSubject = MailMovePayloadStore(database)
-            assertThat(testSubject.info(account, id)).isEqualTo(MailMovePayloadInfo(raw.size.toLong(), true, 42L))
+            val testSubject = MailMovePayloadStore(database, seeds(database).stores)
+            assertThat(testSubject.info(account, id)).isEqualTo(MailMovePayloadInfo(raw.size.toLong(), true, date))
             assertThat(testSubject.flags(account, id)).isEqualTo(setOf(Flag.X_DOWNLOADED_FULL, Flag.SEEN))
             var offset: Long? = 0
             val recovered = StringBuilder()
@@ -215,32 +236,22 @@ class MailMoveStoreTest {
             account,
             store,
         ->
-        val cache = PersistentBackendStorage(database, account.toString())
-        val source = cache.getFolder("INBOX")
-        val target = cache.getFolder("Archive")
-        database.execute("INSERT INTO flags(folder,uid,flag) VALUES(?,'1','X_DOWNLOADED_FULL')", source.id)
+        val seeded = seeds(database)
+        val target = seeded.folder(account, "Archive")
         val queued = store.enqueue(MailMessageKey(account, "INBOX", "1"), "Archive")
         val complete = store.finish(store.claim(queued), confirmed = true)
-        val testSubject = MailMovePayloadStore(database)
-        database.execute(
-            "INSERT INTO messages(folder,uid,mime,origin_binding) VALUES(?,'77',?,?)",
-            target.id,
-            "Wrong".toByteArray(),
-            complete.binding,
-        )
+        val testSubject = MailMovePayloadStore(database, seeded.stores)
+        val same = "Subject: Fixture\r\n\r\nFixture"
+        seeded.saveMessage(account, "Archive", "77", "Subject: Wrong\r\n\r\nWrong")
         assertThat(runCatching { testSubject.releaseAfterDestinationCache(complete, "77") }.isFailure).isTrue()
-        database.execute(
-            "UPDATE messages SET mime=?,origin_binding='foreign' WHERE folder=?",
-            "Fixture".toByteArray(),
-            target.id,
-        )
+        seeded.saveMessage(account, "Archive", "77", same, binding = "foreign")
         assertThat(runCatching { testSubject.releaseAfterDestinationCache(complete, "77") }.isFailure).isTrue()
-        database.execute("UPDATE messages SET origin_binding=? WHERE folder=?", complete.binding, target.id)
+        seeded.saveMessage(account, "Archive", "77", same, state = MessageDownloadState.PARTIAL)
         target.setFolderExtraNumber("imapUidValidity", 99)
         assertThat(runCatching { testSubject.releaseAfterDestinationCache(complete, "77") }.isFailure).isTrue()
         target.setFolderExtraNumber("imapUidValidity", complete.targetValidity)
         assertThat(runCatching { testSubject.releaseAfterDestinationCache(complete, "77") }.isFailure).isTrue()
-        database.execute("INSERT INTO flags(folder,uid,flag) VALUES(?,'77','X_DOWNLOADED_FULL')", target.id)
+        seeded.saveMessage(account, "Archive", "77", same)
         testSubject.releaseAfterDestinationCache(complete, "77")
         testSubject.releaseAfterDestinationCache(complete, "77")
         assertThat(testSubject.info(account, complete.id)).isEqualTo(null)
@@ -254,8 +265,7 @@ class MailMoveStoreTest {
             account,
             store,
         ->
-        val source = PersistentBackendStorage(database, account.toString()).getFolder("INBOX")
-        database.execute("INSERT INTO flags(folder,uid,flag) VALUES(?,'1','SEEN')", source.id)
+        seeds(database).folder(account, "INBOX").setMessageFlag("1", Flag.SEEN, true)
         database.execute(
             "CREATE TRIGGER fail_payload BEFORE INSERT ON move_payload_flags " +
                 "BEGIN SELECT RAISE(ABORT,'sensitive'); END",
@@ -268,8 +278,8 @@ class MailMoveStoreTest {
         }
         assertThat(runner.run(queued, MailOperation())).isEqualTo(queued)
         assertThat(calls).isEqualTo(0)
-        assertThat(MailMovePayloadStore(database).info(account, queued.id)).isEqualTo(null)
-        assertThat(source.isMessagePresent("1")).isTrue()
+        assertThat(MailMovePayloadStore(database, seeds(database).stores).info(account, queued.id)).isEqualTo(null)
+        assertThat(StoreMailReads(seeds(database).stores).isPresent(account, "INBOX", "1")).isTrue()
     }
 
     @Test
@@ -280,28 +290,27 @@ class MailMoveStoreTest {
             lateinit var id: String
             MailDatabase(path).use { database ->
                 account = populate(database)
-                val store = MailMoveStore(database)
+                // A schema-fourteen attempt predates complete-download tracking.
+                seeds(database).folder(account, "INBOX").setMessageFlag("1", Flag.X_DOWNLOADED_FULL, false)
+                val store = MailMoveStore(database, seeds(database).stores)
                 id = store.enqueue(MailMessageKey(account, "INBOX", "1"), "Archive").id
                 store.claim(store.get(account, id))
                 if (changedGeneration) {
-                    PersistentBackendStorage(
-                        database,
-                        account.toString(),
-                    ).getFolder("INBOX").setFolderExtraNumber("imapUidValidity", 99)
+                    seeds(database).folder(account, "INBOX").setFolderExtraNumber("imapUidValidity", 99)
                 }
                 database.execute("DROP TABLE move_payload_flags")
                 database.execute("DROP TABLE move_payloads")
                 database.execute("PRAGMA user_version=14")
             }
             MailDatabase(path).use { database ->
-                val info = MailMovePayloadStore(database).info(account, id)
+                val info = MailMovePayloadStore(database, seeds(database).stores).info(account, id)
                 assertThat(info != null).isEqualTo(!changedGeneration)
                 if (info != null) assertThat(info.complete).isEqualTo(false)
-                val action = MailMoveStore(database).get(account, id)
+                val action = MailMoveStore(database, seeds(database).stores).get(account, id)
                 assertThat(action.state).isEqualTo(MailMoveState.UNKNOWN)
                 assertThat(
                     runCatching {
-                        MailMovePayloadStore(database).releaseAfterDestinationCache(action, "1")
+                        MailMovePayloadStore(database, seeds(database).stores).releaseAfterDestinationCache(action, "1")
                     }.isFailure,
                 ).isTrue()
             }
@@ -315,6 +324,7 @@ class MailMoveStoreTest {
         MailDatabase(path).use { database ->
             account = populate(database)
             database.execute("ALTER TABLE messages DROP COLUMN origin_binding")
+            database.execute("DROP TABLE message_origins")
             database.execute("PRAGMA user_version=13")
         }
         MailDatabase(path).use { database ->
@@ -323,11 +333,14 @@ class MailMoveStoreTest {
             assertThat(
                 database.query("SELECT mime FROM messages") {
                     getBlob(0).decodeToString()
-                }.single(),
-            ).isEqualTo("Fixture")
+                }.single().endsWith("Fixture"),
+            ).isTrue()
             assertThat(
                 runCatching {
-                    MailMoveStore(database).enqueue(MailMessageKey(account, "INBOX", "1"), "Archive")
+                    MailMoveStore(
+                        database,
+                        seeds(database).stores,
+                    ).enqueue(MailMessageKey(account, "INBOX", "1"), "Archive")
                 }.isFailure,
             ).isTrue()
         }
@@ -343,16 +356,13 @@ class MailMoveStoreTest {
         val original = settings.all().single()
         val replacement = original.copy(incoming = original.incoming.copy(host = "other.example.invalid"))
         settings.update(replacement)
-        val cache = PersistentBackendStorage(database, account.toString())
-        cache.getFolder("Archive").setFolderExtraString(CACHE_BINDING_KEY, mailCacheBinding(replacement))
+        seeds(
+            database,
+        ).folder(account, "Archive").setFolderExtraString(CACHE_BINDING_KEY, mailCacheBinding(replacement))
         val key = MailMessageKey(account, "INBOX", "1")
         assertThat(runCatching { store.enqueue(key, "Archive") }.isFailure).isTrue()
-        assertThat(
-            database.query("SELECT mime FROM messages") {
-                getBlob(0).decodeToString()
-            }.single(),
-        ).isEqualTo("Fixture")
-        assertThat(cache.getFolder("INBOX").messageBinding("1")).isEqualTo(mailCacheBinding(original))
+        assertThat(StoreMailReads(seeds(database).stores).isPresent(account, "INBOX", "1")).isTrue()
+        assertThat(MessageOriginStore(database).binding(account, "INBOX", "1")).isEqualTo(mailCacheBinding(original))
     }
 
     @Test
@@ -362,17 +372,21 @@ class MailMoveStoreTest {
         lateinit var id: String
         MailDatabase(path).use { database ->
             account = populate(database)
-            id = MailMoveStore(database).enqueue(MailMessageKey(account, "INBOX", "1"), "Archive").id
+            id =
+                MailMoveStore(
+                    database,
+                    seeds(database).stores,
+                ).enqueue(MailMessageKey(account, "INBOX", "1"), "Archive").id
             database.execute("ALTER TABLE mail_moves DROP COLUMN binding")
             database.execute("PRAGMA user_version=12")
         }
         MailDatabase(path).use { database ->
-            val store = MailMoveStore(database)
+            val store = MailMoveStore(database, seeds(database).stores)
             val recovered = store.get(account, id)
             assertThat(recovered.binding).isEqualTo("")
             assertThat(runCatching { store.claim(recovered) }.isFailure).isTrue()
             assertThat(recovered.state).isEqualTo(MailMoveState.QUEUED)
-            assertThat(database.query("SELECT count(*) FROM messages") { getLong(0) }.single()).isEqualTo(1L)
+            assertThat(StoreMailReads(seeds(database).stores).uids(account, "INBOX").size).isEqualTo(1)
             store.cancelQueued(recovered)
         }
     }
@@ -438,14 +452,14 @@ class MailMoveStoreTest {
         lateinit var account: AccountId
         MailDatabase(path).use { database ->
             account = populate(database)
-            val testSubject = MailMoveStore(database)
+            val testSubject = MailMoveStore(database, seeds(database).stores)
             val queued = testSubject.enqueue(MailMessageKey(account, "INBOX", "1"), "Archive")
             claim = testSubject.claim(queued)
             assertThat(claim.state).isEqualTo(MailMoveState.WORKING)
             assertThat(testSubject.list(AccountIdFactory.create())).isEqualTo(emptyList())
         }
         MailDatabase(path).use { database ->
-            val testSubject = MailMoveStore(database)
+            val testSubject = MailMoveStore(database, seeds(database).stores)
             val recovered = testSubject.get(account, claim.id)
             assertThat(recovered.state).isEqualTo(MailMoveState.UNKNOWN)
             assertThat(recovered.uncertain).isTrue()
@@ -456,7 +470,7 @@ class MailMoveStoreTest {
             val complete = testSubject.finish(retry, confirmed = true)
             assertThat(complete.state).isEqualTo(MailMoveState.COMPLETE)
             assertThat(complete.uncertain).isTrue()
-            assertThat(database.query("SELECT count(*) FROM messages") { getLong(0) }.single()).isEqualTo(1L)
+            assertThat(StoreMailReads(seeds(database).stores).uids(account, "INBOX").size).isEqualTo(1)
         }
     }
 
@@ -471,19 +485,16 @@ class MailMoveStoreTest {
         assertThat(runCatching { testSubject.enqueue(key, "Archive") }.isFailure).isTrue()
         assertThat(
             runCatching {
-                PendingFlagStore(database).enqueue(account, "INBOX", "1", Flag.SEEN, true)
+                PendingFlagStore(database, seeds(database).stores).enqueue(account, "INBOX", "1", Flag.SEEN, true)
             }.isFailure,
         ).isTrue()
-        PersistentBackendStorage(
-            database,
-            account.toString(),
-        ).getFolder("Archive").setFolderExtraNumber("imapUidValidity", 99)
+        seeds(database).folder(account, "Archive").setFolderExtraNumber("imapUidValidity", 99)
         assertThat(runCatching { testSubject.claim(queued) }.isFailure).isTrue()
         assertThat(testSubject.get(account, queued.id).state).isEqualTo(MailMoveState.QUEUED)
         testSubject.cancelQueued(queued)
-        PendingFlagStore(database).enqueue(account, "INBOX", "1", Flag.SEEN, true)
+        PendingFlagStore(database, seeds(database).stores).enqueue(account, "INBOX", "1", Flag.SEEN, true)
         assertThat(runCatching { testSubject.enqueue(key, "Archive") }.isFailure).isTrue()
-        assertThat(database.query("SELECT count(*) FROM messages") { getLong(0) }.single()).isEqualTo(1L)
+        assertThat(StoreMailReads(seeds(database).stores).uids(account, "INBOX").size).isEqualTo(1)
     }
 
     @Test
@@ -512,18 +523,23 @@ class MailMoveStoreTest {
             database.execute("PRAGMA user_version=11")
         }
         MailDatabase(path).use { database ->
-            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(19L)
+            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(20L)
             assertThat(MailSignatureStore(database).read(account).text).isEqualTo("Fixture")
-            assertThat(database.query("SELECT count(*) FROM messages") { getLong(0) }.single()).isEqualTo(1L)
-            assertThat(MailMoveStore(database).list(account)).isEqualTo(emptyList())
+            assertThat(StoreMailReads(seeds(database).stores).uids(account, "INBOX").size).isEqualTo(1)
+            assertThat(MailMoveStore(database, seeds(database).stores).list(account)).isEqualTo(emptyList())
         }
     }
 
     private fun fixture(work: (MailDatabase, AccountId, MailMoveStore) -> Unit) {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
-            work(database, populate(database), MailMoveStore(database))
+            work(database, populate(database), MailMoveStore(database, seeds(database).stores))
         }
     }
+
+    private fun seeds(database: MailDatabase): StoreTestFixtures = registry.of(database)
+
+    private fun rawSize(database: MailDatabase, account: AccountId): Long =
+        checkNotNull(StoreMailReads(seeds(database).stores).raw(account, "INBOX", "1")).size.toLong()
 
     private fun populate(database: MailDatabase): AccountId {
         val id = AccountIdFactory.create()
@@ -547,28 +563,10 @@ class MailMoveStoreTest {
             "fixture-key",
         )
         AccountSettingsStorage(database).insert(account)
-        val binding = mailCacheBinding(account)
-        val storage = PersistentBackendStorage(database, id.toString())
-        storage.createFolderUpdater().use { updater ->
-            updater.createFolders(
-                listOf(
-                    FolderInfo("INBOX", "Inbox", FolderType.INBOX),
-                    FolderInfo("Archive", "Archive", FolderType.REGULAR),
-                ),
-            )
-        }
-        val source = storage.getFolder("INBOX")
-        source.setFolderExtraNumber("imapUidValidity", 1)
-        source.setFolderExtraString(CACHE_BINDING_KEY, binding)
-        storage.getFolder("Archive").setFolderExtraNumber("imapUidValidity", 2)
-        storage.getFolder("Archive").setFolderExtraString(CACHE_BINDING_KEY, binding)
-        database.execute(
-            "INSERT INTO messages(folder,uid,mime,origin_binding) VALUES(?,?,?,?)",
-            source.id,
-            "1",
-            "Fixture".toByteArray(),
-            binding,
-        )
+        val seeded = seeds(database)
+        seeded.syncedFolder(id, "INBOX", FolderType.INBOX, validity = 1)
+        seeded.syncedFolder(id, "Archive", FolderType.REGULAR, validity = 2)
+        seeded.saveMessage(id, "INBOX", "1")
         return id
     }
 }

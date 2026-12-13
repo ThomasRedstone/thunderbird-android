@@ -72,9 +72,10 @@ internal class ForegroundMailSessionFactory(
             )
             val smtp =
                 SmtpTransport(authentication.outgoing, ownedSockets, authentication.outgoingProvider, engineLogger)
+            val storage = syncStorage(id, binding)
             val backend = ImapBackend(
                 accountId = id.toString(),
-                backendStorage = syncStorage(id, binding),
+                backendStorage = storage,
                 imapStore = imap,
                 powerManager = ForegroundOnlyPlatform,
                 idleRefreshManager = ForegroundOnlyPlatform,
@@ -88,7 +89,7 @@ internal class ForegroundMailSessionFactory(
                 smtp,
                 resources,
                 operation,
-                moveHandoff(account, PersistentBackendStorage(database, id.toString(), binding), binding),
+                moveHandoff(account, storage, binding),
             )
         } catch (failure: Throwable) {
             try {
@@ -102,15 +103,24 @@ internal class ForegroundMailSessionFactory(
         }
     }
 
-    /** Sync writes go through Thunderbird's store when one is configured, mirrored into the older cache. */
-    private fun syncStorage(id: AccountId, binding: String): BackendStorage {
+    /**
+     * Where sync, search results and the connection stamp are written: Thunderbird's store when one is configured,
+     * mirrored into the older cache, with each message's connection recorded.
+     */
+    fun syncStorage(id: AccountId, binding: String): BackendStorage {
         val legacy = PersistentBackendStorage(database, id.toString(), binding)
-        return stores?.let { MirroredBackendStorage(it.backendStorage(id), legacy) } ?: legacy
+        return stores?.let {
+            MirroredBackendStorage(
+                it.backendStorage(id),
+                legacy,
+                MirrorOrigins(MessageOriginStore(database), id, binding),
+            )
+        } ?: legacy
     }
 
     private fun moveHandoff(
         account: UtMailAccount,
-        storage: PersistentBackendStorage,
+        storage: BackendStorage,
         binding: String,
     ) = AccountHandoff(
         account.id,

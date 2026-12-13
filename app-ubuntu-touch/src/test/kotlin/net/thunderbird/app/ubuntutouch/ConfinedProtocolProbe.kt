@@ -87,6 +87,7 @@ object ConfinedProtocolProbe {
                     logs++
                 }
             })
+            val stores = UtMessageStoreProvider(directory, logger)
             MailDatabase(directory.resolve("mail.sqlite")).use { database ->
                 val manager = manager(database)
                 val passwords = manager.passwords(id)
@@ -97,8 +98,9 @@ object ConfinedProtocolProbe {
                     JvmTrustedSocketFactory(),
                     logger,
                     directory.resolve("mime"),
+                    stores = stores,
                 )
-                val repository = PersistentLiveMailRepository(database, sessions)
+                val repository = PersistentLiveMailRepository(database, sessions, stores = stores)
                 checkCachedSearch(repository, id)
                 val message = repository.messages(id, "INBOX").single()
                 if (Files.exists(directory.resolve("flags.fixture"))) {
@@ -108,13 +110,14 @@ object ConfinedProtocolProbe {
                 val outgoing = OutgoingMailStore(database).list(id).single()
                 check(outgoing.state == OutgoingState.SENT)
                 if (Files.exists(directory.resolve("sent.fixture"))) {
-                    check(SentCopyStore(database).status(id, outgoing.id)?.state == SentCopyState.SAVED)
+                    check(SentCopyStore(database, stores).status(id, outgoing.id)?.state == SentCopyState.SAVED)
                 }
                 if (Files.exists(directory.resolve("reply.fixture"))) {
                     check(outgoing.inReplyTo == "<native-parent@example.invalid>")
                     check(outgoing.references == "<native-root@example.invalid> <native-parent@example.invalid>")
                 }
             }
+            stores.close()
             check(logs == 0)
         } finally {
             cleanup(directory, id)
@@ -150,6 +153,7 @@ object ConfinedProtocolProbe {
         val trust = fixtureTrust(certificate)
         val path = directory.resolve("mail.sqlite")
         val mime = directory.resolve("mime")
+        val stores = UtMessageStoreProvider(directory, logger)
         MailDatabase(path).use { database ->
             val manager = manager(database)
             manager.createWithPasswords(account, AccountPasswords(PASSWORD, PASSWORD))
@@ -162,35 +166,46 @@ object ConfinedProtocolProbe {
                 JvmTrustedSocketFactory(systemTrustManager(trust)),
                 logger,
                 mime,
+                stores = stores,
             )
             sessions.open(account.id).use {
                 it.checkSettings()
                 it.refreshFolders()
                 it.sync("INBOX")
             }
-            val repository = PersistentLiveMailRepository(database, sessions)
+            val repository = PersistentLiveMailRepository(database, sessions, stores = stores)
             checkCachedSearch(repository, account.id)
             if (flags) checkFlagActions(repository, account.id)
             val message = repository.messages(account.id, "INBOX").single()
             check(message.subject == "Device controlled inbox")
             check(repository.content(account.id, "INBOX", message.id).body.trim() == "Controlled incoming body")
-            sendFixture(database, sessions, account, reply, sent)
+            sendFixture(database, sessions, stores, account, reply, sent)
         }
         MailDatabase(path).use { database ->
             val manager = manager(database)
             check(manager.passwords(account.id).incoming == PASSWORD)
-            val sessions = ForegroundMailSessionFactory(manager, database, JvmTrustedSocketFactory(), logger, mime)
-            val repository = PersistentLiveMailRepository(database, sessions)
+            val sessions =
+                ForegroundMailSessionFactory(
+                    manager,
+                    database,
+                    JvmTrustedSocketFactory(),
+                    logger,
+                    mime,
+                    stores = stores,
+                )
+            val repository = PersistentLiveMailRepository(database, sessions, stores = stores)
             val message = repository.messages(account.id, "INBOX").single()
             check(repository.content(account.id, "INBOX", message.id).body.trim() == "Controlled incoming body")
             check(OutgoingMailStore(database).list(account.id).single().state == OutgoingState.SENT)
         }
+        stores.close()
         check(logs == 0)
     }
 
     private fun sendFixture(
         database: MailDatabase,
         sessions: ForegroundMailSessionFactory,
+        stores: UtMessageStoreProvider,
         account: UtMailAccount,
         reply: Boolean,
         sent: Boolean,
@@ -217,7 +232,7 @@ object ConfinedProtocolProbe {
         )
         outgoing.queue(account, draft.id)
         val filer = if (sent) {
-            SentCopyFiler(SentCopyStore(database), SessionSentCopyTransport(sessions)).apply {
+            SentCopyFiler(SentCopyStore(database, stores), SessionSentCopyTransport(sessions)).apply {
                 configure(account.id, "Sent")
             }
         } else {

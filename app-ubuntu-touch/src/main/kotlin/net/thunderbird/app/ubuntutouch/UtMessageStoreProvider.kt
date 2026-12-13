@@ -11,6 +11,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.io.path.ExperimentalPathApi
+import kotlin.io.path.deleteRecursively
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.preference.GeneralSettingsManager
 import net.thunderbird.feature.account.AccountId
@@ -63,6 +65,18 @@ internal class UtMessageStoreProvider(
     fun close(accountId: AccountId) = synchronized(this) {
         open.remove(accountId)?.database?.close()
         Unit
+    }
+
+    /** Closes the account's store and removes its files; removing an account leaves no mail behind. */
+    @OptIn(ExperimentalPathApi::class)
+    fun delete(accountId: AccountId) = synchronized(this) {
+        close(accountId)
+        Files.deleteIfExists(root.resolve("$accountId.db"))
+        Files.deleteIfExists(root.resolve("$accountId.db-wal"))
+        Files.deleteIfExists(root.resolve("$accountId.db-shm"))
+        Files.deleteIfExists(root.resolve("$accountId.db-journal"))
+        val attachments = root.resolve("$accountId$ATTACHMENT_DIRECTORY_SUFFIX")
+        if (Files.exists(attachments)) attachments.deleteRecursively()
     }
 
     override fun close() = synchronized(this) {

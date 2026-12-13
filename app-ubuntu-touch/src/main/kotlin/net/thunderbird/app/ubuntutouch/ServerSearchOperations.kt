@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.mail.MessageDownloadState
+import kotlinx.coroutines.runBlocking
 import net.thunderbird.feature.account.AccountId
 
 internal interface ServerSearchOperations {
@@ -13,6 +14,7 @@ internal class PersistentServerSearchOperations(
     private val database: MailDatabase,
     private val accounts: UtAccountManager,
     private val sessions: ForegroundMailSessionFactory,
+    private val stores: UtMessageStoreProvider? = null,
 ) : ServerSearchOperations {
     override fun search(
         account: AccountId,
@@ -27,22 +29,23 @@ internal class PersistentServerSearchOperations(
         require(results.messages.any { it.id == uid })
         sessions.open(results.account, operation).use { session ->
             session.openServerResult(results, uid) { message ->
-                val cache = PersistentBackendStorage(database, owner.id.toString(), results.binding)
-                    .getFolder(results.folder)
-                cache.saveMessageChecked(message, MessageDownloadState.FULL) {
+                // One writer at a time: the check of the cached mailbox and the save are not interleaved.
+                synchronized(database) {
                     operation.ensureActive()
-                    val currentFolder = PersistentBackendStorage(database, owner.id.toString())
-                        .getFolder(results.folder)
-                    check(currentFolder.id == cache.id)
+                    // The store write Thunderbird makes for a complete download, mirrored to the old cache.
+                    val cache = sessions.syncStorage(owner.id, results.binding).getFolder(results.folder)
                     val generation = cache.getFolderExtraNumber("imapUidValidity")
                     val binding = cache.getFolderExtraString(CACHE_BINDING_KEY)
-                    if (generation == null && binding == null && cache.getMessageServerIds().isEmpty()) {
-                        cache.setFolderExtraNumber("imapUidValidity", results.generation)
-                        cache.setFolderExtraString(CACHE_BINDING_KEY, results.binding)
-                    } else {
+                    val untouched = generation == null && binding == null && cache.getMessageServerIds().isEmpty()
+                    if (!untouched) {
                         check(generation == results.generation && binding == results.binding) {
                             "Cached mailbox changed; refresh and search again"
                         }
+                    }
+                    runBlocking { cache.saveMessage(message, MessageDownloadState.FULL) }
+                    if (untouched) {
+                        cache.setFolderExtraNumber("imapUidValidity", results.generation)
+                        cache.setFolderExtraString(CACHE_BINDING_KEY, results.binding)
                     }
                 }
             }
@@ -50,7 +53,8 @@ internal class PersistentServerSearchOperations(
         lateinit var content: MailContent
         accounts.withCurrentAccount(owner) {
             operation.ensureActive()
-            content = PersistentLiveMailRepository(database, sessions).content(owner.id, results.folder, uid)
+            content =
+                PersistentLiveMailRepository(database, sessions, stores = stores).content(owner.id, results.folder, uid)
         }
         return content
     }

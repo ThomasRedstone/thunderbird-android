@@ -9,6 +9,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountIdFactory
 
 /** Synthetic private account/folder metadata only; no credentials or network are accessed. */
@@ -66,19 +67,21 @@ object ConfinedFolderRoleProbe {
                 "fixture-key",
             )
             AccountSettingsStorage(database).insert(account)
-            PersistentBackendStorage(database, account.id.toString()).createFolderUpdater().use {
-                it.createFolders(
-                    listOf(
-                        FolderInfo("Archive", "Archive", FolderType.REGULAR),
-                        FolderInfo("Trash", "Trash", FolderType.REGULAR),
-                    ),
-                )
+            UtMessageStoreProvider(directory, TestLogger()).use { stores ->
+                stores.backendStorage(account.id).createFolderUpdater().use {
+                    it.createFolders(
+                        listOf(
+                            FolderInfo("Archive", "Archive", FolderType.REGULAR),
+                            FolderInfo("Trash", "Trash", FolderType.REGULAR),
+                        ),
+                    )
+                }
+                val store = MailFolderRoleStore(database, stores)
+                check(store.read(account).isEmpty())
+                store.configure(account, MailFolderRole.ARCHIVE, "Archive")
+                store.configure(account, MailFolderRole.TRASH, "Trash")
+                check(store.read(account).size == 2)
             }
-            val store = MailFolderRoleStore(database)
-            check(store.read(account).isEmpty())
-            store.configure(account, MailFolderRole.ARCHIVE, "Archive")
-            store.configure(account, MailFolderRole.TRASH, "Trash")
-            check(store.read(account).size == 2)
         }
     }
 
@@ -87,7 +90,8 @@ object ConfinedFolderRoleProbe {
             check(database.query("PRAGMA quick_check") { getText(0) } == listOf("ok"))
             val accounts = AccountSettingsStorage(database)
             val original = accounts.all().single()
-            val store = MailFolderRoleStore(database)
+            val stores = UtMessageStoreProvider(directory, TestLogger())
+            val store = MailFolderRoleStore(database, stores)
             check(store.read(original) == mapOf(MailFolderRole.ARCHIVE to "Archive", MailFolderRole.TRASH to "Trash"))
             val changed = original.copy(incoming = original.incoming.copy(host = "changed.example.invalid"))
             accounts.update(changed)
@@ -98,7 +102,8 @@ object ConfinedFolderRoleProbe {
             store.configure(changed, MailFolderRole.TRASH, null)
             check(store.read(changed).isEmpty())
             accounts.delete(changed.id)
-            check(database.query("SELECT count(*) FROM metadata") { getLong(0) }.single() == 0L)
+            check(database.query("SELECT count(*) FROM folder_roles") { getLong(0) }.single() == 0L)
+            stores.close()
         }
     }
 
@@ -106,8 +111,16 @@ object ConfinedFolderRoleProbe {
         val owned = setOf("mail.sqlite", "mail.sqlite-journal", "mail.sqlite-wal", "mail.sqlite-shm")
         Files.list(directory).use { stream ->
             val paths = stream.toList()
-            check(paths.all { it.fileName.toString() in owned && Files.isRegularFile(it, LinkOption.NOFOLLOW_LINKS) })
-            paths.forEach(Files::delete)
+            check(
+                paths.all {
+                    (it.fileName.toString() in owned && Files.isRegularFile(it, LinkOption.NOFOLLOW_LINKS)) ||
+                        (
+                            it.fileName.toString() == "thunderbird-store" &&
+                                Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS)
+                            )
+                },
+            )
+            paths.forEach { check(it.toFile().deleteRecursively()) }
         }
         Files.delete(directory)
     }

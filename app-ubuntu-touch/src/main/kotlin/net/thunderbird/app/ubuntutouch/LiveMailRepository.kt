@@ -76,7 +76,7 @@ internal class PersistentLiveMailRepository(
     private val bodyHtml: MessageBodyHtml? = null,
     private val stores: UtMessageStoreProvider? = null,
 ) : LiveMailRepository {
-    private val actions = PendingFlagStore(database)
+    private val actions by lazy { PendingFlagStore(database, stores) }
 
     override fun source(account: AccountId, folder: String, uid: String, offset: Long): MailSourcePage =
         cachedMessageSource(database, account, folder, uid, offset)

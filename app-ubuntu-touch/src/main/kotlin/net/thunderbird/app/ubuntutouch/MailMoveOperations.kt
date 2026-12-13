@@ -53,9 +53,13 @@ internal class PersistentMailMoveOperations(
     private val database: MailDatabase,
     private val accounts: UtAccountManager,
     private val sessions: ForegroundMailSessionFactory,
+    private val stores: UtMessageStoreProvider,
 ) : MailMoveOperations {
-    private val moves = MailMoveStore(database)
-    private val payloads = MailMovePayloadStore(database)
+    private val moves = MailMoveStore(database, stores)
+    private val payloads = MailMovePayloadStore(database, stores)
+    private val reads = StoreMailReads(stores)
+    private val origins = MessageOriginStore(database)
+    private val roles = MailFolderRoleStore(database, stores)
     private val runner = MailMoveRunner(moves, SessionMailMoveTransport(sessions))
 
     override fun overview(source: MailMessageKey?): MoveOverview {
@@ -72,35 +76,28 @@ internal class PersistentMailMoveOperations(
         }
         val owner = source?.let { accounts.findById(it.account) }
         if (source == null || owner == null) return MoveOverview(history = history)
-        val cache = PersistentBackendStorage(database, source.account.toString())
-        val folders = cache.getFolderServerIds()
+        val folders = reads.folders(source.account).sortedBy { it.name }
         val binding = mailCacheBinding(owner)
-        val destinations = folders.filter { it != source.folder }.map {
-            val folder = cache.getFolder(it)
+        val destinations = folders.filter { it.id != source.folder }.map {
             MoveDestination(
-                MailFolder(it, folder.name),
-                folder.getFolderExtraString(CACHE_BINDING_KEY) == binding,
-                folder.getFolderExtraNumber("imapUidValidity"),
+                it,
+                reads.folderBinding(source.account, it.id) == binding,
+                reads.uidValidity(source.account, it.id),
             )
         }
-        val selected = if (source.folder in folders) {
-            val folder = cache.getFolder(source.folder)
-            if (folder.isMessagePresent(source.uid)) {
-                folder.withCachedMessage(source.uid) { message ->
-                    MoveSource(
-                        source,
-                        message.subject.orEmpty(),
-                        folder.messageBinding(source.uid) == binding,
-                        folder.getFolderExtraNumber("imapUidValidity"),
-                    )
-                }
-            } else {
-                null
-            }
+        val selected = if (folders.any { it.id == source.folder } &&
+            reads.isPresent(source.account, source.folder, source.uid)
+        ) {
+            MoveSource(
+                source,
+                reads.subject(source.account, source.folder, source.uid).orEmpty(),
+                origins.binding(source.account, source.folder, source.uid) == binding,
+                reads.uidValidity(source.account, source.folder),
+            )
         } else {
             null
         }
-        return MoveOverview(selected, destinations, history, MailFolderRoleStore(database).read(owner))
+        return MoveOverview(selected, destinations, history, roles.read(owner))
     }
 
     override fun verify(source: MailMessageKey, operation: MailOperation) {
@@ -114,7 +111,7 @@ internal class PersistentMailMoveOperations(
 
     override fun configureRole(source: MailMessageKey, role: MailFolderRole, target: String?) {
         val owner = checkNotNull(accounts.findById(source.account))
-        accounts.withCurrentAccount(owner) { MailFolderRoleStore(database).configure(owner, role, target) }
+        accounts.withCurrentAccount(owner) { roles.configure(owner, role, target) }
     }
 
     override fun enqueue(
@@ -129,7 +126,7 @@ internal class PersistentMailMoveOperations(
         var queued: MailMove? = null
         accounts.withCurrentAccount(owner) {
             queued = synchronized(database) {
-                if (role != null) check(MailFolderRoleStore(database).read(owner)[role] == target)
+                if (role != null) check(roles.read(owner)[role] == target)
                 moves.enqueue(source, target, kind, acknowledgeDuplicateRisk)
             }
         }
@@ -157,8 +154,7 @@ internal class PersistentMailMoveOperations(
         }
         operation.ensureActive()
         if (move.state == MailMoveState.COMPLETE && payloads.info(move.account, move.id) != null) {
-            val target = PersistentBackendStorage(database, move.account.toString()).getFolder(move.target)
-            target.getMessageServerIds().forEach { uid ->
+            reads.uids(move.account, move.target).forEach { uid ->
                 if (payloads.info(move.account, move.id) != null) {
                     runCatching { payloads.releaseAfterDestinationCache(move, uid) }
                 }

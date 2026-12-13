@@ -28,7 +28,10 @@ internal data class MailMove(
 
 /** Intent and attempt journal; cache bytes remain untouched. Never infer an uncertain move is safe to replay. */
 @Suppress("MagicNumber") // Fixed SQL projection indices.
-internal class MailMoveStore(private val database: MailDatabase) {
+internal class MailMoveStore(private val database: MailDatabase, private val stores: UtMessageStoreProvider) {
+    private val reads = StoreMailReads(stores)
+    private val origins = MessageOriginStore(database)
+
     fun enqueue(
         key: MailMessageKey,
         target: String,
@@ -36,15 +39,12 @@ internal class MailMoveStore(private val database: MailDatabase) {
         acknowledgeDuplicateRisk: Boolean = false,
     ): MailMove = database.transaction {
         require(key.folder != target)
-        val storage = PersistentBackendStorage(database, key.account.toString())
-        val sourceFolder = storage.getFolder(key.folder)
-        val targetFolder = storage.getFolder(target)
-        check(sourceFolder.isMessagePresent(key.uid))
-        check(PendingFlagStore(database).list(key.account).none { it.folder == key.folder && it.uid == key.uid }) {
-            "Sync pending message changes before moving"
-        }
-        val sourceValidity = checkNotNull(sourceFolder.getFolderExtraNumber("imapUidValidity"))
-        val targetValidity = checkNotNull(targetFolder.getFolderExtraNumber("imapUidValidity"))
+        check(reads.isPresent(key.account, key.folder, key.uid))
+        check(
+            PendingFlagStore(database, stores).list(key.account).none { it.folder == key.folder && it.uid == key.uid },
+        ) { "Sync pending message changes before moving" }
+        val sourceValidity = checkNotNull(reads.uidValidity(key.account, key.folder))
+        val targetValidity = checkNotNull(reads.uidValidity(key.account, target))
         require(sourceValidity > 0 && targetValidity > 0)
         val currentBinding = binding(key.account)
         checkCompletedFiling(
@@ -56,16 +56,10 @@ internal class MailMoveStore(private val database: MailDatabase) {
             kind,
             acknowledgeDuplicateRisk,
         )
-        checkSourceBinding(sourceFolder, key.uid, currentBinding)
-        check(targetFolder.getFolderExtraString(CACHE_BINDING_KEY) == currentBinding) {
-            "Sync the destination before moving"
-        }
-        val subject = filingSubject(database, sourceFolder.id, key.uid)
-        val date = database.query(
-            "SELECT effective_date FROM messages WHERE folder=? AND uid=?",
-            sourceFolder.id,
-            key.uid,
-        ) { if (isNull(0)) null else getLong(0) }.single()
+        checkSourceBinding(key.account, key.folder, key.uid, currentBinding)
+        check(reads.folderBinding(key.account, target) == currentBinding) { "Sync the destination before moving" }
+        val subject = reads.subject(key.account, key.folder, key.uid)
+        val date = reads.effectiveDate(key.account, key.folder, key.uid)
         val id = UUID.randomUUID().toString()
         database.execute(
             """INSERT INTO mail_moves(id,account,source,uid,target,source_validity,target_validity,state,binding,kind,message_subject,message_date)
@@ -108,12 +102,11 @@ internal class MailMoveStore(private val database: MailDatabase) {
             expected.state == MailMoveState.QUEUED ||
                 (expected.state == MailMoveState.UNKNOWN && acknowledgeDuplicateRisk),
         )
-        val storage = PersistentBackendStorage(database, expected.account.toString())
-        check(storage.getFolder(expected.source).getFolderExtraNumber("imapUidValidity") == expected.sourceValidity)
-        check(storage.getFolder(expected.target).getFolderExtraNumber("imapUidValidity") == expected.targetValidity)
-        check(storage.getFolder(expected.source).isMessagePresent(expected.uid))
+        check(reads.uidValidity(expected.account, expected.source) == expected.sourceValidity)
+        check(reads.uidValidity(expected.account, expected.target) == expected.targetValidity)
+        check(reads.isPresent(expected.account, expected.source, expected.uid))
         check(expected.attempt < Long.MAX_VALUE)
-        MailMovePayloadStore(database).captureWithinClaim(expected, storage.getFolder(expected.source).id)
+        MailMovePayloadStore(database, stores).captureWithinClaim(expected)
         database.execute(
             "UPDATE mail_moves SET state='WORKING',attempt=attempt+1 WHERE account=? AND id=?",
             expected.account.toString(),
@@ -125,13 +118,12 @@ internal class MailMoveStore(private val database: MailDatabase) {
     fun checkCurrent(expected: MailMove) {
         check(get(expected.account, expected.id) == expected)
         check(binding(expected.account) == expected.binding) { "Account connection changed; move retained for review" }
-        val storage = PersistentBackendStorage(database, expected.account.toString())
-        checkSourceBinding(storage.getFolder(expected.source), expected.uid, expected.binding)
-        check(storage.getFolder(expected.target).getFolderExtraString(CACHE_BINDING_KEY) == expected.binding)
+        checkSourceBinding(expected.account, expected.source, expected.uid, expected.binding)
+        check(reads.folderBinding(expected.account, expected.target) == expected.binding)
     }
 
-    private fun checkSourceBinding(folder: PersistentBackendFolder, uid: String, binding: String) {
-        check(folder.messageBinding(uid) == binding) {
+    private fun checkSourceBinding(account: AccountId, folder: String, uid: String, binding: String) {
+        check(origins.binding(account, folder, uid) == binding) {
             "Verify cached message against the current account before moving"
         }
     }

@@ -4,7 +4,6 @@ import app.k9mail.backend.demo.DemoBackend
 import com.fsck.k9.backend.api.SyncConfig
 import com.fsck.k9.backend.api.SyncListener
 import com.fsck.k9.mail.internet.BinaryTempFileBody
-import com.fsck.k9.mail.internet.MessageExtractor
 import com.fsck.k9.mail.internet.MimeUtility
 import java.nio.file.Files
 
@@ -28,7 +27,7 @@ internal class DemoMailRepository {
 
     private fun loadFolders(): List<DemoFolder> {
         val storage = DemoBackendStorage()
-        val backend = DemoBackend(storage)
+        val backend = DemoBackend(storage, silentEngineLogger)
         backend.refreshFolderList()
         val config = SyncConfig(
             expungePolicy = SyncConfig.ExpungePolicy.MANUALLY,
@@ -49,7 +48,7 @@ internal class DemoMailRepository {
                         id = messageId,
                         subject = message.subject ?: "(No subject)",
                         sender = message.from?.joinToString { it.toString() }.orEmpty(),
-                        body = part?.let { MessageExtractor.getTextFromPart(it) }
+                        body = part?.let { engineMessageExtractor.getTextFromPart(it) }
                             ?: "This message has no plain-text body. HTML viewing is not available in this preview.",
                     )
                 },

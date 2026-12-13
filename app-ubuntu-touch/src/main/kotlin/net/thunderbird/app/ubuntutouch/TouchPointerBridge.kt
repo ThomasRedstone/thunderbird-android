@@ -14,7 +14,7 @@ import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
 import java.lang.reflect.Method
 import java.util.WeakHashMap
-import net.thunderbird.legacy.logging.Log
+import net.thunderbird.components.core.logging.Logger
 
 /**
  * Delivers the phone's touchscreen to Compose as touch.
@@ -104,7 +104,7 @@ internal class TouchPointerBridge private constructor(private val access: SceneA
         )
 
         /** Routes the touchscreen to Compose as touch for every window of the app; call before the first window. */
-        fun install() {
+        fun install(logger: Logger) {
             val access = runCatching {
                 val mediator = Class.forName(MEDIATOR)
                 val listener = Class.forName("$MEDIATOR\$mouseListener\$1")
@@ -118,7 +118,9 @@ internal class TouchPointerBridge private constructor(private val access: SceneA
                         .apply { isAccessible = true },
                 )
             }.getOrElse {
-                Log.w("TouchPointerBridge", it, "Touch input stays mouse input: Compose window input changed")
+                logger.warn(tag = "TouchPointerBridge", throwable = it) {
+                    "Touch input stays mouse input: Compose window input changed"
+                }
                 return
             }
             Toolkit.getDefaultToolkit().systemEventQueue.push(TouchPointerBridge(access))

@@ -122,10 +122,10 @@ class CachedMailSearchTest {
             "--fixture\r\nContent-Type: text/plain\r\n" +
             "Content-Disposition: attachment; filename=private.txt\r\n" +
             "\r\nAttachmentneedle\r\n--fixture--\r\n"
-        val message = MimeMessage.parseMimeMessage(raw.byteInputStream(), true).apply { uid = "1" }
+        val message = MimeMessage.parseMimeMessage(raw.byteInputStream(), true, silentEngineLogger).apply { uid = "1" }
         local.getFolder("INBOX").saveMessage(message, MessageDownloadState.FULL)
         local.getFolder("Other").saveMessage(
-            MimeMessage.parseMimeMessage("Subject: Other subject\r\n\r\nOtherneedle".byteInputStream(), true)
+            MimeMessage.parseMimeMessage("Subject: Other subject\r\n\r\nOtherneedle".byteInputStream(), true, silentEngineLogger)
                 .apply { uid = "1" },
             MessageDownloadState.FULL,
         )
@@ -136,7 +136,7 @@ class CachedMailSearchTest {
         other.getFolder("INBOX").saveMessage(
             MimeMessage.parseMimeMessage(
                 "Subject: Foreignneedle\r\n\r\nForeignneedle".byteInputStream(),
-                true,
+                true, silentEngineLogger,
             ).apply { uid = "1" },
             MessageDownloadState.FULL,
         )

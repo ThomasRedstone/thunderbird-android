@@ -12,6 +12,8 @@ class FragmentLifecycleObserver(
     private var lifecycleCallbacks: FragmentLifecycleCallbacks? = null
 
     override fun register(fragmentManager: FragmentManager, onShow: () -> Unit) {
+        unregister(fragmentManager)
+
         lifecycleCallbacks = createFragmentLifecycleCallback(
             onCallback = {
                 onShow()
@@ -37,7 +39,7 @@ class FragmentLifecycleObserver(
             override fun onFragmentDetached(fragmentManager: FragmentManager, fragment: Fragment) {
                 super.onFragmentDetached(fragmentManager, fragment)
 
-                if (fragment.tag == targetFragmentTag) {
+                if (fragment.tag == targetFragmentTag && !fragmentManager.isStateSaved) {
                     onCallback()
                 }
             }

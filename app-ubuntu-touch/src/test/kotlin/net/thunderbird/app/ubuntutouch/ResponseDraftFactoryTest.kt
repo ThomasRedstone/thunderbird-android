@@ -52,7 +52,7 @@ class ResponseDraftFactoryTest {
                 "From: self@example.invalid\r\nTo: self@example.invalid, other@example.invalid\r\n" +
                     "Subject: re: Existing\r\n\r\nBody"
                 ).byteInputStream(),
-            true,
+            true, silentEngineLogger,
         )
         val seed = testSubject.seed(source, "Body", listOf("self@example.invalid"), ResponseMode.REPLY)
         assertThat(Address.parse(seed.to).single().address).isEqualTo("other@example.invalid")
@@ -98,7 +98,7 @@ class ResponseDraftFactoryTest {
                     "<mailto:alternative@example.invalid>\r\n" +
                     "To: self@example.invalid\r\nSubject: List\r\n\r\nBody"
                 ).byteInputStream(),
-            true,
+            true, silentEngineLogger,
         )
         val seed = testSubject.seed(source, "Body", listOf("self@example.invalid"), ResponseMode.REPLY)
         assertThat(Address.parse(seed.to).single().address).isEqualTo("list+tag@example.invalid")
@@ -114,7 +114,7 @@ class ResponseDraftFactoryTest {
                     "Content-Disposition: attachment; filename=private.txt\r\n\r\nPrivate attachment\r\n--b--\r\n"
                 )
                 .byteInputStream(),
-            true,
+            true, silentEngineLogger,
         )
         assertThat(plainTextBody(source)).isEqualTo(null)
     }
@@ -127,7 +127,7 @@ class ResponseDraftFactoryTest {
                     "--b\r\nContent-Type: text/plain\r\nContent-Disposition: attachment; filename=file.txt\r\n\r\n" +
                     "Attachment\r\n--b\r\nContent-Type: text/plain\r\n\r\nSecond\r\n--b--\r\n"
                 ).byteInputStream(),
-            true,
+            true, silentEngineLogger,
         )
         assertThat(plainTextBody(source)).isEqualTo("First\nSecond")
     }
@@ -151,6 +151,6 @@ class ResponseDraftFactoryTest {
                 "References: <root@example.invalid>\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nBody"
             )
             .byteInputStream(),
-        true,
+        true, silentEngineLogger,
     )
 }

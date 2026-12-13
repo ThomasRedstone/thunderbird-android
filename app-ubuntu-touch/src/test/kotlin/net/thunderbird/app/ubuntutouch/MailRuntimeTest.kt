@@ -9,7 +9,6 @@ import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
 import net.thunderbird.components.core.logging.LogSink
 import net.thunderbird.components.core.logging.LoggingControl
-import net.thunderbird.legacy.logging.Log
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -39,9 +38,9 @@ class MailRuntimeTest {
                 emitted = true
             }
         })
-        initializeMailRuntime(testSubject, directory.root.toPath())
+        val engineLogger = initializeMailRuntime(testSubject, directory.root.toPath())
         var evaluated = false
-        Log.logger.error("Fixture") {
+        engineLogger.error("Fixture") {
             evaluated = true
             "sensitive fixture"
         }
@@ -51,6 +50,6 @@ class MailRuntimeTest {
         assertThat(emitted).isFalse()
         assertThat(K9MailLib.isDebug()).isFalse()
         assertThat(K9MailLib.isDebugSensitive()).isFalse()
-        assertThat(Log.logger is LoggingControl).isFalse()
+        assertThat(engineLogger is LoggingControl).isFalse()
     }
 }

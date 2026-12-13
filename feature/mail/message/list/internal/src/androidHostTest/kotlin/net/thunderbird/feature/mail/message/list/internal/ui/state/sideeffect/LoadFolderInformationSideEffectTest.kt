@@ -4,13 +4,13 @@ package net.thunderbird.feature.mail.message.list.internal.ui.state.sideeffect
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import kotlin.test.Test
-import kotlin.test.assertFailsWith
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
@@ -35,6 +35,7 @@ import net.thunderbird.feature.mail.folder.api.data.repository.RemoteFolderQuery
 import net.thunderbird.feature.mail.message.list.internal.fakes.FakeFolderQueryRepository
 import net.thunderbird.feature.mail.message.list.internal.fakes.FakeRemoteFolderQueryRepository
 import net.thunderbird.feature.mail.message.list.internal.fakes.RecordingSuspendFunction
+import net.thunderbird.feature.mail.message.list.internal.ui.state.sideeffect.factory.LoadFolderInformationSideEffectFactory
 import net.thunderbird.feature.mail.message.list.ui.event.FolderEvent
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.Account
@@ -400,19 +401,19 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
             )
 
             // Act & Assert
-            assertFailsWith<NoSuchElementException> {
+            assertFailure {
                 testSubject.handle(
                     event = MessageListEvent.LoadConfigurations,
                     oldState = MessageListState.WarmingUp(),
                     newState = MessageListState.WarmingUp(),
                 )
-            }
+            }.isInstanceOf<NoSuchElementException>()
         }
 
     @Test
     fun `factory should create LoadFolderInformationSideEffect`() {
         // Arrange
-        val factory = LoadFolderInformationSideEffect.Factory(
+        val factory = LoadFolderInformationSideEffectFactory(
             accountIds = setOf(AccountIdFactory.create()),
             folderId = 1L,
             logger = TestLogger(),

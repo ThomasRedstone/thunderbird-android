@@ -2,7 +2,6 @@ package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.mail.Message
 import com.fsck.k9.mail.Part
-import com.fsck.k9.mail.internet.MessageExtractor
 import com.fsck.k9.mail.internet.MimeUtility
 import java.util.Locale
 
@@ -11,7 +10,7 @@ internal data class MailAttachmentInfo(val displayName: String, val mimeType: St
 }
 
 internal fun attachmentParts(message: Message): List<Part> = mutableListOf<Part>().also {
-    MessageExtractor.findViewablesAndAttachments(message, null, it)
+    engineMessageExtractor.findViewablesAndAttachments(message, null, it)
 }
 
 internal fun attachmentInfo(part: Part): MailAttachmentInfo {

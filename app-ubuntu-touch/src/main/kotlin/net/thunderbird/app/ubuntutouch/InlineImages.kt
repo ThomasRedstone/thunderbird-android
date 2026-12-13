@@ -61,7 +61,7 @@ internal object InlineImages {
     private fun decode(part: Part, limit: Int): ByteArray? {
         val body = part.body.takeIf { limit > 0 } ?: return null
         return try {
-            MimeUtility.decodeBody(body).use { input ->
+            MimeUtility.decodeBody(body, silentEngineLogger).use { input ->
                 val bytes = input.readNBytes(limit + 1)
                 bytes.takeIf { it.isNotEmpty() && it.size <= limit }
             }

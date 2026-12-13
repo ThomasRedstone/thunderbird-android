@@ -4,7 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
 import assertk.assertThat
 import assertk.assertions.isEqualTo
-import net.thunderbird.app.composition.appCompositionModule
+import net.thunderbird.app.composition.appCompositionDiModule
 import net.thunderbird.components.ui.bolt.theme.thunderbird.ThunderbirdBoltTheme
 import net.thunderbird.components.ui.testing.ComposeUiTestHarness
 import net.thunderbird.feature.account.AccountIdFactory
@@ -16,7 +16,7 @@ import org.koin.dsl.koinApplication
 class CanonicalMessageListIntegrationTest : ComposeUiTestHarness() {
     @Test
     fun `reducer-backed mailbox waits for its folder state before showing cached rows`() = runComposeTest {
-        val renderer = koinApplication { modules(appCompositionModule) }.koin
+        val renderer = koinApplication { modules(appCompositionDiModule) }.koin
             .get<MessageListContract.MessageListScreenRenderer>()
         val state = LiveMailState(
             accounts = emptyList(),
@@ -43,7 +43,7 @@ class CanonicalMessageListIntegrationTest : ComposeUiTestHarness() {
 
     @Test
     fun `app composition renders cached folder with canonical mobile row and opens it`() = runComposeTest {
-        val renderer = koinApplication { modules(appCompositionModule) }.koin
+        val renderer = koinApplication { modules(appCompositionDiModule) }.koin
             .get<MessageListContract.MessageListScreenRenderer>()
         val state = LiveMailState(
             accounts = emptyList(),

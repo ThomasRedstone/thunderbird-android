@@ -30,7 +30,6 @@ dependencies {
     implementation(projects.backend.api)
     implementation(projects.backend.imap)
     implementation(projects.appComposition)
-    implementation(projects.legacy.logging)
     implementation(projects.mail.common)
     implementation(projects.core.common)
     implementation(projects.core.preference.api)

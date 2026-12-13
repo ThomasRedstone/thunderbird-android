@@ -13,7 +13,6 @@ import com.fsck.k9.backend.api.FolderInfo
 import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.MessageDownloadState
 import com.fsck.k9.mail.internet.BinaryTempFileBody
-import com.fsck.k9.mail.internet.MessageExtractor
 import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeUtility
 import java.io.File
@@ -71,7 +70,7 @@ class PersistentBackendStorageTest {
             assertThat(folder.readMessage("7")?.subject).isEqualTo("Persistent café")
             assertThat(folder.readMessage("7")?.uid).isEqualTo("7")
             val body = MimeUtility.findFirstPartByMimeType(folder.readMessage("7")!!, "text/plain")
-            assertThat(MessageExtractor.getTextFromPart(body).trim()).isEqualTo("Cached message body.")
+            assertThat(engineMessageExtractor.getTextFromPart(body).trim()).isEqualTo("Cached message body.")
             assertThat(folder.getOldestMessageDate()).isNotNull()
         }
     }
@@ -159,7 +158,7 @@ Content-Type: text/plain; charset=utf-8
 
 Cached message body.
 """.replace("\n", "\r\n").byteInputStream(),
-        true,
+        true, silentEngineLogger,
     ).apply { this.uid = uid }
 
     private val inbox = FolderInfo("INBOX", "Inbox", FolderType.INBOX)

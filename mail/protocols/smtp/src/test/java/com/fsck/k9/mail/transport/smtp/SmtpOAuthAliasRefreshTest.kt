@@ -13,16 +13,9 @@ import com.fsck.k9.mail.testing.security.TestTrustedSocketFactory
 import com.fsck.k9.mail.transport.mockServer.MockSmtpServer
 import java.util.Base64
 import net.thunderbird.components.core.logging.testing.TestLogger
-import net.thunderbird.legacy.logging.Log
-import org.junit.Before
 import org.junit.Test
 
 class SmtpOAuthAliasRefreshTest {
-    @Before
-    fun setup() {
-        Log.logger = TestLogger()
-    }
-
     @Test
     fun `verified primary can authenticate with refreshed token after all old token identities fail`() {
         val provider = Tokens()
@@ -107,7 +100,7 @@ class SmtpOAuthAliasRefreshTest {
                 password = null,
                 clientCertificateAlias = null,
             )
-            check(SmtpTransport(settings, TestTrustedSocketFactory, provider))
+            check(SmtpTransport(settings, TestTrustedSocketFactory, provider, TestLogger()))
             server.verifyConnectionClosed()
             server.verifyInteractionCompleted()
         } finally {

@@ -13,7 +13,6 @@ import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.MissingCapabilityException
 import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.mail.internet.BinaryTempFileBody
-import com.fsck.k9.mail.internet.MessageExtractor
 import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeUtility
 import com.icegreen.greenmail.util.GreenMail
@@ -587,7 +586,7 @@ class ForegroundMailSessionTest {
         val firstUid = inbox.getMessageServerIds().single()
         assertThat(inbox.readMessage(firstUid)?.subject).isEqualTo("First")
         val firstBody = MimeUtility.findFirstPartByMimeType(inbox.readMessage(firstUid)!!, "text/plain")
-        assertThat(MessageExtractor.getTextFromPart(firstBody).trim()).isEqualTo("First controlled body")
+        assertThat(engineMessageExtractor.getTextFromPart(firstBody).trim()).isEqualTo("First controlled body")
         assertThat(Flag.X_DOWNLOADED_FULL in inbox.getMessageFlags(firstUid)).isTrue()
         deliver("Second", "Second controlled body")
         testSubject.open(account.id).use { it.sync("INBOX") }
@@ -617,7 +616,7 @@ class ForegroundMailSessionTest {
     @Test
     fun `real SMTP delivers expected message and dot-stuffed body without logging content`() {
         val testSubject = factory()
-        val message = MimeMessage.parseMimeMessage(raw("Outgoing", "Hello\r\n.A leading dot").byteInputStream(), true)
+        val message = MimeMessage.parseMimeMessage(raw("Outgoing", "Hello\r\n.A leading dot").byteInputStream(), true, silentEngineLogger)
         testSubject.open(account.id).use { it.send(message) }
         assertThat(server.waitForIncomingEmail(5000, 1)).isTrue()
         val received = server.receivedMessages.single()
@@ -718,7 +717,7 @@ class ForegroundMailSessionTest {
         testSubject.open(account.id).use { it.downloadMessage("INBOX", uid) }
         assertThat(Flag.X_DOWNLOADED_FULL in folder.getMessageFlags(uid)).isTrue()
         val part = MimeUtility.findFirstPartByMimeType(folder.readMessage(uid)!!, "text/plain")
-        assertThat(MessageExtractor.getTextFromPart(part).replace("\r\n", "\n").trim())
+        assertThat(engineMessageExtractor.getTextFromPart(part).replace("\r\n", "\n").trim())
             .isEqualTo(body.replace("\r\n", "\n").trim())
     }
 
@@ -739,7 +738,7 @@ class ForegroundMailSessionTest {
         val testSubject = factory()
         val receivingFailure = runCatching { testSubject.open(account.id).use { it.checkSettings() } }.exceptionOrNull()
         assertThat(receivingFailure).isNotNull().isInstanceOf(MissingCapabilityException::class.java)
-        val message = MimeMessage.parseMimeMessage(raw("Must not send", "Requires encryption").byteInputStream(), true)
+        val message = MimeMessage.parseMimeMessage(raw("Must not send", "Requires encryption").byteInputStream(), true, silentEngineLogger)
         val sendingFailure = runCatching { testSubject.open(account.id).use { it.send(message) } }.exceptionOrNull()
         assertThat(sendingFailure).isNotNull().isInstanceOf(MissingCapabilityException::class.java)
         assertThat(server.receivedMessages.size).isEqualTo(0)
@@ -837,7 +836,7 @@ class ForegroundMailSessionTest {
         val testLogger = logger
         val koin = org.koin.core.context.startKoin {
             modules(
-                net.thunderbird.app.composition.appCompositionModule,
+                net.thunderbird.app.composition.appCompositionDiModule,
                 messageHtmlModule,
                 org.koin.dsl.module {
                     single<net.thunderbird.components.core.logging.Logger> { testLogger }
@@ -1242,7 +1241,7 @@ class ForegroundMailSessionTest {
             assertThat(original.readMessage(originalUid)?.subject).isEqualTo("Existing cache")
             assertThat(Flag.X_DOWNLOADED_FULL in original.getMessageFlags(originalUid)).isTrue()
             val oldBody = MimeUtility.findFirstPartByMimeType(original.readMessage(originalUid)!!, "text/plain")
-            assertThat(MessageExtractor.getTextFromPart(oldBody).trim()).isEqualTo("Previously complete body")
+            assertThat(engineMessageExtractor.getTextFromPart(oldBody).trim()).isEqualTo("Previously complete body")
             original.getMessageServerIds().filter { it != originalUid }.forEach {
                 assertThat(Flag.X_DOWNLOADED_FULL in original.getMessageFlags(it)).isFalse()
             }
@@ -1256,7 +1255,7 @@ class ForegroundMailSessionTest {
         val newUid = recovered.getMessageServerIds().single { it != originalUid }
         assertThat(Flag.X_DOWNLOADED_FULL in recovered.getMessageFlags(newUid)).isTrue()
         val body = MimeUtility.findFirstPartByMimeType(recovered.readMessage(newUid)!!, "text/plain")
-        assertThat(MessageExtractor.getTextFromPart(body).trim()).isEqualTo("New body λ ".repeat(100).trim())
+        assertThat(engineMessageExtractor.getTextFromPart(body).trim()).isEqualTo("New body λ ".repeat(100).trim())
         assertThat(logEvents).isEqualTo(0)
     }
 
@@ -1308,7 +1307,7 @@ class ForegroundMailSessionTest {
                 assertThat(cached.readMessage(uid)?.subject).isEqualTo("Cached before cancel")
                 assertThat(Flag.X_DOWNLOADED_FULL in cached.getMessageFlags(uid)).isTrue()
                 val body = MimeUtility.findFirstPartByMimeType(cached.readMessage(uid)!!, "text/plain")
-                assertThat(MessageExtractor.getTextFromPart(body).trim()).isEqualTo("Retained complete body")
+                assertThat(engineMessageExtractor.getTextFromPart(body).trim()).isEqualTo("Retained complete body")
                 assertThat(logEvents).isEqualTo(0)
             } finally {
                 operation.close()

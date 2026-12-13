@@ -36,7 +36,7 @@ class TouchPointerBridgeTest {
     @Test(timeout = 60_000)
     fun `a left-button drag scrolls a list and a tap still clicks`() {
         assumeFalse(GraphicsEnvironment.isHeadless())
-        TouchPointerBridge.install()
+        TouchPointerBridge.install(silentEngineLogger)
         val list = LazyListState()
         val clicks = AtomicInteger()
         lateinit var window: ComposeWindow
@@ -86,7 +86,7 @@ class TouchPointerBridgeTest {
     @Test(timeout = 60_000)
     fun `a held press is a long press and a tap focuses a text field`() {
         assumeFalse(GraphicsEnvironment.isHeadless())
-        TouchPointerBridge.install()
+        TouchPointerBridge.install(silentEngineLogger)
         val longPresses = AtomicInteger()
         val focused = AtomicBoolean()
         lateinit var window: ComposeWindow

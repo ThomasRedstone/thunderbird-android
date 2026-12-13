@@ -11,7 +11,6 @@ dependencies {
     api(projects.core.ui.legacy.designsystem)
 
     implementation(projects.legacy.core)
-    implementation(projects.legacy.logging)
     implementation(projects.feature.mail.account.api)
     implementation(projects.mail.common)
     implementation(projects.uiUtils.toolbarBottomSheet)
@@ -70,7 +69,7 @@ dependencies {
 
     implementation(libs.commons.io)
     implementation(libs.androidx.core.ktx)
-    implementation(libs.jcip.annotations)
+    implementation(libs.androidx.annotation)
     implementation(libs.mime4j.core)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)

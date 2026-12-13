@@ -10,7 +10,7 @@ import com.fsck.k9.mail.internet.BinaryTempFileBody
 import com.fsck.k9.mail.internet.MimeMessage
 import java.io.File
 import kotlinx.coroutines.runBlocking
-import net.thunderbird.app.composition.appCompositionModule
+import net.thunderbird.app.composition.appCompositionDiModule
 import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.components.core.logging.console.ConsoleLogSink
@@ -40,7 +40,7 @@ class MessageBodyHtmlTest {
         BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
         val koin = startKoin {
             modules(
-                appCompositionModule,
+                appCompositionDiModule,
                 messageHtmlModule,
                 module {
                     single<Logger> { DefaultLogger(sink = ConsoleLogSink()) }
@@ -112,7 +112,7 @@ class MessageBodyHtmlTest {
             ) + part("image/svg+xml", "vector@x", png) + part("image/png", "big@x", big) +
             "--B--\r\n"
 
-        val html = testSubject.render(MimeMessage.parseMimeMessage(raw.byteInputStream(), false))
+        val html = testSubject.render(MimeMessage.parseMimeMessage(raw.byteInputStream(), false, silentEngineLogger))
 
         val sources = Jsoup.parse(html!!).select("img").map { it.attr("src") }
         assertThat(sources).isEqualTo(listOf("data:image/png;base64,$png", "cid:vector@x", "cid:big@x", "cid:none@x"))
@@ -126,6 +126,6 @@ class MessageBodyHtmlTest {
             "From: a@example.com\r\nTo: b@example.com\r\nSubject: s\r\nMIME-Version: 1.0\r\n" +
                 "Content-Type: $type; charset=utf-8\r\n\r\n$body"
             ).byteInputStream(),
-        false,
+        false, silentEngineLogger,
     )
 }

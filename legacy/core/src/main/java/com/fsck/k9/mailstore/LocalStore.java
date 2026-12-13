@@ -58,7 +58,7 @@ import org.apache.james.mime4j.codec.Base64InputStream;
 import org.apache.james.mime4j.codec.QuotedPrintableInputStream;
 import org.apache.james.mime4j.util.MimeUtil;
 import org.openintents.openpgp.util.OpenPgpApi.OpenPgpDataSource;
-import net.thunderbird.legacy.logging.Log;
+import net.thunderbird.components.core.logging.Logger;
 
 /**
  * <pre>
@@ -113,7 +113,7 @@ public class LocalStore {
 
     static final String GET_FOLDER_COLS =
         "folders.id, name, visible_limit, last_updated, status, " +
-        "integrate, top_group, sync_enabled, visible, notifications_enabled, more_messages, server_id, " +
+        "top_group, sync_enabled, visible, notifications_enabled, more_messages, server_id, " +
         "local_only, type";
 
     static final int FOLDER_ID_INDEX = 0;
@@ -121,15 +121,14 @@ public class LocalStore {
     static final int FOLDER_VISIBLE_LIMIT_INDEX = 2;
     static final int FOLDER_LAST_CHECKED_INDEX = 3;
     static final int FOLDER_STATUS_INDEX = 4;
-    static final int FOLDER_INTEGRATE_INDEX = 5;
-    static final int FOLDER_TOP_GROUP_INDEX = 6;
-    static final int FOLDER_SYNC_ENABLED_INDEX = 7;
-    static final int FOLDER_VISIBLE_INDEX = 8;
-    static final int FOLDER_NOTIFICATIONS_ENABLED_INDEX = 9;
-    static final int MORE_MESSAGES_INDEX = 10;
-    static final int FOLDER_SERVER_ID_INDEX = 11;
-    static final int LOCAL_ONLY_INDEX = 12;
-    static final int TYPE_INDEX = 13;
+    static final int FOLDER_TOP_GROUP_INDEX = 5;
+    static final int FOLDER_SYNC_ENABLED_INDEX = 6;
+    static final int FOLDER_VISIBLE_INDEX = 7;
+    static final int FOLDER_NOTIFICATIONS_ENABLED_INDEX = 8;
+    static final int MORE_MESSAGES_INDEX = 9;
+    static final int FOLDER_SERVER_ID_INDEX = 10;
+    static final int LOCAL_ONLY_INDEX = 11;
+    static final int TYPE_INDEX = 12;
 
     static final String[] UID_CHECK_PROJECTION = { "uid" };
 
@@ -171,10 +170,11 @@ public class LocalStore {
     private final OutboxStateRepository outboxStateRepository;
     private GeneralSettingsManager generalSettingsManager;
     private LocalMessageUidPrefixProvider localMessageUidPrefixProvider;
+    private final Logger logger;
 
     static LocalStore createInstance(AccountId accountId, Context context, GeneralSettingsManager generalSettingsManager,
-        LocalMessageUidPrefixProvider localMessageUidPrefixProvider) throws MessagingException {
-        return new LocalStore(accountId, context, generalSettingsManager, localMessageUidPrefixProvider);
+        LocalMessageUidPrefixProvider localMessageUidPrefixProvider, Logger logger) throws MessagingException {
+        return new LocalStore(accountId, context, generalSettingsManager, localMessageUidPrefixProvider, logger);
     }
 
     /**
@@ -185,8 +185,10 @@ public class LocalStore {
         final AccountId accountId,
         final Context context,
         final GeneralSettingsManager generalSettingsManager,
-        LocalMessageUidPrefixProvider localMessageUidPrefixProvider
+        LocalMessageUidPrefixProvider localMessageUidPrefixProvider,
+        Logger logger
     ) throws MessagingException {
+        this.logger = logger;
         pendingCommandSerializer = PendingCommandSerializer.getInstance();
         attachmentInfoExtractor = DI.get(AttachmentInfoExtractor.class);
         StorageFilesProviderFactory storageFilesProviderFactory = DI.get(StorageFilesProviderFactory.class);
@@ -199,7 +201,8 @@ public class LocalStore {
         MigrationsHelper migrationsHelper = new DefaultMigrationHelper(accountId, accountManager);
         SchemaDefinition schemaDefinition = schemaDefinitionFactory.createSchemaDefinition(migrationsHelper);
 
-        database = new LockableDatabase(context, storageFilesProvider, schemaDefinition, generalSettingsManager);
+        database = new LockableDatabase(context, storageFilesProvider, schemaDefinition, generalSettingsManager,
+            logger);
         database.open();
 
         Clock clock = DI.get(Clock.class);
@@ -220,15 +223,16 @@ public class LocalStore {
     }
 
     public LocalFolder getFolder(String serverId) {
-        return new LocalFolder(this, serverId, generalSettingsManager, localMessageUidPrefixProvider);
+        return new LocalFolder(this, serverId, generalSettingsManager, localMessageUidPrefixProvider, logger);
     }
 
     public LocalFolder getFolder(long folderId) {
-        return new LocalFolder(this, folderId, generalSettingsManager, localMessageUidPrefixProvider);
+        return new LocalFolder(this, folderId, generalSettingsManager, localMessageUidPrefixProvider, logger);
     }
 
     public LocalFolder getFolder(String serverId, String name, FolderType type) {
-        return new LocalFolder(this, serverId, name, type, generalSettingsManager, localMessageUidPrefixProvider);
+        return new LocalFolder(this, serverId, name, type, generalSettingsManager, localMessageUidPrefixProvider,
+            logger);
     }
 
     // TODO this takes about 260-300ms, seems slow.
@@ -251,7 +255,8 @@ public class LocalStore {
                         final LocalFolder folder = new LocalFolder(LocalStore.this,
                             folderId,
                             generalSettingsManager,
-                            localMessageUidPrefixProvider);
+                            localMessageUidPrefixProvider,
+                            logger);
                         folder.open(cursor);
 
                         folders.add(folder);
@@ -365,7 +370,7 @@ public class LocalStore {
                 ((!TextUtils.isEmpty(where)) ? " AND (" + where + ")" : "") +
                 " ORDER BY date DESC";
 
-        Log.d(TAG, "Query = %s", sqlQuery);
+        logger.debug(TAG, null, () -> "Query = " + sqlQuery);
 
         return getMessages(null, sqlQuery, selectionArgs);
     }
@@ -389,7 +394,8 @@ public class LocalStore {
                             null,
                             folder,
                             generalSettingsManager,
-                            localMessageUidPrefixProvider);
+                            localMessageUidPrefixProvider,
+                            logger);
                         message.populateFromGetMessageCursor(cursor);
 
                         messages.add(message);
@@ -402,13 +408,14 @@ public class LocalStore {
                             null,
                             folder,
                             generalSettingsManager,
-                            localMessageUidPrefixProvider);
+                            localMessageUidPrefixProvider,
+                            logger);
                         message.populateFromGetMessageCursor(cursor);
 
                         messages.add(message);
                     }
                 } catch (Exception e) {
-                    Log.d(TAG, e, "Got an exception");
+                    logger.debug(TAG, e, () -> "Got an exception");
                 } finally {
                     Utility.closeQuietly(cursor);
                 }
@@ -1029,7 +1036,8 @@ public class LocalStore {
                         null,
                         folder,
                         generalSettingsManager,
-                        localMessageUidPrefixProvider);
+                        localMessageUidPrefixProvider,
+                        logger);
                     message.populateFromGetMessageCursor(cursor);
 
                     Integer notificationId = CursorKt.getIntOrNull(cursor, MSG_INDEX_NOTIFICATION_ID);

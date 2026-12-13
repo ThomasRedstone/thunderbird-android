@@ -14,6 +14,7 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.annotation.Discouraged
+import androidx.annotation.GuardedBy
 import androidx.annotation.StringRes
 import androidx.appcompat.view.ActionMode
 import androidx.appcompat.widget.SearchView
@@ -36,11 +37,9 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.setFragmentResultListener
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-import app.k9mail.core.android.common.contact.ContactRepository
 import app.k9mail.feature.launcher.FeatureLauncherActivity
 import app.k9mail.feature.launcher.FeatureLauncherTarget
 import app.k9mail.legacy.message.controller.MessageReference
@@ -54,6 +53,7 @@ import com.fsck.k9.activity.FolderInfoHolder
 import com.fsck.k9.activity.MessageSearchActivity
 import com.fsck.k9.activity.misc.ContactPicture
 import com.fsck.k9.controller.MessagingControllerWrapper
+import com.fsck.k9.controller.UnifiedFolderSynchronizer
 import com.fsck.k9.fragment.ConfirmationDialogFragment
 import com.fsck.k9.fragment.ConfirmationDialogFragment.ConfirmationDialogFragmentListener
 import com.fsck.k9.helper.Utility
@@ -63,6 +63,7 @@ import com.fsck.k9.mailstore.LocalStoreProvider
 import com.fsck.k9.search.getLegacyAccounts
 import com.fsck.k9.search.isNewMessages
 import com.fsck.k9.search.isUnified
+import com.fsck.k9.search.unifiedFolderRole
 import com.fsck.k9.ui.BuildConfig
 import com.fsck.k9.ui.R
 import com.fsck.k9.ui.choosefolder.ChooseFolderActivity
@@ -81,15 +82,21 @@ import java.util.concurrent.Future
 import kotlin.time.ExperimentalTime
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import net.jcip.annotations.GuardedBy
+import net.thunderbird.components.core.logging.Logger
+import net.thunderbird.components.core.outcome.Outcome
 import net.thunderbird.core.android.account.Expunge
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.core.android.account.SortType
+import net.thunderbird.core.android.common.contact.ContactRepository
+import net.thunderbird.core.android.common.lifecycle.observe
 import net.thunderbird.core.android.network.ConnectivityManager
 import net.thunderbird.core.common.action.SwipeAction
 import net.thunderbird.core.common.exception.MessagingException
@@ -97,8 +104,6 @@ import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.FeatureFlagResult
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
-import net.thunderbird.components.core.logging.Logger
-import net.thunderbird.components.core.outcome.Outcome
 import net.thunderbird.core.preference.GeneralSettingsManager
 import net.thunderbird.core.preference.display.visualSettings.message.list.DisplayMessageListSettings
 import net.thunderbird.core.preference.interaction.InteractionSettings
@@ -106,7 +111,8 @@ import net.thunderbird.core.ui.theme.api.FeatureThemeProvider
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.avatar.AvatarMonogramCreator
-import net.thunderbird.feature.changelog.internal.RecentChangesViewModel
+import net.thunderbird.feature.changelog.internal.ui.RecentChangesContract
+import net.thunderbird.feature.changelog.internal.ui.RecentChangesViewModel
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
 import net.thunderbird.feature.mail.message.list.domain.DomainContract
 import net.thunderbird.feature.mail.message.list.ui.dialog.SetupArchiveFolderDialogFragmentFactory
@@ -164,6 +170,7 @@ class LegacyMessageListFragment :
     private val sortTypeToastProvider: SortTypeToastProvider by inject()
     private val folderNameFormatter: FolderNameFormatter by inject { parametersOf(requireContext()) }
     private val messagingController: MessagingControllerWrapper by inject()
+    private val unifiedFolderSynchronizer: UnifiedFolderSynchronizer by inject()
     private val messagingControllerRegistry: MessagingControllerRegistry by inject()
     private val accountManager: LegacyAccountManager by inject()
     private val lastSelectedFolderStore: LastSelectedFolderStore by inject()
@@ -208,6 +215,12 @@ class LegacyMessageListFragment :
     private var itemTouchHelper: ItemTouchHelper? = null
     private var swipeRefreshLayout: SwipeRefreshLayout? = null
     private var floatingActionButton: FloatingActionButton? = null
+    private var emptyView: View? = null
+    private var isShowingUnsyncedFolders = false
+
+    // Updated with each loaded message list. A unified folder of local-only folders, like the outbox, has nothing
+    // to sync.
+    private var hasRemoteFolders = true
 
     private lateinit var adapter: MessageListAdapter
 
@@ -484,6 +497,7 @@ class LegacyMessageListFragment :
         initializeFloatingActionButton(view)
         initializeRecyclerView(view)
         initializeRecentChangesSnackbar()
+        emptyView = view.findViewById(R.id.message_list_empty)
 
         // This needs to be done before loading the message list below
         initializeSortSettings()
@@ -650,7 +664,9 @@ class LegacyMessageListFragment :
         }.show()
     }
 
-    private val shouldShowRecentChangesHintObserver = Observer<Boolean> { showRecentChangesHint ->
+    private var recentChangesHintJob: Job? = null
+
+    private fun onShowRecentChangesHint(showRecentChangesHint: Boolean) {
         val recentChangesSnackbarVisible = recentChangesSnackbar.isShown
         if (showRecentChangesHint && !recentChangesSnackbarVisible) {
             recentChangesSnackbar.show()
@@ -669,18 +685,20 @@ class LegacyMessageListFragment :
                 object : BaseCallback<Snackbar>() {
                     override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
                         if (event == DISMISS_EVENT_SWIPE || event == DISMISS_EVENT_TIMEOUT) {
-                            recentChangesViewModel.onRecentChangesHintDismissed()
+                            recentChangesViewModel.event(RecentChangesContract.Event.OnRecentChangesHintDismissed)
                         }
                     }
                 },
             )
 
-        recentChangesViewModel.shouldShowRecentChangesHint
-            .observe(viewLifecycleOwner, shouldShowRecentChangesHintObserver)
+        recentChangesHintJob = recentChangesViewModel.state
+            .map { it.showRecentChangesHint }
+            .distinctUntilChanged()
+            .observe(viewLifecycleOwner) { onShowRecentChangesHint(it) }
     }
 
     private fun launchRecentChangesActivity() {
-        recentChangesViewModel.shouldShowRecentChangesHint.removeObserver(shouldShowRecentChangesHintObserver)
+        recentChangesHintJob?.cancel()
 
         FeatureLauncherActivity.launch(
             context = requireContext(),
@@ -757,7 +775,7 @@ class LegacyMessageListFragment :
 
     private fun setWindowTitle() {
         val title = when {
-            isUnifiedFoldersView -> getString(R.string.integrated_inbox_title)
+            isUnifiedFoldersView -> getString(localSearch.unifiedFolderTitleResId)
             isNewMessagesView -> getString(R.string.new_messages_title)
             isManualSearch -> getString(R.string.search_results)
             isThreadDisplay -> threadTitle ?: ""
@@ -779,6 +797,11 @@ class LegacyMessageListFragment :
     override fun progress(progress: Boolean) {
         if (!progress) {
             swipeRefreshLayout?.isRefreshing = false
+
+            // A sync that finds no messages doesn't change the message list, so reload it to update the empty state.
+            if (isShowingUnsyncedFolders) {
+                loadMessageList(forceUpdate = true)
+            }
         }
 
         fragmentListener.setMessageListProgressEnabled(progress)
@@ -845,6 +868,7 @@ class LegacyMessageListFragment :
         itemTouchHelper = null
         swipeRefreshLayout = null
         floatingActionButton = null
+        emptyView = null
 
         if (isNewMessagesView && !requireActivity().isChangingConfigurations) {
             account?.id?.let { messagingController.clearNewMessages(it) }
@@ -950,6 +974,7 @@ class LegacyMessageListFragment :
             null,
             activityListener,
         )
+        legacyViewModel.getMessageListLiveData().value?.let(::updateEmptyState)
 
         invalidateMenu()
     }
@@ -1663,7 +1688,12 @@ class LegacyMessageListFragment :
     private fun groupMessagesByAccount(
         messages: List<MessageReference>,
     ): Map<LegacyAccount, List<MessageReference>> {
-        return messages.groupBy { accountManager.findById(it.accountId)!! }
+        return messages
+            .groupBy { it.accountId }
+            .mapNotNull { (accountId, messagesInAccount) ->
+                accountManager.findById(accountId)?.let { account -> account to messagesInAccount }
+            }
+            .toMap()
     }
 
     private fun onSpam(messages: List<MessageReference>, count: Int) {
@@ -1840,10 +1870,13 @@ class LegacyMessageListFragment :
     }
 
     private fun checkMail() {
+        val unifiedFolderRole = localSearch.unifiedFolderRole
         if (isSingleAccountMode && isSingleFolderMode) {
             val folderId = currentFolder!!.databaseId
             account?.id?.let { messagingController.synchronizeMailbox(it, folderId, false, activityListener) }
             account?.id?.let { messagingController.sendPendingMessages(it, activityListener) }
+        } else if (unifiedFolderRole != null) {
+            unifiedFolderSynchronizer.synchronize(unifiedFolderRole, activityListener)
         } else if (allAccounts) {
             messagingController.checkMail(null, true, true, false, activityListener)
         } else {
@@ -2018,6 +2051,7 @@ class LegacyMessageListFragment :
             return
         }
 
+        hasRemoteFolders = messageListInfo.hasRemoteFolders
         swipeRefreshLayout?.let { swipeRefreshLayout ->
             swipeRefreshLayout.isRefreshing = false
             swipeRefreshLayout.isEnabled = isPullToRefreshAllowed
@@ -2043,6 +2077,7 @@ class LegacyMessageListFragment :
             }
             addAll(messageListItems.map { MessageListViewItem.Message(it) })
         }
+        updateEmptyState(messageListInfo)
 
         rememberedSelected?.let {
             rememberedSelected = null
@@ -2068,6 +2103,29 @@ class LegacyMessageListFragment :
         currentFolder?.let { currentFolder ->
             currentFolder.moreMessages = messageListInfo.hasMoreMessages
             updateFooterText()
+        }
+    }
+
+    private fun updateEmptyState(messageListInfo: MessageListInfo) {
+        val isEmpty = messageListInfo.messageListItems.isEmpty()
+        isShowingUnsyncedFolders = isEmpty && messageListInfo.hasUnsyncedFolders
+
+        // Results of a running remote search are still to come
+        val isShowingEmptyState = isEmpty && remoteSearchFuture == null
+
+        val emptyView = emptyView ?: return
+        emptyView.isVisible = isShowingEmptyState
+        if (!isShowingEmptyState) return
+
+        val emptyState = MessageListEmptyState.of(
+            isSearch = isManualSearch,
+            hasUnsyncedFolders = messageListInfo.hasUnsyncedFolders,
+            isPullToSyncAllowed = isCheckMailAllowed,
+        )
+        emptyView.findViewById<MaterialTextView>(R.id.message_list_empty_message).setText(emptyState.messageResId)
+        emptyView.findViewById<MaterialTextView>(R.id.message_list_empty_hint).apply {
+            isVisible = emptyState.hintResId != null
+            emptyState.hintResId?.let(::setText)
         }
     }
 
@@ -2098,6 +2156,7 @@ class LegacyMessageListFragment :
 
     override fun remoteSearchFinished() {
         remoteSearchFuture = null
+        legacyViewModel.getMessageListLiveData().value?.let(::updateEmptyState)
     }
 
     override fun setActiveMessage(messageReference: MessageReference?) {
@@ -2201,7 +2260,7 @@ class LegacyMessageListFragment :
         get() = allAccounts || !isSingleAccountMode || !isSingleFolderMode || isRemoteFolder
 
     private val isCheckMailAllowed: Boolean
-        get() = !isManualSearch && isCheckMailSupported
+        get() = !isManualSearch && isCheckMailSupported && hasRemoteFolders
 
     private val isPullToRefreshAllowed: Boolean
         get() = isRemoteSearchAllowed || isCheckMailAllowed
@@ -2281,7 +2340,7 @@ class LegacyMessageListFragment :
         }
 
         override fun onSwipeEnded(item: MessageListItem) {
-            swipeRefreshLayout?.isEnabled = true
+            swipeRefreshLayout?.isEnabled = isPullToRefreshAllowed
             if (itemSelectedOnSwipeStart && !isMessageSelected(item)) {
                 selectMessage(item)
             }
@@ -2700,24 +2759,6 @@ class LegacyMessageListFragment :
     @Suppress("detekt.UnnecessaryAnnotationUseSiteTarget") // https://github.com/detekt/detekt/issues/8212
     private enum class Error(@param:StringRes val errorText: Int) {
         FolderNotFound(R.string.message_list_error_folder_not_found),
-    }
-
-    object Factory : MessageListFragmentBridgeContract.Factory {
-        override fun newInstance(
-            search: LocalMessageSearch,
-            isThreadDisplay: Boolean,
-            threadedList: Boolean,
-        ): LegacyMessageListFragment {
-            val searchBytes = LocalMessageSearchSerializer.serialize(search)
-
-            return LegacyMessageListFragment().apply {
-                arguments = Bundle().apply {
-                    putByteArray(ARG_SEARCH, searchBytes)
-                    putBoolean(ARG_IS_THREAD_DISPLAY, isThreadDisplay)
-                    putBoolean(ARG_THREADED_LIST, threadedList)
-                }
-            }
-        }
     }
 
     companion object {

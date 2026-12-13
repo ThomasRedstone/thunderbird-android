@@ -133,7 +133,7 @@ internal class CachedAttachmentStore(
             // Message.getInputStream() is unsupported. Serialize the attached RFC822 message itself.
             body.writeTo(bounded)
         } else {
-            MimeUtility.decodeBody(body).use { it.copyTo(bounded) }
+            MimeUtility.decodeBody(body, silentEngineLogger).use { it.copyTo(bounded) }
         }
         checkActive()
         bounded.flush()

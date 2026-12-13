@@ -43,7 +43,7 @@ private class OwnedMimeResources(val message: Message) : AutoCloseable {
 
 /** Own a fresh parse of an immutable cached snapshot, returning detached data only. */
 internal fun <T> withParsedCachedMime(raw: ByteArray, read: (Message) -> T): T {
-    val message = com.fsck.k9.mail.internet.MimeMessage.parseMimeMessage(raw.inputStream(), true)
+    val message = com.fsck.k9.mail.internet.MimeMessage.parseMimeMessage(raw.inputStream(), true, silentEngineLogger)
     return OwnedMimeResources(message).use { read(it.message) }
 }
 

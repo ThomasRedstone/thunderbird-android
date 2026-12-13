@@ -35,8 +35,8 @@ import java.util.regex.Pattern
 import java.util.zip.Inflater
 import java.util.zip.InflaterInputStream
 import javax.net.ssl.SSLException
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.common.exception.MessagingException
-import net.thunderbird.legacy.logging.Log
 import org.apache.commons.io.IOUtils
 
 private const val TAG = "RealImapConnection"
@@ -50,6 +50,7 @@ internal class RealImapConnection(
     private val oauthTokenProvider: OAuth2TokenProvider?,
     private val folderNameCodec: FolderNameCodec,
     override val connectionGeneration: Int,
+    private val logger: Logger,
     private val socketConnectTimeout: Int = SOCKET_CONNECT_TIMEOUT,
     private val socketReadTimeout: Int = SOCKET_READ_TIMEOUT,
 ) : ImapConnection {
@@ -113,7 +114,7 @@ internal class RealImapConnection(
             throw MessagingException("Unable to open connection to IMAP server due to security error.", e)
         } finally {
             if (!authSuccess) {
-                Log.e(TAG, "Failed to login, closing connection for %s", logId)
+                logger.error(tag = TAG) { "Failed to login, closing connection for $logId" }
                 close()
             }
         }
@@ -142,13 +143,13 @@ internal class RealImapConnection(
         try {
             Security.setProperty("networkaddress.cache.ttl", "0")
         } catch (e: Exception) {
-            Log.w(TAG, e, "Could not set DNS ttl to 0 for %s", logId)
+            logger.warn(tag = TAG, throwable = e) { "Could not set DNS ttl to 0 for $logId" }
         }
 
         try {
             Security.setProperty("networkaddress.cache.negative.ttl", "0")
         } catch (e: Exception) {
-            Log.w(TAG, e, "Could not set DNS negative ttl to 0 for %s", logId)
+            logger.warn(tag = TAG, throwable = e) { "Could not set DNS negative ttl to 0 for $logId" }
         }
     }
 
@@ -160,7 +161,7 @@ internal class RealImapConnection(
             connectException = try {
                 return connectToAddress(address)
             } catch (e: IOException) {
-                Log.w(TAG, e, "Could not connect to %s", address)
+                logger.warn(tag = TAG, throwable = e) { "Could not connect to $address" }
                 e
             }
         }
@@ -174,7 +175,7 @@ internal class RealImapConnection(
         val clientCertificateAlias = settings.clientCertificateAlias
 
         if (K9MailLib.isDebug() && K9MailLib.DEBUG_PROTOCOL_IMAP) {
-            Log.d(TAG, "Connecting to %s as %s", host, address)
+            logger.debug(tag = TAG) { "Connecting to $host as $address" }
         }
 
         val socketAddress: SocketAddress = InetSocketAddress(address, port)
@@ -210,7 +211,7 @@ internal class RealImapConnection(
 
     private fun setUpStreamsAndParser(input: InputStream, output: OutputStream) {
         inputStream = PeekableInputStream(BufferedInputStream(input, BUFFER_SIZE))
-        responseParser = ImapResponseParser(inputStream, folderNameCodec)
+        responseParser = ImapResponseParser(inputStream, folderNameCodec, logger)
         imapOutputStream = BufferedOutputStream(output, BUFFER_SIZE)
     }
 
@@ -220,7 +221,7 @@ internal class RealImapConnection(
         val initialResponse = responseParser.readResponse()
 
         if (K9MailLib.isDebug() && K9MailLib.DEBUG_PROTOCOL_IMAP) {
-            Log.v(TAG, "%s <<< %s", logId, initialResponse)
+            logger.verbose(tag = TAG) { "$logId <<< $initialResponse" }
         }
 
         extractCapabilities(listOf(initialResponse))
@@ -230,7 +231,7 @@ internal class RealImapConnection(
         val capabilityResponse = CapabilityResponse.parse(responses) ?: return false
         val receivedCapabilities = capabilityResponse.capabilities
 
-        Log.d(TAG, "Saving %s capabilities for %s", receivedCapabilities, logId)
+        logger.debug(tag = TAG) { "Saving $receivedCapabilities capabilities for $logId" }
         capabilities = receivedCapabilities
 
         return true
@@ -238,7 +239,7 @@ internal class RealImapConnection(
 
     private fun extractOrRequestCapabilities(responses: List<ImapResponse>) {
         if (!extractCapabilities(responses)) {
-            Log.i(TAG, "Did not get capabilities in post-auth banner, requesting CAPABILITY for %s", logId)
+            logger.info(tag = TAG) { "Did not get capabilities in post-auth banner, requesting CAPABILITY for $logId" }
             requestCapabilities()
         }
     }
@@ -247,7 +248,7 @@ internal class RealImapConnection(
         if (capabilities.isNotEmpty()) return
 
         if (K9MailLib.isDebug()) {
-            Log.i(TAG, "Did not get capabilities in banner, requesting CAPABILITY for %s", logId)
+            logger.info(tag = TAG) { "Did not get capabilities in banner, requesting CAPABILITY for $logId" }
         }
 
         requestCapabilities()
@@ -272,7 +273,7 @@ internal class RealImapConnection(
             enabled = enabledResponse.capabilities
             responseParser?.setUtf8Accepted(isUtf8AcceptCapable)
         } catch (e: NegativeImapResponseException) {
-            Log.d(TAG, e, "Ignoring negative response to ENABLE command")
+            logger.debug(tag = TAG, throwable = e) { "Ignoring negative response to ENABLE command" }
         }
     }
 
@@ -303,7 +304,7 @@ internal class RealImapConnection(
 
         // Per RFC 2595 (3.1):  Once TLS has been started, reissue CAPABILITY command
         if (K9MailLib.isDebug()) {
-            Log.i(TAG, "Updating capabilities after STARTTLS for %s", logId)
+            logger.info(tag = TAG) { "Updating capabilities after STARTTLS for $logId" }
         }
 
         requestCapabilities()
@@ -376,7 +377,7 @@ internal class RealImapConnection(
     }
 
     private fun handlePermanentOAuthFailure(e: NegativeImapResponseException): AuthenticationFailedException {
-        Log.v(TAG, e, "Permanent failure during authentication using OAuth token")
+        logger.verbose(tag = TAG, throwable = e) { "Permanent failure during authentication using OAuth token" }
 
         return AuthenticationFailedException(
             message = "Authentication failed",
@@ -392,14 +393,16 @@ internal class RealImapConnection(
         // We could avoid this if we had a reasonable chance of knowing
         // if a token was invalid before use (e.g. due to expiry). But we don't
         // This is the intended behaviour per AccountManager
-        Log.v(TAG, e, "Temporary failure - retrying with new token")
+        logger.verbose(tag = TAG, throwable = e) { "Temporary failure - retrying with new token" }
 
         return try {
             attemptOAuth(method)
         } catch (e2: NegativeImapResponseException) {
             // Okay, we failed on a new token.
             // Invalidate the token anyway but assume it's permanent.
-            Log.v(TAG, e, "Authentication exception for new token, permanent error assumed")
+            logger.verbose(tag = TAG, throwable = e) {
+                "Authentication exception for new token, permanent error assumed"
+            }
 
             oauthTokenProvider.invalidateToken()
 
@@ -429,7 +432,7 @@ internal class RealImapConnection(
         val imapOutputStream = checkNotNull(imapOutputStream)
 
         if (response.isString(0)) {
-            retryOAuthWithNewToken = XOAuth2ChallengeParser.shouldRetry(response.getString(0), settings.host)
+            retryOAuthWithNewToken = XOAuth2ChallengeParser.shouldRetry(response.getString(0), settings.host, logger)
         }
 
         imapOutputStream.write('\r'.code)
@@ -483,10 +486,10 @@ internal class RealImapConnection(
         } catch (e: AuthenticationFailedException) {
             throw e
         } catch (e: IOException) {
-            Log.d(TAG, e, "LOGIN fallback failed")
+            logger.debug(tag = TAG, throwable = e) { "LOGIN fallback failed" }
             throw originalException
         } catch (e: MessagingException) {
-            Log.d(TAG, e, "LOGIN fallback failed")
+            logger.debug(tag = TAG, throwable = e) { "LOGIN fallback failed" }
             throw originalException
         }
     }
@@ -587,7 +590,7 @@ internal class RealImapConnection(
             try {
                 executeSimpleCommand("""ID ("name" $encodedAppName "version" $encodedAppVersion)""")
             } catch (e: NegativeImapResponseException) {
-                Log.d(TAG, e, "Ignoring negative response to ID command")
+                logger.debug(tag = TAG, throwable = e) { "Ignoring negative response to ID command" }
             }
         }
     }
@@ -596,7 +599,7 @@ internal class RealImapConnection(
         try {
             executeSimpleCommand(Commands.COMPRESS_DEFLATE)
         } catch (e: NegativeImapResponseException) {
-            Log.d(TAG, e, "Unable to negotiate compression: ")
+            logger.debug(tag = TAG, throwable = e) { "Unable to negotiate compression: " }
             return
         }
 
@@ -609,11 +612,11 @@ internal class RealImapConnection(
             setUpStreamsAndParser(input, output)
 
             if (K9MailLib.isDebug()) {
-                Log.i(TAG, "Compression enabled for %s", logId)
+                logger.info(tag = TAG) { "Compression enabled for $logId" }
             }
         } catch (e: IOException) {
             close()
-            Log.e(TAG, e, "Error enabling compression")
+            logger.error(tag = TAG, throwable = e) { "Error enabling compression" }
         }
     }
 
@@ -622,13 +625,13 @@ internal class RealImapConnection(
 
         if (hasCapability(Capabilities.NAMESPACE)) {
             if (K9MailLib.isDebug()) {
-                Log.i(TAG, "pathPrefix is unset and server has NAMESPACE capability")
+                logger.info(tag = TAG) { "pathPrefix is unset and server has NAMESPACE capability" }
             }
 
             handleNamespace()
         } else {
             if (K9MailLib.isDebug()) {
-                Log.i(TAG, "pathPrefix is unset but server does not have NAMESPACE capability")
+                logger.info(tag = TAG) { "pathPrefix is unset but server does not have NAMESPACE capability" }
             }
 
             settings.pathPrefix = ""
@@ -645,12 +648,9 @@ internal class RealImapConnection(
         settings.setCombinedPrefix(null)
 
         if (K9MailLib.isDebug()) {
-            Log.d(
-                TAG,
-                "Got path '%s' and separator '%s'",
-                namespaceResponse.prefix,
-                namespaceResponse.hierarchyDelimiter,
-            )
+            logger.debug(tag = TAG) {
+                "Got path '${namespaceResponse.prefix}' and separator '${namespaceResponse.hierarchyDelimiter}'"
+            }
         }
     }
 
@@ -664,7 +664,7 @@ internal class RealImapConnection(
         val listResponses = try {
             executeSimpleCommand(Commands.LIST + " \"\" \"\"")
         } catch (e: NegativeImapResponseException) {
-            Log.d(TAG, e, "Error getting path delimiter using LIST command")
+            logger.debug(tag = TAG, throwable = e) { "Error getting path delimiter using LIST command" }
             return
         }
 
@@ -676,7 +676,7 @@ internal class RealImapConnection(
                 settings.setCombinedPrefix(null)
 
                 if (K9MailLib.isDebug()) {
-                    Log.d(TAG, "Got path delimiter '%s' for %s", hierarchyDelimiter, logId)
+                    logger.debug(tag = TAG) { "Got path delimiter '$hierarchyDelimiter' for $logId" }
                 }
 
                 break
@@ -711,7 +711,7 @@ internal class RealImapConnection(
     override val isIdleCapable: Boolean
         get() {
             if (K9MailLib.isDebug()) {
-                Log.v(TAG, "Connection %s has %d capabilities", logId, capabilities.size)
+                logger.verbose(tag = TAG) { "Connection $logId has ${capabilities.size} capabilities" }
             }
 
             return capabilities.contains(Capabilities.IDLE)
@@ -802,9 +802,9 @@ internal class RealImapConnection(
 
             if (K9MailLib.isDebug() && K9MailLib.DEBUG_PROTOCOL_IMAP) {
                 if (sensitive && !K9MailLib.isDebugSensitive()) {
-                    Log.v(TAG, "%s>>> [Command Hidden, Enable Sensitive Debug Logging To Show]", logId)
+                    logger.verbose(tag = TAG) { "$logId>>> [Command Hidden, Enable Sensitive Debug Logging To Show]" }
                 } else {
-                    Log.v(TAG, "%s>>> %s %s %s", logId, tag, command, initialClientResponse)
+                    logger.verbose(tag = TAG) { "$logId>>> $tag $command $initialClientResponse" }
                 }
             }
 
@@ -834,9 +834,9 @@ internal class RealImapConnection(
 
             if (K9MailLib.isDebug() && K9MailLib.DEBUG_PROTOCOL_IMAP) {
                 if (sensitive && !K9MailLib.isDebugSensitive()) {
-                    Log.v(TAG, "%s>>> [Command Hidden, Enable Sensitive Debug Logging To Show]", logId)
+                    logger.verbose(tag = TAG) { "$logId>>> [Command Hidden, Enable Sensitive Debug Logging To Show]" }
                 } else {
-                    Log.v(TAG, "%s>>> %s %s", logId, tag, command)
+                    logger.verbose(tag = TAG) { "$logId>>> $tag $command" }
                 }
             }
 
@@ -862,7 +862,7 @@ internal class RealImapConnection(
             outputStream.flush()
 
             if (K9MailLib.isDebug() && K9MailLib.DEBUG_PROTOCOL_IMAP) {
-                Log.v(TAG, "%s>>> %s", logId, continuation)
+                logger.verbose(tag = TAG) { "$logId>>> $continuation" }
             }
         } catch (e: IOException) {
             close()
@@ -883,7 +883,7 @@ internal class RealImapConnection(
             val response = responseParser.readResponse(callback)
 
             if (K9MailLib.isDebug() && K9MailLib.DEBUG_PROTOCOL_IMAP) {
-                Log.v(TAG, "%s<<<%s", logId, response)
+                logger.verbose(tag = TAG) { "$logId<<<$response" }
             }
 
             return response
@@ -903,13 +903,9 @@ internal class RealImapConnection(
                 if (responseTag.equals(tag, ignoreCase = true)) {
                     throw MessagingException("Command continuation aborted: $response")
                 } else {
-                    Log.w(
-                        TAG,
-                        "After sending tag %s, got tag response from previous command %s for %s",
-                        tag,
-                        response,
-                        logId,
-                    )
+                    logger.warn(tag = TAG) {
+                        "After sending tag $tag, got tag response from previous command $response for $logId"
+                    }
                 }
             }
         } while (!response.isContinuationRequested)

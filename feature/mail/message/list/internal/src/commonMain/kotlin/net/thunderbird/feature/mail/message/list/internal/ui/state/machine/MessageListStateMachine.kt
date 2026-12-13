@@ -9,7 +9,6 @@ import net.thunderbird.core.common.state.StateMachine
 import net.thunderbird.core.common.state.builder.stateMachine
 import net.thunderbird.core.common.state.sideeffect.StateSideEffectHandler
 import net.thunderbird.core.preference.debugging.DebuggingSettingsPreferenceManager
-import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.effect.MessageListEffect
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.Folder
@@ -65,24 +64,4 @@ class MessageListStateMachine(
         selectingMessagesState(dispatch, dispatchUiEffect)
         searchingMessagesState()
     },
-) : StateMachine<MessageListState, MessageListEvent> by stateMachine {
-    class Factory(
-        private val logger: Logger,
-        private val clock: Clock,
-        private val debuggingSettingsPreferenceManager: DebuggingSettingsPreferenceManager?,
-    ) : MessageListContract.StateMachineFactory {
-        override fun create(
-            scope: CoroutineScope,
-            dispatch: (MessageListEvent) -> Unit,
-            dispatchUiEffect: (MessageListEffect) -> Unit,
-        ): MessageListStateMachine =
-            MessageListStateMachine(
-                logger = logger,
-                clock = clock,
-                scope = scope,
-                dispatch = dispatch,
-                dispatchUiEffect = dispatchUiEffect,
-                debuggingSettingsPreferenceManager = debuggingSettingsPreferenceManager,
-            )
-    }
-}
+) : StateMachine<MessageListState, MessageListEvent> by stateMachine

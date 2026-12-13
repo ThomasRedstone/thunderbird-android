@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import net.thunderbird.app.composition.appCompositionModule
+import net.thunderbird.app.composition.appCompositionDiModule
 import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
@@ -30,7 +30,7 @@ class CanonicalMessageListControllerTest {
     fun `shared reducer follows cached folder switches and opens the current message`() = runTest {
         val factory = koinApplication {
             modules(
-                appCompositionModule,
+                appCompositionDiModule,
                 module {
                     single<Logger> {
                         DefaultLogger(object : LogSink {
@@ -84,7 +84,7 @@ class CanonicalMessageListControllerTest {
     fun `stale row event cannot open same uid in a new folder`() = runTest {
         val factory = koinApplication {
             modules(
-                appCompositionModule,
+                appCompositionDiModule,
                 module {
                     single<Logger> {
                         DefaultLogger(object : LogSink {

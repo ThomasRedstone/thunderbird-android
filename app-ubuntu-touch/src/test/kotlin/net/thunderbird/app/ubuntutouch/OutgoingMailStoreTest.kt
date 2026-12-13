@@ -8,7 +8,6 @@ import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.mail.internet.BinaryTempFileBody
-import com.fsck.k9.mail.internet.MessageExtractor
 import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeUtility
 import com.fsck.k9.mail.transport.smtp.NegativeSmtpReplyException
@@ -63,11 +62,11 @@ class OutgoingMailStoreTest {
             val testSubject = OutgoingMailStore(database)
             assertThat(testSubject.get(accountId, draftId).state).isEqualTo(OutgoingState.QUEUED)
             val raw = checkNotNull(testSubject.claim(accountId, draftId))
-            val message = MimeMessage.parseMimeMessage(raw.inputStream(), true)
+            val message = MimeMessage.parseMimeMessage(raw.inputStream(), true, silentEngineLogger)
             assertThat(message.subject).isEqualTo("Ünicode")
             assertThat(message.messageId).isEqualTo(testSubject.get(accountId, draftId).messageId)
             val part = MimeUtility.findFirstPartByMimeType(message, "text/plain")
-            assertThat(MessageExtractor.getTextFromPart(part).replace("\r\n", "\n")).isEqualTo("Hello λ\n.A dot")
+            assertThat(engineMessageExtractor.getTextFromPart(part).replace("\r\n", "\n")).isEqualTo("Hello λ\n.A dot")
             assertThat(testSubject.claim(accountId, draftId)).isEqualTo(null)
         }
     }
@@ -273,7 +272,7 @@ class OutgoingMailStoreTest {
             val testSubject = OutgoingMailStore(database)
             assertThat(testSubject.get(accountId, id).bcc).isEqualTo("Blind <blind@example.invalid>")
             testSubject.queue(account, id)
-            val mime = MimeMessage.parseMimeMessage(checkNotNull(testSubject.claim(accountId, id)).inputStream(), true)
+            val mime = MimeMessage.parseMimeMessage(checkNotNull(testSubject.claim(accountId, id)).inputStream(), true, silentEngineLogger)
             assertThat(mime.getHeader("Bcc").single()).isEqualTo("Blind <blind@example.invalid>")
             assertThat(mime.getHeader("To").isEmpty()).isTrue()
         }

@@ -116,7 +116,7 @@ internal class PersistentBackendFolder(
     fun readMessage(uid: String): MimeMessage? {
         val raw = database.query("SELECT mime FROM messages WHERE folder=? AND uid=?", id, uid) { getBlob(0) }
             .singleOrNull() ?: return null
-        return MimeMessage.parseMimeMessage(raw.inputStream(), true).apply {
+        return MimeMessage.parseMimeMessage(raw.inputStream(), true, silentEngineLogger).apply {
             this.uid = uid
             getMessageFlags(uid).forEach { setFlag(it, true) }
         }

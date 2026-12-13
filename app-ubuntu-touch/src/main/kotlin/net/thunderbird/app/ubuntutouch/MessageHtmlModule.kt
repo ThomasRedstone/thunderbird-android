@@ -1,6 +1,6 @@
 package net.thunderbird.app.ubuntutouch
 
-import com.fsck.k9.message.html.htmlModule
+import com.fsck.k9.message.html.htmlDiModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -9,7 +9,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import net.thunderbird.android.feature.mail.message.reader.api.css.DefaultCssClassNameProvider
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.FeatureFlagResult
-import net.thunderbird.core.featureflag.inject.featureFlagModule
+import net.thunderbird.core.featureflag.coreFeatureFlagDiModule
 import net.thunderbird.core.featureflag.inject.qualifier.InjectQualifier
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.core.featureflag.model.EmptyAppVariantOverride
@@ -35,7 +35,7 @@ private val BUNDLED_ONLY = named("ubuntu-touch-bundled-feature-flags")
  * ignored, which leaves the catalog defaults.
  */
 internal val messageHtmlModule = module {
-    includes(featureFlagModule, htmlModule)
+    includes(coreFeatureFlagDiModule, htmlDiModule)
     factory {
         FlagRegistryOverrideSerializer(
             k9Factory = EmptyAppVariantOverride,

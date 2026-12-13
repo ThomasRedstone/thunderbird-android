@@ -8,7 +8,7 @@ import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.mail.internet.BinaryTempFileBody
 import com.fsck.k9.mail.store.imap.ImapClientInfo
-import com.fsck.k9.mail.store.imap.ImapStore
+import com.fsck.k9.mail.store.imap.DefaultImapStoreFactory
 import com.fsck.k9.mail.store.imap.ImapStoreConfig
 import com.fsck.k9.mail.transport.smtp.SmtpTransport
 import com.icegreen.greenmail.util.GreenMail
@@ -60,7 +60,7 @@ class OAuthEngineIntegrationTest {
             ) { 0 }
             store.write(account, configuration, OAuthTokens("rejected-imap", "refresh", 500000))
             CoordinatedOAuth2TokenProvider(account, configuration, manager).use { provider ->
-                val imap = ImapStore.create(settings("imap", imapPort), Config, sockets, provider)
+                val imap = DefaultImapStoreFactory().create(settings("imap", imapPort), Config, sockets, provider, silentEngineLogger)
                 try {
                     imap.checkSettings()
                     assertThat(calls.get()).isEqualTo(1)
@@ -70,7 +70,7 @@ class OAuthEngineIntegrationTest {
             }
             store.write(account, configuration, OAuthTokens("rejected-smtp", "refresh-1", 500000))
             CoordinatedOAuth2TokenProvider(account, configuration, manager).use { provider ->
-                SmtpTransport(settings("smtp", smtpPort), sockets, provider).checkSettings()
+                SmtpTransport(settings("smtp", smtpPort), sockets, provider, silentEngineLogger).checkSettings()
             }
             assertThat(calls.get()).isEqualTo(2)
             assertThat(store.read(account, configuration)!!.accessToken).isEqualTo("access-2")
@@ -87,7 +87,7 @@ class OAuthEngineIntegrationTest {
             val manager = OAuthTokenCoordinator(store, client) { 0 }
             CoordinatedOAuth2TokenProvider(account, configuration, manager, setOf(PRIMARY)).use { provider ->
                 val outgoing = settings("smtp", smtpPort).copy(username = "alias@example.invalid")
-                SmtpTransport(outgoing, sockets, provider).checkSettings()
+                SmtpTransport(outgoing, sockets, provider, silentEngineLogger).checkSettings()
                 assertThat(store.read(account, configuration)!!.accessToken).isEqualTo("fresh-access")
             }
         }
@@ -116,7 +116,7 @@ class OAuthEngineIntegrationTest {
             val manager = OAuthTokenCoordinator(store, client) { 0 }
             CoordinatedOAuth2TokenProvider(account, configuration, manager, setOf(PRIMARY)).use { provider ->
                 val outgoing = settings("smtp", smtpPort).copy(username = "alias@example.invalid")
-                SmtpTransport(outgoing, sockets, provider).checkSettings()
+                SmtpTransport(outgoing, sockets, provider, silentEngineLogger).checkSettings()
             }
             assertThat(calls.get()).isEqualTo(1)
             assertThat(store.read(account, configuration)!!.refreshToken).isEqualTo("rotated")
@@ -163,7 +163,7 @@ class OAuthEngineIntegrationTest {
                     session.checkSettings()
                     session.refreshFolders()
                     session.sync("INBOX")
-                    session.send(com.fsck.k9.mail.internet.MimeMessage.parseMimeMessage(raw.byteInputStream(), true))
+                    session.send(com.fsck.k9.mail.internet.MimeMessage.parseMimeMessage(raw.byteInputStream(), true, silentEngineLogger))
                 }
                 assertThat(calls.get()).isEqualTo(1)
                 val inbox = PersistentBackendStorage(database, metadata.id.toString()).getFolder("INBOX")

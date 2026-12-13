@@ -35,11 +35,13 @@ public class ViewableExtractor {
 
     private final HtmlProcessor htmlProcessor;
     private final MessageHeaderLabels resourceProvider;
+    private final MessageExtractor messageExtractor;
     private final ClearsignedTextExtractor clearsignedTextExtractor;
 
 
     public ViewableExtractor(HtmlProcessor htmlProcessor, MessageHeaderLabels resourceProvider,
-            ClearsignedTextExtractor clearsignedTextExtractor) {
+            MessageExtractor messageExtractor, ClearsignedTextExtractor clearsignedTextExtractor) {
+        this.messageExtractor = messageExtractor;
         this.htmlProcessor = htmlProcessor;
         this.resourceProvider = resourceProvider;
         this.clearsignedTextExtractor = clearsignedTextExtractor;
@@ -238,7 +240,7 @@ public class ViewableExtractor {
     }
 
     private String getTextFromPart(Part part) {
-        String textFromPart = MessageExtractor.getTextFromPart(part);
+        String textFromPart = messageExtractor.getTextFromPart(part);
 
         String extractedClearsignedMessage = clearsignedTextExtractor.extractClearsignedMessage(textFromPart);
         if (extractedClearsignedMessage != null) {

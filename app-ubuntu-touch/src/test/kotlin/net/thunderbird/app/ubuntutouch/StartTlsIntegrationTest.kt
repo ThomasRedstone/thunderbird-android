@@ -7,7 +7,6 @@ import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.mail.internet.BinaryTempFileBody
-import com.fsck.k9.mail.internet.MessageExtractor
 import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeUtility
 import com.icegreen.greenmail.util.GreenMail
@@ -104,7 +103,7 @@ class StartTlsIntegrationTest {
             val received = checkNotNull(cached.readMessage(cached.getMessageServerIds().single()))
             assertThat(received.subject).isEqualTo("Received over STARTTLS")
             val body = MimeUtility.findFirstPartByMimeType(received, "text/plain")
-            assertThat(MessageExtractor.getTextFromPart(body).trim()).isEqualTo("Incoming body λ")
+            assertThat(engineMessageExtractor.getTextFromPart(body).trim()).isEqualTo("Incoming body λ")
             val sent = server.receivedMessages.single { it.subject == "STARTTLS fixture" }
             assertThat(sent.subject).isEqualTo("STARTTLS fixture")
             assertThat(sent.content.toString().trim()).isEqualTo("Controlled body")
@@ -120,6 +119,6 @@ class StartTlsIntegrationTest {
             "From: fixture@example.invalid\r\nTo: recipient@example.invalid\r\n" +
                 "Subject: STARTTLS fixture\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nControlled body\r\n"
             ).byteInputStream(),
-        true,
+        true, silentEngineLogger,
     )
 }

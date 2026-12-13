@@ -18,7 +18,7 @@ import java.awt.Toolkit
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import kotlinx.coroutines.runBlocking
-import net.thunderbird.app.composition.appCompositionModule
+import net.thunderbird.app.composition.appCompositionDiModule
 import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.components.core.logging.console.ConsoleLogSink
@@ -43,7 +43,7 @@ fun main() {
     runBlocking { initializeBundledFeatureFlags(koin) }
     val keyboard = if (isUbuntuTouch) koin.get<MaliitKeyboard>() else null
     // A finger reaches the app as a mouse button under Xwayland; MAIL_TOUCH_INPUT=1 tries the same on a PC.
-    if (isUbuntuTouch || System.getenv("MAIL_TOUCH_INPUT") == "1") TouchPointerBridge.install()
+    if (isUbuntuTouch || System.getenv("MAIL_TOUCH_INPUT") == "1") TouchPointerBridge.install(koin.get())
     application {
         val scope = rememberCoroutineScope()
         val lifecycle = remember { MailWindowLifecycle(scope) }
@@ -86,7 +86,7 @@ fun main() {
 
 private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
     modules(
-        appCompositionModule,
+        appCompositionDiModule,
         messageHtmlModule,
         module {
             single { MailDatabase(mailDatabasePath()) }

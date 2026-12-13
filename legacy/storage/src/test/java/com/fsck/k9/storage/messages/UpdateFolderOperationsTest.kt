@@ -7,8 +7,6 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.none
 import assertk.assertions.prop
 import com.fsck.k9.storage.RobolectricTest
-import net.thunderbird.legacy.logging.Log
-import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.mail.folder.api.Folder
 import net.thunderbird.feature.mail.folder.api.FolderDetails
 import net.thunderbird.feature.mail.folder.FolderType
@@ -23,7 +21,6 @@ class UpdateFolderOperationsTest : RobolectricTest() {
 
     @Before
     fun setUp() {
-        Log.logger = TestLogger()
         sqliteDatabase = createDatabase()
         val lockableDatabase = createLockableDatabaseMock(sqliteDatabase)
         updateFolderOperations = UpdateFolderOperations(lockableDatabase)
@@ -50,7 +47,6 @@ class UpdateFolderOperationsTest : RobolectricTest() {
     fun `update folder settings`() {
         val folderId = sqliteDatabase.createFolder(
             inTopGroup = false,
-            integrate = false,
             visible = false,
             syncEnabled = false,
             notificationsEnabled = false,
@@ -66,7 +62,6 @@ class UpdateFolderOperationsTest : RobolectricTest() {
                     isLocalOnly = false,
                 ),
                 isInTopGroup = true,
-                isIntegrate = true,
                 isVisible = true,
                 isSyncEnabled = true,
                 isNotificationsEnabled = true,
@@ -77,22 +72,10 @@ class UpdateFolderOperationsTest : RobolectricTest() {
         val folder = sqliteDatabase.readFolders().first()
         assertThat(folder.id).isEqualTo(folderId)
         assertThat(folder.inTopGroup).isEqualTo(1)
-        assertThat(folder.integrate).isEqualTo(1)
         assertThat(folder.visible).isEqualTo(1)
         assertThat(folder.syncEnabled).isEqualTo(1)
         assertThat(folder.notificationsEnabled).isEqualTo(1)
         assertThat(folder.pushEnabled).isEqualTo(1)
-    }
-
-    @Test
-    fun `update integrate setting`() {
-        val folderId = sqliteDatabase.createFolder(integrate = false)
-
-        updateFolderOperations.setIncludeInUnifiedInbox(folderId = folderId, includeInUnifiedInbox = true)
-
-        val folder = sqliteDatabase.readFolders().first()
-        assertThat(folder.id).isEqualTo(folderId)
-        assertThat(folder.integrate).isEqualTo(1)
     }
 
     @Test

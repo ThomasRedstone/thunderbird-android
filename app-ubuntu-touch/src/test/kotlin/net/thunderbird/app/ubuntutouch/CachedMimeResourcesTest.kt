@@ -11,7 +11,6 @@ import com.fsck.k9.mail.MessageDownloadState
 import com.fsck.k9.mail.Multipart
 import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.mail.internet.BinaryTempFileBody
-import com.fsck.k9.mail.internet.MessageExtractor
 import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeUtility
 import java.nio.file.Files
@@ -133,8 +132,8 @@ class CachedMimeResourcesTest {
             assertThat(bodyFiles()).isEqualTo(externalFiles)
             assertThat(plainTextBody(external)?.trim()).isEqualTo("Body λ")
             val attachments = mutableListOf<com.fsck.k9.mail.Part>()
-            MessageExtractor.findViewablesAndAttachments(external, null, attachments)
-            val bytes = MimeUtility.decodeBody(attachments.single().body).use { it.readBytes() }
+            engineMessageExtractor.findViewablesAndAttachments(external, null, attachments)
+            val bytes = MimeUtility.decodeBody(attachments.single().body, silentEngineLogger).use { it.readBytes() }
             assertThat(bytes.contentEquals(byteArrayOf(0, 1, 2, 3, 4, 5))).isTrue()
         }
     }
@@ -200,7 +199,7 @@ class CachedMimeResourcesTest {
         } else {
             content
         }
-        val message = MimeMessage.parseMimeMessage(raw.byteInputStream(), true).apply { uid = "1" }
+        val message = MimeMessage.parseMimeMessage(raw.byteInputStream(), true, silentEngineLogger).apply { uid = "1" }
         storage.getFolder("INBOX").saveMessage(message, MessageDownloadState.FULL)
         return account
     }

@@ -8,6 +8,7 @@ import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.power.PowerManager
 import com.fsck.k9.mail.power.WakeLock
 import com.fsck.k9.mail.ssl.TrustedSocketFactory
+import com.fsck.k9.mail.store.imap.DefaultImapStoreFactory
 import com.fsck.k9.mail.store.imap.IdleRefreshManager
 import com.fsck.k9.mail.store.imap.IdleRefreshTimer
 import com.fsck.k9.mail.store.imap.ImapClientInfo
@@ -33,9 +34,7 @@ internal class ForegroundMailSessionFactory(
     mimeDirectory: Path = Path.of(System.getProperty("java.io.tmpdir"), "mail-mime"),
     private val oauth: OAuthMailAuthentication? = null,
 ) {
-    init {
-        initializeMailRuntime(logger, mimeDirectory)
-    }
+    private val engineLogger: Logger = initializeMailRuntime(logger, mimeDirectory)
 
     fun open(id: AccountId): ForegroundMailSession = open(id, null)
 
@@ -62,21 +61,23 @@ internal class ForegroundMailSessionFactory(
             resources.ensureActive()
             val binding = mailCacheBinding(account)
             val storage = PersistentBackendStorage(database, id.toString(), binding)
-            val imap = ImapStore.create(
+            val imap = DefaultImapStoreFactory().create(
                 authentication.incoming,
                 PreviewImapConfig,
                 ownedSockets,
                 authentication.incomingProvider,
+                engineLogger,
             )
-            val smtp = SmtpTransport(authentication.outgoing, ownedSockets, authentication.outgoingProvider)
+            val smtp = SmtpTransport(authentication.outgoing, ownedSockets, authentication.outgoingProvider, engineLogger)
             val backend = ImapBackend(
-                accountName = id.toString(),
+                accountId = id.toString(),
                 backendStorage = storage,
                 imapStore = imap,
                 powerManager = ForegroundOnlyPlatform,
                 idleRefreshManager = ForegroundOnlyPlatform,
                 pushConfigProvider = ForegroundOnlyPlatform,
                 smtpTransport = smtp,
+                logger = engineLogger,
             )
             return ForegroundMailSession(
                 backend,

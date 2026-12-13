@@ -14,8 +14,10 @@ import android.view.animation.AnimationUtils
 import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.ActionBar
 import androidx.appcompat.view.ActionMode
+import androidx.core.net.toUri
 import androidx.core.view.isGone
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.drawerlayout.widget.DrawerLayout.DrawerListener
@@ -25,9 +27,6 @@ import androidx.fragment.app.FragmentTransaction
 import androidx.fragment.app.commit
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.lifecycleScope
-import app.k9mail.core.android.common.compat.BundleCompat
-import app.k9mail.core.android.common.contact.CachingRepository
-import app.k9mail.core.android.common.contact.ContactRepository
 import app.k9mail.core.ui.compose.common.window.FoldableState
 import app.k9mail.core.ui.compose.common.window.FoldableStateObserver
 import app.k9mail.core.ui.legacy.designsystem.atom.icon.Icons
@@ -39,11 +38,10 @@ import com.fsck.k9.K9.fontSizes
 import com.fsck.k9.activity.compose.MessageActions
 import com.fsck.k9.controller.MessagingController
 import com.fsck.k9.search.isUnified
-import com.fsck.k9.search.isUnifiedInbox
+import com.fsck.k9.search.unifiedFolderRole
 import com.fsck.k9.ui.BuildConfig
 import com.fsck.k9.ui.R
 import com.fsck.k9.ui.base.BaseActivity
-import com.fsck.k9.ui.managefolders.ManageFoldersActivity
 import com.fsck.k9.ui.messagelist.DefaultFolderProvider
 import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract
 import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract.MessageListFragmentListener
@@ -56,23 +54,25 @@ import com.fsck.k9.view.ViewSwitcher
 import com.fsck.k9.view.ViewSwitcher.OnSwitchCompleteListener
 import com.google.android.material.textview.MaterialTextView
 import kotlinx.coroutines.launch
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.core.android.common.startup.DatabaseUpgradeInterceptor
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.core.featureflag.provider.evaluator.MultiFeatureFlagProviderEvaluator
-import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.preference.GeneralSettingsManager
 import net.thunderbird.core.preference.SplitViewMode
 import net.thunderbird.core.preference.interaction.PostMarkAsUnreadNavigation
 import net.thunderbird.core.preference.interaction.PostRemoveNavigation
 import net.thunderbird.core.preference.storage.StorageProvider
-import net.thunderbird.feature.account.AccountIdFactory
-import net.thunderbird.feature.account.usecase.GetDefaultAccountId
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.account.UnifiedAccountId
+import net.thunderbird.feature.account.usecase.GetDefaultAccountId
 import net.thunderbird.feature.funding.api.FundingManager
-import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.funding.api.FundingType
+import net.thunderbird.feature.mail.folder.FolderRole
+import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.navigation.drawer.api.NavigationDrawer
 import net.thunderbird.feature.navigation.drawer.dropdown.DropDownDrawer
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
@@ -82,12 +82,14 @@ import net.thunderbird.feature.search.legacy.api.MessageSearchField
 import net.thunderbird.feature.search.legacy.api.SearchAttribute
 import net.thunderbird.feature.search.legacy.api.SearchCondition
 import net.thunderbird.feature.search.legacy.serialization.LocalMessageSearchSerializer
-import net.thunderbird.legacy.logging.Log
 import org.koin.android.ext.android.inject
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.koin.core.parameter.parametersOf
 import androidx.core.net.toUri
+import net.thunderbird.core.android.common.compat.BundleCompat
+import net.thunderbird.core.android.common.contact.CachingRepository
+import net.thunderbird.core.android.common.contact.ContactRepository
 import net.thunderbird.feature.account.UnifiedAccountId
 
 private const val TAG = "MainActivity"
@@ -273,7 +275,7 @@ open class MessageHomeActivity :
                 fundingManager.addFundingReminder {
                     try {
                         val viewIntent =
-                            Intent(Intent.ACTION_VIEW, resources.getString(R.string.funding_url).toUri())
+                            Intent(Intent.ACTION_VIEW, getFundingUrl(this).toUri())
                         startActivity(viewIntent)
                     } catch (e: ActivityNotFoundException) {
                         Toast.makeText(
@@ -386,24 +388,16 @@ open class MessageHomeActivity :
             return
         }
 
-        if (savedInstanceState != null) {
-            val savedDisplayMode = BundleCompat.getSerializable(
-                savedInstanceState,
-                STATE_DISPLAY_MODE,
-                DisplayMode::class.java,
-            )
-
-            if (savedDisplayMode != null && savedDisplayMode != DisplayMode.SPLIT_VIEW) {
-                displayMode = savedDisplayMode
-                return
-            }
+        val savedDisplayMode = savedInstanceState?.let {
+            BundleCompat.getSerializable(it, STATE_DISPLAY_MODE, DisplayMode::class.java)
         }
 
-        displayMode = if (messageViewContainerFragment != null || messageReference != null) {
-            DisplayMode.MESSAGE_VIEW
-        } else {
-            DisplayMode.MESSAGE_LIST
-        }
+        displayMode = resolveDisplayMode(
+            savedMode = savedDisplayMode,
+            isRestoring = savedInstanceState != null,
+            hasMessageView = messageViewContainerFragment != null,
+            hasMessageReference = messageReference != null,
+        )
     }
 
     private fun useSplitView(): Boolean {
@@ -511,7 +505,7 @@ open class MessageHomeActivity :
                 }
                 val account = accountManager.findById(accountId)
                 if (account == null) {
-                    Log.d(TAG, "Account %s not found.", accountId)
+                    logger.debug(tag = TAG) { "Account $accountId not found." }
                     return LaunchData(createDefaultLocalSearch())
                 }
 
@@ -622,7 +616,7 @@ open class MessageHomeActivity :
             }
 
             return if (search == null) {
-                Log.e(TAG, "No search data found in intent extras.")
+                logger.error(tag = TAG) { "No search data found in intent extras." }
                 LaunchData(createDefaultLocalSearch())
             } else {
                 LaunchData(search = search, account = account, noThreading = noThreading)
@@ -714,7 +708,7 @@ open class MessageHomeActivity :
             openAccount = { accountId -> openRealAccount(accountId) },
             openAddAccount = { launchAddAccountScreen() },
             openFolder = { accountId, folderId -> openFolder(accountId, folderId) },
-            openUnifiedFolder = { openUnifiedFolders() },
+            openUnifiedFolder = { role -> openUnifiedFolder(role) },
             openSettings = { SettingsActivity.launch(this) },
             createDrawerListener = { createDrawerListener() },
         )
@@ -752,8 +746,8 @@ open class MessageHomeActivity :
         performSearch(search)
     }
 
-    private fun openFolderImmediately(folderId: Long) {
-        openFolder(account!!.id, folderId)
+    private fun openFolderImmediately(accountId: AccountId, folderId: Long) {
+        openFolder(accountId, folderId)
         commitOpenFolderTransaction()
     }
 
@@ -766,10 +760,10 @@ open class MessageHomeActivity :
         onMessageListDisplayed()
     }
 
-    private fun openUnifiedFolders() {
+    private fun openUnifiedFolder(role: FolderRole) {
         actionDisplaySearch(
             this,
-            createSearchAccount().relatedSearch,
+            LocalMessageSearch.createUnifiedSearch(role),
             false,
             false,
         )
@@ -784,7 +778,7 @@ open class MessageHomeActivity :
 
     fun openRealAccount(accountId: AccountId) {
         if (accountId == UnifiedAccountId) {
-            openUnifiedFolders()
+            openUnifiedFolder(FolderRole.INBOX)
         } else {
             val account = accountManager.findById(accountId) ?: return
             val folderId = defaultFolderProvider.getDefaultFolder(accountId)
@@ -839,8 +833,12 @@ open class MessageHomeActivity :
 
     @Suppress("NestedBlockDepth")
     private fun handleOnBackPressed(callback: OnBackPressedCallback) {
-        if (isDrawerEnabled && navigationDrawer!!.isOpen) {
-            navigationDrawer!!.close()
+        val drawer = navigationDrawer
+        val currentAccount = account
+        val currentSearch = search
+
+        if (isDrawerEnabled && drawer?.isOpen == true) {
+            drawer.close()
         } else if (displayMode == DisplayMode.MESSAGE_VIEW) {
             if (messageViewOnly) {
                 finish()
@@ -849,18 +847,18 @@ open class MessageHomeActivity :
             }
         } else if (!isSearchViewCollapsed()) {
             collapseSearchView()
-        } else if (isDrawerEnabled && account != null && supportFragmentManager.backStackEntryCount == 0) {
+        } else if (isDrawerEnabled && currentAccount != null && supportFragmentManager.backStackEntryCount == 0) {
             if (generalSettingsManager.getConfig().display.inboxSettings.isShowUnifiedInbox) {
-                if (!search!!.isUnifiedInbox) {
-                    openUnifiedFolders()
+                if (currentSearch?.unifiedFolderRole != FolderRole.INBOX) {
+                    openUnifiedFolder(FolderRole.INBOX)
                 } else {
                     dispatchOnBackPressed(callback)
                 }
             } else {
-                val defaultFolderId = defaultFolderProvider.getDefaultFolder(account!!.id)
-                val currentFolder = if (singleFolderMode) search!!.folderIds[0] else null
+                val defaultFolderId = defaultFolderProvider.getDefaultFolder(currentAccount.id)
+                val currentFolder = if (singleFolderMode) currentSearch?.folderIds?.firstOrNull() else null
                 if (currentFolder == null || defaultFolderId != currentFolder) {
-                    openFolderImmediately(defaultFolderId)
+                    openFolderImmediately(currentAccount.id, defaultFolderId)
                 } else {
                     dispatchOnBackPressed(callback)
                 }
@@ -1055,7 +1053,7 @@ open class MessageHomeActivity :
         // Swallow these events too to avoid the audible notification of a volume change
         if (generalSettingsManager.getConfig().interaction.useVolumeKeysForNavigation) {
             if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-                Log.v(TAG, "Swallowed key up.")
+                logger.verbose(tag = TAG) { "Swallowed key up." }
                 return true
             }
         }
@@ -1435,7 +1433,7 @@ open class MessageHomeActivity :
     }
 
     private fun clearNotifications() {
-        messagingController.clearNotifications(search)
+        search?.let { messagingController.clearNotifications(it) }
     }
 
     private val isAdditionalMessageListDisplayed: Boolean
@@ -1501,24 +1499,24 @@ open class MessageHomeActivity :
                     )
                 }
 
-                // Don't select any item in the drawer because the Unified Inbox is displayed,
+                // Don't select any item in the drawer because the unified folder is displayed,
                 // but not listed in the drawer
-                search.isUnifiedInbox &&
+                search.isUnified &&
                     !generalSettingsManager.getConfig().display.inboxSettings.isShowUnifiedInbox -> drawer.deselect()
 
-                search.isUnifiedInbox -> drawer.selectUnifiedInbox()
+                else -> search.unifiedFolderRole?.let { drawer.selectUnifiedFolder(it) }
             }
         } ?: logger.warn(TAG) { "Couldn't select folder for $accountId as LocalSearch is null." }
     }
 
     private fun createSearchAccount(): SearchAccount {
         return SearchAccount.createUnifiedInboxSearch(
-            title = coreResourceProvider.searchUnifiedFoldersTitle(),
-            detail = coreResourceProvider.searchUnifiedFoldersDetail(),
+            title = coreResourceProvider.unifiedInboxTitle(),
+            detail = coreResourceProvider.unifiedInboxDetail(),
         )
     }
 
-    private enum class DisplayMode {
+    internal enum class DisplayMode {
         MESSAGE_LIST,
         MESSAGE_VIEW,
         SPLIT_VIEW,
@@ -1533,6 +1531,29 @@ open class MessageHomeActivity :
     )
 
     companion object : KoinComponent {
+        @VisibleForTesting
+        internal fun getFundingUrl(context: Context): String =
+            context.getString(R.string.funding_url, context.packageName)
+
+        /**
+         * Resolve the non-split display mode.
+         *
+         * The intent's message reference is only opened on first launch (see [initializeFragments]), so when
+         * restoring, [DisplayMode.MESSAGE_VIEW] is only valid if a message view fragment was actually restored.
+         */
+        @VisibleForTesting
+        internal fun resolveDisplayMode(
+            savedMode: DisplayMode?,
+            isRestoring: Boolean,
+            hasMessageView: Boolean,
+            hasMessageReference: Boolean,
+        ): DisplayMode = when {
+            savedMode == DisplayMode.MESSAGE_LIST -> DisplayMode.MESSAGE_LIST
+            hasMessageView -> DisplayMode.MESSAGE_VIEW
+            !isRestoring && hasMessageReference -> DisplayMode.MESSAGE_VIEW
+            else -> DisplayMode.MESSAGE_LIST
+        }
+
         private const val EXTRA_SEARCH = "search_bytes"
         private const val EXTRA_NO_THREADING = "no_threading"
 
@@ -1597,8 +1618,8 @@ open class MessageHomeActivity :
         ): Intent {
             return Intent(context, MessageHomeActivity::class.java).apply {
                 val search = SearchAccount.createUnifiedInboxSearch(
-                    title = coreResourceProvider.searchUnifiedFoldersTitle(),
-                    detail = coreResourceProvider.searchUnifiedFoldersDetail(),
+                    title = coreResourceProvider.unifiedInboxTitle(),
+                    detail = coreResourceProvider.unifiedInboxDetail(),
                 ).relatedSearch
 
                 putExtra(EXTRA_ACCOUNT, accountId.toString())
@@ -1666,8 +1687,8 @@ open class MessageHomeActivity :
             return Intent(context, MessageHomeActivity::class.java).apply {
                 if (openInUnifiedInbox) {
                     val search = SearchAccount.createUnifiedInboxSearch(
-                        title = coreResourceProvider.searchUnifiedFoldersTitle(),
-                        detail = coreResourceProvider.searchUnifiedFoldersDetail(),
+                        title = coreResourceProvider.unifiedInboxTitle(),
+                        detail = coreResourceProvider.unifiedInboxDetail(),
                     ).relatedSearch
                     putExtra(EXTRA_SEARCH, LocalMessageSearchSerializer.serialize(search))
                 }

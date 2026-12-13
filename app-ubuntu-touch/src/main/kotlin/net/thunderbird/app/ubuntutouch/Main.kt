@@ -16,6 +16,7 @@ import androidx.compose.ui.window.rememberWindowState
 import java.awt.Toolkit
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
+import kotlinx.coroutines.runBlocking
 import net.thunderbird.app.composition.appCompositionModule
 import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.Logger
@@ -38,6 +39,7 @@ fun main() {
     val screenSize = if (isUbuntuTouch) Toolkit.getDefaultToolkit().screenSize else null
     val koin = startApplicationKoin(isUbuntuTouch)
     initializeMailRuntime(koin.get())
+    runBlocking { initializeBundledFeatureFlags(koin) }
     val keyboard = if (isUbuntuTouch) koin.get<MaliitKeyboard>() else null
     application {
         val scope = rememberCoroutineScope()
@@ -78,6 +80,7 @@ fun main() {
 private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
     modules(
         appCompositionModule,
+        messageHtmlModule,
         module {
             single { MailDatabase(mailDatabasePath()) }
             single { AccountSettingsStorage(get()) }
@@ -104,7 +107,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single { OAuthAccountAuthorization(get(), get(), get(), get(), identity = get()) }
             factory { AccountSetupViewModel(get(), authorization = get(), providers = get()) }
             single { ForegroundMailSessionFactory(get(), get(), JvmTrustedSocketFactory(), get(), oauth = get()) }
-            single<LiveMailRepository> { PersistentLiveMailRepository(get(), get()) }
+            single<LiveMailRepository> { PersistentLiveMailRepository(get(), get(), get()) }
             single<ServerSearchOperations> { PersistentServerSearchOperations(get(), get(), get()) }
             factory { ServerSearchViewModel(get(), get()) }
             single { MailSortPreferences(mailDatabasePath().resolveSibling("mail-sort")) }

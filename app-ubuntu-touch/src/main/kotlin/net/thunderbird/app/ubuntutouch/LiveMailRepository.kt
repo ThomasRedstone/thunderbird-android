@@ -19,6 +19,8 @@ internal data class MailContent(
     val complete: Boolean,
     val plainText: Boolean = true,
     val attachments: List<MailAttachmentInfo> = emptyList(),
+    /** Sanitized display HTML from Thunderbird's extractor; null when only the text body is available. */
+    val html: String? = null,
 )
 
 /** Local reads never request credentials or initiate network activity. Blocking methods require an IO caller. */
@@ -64,6 +66,7 @@ internal interface LiveMailRepository {
 internal class PersistentLiveMailRepository(
     private val database: MailDatabase,
     private val sessions: ForegroundMailSessionFactory,
+    private val bodyHtml: MessageBodyHtml? = null,
 ) : LiveMailRepository {
     private val actions = PendingFlagStore(database)
 
@@ -111,6 +114,7 @@ internal class PersistentLiveMailRepository(
                 complete,
                 text != null,
                 if (complete) attachmentParts(message).map(::attachmentInfo) else emptyList(),
+                bodyHtml?.let { renderer -> runCatching { renderer.render(message) }.getOrNull() },
             )
         }
     }

@@ -40,6 +40,7 @@ dependencies {
     implementation(projects.feature.mail.message.list.api)
     implementation(projects.feature.mail.message.reader.api)
     implementation(projects.feature.mail.message.reader.html)
+    implementation(projects.core.featureflag)
     implementation(libs.tb.mobile.components.ui.bolt)
     testImplementation(libs.tb.mobile.components.ui.testing)
     testImplementation(libs.jetbrains.compose.ui.test)

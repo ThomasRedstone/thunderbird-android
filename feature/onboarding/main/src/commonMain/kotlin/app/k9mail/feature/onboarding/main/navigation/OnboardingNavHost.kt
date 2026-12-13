@@ -14,15 +14,13 @@ import app.k9mail.feature.account.setup.navigation.AccountSetupRoute
 import app.k9mail.feature.onboarding.migration.api.OnboardingMigrationManager
 import app.k9mail.feature.onboarding.permissions.ui.PermissionsScreen
 import app.k9mail.feature.onboarding.welcome.ui.WelcomeScreen
-import app.k9mail.feature.settings.import.ui.SettingsImportAction
-import app.k9mail.feature.settings.import.ui.SettingsImportScreen
 import org.koin.compose.koinInject
 
 const val NESTED_NAVIGATION_ROUTE_WELCOME = "welcome"
 private const val NESTED_NAVIGATION_ROUTE_MIGRATION = "migration"
 private const val NESTED_NAVIGATION_ROUTE_ACCOUNT_SETUP = "account_setup"
-private const val NESTED_NAVIGATION_ROUTE_SETTINGS_IMPORT = "settings_import"
-private const val NESTED_NAVIGATION_ROUTE_SETTINGS_IMPORT_QR_CODE = "settings_import_qr_code"
+internal const val NESTED_NAVIGATION_ROUTE_SETTINGS_IMPORT = "settings_import"
+internal const val NESTED_NAVIGATION_ROUTE_SETTINGS_IMPORT_QR_CODE = "settings_import_qr_code"
 const val NESTED_NAVIGATION_ROUTE_PERMISSIONS = "permissions"
 
 private fun NavController.navigateToAccountSetup() {
@@ -30,11 +28,11 @@ private fun NavController.navigateToAccountSetup() {
 }
 
 private fun NavController.navigateToSettingsImport() {
-    navigate(NESTED_NAVIGATION_ROUTE_SETTINGS_IMPORT)
+    if (isSettingsImportAvailable) navigate(NESTED_NAVIGATION_ROUTE_SETTINGS_IMPORT)
 }
 
 private fun NavController.navigateToSettingsImportQrCode() {
-    navigate(NESTED_NAVIGATION_ROUTE_SETTINGS_IMPORT_QR_CODE)
+    if (isSettingsImportAvailable) navigate(NESTED_NAVIGATION_ROUTE_SETTINGS_IMPORT_QR_CODE)
 }
 
 private fun NavController.navigateToPermissions() {
@@ -97,21 +95,10 @@ fun OnboardingNavHost(
             )
         }
 
-        composable(route = NESTED_NAVIGATION_ROUTE_SETTINGS_IMPORT) {
-            SettingsImportScreen(
-                action = SettingsImportAction.Overview,
-                onImportSuccess = ::onImportSuccess,
-                onBack = { navController.popBackStack() },
-            )
-        }
-
-        composable(route = NESTED_NAVIGATION_ROUTE_SETTINGS_IMPORT_QR_CODE) {
-            SettingsImportScreen(
-                action = SettingsImportAction.ScanQrCode,
-                onImportSuccess = ::onImportSuccess,
-                onBack = { navController.popBackStack() },
-            )
-        }
+        settingsImportDestinations(
+            navController = navController,
+            onImportSuccess = ::onImportSuccess,
+        )
 
         composable(route = NESTED_NAVIGATION_ROUTE_PERMISSIONS) {
             PermissionsScreen(

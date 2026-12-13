@@ -55,7 +55,7 @@ class TouchPointerBridgeTest {
             }
         }
         try {
-            val robot = Robot().apply { autoDelay = 10 }
+            val robot = x11Robot()
             robot.waitForIdle()
             Thread.sleep(SETTLE_MS)
             val origin = window.contentPane.locationOnScreen
@@ -112,7 +112,7 @@ class TouchPointerBridgeTest {
             }
         }
         try {
-            val robot = Robot().apply { autoDelay = 10 }
+            val robot = x11Robot()
             robot.waitForIdle()
             Thread.sleep(SETTLE_MS)
             val origin = window.contentPane.locationOnScreen
@@ -136,6 +136,15 @@ class TouchPointerBridgeTest {
     }
 
     private companion object {
+        /**
+         * The test runs on its own X server. Inherited Wayland session variables make the JDK drive input through the
+         * desktop portal's screencast, which waits for a permission prompt on the real desktop and hangs the test.
+         */
+        fun x11Robot(): Robot {
+            System.setProperty("awt.robot.screenshotMethod", "x11")
+            return Robot().apply { autoDelay = 10 }
+        }
+
         const val LONG_PRESS_MS = 1_000L
         const val SETTLE_MS = 500L
     }

@@ -1,0 +1,53 @@
+package net.thunderbird.feature.navigation.drawer.dropdown.ui.common
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import net.thunderbird.components.ui.bolt.theme.BoltTheme
+import net.thunderbird.feature.account.avatar.Avatar
+import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.DisplayAccount
+import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisplayAccount
+import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.UnifiedDisplayAccount
+import net.thunderbird.feature.navigation.drawer.dropdown.resources.Res
+import net.thunderbird.feature.navigation.drawer.dropdown.resources.navigation_drawer_dropdown_unified_account_title
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun getDisplayAccountColor(account: DisplayAccount): Color {
+    return when (account) {
+        is UnifiedDisplayAccount -> {
+            BoltTheme.colors.onSurfaceVariant
+        }
+
+        is MailDisplayAccount -> {
+            Color(account.color)
+        }
+    }
+}
+
+@Composable
+internal fun getDisplayAccountName(account: DisplayAccount): String {
+    return when (account) {
+        is UnifiedDisplayAccount -> {
+            stringResource(Res.string.navigation_drawer_dropdown_unified_account_title)
+        }
+
+        is MailDisplayAccount -> {
+            account.name
+        }
+    }
+}
+
+internal fun getDisplayAccountAvatar(account: DisplayAccount): Avatar {
+    return when (account) {
+        is UnifiedDisplayAccount -> {
+            Avatar.Icon(
+                accountId = account.id,
+                name = "group",
+            )
+        }
+
+        is MailDisplayAccount -> {
+            account.avatar
+        }
+    }
+}

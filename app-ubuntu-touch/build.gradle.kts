@@ -11,7 +11,7 @@ plugins {
     alias(libs.plugins.compose)
 }
 
-version = "0.1.52"
+version = "0.1.54"
 
 application {
     mainClass.set("net.thunderbird.app.ubuntutouch.MainKt")
@@ -36,6 +36,21 @@ dependencies {
     implementation(projects.feature.account.api)
     implementation(projects.feature.mail.account.api)
     implementation(projects.feature.mail.folder.api)
+    implementation(projects.feature.navigation.drawer.api)
+    implementation(projects.feature.navigation.drawer.dropdown)
+    implementation(projects.feature.account.avatar.api)
+    implementation(projects.feature.account.common)
+    implementation(projects.feature.account.setup)
+    implementation(projects.feature.onboarding.main)
+    implementation(projects.feature.onboarding.migration.api)
+    implementation(projects.core.android.permissions)
+    implementation(projects.feature.autodiscovery.api)
+    implementation(projects.mail.protocols.imap)
+    // Android ships the XML pull parser that autoconfig uses; on the desktop JVM the app supplies it.
+    runtimeOnly(libs.xmlpull)
+    runtimeOnly(libs.kxml2)
+    implementation(libs.koin.compose)
+    implementation(libs.koin.compose.viewmodel)
     implementation(projects.feature.mail.message.list.api)
     implementation(projects.feature.mail.message.reader.api)
     implementation(projects.feature.mail.message.reader.html)

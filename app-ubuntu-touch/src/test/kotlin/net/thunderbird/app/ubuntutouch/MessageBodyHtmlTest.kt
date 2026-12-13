@@ -126,6 +126,7 @@ class MessageBodyHtmlTest {
             "From: a@example.com\r\nTo: b@example.com\r\nSubject: s\r\nMIME-Version: 1.0\r\n" +
                 "Content-Type: $type; charset=utf-8\r\n\r\n$body"
             ).byteInputStream(),
-        false, silentEngineLogger,
+        false,
+        silentEngineLogger,
     )
 }

@@ -1,15 +1,22 @@
 plugins {
-    id(ThunderbirdPlugins.Library.androidCompose)
+    id(ThunderbirdPlugins.Library.kmpCompose)
 }
 
-android {
-    namespace = "app.k9mail.feature.onboarding.welcome"
-    resourcePrefix = "onboarding_welcome_"
+kotlin {
+    android {
+        namespace = "app.k9mail.feature.onboarding.welcome"
+    }
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.core.common)
+            implementation(projects.feature.onboarding.migration.api)
+        }
+    }
 }
 
-dependencies {
-    implementation(projects.core.common)
-    implementation(projects.feature.onboarding.migration.api)
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "app.k9mail.feature.onboarding.welcome.resources"
 }
 
 codeCoverage {

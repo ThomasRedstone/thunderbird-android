@@ -1,52 +1,59 @@
 plugins {
-    id(ThunderbirdPlugins.Library.androidCompose)
+    id(ThunderbirdPlugins.Library.kmpCompose)
 }
 
-android {
-    namespace = "app.k9mail.feature.account.setup"
-    resourcePrefix = "account_setup_"
+kotlin {
+    android {
+        namespace = "app.k9mail.feature.account.setup"
+    }
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.core.common)
+            implementation(projects.core.validation)
+            implementation(projects.core.ui.contract)
+            implementation(projects.core.ui.navigation)
 
-    testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
+            implementation(projects.mail.common)
+            implementation(projects.mail.protocols.imap)
+            implementation(projects.mail.protocols.pop3)
+            implementation(projects.mail.protocols.smtp)
+            implementation(projects.feature.account.api)
+            implementation(projects.feature.mail.folder.api)
+
+            implementation(projects.feature.autodiscovery.service)
+            implementation(projects.feature.autodiscovery.demo)
+
+            implementation(projects.feature.thundermail.api)
+
+            api(projects.feature.account.common)
+            implementation(projects.feature.account.oauth)
+            implementation(projects.feature.account.server.settings)
+            implementation(projects.feature.account.server.certificate)
+            api(projects.feature.account.server.validation)
+
+            implementation(libs.jetbrains.compose.navigation.event)
+        }
+        androidMain.dependencies {
+            // Not referenced by the sources; kept so the Android app graph still includes it.
+            implementation(projects.feature.settings.import)
+        }
+        androidHostTest.dependencies {
+            implementation(projects.core.ui.compose.testing)
+            implementation(projects.core.featureflag)
+
+            implementation(project.dependencies.platform(libs.forkhandles.bom))
+            implementation(libs.forkhandles.fabrikate4k)
+        }
+        jvmTest.dependencies {
+            implementation(project.dependencies.platform(libs.forkhandles.bom))
+            implementation(libs.forkhandles.fabrikate4k)
         }
     }
 }
 
-// Unit tests depend on code from the debug source set
-disableReleaseUnitTests()
-
-dependencies {
-    implementation(projects.core.common)
-    implementation(projects.core.validation)
-    implementation(projects.core.ui.contract)
-    implementation(projects.core.ui.navigation)
-
-    implementation(projects.mail.common)
-    implementation(projects.mail.protocols.imap)
-    implementation(projects.mail.protocols.pop3)
-    implementation(projects.mail.protocols.smtp)
-    implementation(projects.feature.account.api)
-    implementation(projects.feature.mail.folder.api)
-
-    implementation(projects.feature.autodiscovery.service)
-    implementation(projects.feature.autodiscovery.demo)
-
-    implementation(projects.feature.thundermail.api)
-
-    api(projects.feature.account.common)
-    implementation(projects.feature.account.oauth)
-    implementation(projects.feature.account.server.settings)
-    implementation(projects.feature.account.server.certificate)
-    implementation(projects.feature.settings.import)
-    api(projects.feature.account.server.validation)
-
-    implementation(projects.feature.thundermail.api)
-    testImplementation(projects.core.ui.compose.testing)
-
-    testImplementation(platform(libs.forkhandles.bom))
-    testImplementation(libs.forkhandles.fabrikate4k)
-    testImplementation(projects.core.featureflag)
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "app.k9mail.feature.account.setup.resources"
 }
 
 codeCoverage {

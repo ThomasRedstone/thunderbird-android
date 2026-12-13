@@ -68,7 +68,8 @@ internal class ForegroundMailSessionFactory(
                 authentication.incomingProvider,
                 engineLogger,
             )
-            val smtp = SmtpTransport(authentication.outgoing, ownedSockets, authentication.outgoingProvider, engineLogger)
+            val smtp =
+                SmtpTransport(authentication.outgoing, ownedSockets, authentication.outgoingProvider, engineLogger)
             val backend = ImapBackend(
                 accountId = id.toString(),
                 backendStorage = storage,

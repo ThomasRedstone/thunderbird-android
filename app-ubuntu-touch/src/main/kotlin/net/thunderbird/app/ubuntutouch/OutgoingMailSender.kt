@@ -14,7 +14,9 @@ internal class SessionOutgoingTransport(private val sessions: ForegroundMailSess
     override fun send(account: AccountId, mime: ByteArray) = send(account, mime, null)
 
     override fun send(account: AccountId, mime: ByteArray, operation: MailOperation?) {
-        sessions.open(account, operation).use { it.send(MimeMessage.parseMimeMessage(mime.inputStream(), true, silentEngineLogger)) }
+        sessions.open(account, operation).use {
+            it.send(MimeMessage.parseMimeMessage(mime.inputStream(), true, silentEngineLogger))
+        }
     }
 }
 

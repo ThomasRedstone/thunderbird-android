@@ -49,7 +49,7 @@ internal val messageHtmlModule = module {
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
         )
     }
-    single<FeatureFlagProvider> { get<BundledCatalogFeatureFlagProvider>(BUNDLED_ONLY) }
+    single<FeatureFlagProvider> { UtFeatureFlagProvider(get<BundledCatalogFeatureFlagProvider>(BUNDLED_ONLY)) }
     single<CssClassNameProvider> { DefaultCssClassNameProvider(get(), CSS_NAMESPACE) }
     single { MessageBodyHtml(get()) }
 }

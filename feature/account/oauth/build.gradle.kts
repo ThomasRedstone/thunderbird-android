@@ -1,32 +1,37 @@
 plugins {
-    id(ThunderbirdPlugins.Library.androidCompose)
+    id(ThunderbirdPlugins.Library.kmpCompose)
 }
 
-android {
-    namespace = "app.k9mail.feature.account.oauth"
-    resourcePrefix = "account_oauth_"
+kotlin {
+    android {
+        namespace = "app.k9mail.feature.account.oauth"
+    }
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.core.common)
+            implementation(projects.core.ui.contract)
+            implementation(projects.core.ui.compose.common)
 
-    testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
+            implementation(projects.mail.common)
+
+            implementation(projects.feature.account.common)
+
+            implementation(libs.jetbrains.compose.material3)
+        }
+        androidMain.dependencies {
+            implementation(libs.appauth)
+        }
+        androidHostTest.dependencies {
+            implementation(projects.core.ui.compose.testing)
+
+            implementation(libs.mockito.kotlin)
         }
     }
 }
 
-dependencies {
-    implementation(projects.core.common)
-    implementation(projects.core.ui.compose.common)
-
-    implementation(projects.mail.common)
-
-    implementation(projects.feature.account.common)
-
-    implementation(libs.appauth)
-    implementation(libs.jetbrains.compose.material3)
-
-    testImplementation(projects.core.ui.compose.testing)
-
-    testImplementation(libs.mockito.kotlin)
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "app.k9mail.feature.account.oauth.resources"
 }
 
 codeCoverage {

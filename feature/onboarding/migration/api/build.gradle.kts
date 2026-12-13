@@ -1,13 +1,16 @@
 plugins {
-    id(ThunderbirdPlugins.Library.androidCompose)
+    id(ThunderbirdPlugins.Library.kmpCompose)
     alias(libs.plugins.kotlin.serialization)
 }
 
-android {
-    namespace = "app.k9mail.feature.onboarding.migration.api"
-    resourcePrefix = "onboarding_migration_api_"
-}
+kotlin {
+    android {
+        namespace = "app.k9mail.feature.onboarding.migration.api"
+    }
 
-dependencies {
-    api(projects.core.ui.navigation)
+    sourceSets {
+        commonMain.dependencies {
+            api(projects.core.ui.navigation)
+        }
+    }
 }

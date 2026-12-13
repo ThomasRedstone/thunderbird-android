@@ -1,36 +1,59 @@
 package net.thunderbird.app.ubuntutouch
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.performClick
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
+import java.io.File
 import java.util.UUID
+import javax.imageio.ImageIO
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.theme.thunderbird.ThunderbirdBoltTheme
 import net.thunderbird.components.ui.testing.ComposeUiTestHarness
 import net.thunderbird.feature.account.AccountIdFactory
+import org.junit.Rule
 import org.junit.Test
 
 class MailNavigationDrawerTest : ComposeUiTestHarness() {
+    @get:Rule
+    val koin = DrawerKoinRule()
+
     @Test
-    fun `drawer opens a folder from the selected cached account`() = runComposeTest {
+    fun `Thunderbird drawer opens a folder from the selected cached account`() = runComposeTest {
         val account = fixtureAccount()
-        val folder = MailFolder("INBOX", "Inbox")
-        val state = LiveMailState(accounts = listOf(account), account = account.id, folders = listOf(folder))
+        val folder = MailFolder("Archive", "Archive")
+        val state = LiveMailState(
+            accounts = listOf(account),
+            account = account.id,
+            folders = listOf(MailFolder("INBOX", "Inbox"), folder),
+        )
         var selected: LiveMailEvent? = null
 
         setContent {
             ThunderbirdBoltTheme {
-                MailNavigationDrawer(state, { selected = it }, {}, {}) { openDrawer ->
-                    ButtonText("Menu", openDrawer)
+                Box(Modifier.fillMaxSize().testTag("root")) {
+                    MailNavigationDrawer(state, { selected = it }, {}) { openDrawer ->
+                        ButtonText("Menu", openDrawer)
+                    }
                 }
             }
         }
 
         onNodeWithText("Menu").performClick()
-        onNodeWithText("Inbox").performClick()
+        waitForIdle()
+        System.getenv("UT_SHOT_DIR")?.let { dir ->
+            ImageIO.write(onNodeWithTag("root").captureToImage().toAwtImage(), "png", File(dir, "drawer-populated.png"))
+        }
+        onNodeWithText("Archive").performClick()
+        waitForIdle()
 
         assertThat(selected).isEqualTo(LiveMailEvent.OpenFolder(folder))
     }

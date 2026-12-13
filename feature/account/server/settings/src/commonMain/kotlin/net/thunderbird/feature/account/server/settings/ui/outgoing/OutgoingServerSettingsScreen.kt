@@ -1,0 +1,87 @@
+package net.thunderbird.feature.account.server.settings.ui.outgoing
+
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import app.k9mail.feature.account.common.domain.entity.InteractionMode
+import app.k9mail.feature.account.common.ui.AccountTopAppBar
+import app.k9mail.feature.account.common.ui.WizardNavigationBar
+import net.thunderbird.components.ui.bolt.organism.TopAppBarWithBackButton
+import net.thunderbird.components.ui.bolt.template.Scaffold
+import net.thunderbird.core.ui.contract.mvi.observe
+import net.thunderbird.feature.account.server.settings.resources.Res
+import net.thunderbird.feature.account.server.settings.resources.account_server_settings_outgoing_top_bar_title
+import net.thunderbird.feature.account.server.settings.ui.outgoing.OutgoingServerSettingsContract.Effect
+import net.thunderbird.feature.account.server.settings.ui.outgoing.OutgoingServerSettingsContract.Event
+import net.thunderbird.feature.account.server.settings.ui.outgoing.OutgoingServerSettingsContract.ViewModel
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+fun OutgoingServerSettingsScreen(
+    onNext: () -> Unit,
+    onBack: () -> Unit,
+    viewModel: ViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val (state, dispatch) = viewModel.observe { effect ->
+        when (effect) {
+            Effect.NavigateBack -> onBack()
+            Effect.NavigateNext -> onNext()
+        }
+    }
+
+    LaunchedEffect(key1 = Unit) {
+        dispatch(Event.LoadAccountState)
+    }
+
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = true,
+    ) {
+        dispatch(Event.OnBackClicked)
+    }
+
+    Scaffold(
+        topBar = {
+            if (viewModel.mode == InteractionMode.Edit) {
+                TopAppBarWithBackButton(
+                    title = stringResource(Res.string.account_server_settings_outgoing_top_bar_title),
+                    onBackClick = { dispatch(Event.OnBackClicked) },
+                )
+            } else {
+                AccountTopAppBar(
+                    title = stringResource(Res.string.account_server_settings_outgoing_top_bar_title),
+                )
+            }
+        },
+        bottomBar = {
+            WizardNavigationBar(
+                onNextClick = { dispatch(Event.OnNextClicked) },
+                onBackClick = { dispatch(Event.OnBackClicked) },
+                modifier = Modifier.imePadding(),
+            )
+        },
+        modifier = modifier.windowInsetsPadding(WindowInsets.navigationBars),
+    ) { innerPadding ->
+        OutgoingServerSettingsContent(
+            mode = viewModel.mode,
+            state = state.value,
+            onEvent = { dispatch(it) },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding(),
+        )
+    }
+}

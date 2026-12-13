@@ -7,8 +7,8 @@ import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.mail.internet.BinaryTempFileBody
-import com.fsck.k9.mail.store.imap.ImapClientInfo
 import com.fsck.k9.mail.store.imap.DefaultImapStoreFactory
+import com.fsck.k9.mail.store.imap.ImapClientInfo
 import com.fsck.k9.mail.store.imap.ImapStoreConfig
 import com.fsck.k9.mail.transport.smtp.SmtpTransport
 import com.icegreen.greenmail.util.GreenMail
@@ -60,7 +60,13 @@ class OAuthEngineIntegrationTest {
             ) { 0 }
             store.write(account, configuration, OAuthTokens("rejected-imap", "refresh", 500000))
             CoordinatedOAuth2TokenProvider(account, configuration, manager).use { provider ->
-                val imap = DefaultImapStoreFactory().create(settings("imap", imapPort), Config, sockets, provider, silentEngineLogger)
+                val imap = DefaultImapStoreFactory().create(
+                    settings("imap", imapPort),
+                    Config,
+                    sockets,
+                    provider,
+                    silentEngineLogger,
+                )
                 try {
                     imap.checkSettings()
                     assertThat(calls.get()).isEqualTo(1)
@@ -163,7 +169,13 @@ class OAuthEngineIntegrationTest {
                     session.checkSettings()
                     session.refreshFolders()
                     session.sync("INBOX")
-                    session.send(com.fsck.k9.mail.internet.MimeMessage.parseMimeMessage(raw.byteInputStream(), true, silentEngineLogger))
+                    session.send(
+                        com.fsck.k9.mail.internet.MimeMessage.parseMimeMessage(
+                            raw.byteInputStream(),
+                            true,
+                            silentEngineLogger,
+                        ),
+                    )
                 }
                 assertThat(calls.get()).isEqualTo(1)
                 val inbox = PersistentBackendStorage(database, metadata.id.toString()).getFolder("INBOX")

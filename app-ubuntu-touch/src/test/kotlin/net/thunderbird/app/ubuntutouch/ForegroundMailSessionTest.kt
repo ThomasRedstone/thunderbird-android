@@ -616,7 +616,11 @@ class ForegroundMailSessionTest {
     @Test
     fun `real SMTP delivers expected message and dot-stuffed body without logging content`() {
         val testSubject = factory()
-        val message = MimeMessage.parseMimeMessage(raw("Outgoing", "Hello\r\n.A leading dot").byteInputStream(), true, silentEngineLogger)
+        val message = MimeMessage.parseMimeMessage(
+            raw("Outgoing", "Hello\r\n.A leading dot").byteInputStream(),
+            true,
+            silentEngineLogger,
+        )
         testSubject.open(account.id).use { it.send(message) }
         assertThat(server.waitForIncomingEmail(5000, 1)).isTrue()
         val received = server.receivedMessages.single()
@@ -738,7 +742,11 @@ class ForegroundMailSessionTest {
         val testSubject = factory()
         val receivingFailure = runCatching { testSubject.open(account.id).use { it.checkSettings() } }.exceptionOrNull()
         assertThat(receivingFailure).isNotNull().isInstanceOf(MissingCapabilityException::class.java)
-        val message = MimeMessage.parseMimeMessage(raw("Must not send", "Requires encryption").byteInputStream(), true, silentEngineLogger)
+        val message = MimeMessage.parseMimeMessage(
+            raw("Must not send", "Requires encryption").byteInputStream(),
+            true,
+            silentEngineLogger,
+        )
         val sendingFailure = runCatching { testSubject.open(account.id).use { it.send(message) } }.exceptionOrNull()
         assertThat(sendingFailure).isNotNull().isInstanceOf(MissingCapabilityException::class.java)
         assertThat(server.receivedMessages.size).isEqualTo(0)

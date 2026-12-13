@@ -1,34 +1,36 @@
 plugins {
-    id(ThunderbirdPlugins.Library.androidCompose)
+    id(ThunderbirdPlugins.Library.kmpCompose)
 }
 
-android {
-    namespace = "app.k9mail.feature.account.server.validation"
-    resourcePrefix = "account_server_validation_"
+kotlin {
+    android {
+        namespace = "app.k9mail.feature.account.server.validation"
+    }
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.core.ui.contract)
+            implementation(projects.core.common)
 
-    testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
+            implementation(projects.mail.common)
+            implementation(projects.mail.protocols.imap)
+            implementation(projects.mail.protocols.pop3)
+            implementation(projects.mail.protocols.smtp)
+
+            implementation(projects.feature.account.common)
+            implementation(projects.feature.account.oauth)
+            implementation(projects.feature.account.server.certificate)
+
+            implementation(libs.jetbrains.compose.navigation.event)
+        }
+        androidHostTest.dependencies {
+            implementation(projects.core.ui.compose.testing)
         }
     }
 }
 
-// Unit tests depend on code from the debug source set
-disableReleaseUnitTests()
-
-dependencies {
-    implementation(projects.core.ui.contract)
-    implementation(projects.core.common)
-
-    implementation(projects.mail.common)
-    implementation(projects.mail.protocols.imap)
-    implementation(projects.mail.protocols.pop3)
-    implementation(projects.mail.protocols.smtp)
-
-    implementation(projects.feature.account.common)
-    implementation(projects.feature.account.oauth)
-    implementation(projects.feature.account.server.certificate)
-    testImplementation(projects.core.ui.compose.testing)
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "app.k9mail.feature.account.server.validation.resources"
 }
 
 codeCoverage {

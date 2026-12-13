@@ -272,7 +272,11 @@ class OutgoingMailStoreTest {
             val testSubject = OutgoingMailStore(database)
             assertThat(testSubject.get(accountId, id).bcc).isEqualTo("Blind <blind@example.invalid>")
             testSubject.queue(account, id)
-            val mime = MimeMessage.parseMimeMessage(checkNotNull(testSubject.claim(accountId, id)).inputStream(), true, silentEngineLogger)
+            val mime = MimeMessage.parseMimeMessage(
+                checkNotNull(testSubject.claim(accountId, id)).inputStream(),
+                true,
+                silentEngineLogger,
+            )
             assertThat(mime.getHeader("Bcc").single()).isEqualTo("Blind <blind@example.invalid>")
             assertThat(mime.getHeader("To").isEmpty()).isTrue()
         }

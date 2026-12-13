@@ -23,6 +23,9 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class ResponseNavigationTest : ComposeUiTestHarness() {
+    @get:Rule
+    val koin = DrawerKoinRule()
+
     @get:Rule val directory = TemporaryFolder()
 
     @Test
@@ -56,7 +59,7 @@ class ResponseNavigationTest : ComposeUiTestHarness() {
             suspend fun awaitText(text: String) {
                 val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
                 while (runCatching { onNodeWithText(text).fetchSemanticsNode() }.isFailure) {
-                    check(System.nanoTime() < deadline) { "Response navigation did not finish" }
+                    check(System.nanoTime() < deadline) { "Response navigation did not show $text" }
                     waitForIdle()
                     withContext(Dispatchers.IO) { delay(10) }
                 }
@@ -64,19 +67,13 @@ class ResponseNavigationTest : ComposeUiTestHarness() {
             suspend fun awaitTag(tag: String) {
                 val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
                 while (runCatching { onNodeWithTag(tag).fetchSemanticsNode() }.isFailure) {
-                    check(System.nanoTime() < deadline) { "Response drawer navigation did not finish" }
+                    check(System.nanoTime() < deadline) { "Response navigation did not show $tag" }
                     waitForIdle()
                     withContext(Dispatchers.IO) { delay(10) }
                 }
             }
-            awaitText("Menu")
-            onNodeWithText("Menu").performClick()
-            val accountTag = "drawer-account-${account.id}"
-            awaitTag(accountTag)
-            onNodeWithTag(accountTag).performClick()
-            onNodeWithText("Menu").performClick()
-            awaitTag("drawer-folder-INBOX")
-            onNodeWithTag("drawer-folder-INBOX").performClick()
+            awaitTag("mailbox-folder-INBOX")
+            onNodeWithTag("mailbox-folder-INBOX").performClick()
             awaitText("Unread · Original\nSender")
             onNodeWithText("Unread · Original\nSender").performClick()
             awaitText("Cached source body")

@@ -25,6 +25,7 @@ import net.thunderbird.components.core.logging.console.ConsoleLogSink
 import net.thunderbird.components.ui.bolt.atom.Surface
 import net.thunderbird.components.ui.bolt.theme.thunderbird.ThunderbirdBoltTheme
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
+import net.thunderbird.feature.navigation.drawer.dropdown.featureNavigationDrawerDropdownDiModule
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
 import org.koin.dsl.onClose
@@ -76,6 +77,7 @@ fun main() {
                             messageListRenderer = koin.get<MessageListContract.MessageListScreenRenderer>(),
                             messageListStateMachineFactory = koin.get<MessageListContract.StateMachineFactory>(),
                             createServerSearch = { koin.get<ServerSearchViewModel>() },
+                            hasAccounts = { koin.get<UtAccountManager>().findAll().isNotEmpty() },
                         )
                     }
                 }
@@ -120,14 +122,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single { MailSortPreferences(mailDatabasePath().resolveSibling("mail-sort")) }
             single<MessageHtmlViewer> { messageHtmlViewer(isUbuntuTouch) }
             factory { LiveMailViewModel(get(), get(), sortPreferences = get(), htmlViewer = get()) }
-            single {
-                MessageSaveRuntime(
-                    get(),
-                    get(),
-                    mailDatabasePath().parent,
-                    System.getenv("APP_ID") ?: "mail-demo.thomasredstone_mail-demo_0.1.32",
-                )
-            }
+            single { MessageSaveRuntime(get(), get(), mailDatabasePath().parent, currentAppId()) }
             single<MailMoveOperations> { PersistentMailMoveOperations(get(), get(), get()) }
             single { MailMoveViewModel(get()) }
             single { OutgoingMailStore(get()) }
@@ -142,8 +137,13 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single<Logger> { DefaultLogger(sink = ConsoleLogSink()) }
             single { MaliitKeyboard(get()) }
         },
+        utDrawerModule,
+        utAccountSetupModule,
+        featureNavigationDrawerDropdownDiModule,
     )
 }.koin
+
+internal fun currentAppId(): String = System.getenv("APP_ID") ?: "mail-demo.thomasredstone_mail-demo_0.1.32"
 
 @Composable
 private fun KeyboardWindowFocus(window: java.awt.Window, keyboard: MaliitKeyboard?, lifecycle: MailWindowLifecycle) {

@@ -30,8 +30,8 @@ class ValidateMockitoUsage {
             core/android/common/src/test/kotlin/net/thunderbird/core/android/common/contact/ContentResolverContactDataSourceTest.kt
             core/android/testing/src/main/kotlin/net/thunderbird/core/android/testing/MockHelper.kt
             core/logging/internal/src/androidHostTest/kotlin/net/thunderbird/core/logging/internal/LogcatExporterTest.kt
-            feature/account/oauth/src/test/kotlin/app/k9mail/feature/account/oauth/data/AuthorizationRepositoryTest.kt
-            feature/account/oauth/src/test/kotlin/app/k9mail/feature/account/oauth/domain/usecase/FinishOAuthSignInTest.kt
+            feature/account/oauth/src/androidHostTest/kotlin/app/k9mail/feature/account/oauth/data/AuthorizationRepositoryTest.kt
+            feature/account/oauth/src/androidHostTest/kotlin/app/k9mail/feature/account/oauth/domain/usecase/FinishOAuthSignInTest.kt
             feature/changelog/internal/src/test/kotlin/net/thunderbird/feature/changelog/internal/ChangelogProviderTest.kt
             feature/changelog/internal/src/test/kotlin/net/thunderbird/feature/changelog/internal/ChangelogVersionHistoryTest.kt
             feature/changelog/internal/src/test/kotlin/net/thunderbird/feature/changelog/internal/ui/RecentChangesViewModelTest.kt

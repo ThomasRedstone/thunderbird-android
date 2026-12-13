@@ -20,6 +20,10 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import app.k9mail.feature.account.setup.navigation.AccountSetupNavHost
+import app.k9mail.feature.account.setup.navigation.AccountSetupRoute
+import app.k9mail.feature.onboarding.main.navigation.OnboardingNavHost
+import app.k9mail.feature.onboarding.main.navigation.OnboardingRoute
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,7 +33,7 @@ import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
 
-private enum class MailDestination { ACCOUNTS, MAILBOX, COMPOSE, SIGNATURES }
+private enum class MailDestination { ONBOARDING, SETUP, ACCOUNTS, MAILBOX, COMPOSE, SIGNATURES }
 
 @Composable
 @Suppress("LongMethod", "CyclomaticComplexMethod") // Routes the app destinations.
@@ -45,6 +49,7 @@ internal fun MailApplicationScreen(
     messageListRenderer: MessageListContract.MessageListScreenRenderer? = null,
     messageListStateMachineFactory: MessageListContract.StateMachineFactory? = null,
     createServerSearch: (() -> ServerSearchViewModel)? = null,
+    hasAccounts: () -> Boolean = { true },
 ) {
     val save = createSave?.let { loadOwnedMailModel(it)?.model }
     if (save != null) RegisterMailClose(save, lifecycle, save::flushForClose, {})
@@ -55,9 +60,25 @@ internal fun MailApplicationScreen(
         RegisterMailClose(serverSearch, lifecycle, serverSearch::flushForClose, serverSearch::background)
     }
     val transfers = collectMailboxTransfers(save, moves)
-    var destination by remember { mutableStateOf(MailDestination.MAILBOX) }
+    var destination by remember {
+        mutableStateOf(if (hasAccounts()) MailDestination.MAILBOX else MailDestination.ONBOARDING)
+    }
     var composeRequest by remember { mutableStateOf<ComposeRequest?>(null) }
     when (destination) {
+        // Thundermail sign-in is Android-only, so its routes fall back to the generic account setup wizard.
+        MailDestination.ONBOARDING -> OnboardingNavHost(
+            onFinish = { route ->
+                destination =
+                    if (route is OnboardingRoute.Onboarding) MailDestination.MAILBOX else MailDestination.SETUP
+            },
+        )
+
+        MailDestination.SETUP -> AccountSetupNavHost(
+            onBack = { destination = MailDestination.MAILBOX },
+            // Thundermail and QR routes have no UT screen yet, so only a created account leaves the wizard.
+            onFinish = { if (it is AccountSetupRoute.AccountSetup) destination = MailDestination.MAILBOX },
+        )
+
         MailDestination.ACCOUNTS -> AccountsDestination({ createAccounts() }, keyboard, lifecycle) { destination = it }
 
         MailDestination.SIGNATURES -> SignatureSettingsDestination(createSignatures, keyboard, lifecycle) {
@@ -243,26 +264,29 @@ private fun MailboxContent(
     onCanonicalEvent: ((MessageListEvent) -> Unit)?,
 ) {
     val saveState = transfers.save
-    if (saveState?.pending?.record != null || saveState?.notice != null) {
-        ButtonText("Review message transfer", panels.save)
-    }
-    if (transfers.moves != null) {
-        ButtonText("Move / copy history", {
-            transfers.moveEvent(MailMoveEvent.Open())
-            panels.move()
-        })
-    }
     MailNavigationDrawer(
         state = state,
         onEvent = onEvent,
         onAccounts = { navigation.navigate(MailDestination.ACCOUNTS) },
-        onCompose = { navigation.navigate(MailDestination.COMPOSE) },
+        onAddAccount = { navigation.navigate(MailDestination.SETUP) },
     ) { openDrawer ->
         LiveMailScreen(
             state,
             keyboard,
             openNavigation = openDrawer,
-            onAddAccount = { navigation.navigate(MailDestination.ACCOUNTS) },
+            onCompose = { navigation.navigate(MailDestination.COMPOSE) },
+            banner = {
+                if (saveState?.pending?.record != null || saveState?.notice != null) {
+                    ButtonText("Review message transfer", panels.save)
+                }
+                if (transfers.moves != null) {
+                    ButtonText("Move / copy history", {
+                        transfers.moveEvent(MailMoveEvent.Open())
+                        panels.move()
+                    })
+                }
+            },
+            onAddAccount = { navigation.navigate(MailDestination.SETUP) },
             onSave = saveState?.let { saved ->
                 { request ->
                     keyboard?.focus(false)
@@ -298,17 +322,19 @@ private fun RegisterMailClose(
     }
 }
 
+private val NAVIGATION_BUTTONS = listOf(
+    MailDestination.ACCOUNTS to "Accounts",
+    MailDestination.MAILBOX to "Mailboxes",
+    MailDestination.COMPOSE to "Write",
+    MailDestination.SIGNATURES to "Signatures",
+)
+
 @Composable
 private fun NavigationButtons(busy: Boolean, navigate: (MailDestination) -> Unit, keyboard: MaliitKeyboard?) {
     Row(Modifier.horizontalScroll(rememberScrollState())) {
-        MailDestination.entries.forEach { destination ->
+        NAVIGATION_BUTTONS.forEach { (destination, label) ->
             ButtonText(
-                when (destination) {
-                    MailDestination.ACCOUNTS -> "Accounts"
-                    MailDestination.MAILBOX -> "Mailboxes"
-                    MailDestination.COMPOSE -> "Write"
-                    MailDestination.SIGNATURES -> "Signatures"
-                },
+                label,
                 {
                     keyboard?.focus(false)
                     navigate(destination)

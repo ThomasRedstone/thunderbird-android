@@ -119,6 +119,7 @@ class StartTlsIntegrationTest {
             "From: fixture@example.invalid\r\nTo: recipient@example.invalid\r\n" +
                 "Subject: STARTTLS fixture\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nControlled body\r\n"
             ).byteInputStream(),
-        true, silentEngineLogger,
+        true,
+        silentEngineLogger,
     )
 }

@@ -28,6 +28,7 @@ dependencies {
     implementation(projects.feature.account.common)
     implementation(projects.feature.account.oauth)
     implementation(projects.feature.account.server.settings)
+    implementation(libs.jetbrains.compose.components.resources)
     implementation(projects.feature.account.server.certificate)
     implementation(projects.feature.account.server.validation)
     testImplementation(projects.core.ui.compose.testing)

@@ -25,6 +25,8 @@ import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
+import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
+import net.thunderbird.app.ubuntutouch.ui.LiveMailViewModel
 import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel

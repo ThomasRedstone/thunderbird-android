@@ -9,6 +9,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
+import net.thunderbird.app.ubuntutouch.ui.LiveMailState
+import net.thunderbird.app.ubuntutouch.ui.messageLabel
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.core.common.mail.Flag

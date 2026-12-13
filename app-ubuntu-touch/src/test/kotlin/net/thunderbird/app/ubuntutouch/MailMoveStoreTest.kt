@@ -8,6 +8,7 @@ import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.MessageDownloadState
 import com.fsck.k9.mail.ServerSettings
+import net.thunderbird.app.ubuntutouch.ui.messageIdentity
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory

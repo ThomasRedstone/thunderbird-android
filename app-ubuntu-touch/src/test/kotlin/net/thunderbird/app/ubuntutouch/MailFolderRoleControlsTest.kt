@@ -6,6 +6,10 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import net.thunderbird.app.ubuntutouch.ui.LiveMailState
+import net.thunderbird.app.ubuntutouch.ui.MailMoveEvent
+import net.thunderbird.app.ubuntutouch.ui.MailMoveScreen
+import net.thunderbird.app.ubuntutouch.ui.MailMoveUiState
 import net.thunderbird.components.ui.bolt.theme.thunderbird.ThunderbirdBoltTheme
 import net.thunderbird.components.ui.testing.ComposeUiTestHarness
 import net.thunderbird.feature.account.AccountIdFactory

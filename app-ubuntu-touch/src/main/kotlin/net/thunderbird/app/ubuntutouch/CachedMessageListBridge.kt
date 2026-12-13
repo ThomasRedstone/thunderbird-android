@@ -3,6 +3,7 @@ package net.thunderbird.app.ubuntutouch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.feature.mail.message.list.preferences.MessageListPreferences
 import net.thunderbird.feature.mail.message.list.ui.legacy.LegacyMessageListBridge
 import net.thunderbird.feature.mail.message.list.ui.state.MessageItemUi

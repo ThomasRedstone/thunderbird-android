@@ -14,6 +14,9 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import net.thunderbird.app.ubuntutouch.ui.ComposerViewModel
+import net.thunderbird.app.ubuntutouch.ui.LiveMailViewModel
+import net.thunderbird.app.ubuntutouch.ui.MailApplicationScreen
 import net.thunderbird.components.ui.bolt.theme.thunderbird.ThunderbirdBoltTheme
 import net.thunderbird.components.ui.testing.ComposeUiTestHarness
 import net.thunderbird.feature.account.AccountId

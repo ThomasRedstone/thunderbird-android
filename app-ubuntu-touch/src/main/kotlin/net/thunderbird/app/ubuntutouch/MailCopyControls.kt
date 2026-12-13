@@ -1,6 +1,10 @@
 package net.thunderbird.app.ubuntutouch
 
 import androidx.compose.runtime.Composable
+import net.thunderbird.app.ubuntutouch.ui.LiveMailState
+import net.thunderbird.app.ubuntutouch.ui.MailMoveEvent
+import net.thunderbird.app.ubuntutouch.ui.MailMoveUiState
+import net.thunderbird.app.ubuntutouch.ui.moveRequest
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 

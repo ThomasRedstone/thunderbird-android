@@ -11,6 +11,8 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import net.thunderbird.app.composition.appCompositionDiModule
+import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
+import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel

@@ -2,6 +2,7 @@ package net.thunderbird.app.ubuntutouch
 
 import java.text.Normalizer
 import java.util.Locale
+import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 
 internal enum class MailSort(val label: String) {
     NEWEST("Newest first"),

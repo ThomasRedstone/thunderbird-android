@@ -1,6 +1,8 @@
 package net.thunderbird.app.ubuntutouch
 
 import kotlinx.coroutines.CancellationException
+import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
+import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.feature.account.AccountId
 
 internal data class FlagSyncResult(val completedFolders: Int, val failedFolders: Int) {

@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import net.thunderbird.app.ubuntutouch.ui.AccountSetupViewModel
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.After
 import org.junit.Before

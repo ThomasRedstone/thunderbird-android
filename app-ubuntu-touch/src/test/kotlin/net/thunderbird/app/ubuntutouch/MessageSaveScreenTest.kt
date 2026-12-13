@@ -7,6 +7,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import net.thunderbird.app.ubuntutouch.ui.LiveMailScreen
+import net.thunderbird.app.ubuntutouch.ui.LiveMailState
+import net.thunderbird.app.ubuntutouch.ui.MessageSaveEvent
+import net.thunderbird.app.ubuntutouch.ui.MessageSaveState
 import net.thunderbird.components.ui.bolt.atom.Surface
 import net.thunderbird.components.ui.bolt.theme.thunderbird.ThunderbirdBoltTheme
 import net.thunderbird.components.ui.testing.ComposeUiTestHarness

@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch
 
 import androidx.compose.ui.text.input.TextFieldValue
+import net.thunderbird.app.ubuntutouch.ui.ComposeRequest
 import net.thunderbird.feature.account.AccountId
 
 internal enum class ComposeField(val label: String) {

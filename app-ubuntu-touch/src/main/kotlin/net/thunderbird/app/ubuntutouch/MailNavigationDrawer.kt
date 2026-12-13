@@ -11,6 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
+import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.components.ui.bolt.organism.drawer.ModalDrawerSheet
 import net.thunderbird.components.ui.bolt.organism.drawer.ModalNavigationDrawer
 import net.thunderbird.feature.navigation.drawer.dropdown.FolderDrawerState

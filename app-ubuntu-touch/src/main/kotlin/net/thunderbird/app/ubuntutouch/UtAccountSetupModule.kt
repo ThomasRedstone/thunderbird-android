@@ -1,6 +1,5 @@
 package net.thunderbird.app.ubuntutouch
 
-import androidx.compose.runtime.Composable
 import app.k9mail.autodiscovery.api.AutoDiscovery
 import app.k9mail.core.android.permissions.Permission
 import app.k9mail.core.android.permissions.PermissionChecker
@@ -23,6 +22,7 @@ import com.fsck.k9.mail.store.imap.ImapStoreFactory
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import net.thunderbird.app.ubuntutouch.ui.UtOnboardingMigrationManager
 import net.thunderbird.core.common.oauth.OAuthConfigurationFactory
 import net.thunderbird.core.common.provider.AppNameProvider
 import net.thunderbird.core.common.provider.BrandNameProvider
@@ -67,18 +67,6 @@ internal class UtAccountCreator(private val manager: UtAccountManager) : Account
 }
 
 private fun ServerSettings.withoutSecrets(): ServerSettings = copy(password = null, extra = emptyMap())
-
-private object UtOnboardingMigrationManager : OnboardingMigrationManager {
-    override fun isFeatureIncluded(): Boolean = false
-
-    @Composable
-    override fun OnboardingMigrationScreen(
-        onQrCodeScan: () -> Unit,
-        onThundermailClick: () -> Unit,
-        onAddAccount: () -> Unit,
-        onImport: () -> Unit,
-    ) = Unit
-}
 
 /** Bindings Thunderbird's onboarding and account setup wizard expect from their host app. */
 internal val utAccountSetupModule = module {

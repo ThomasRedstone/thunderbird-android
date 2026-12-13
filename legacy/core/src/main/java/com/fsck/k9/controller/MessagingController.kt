@@ -2457,7 +2457,7 @@ class MessagingController internal constructor(
         checkMail(
             accountId, false, false, true,
             object : SimpleMessagingListener() {
-                override fun checkMailFinished(context: Context?, accountId: AccountId?) {
+                override fun checkMailFinished(accountId: AccountId?) {
                     latch.countDown()
                 }
 
@@ -2512,7 +2512,7 @@ class MessagingController internal constructor(
         }
 
         for (l in getListeners(listener)) {
-            l.checkMailStarted(context, accountId)
+            l.checkMailStarted(accountId)
         }
         putBackground("checkMail", listener) {
             try {
@@ -2541,7 +2541,7 @@ class MessagingController internal constructor(
 
                 wakeLock?.release()
                 for (l in getListeners(listener)) {
-                    l.checkMailFinished(context, accountId)
+                    l.checkMailFinished(accountId)
                 }
             }
         }

@@ -13,7 +13,7 @@ internal class SyncAccountTest {
     @Test
     fun `should sync mail with account`() = runTest {
         val listenerExecutor: (MessagingListener?) -> Unit = { listener ->
-            listener?.checkMailFinished(null, null)
+            listener?.checkMailFinished(null)
         }
         val accountId = AccountIdFactory.create()
         val messagingController = FakeMessagingControllerMailChecker(

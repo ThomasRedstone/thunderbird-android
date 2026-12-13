@@ -1,6 +1,6 @@
 package com.fsck.k9.storage.messages
 
-internal fun <T> performChunkedOperation(
+fun <T> performChunkedOperation(
     arguments: Collection<T>,
     argumentTransformation: (T) -> String,
     chunkSize: Int = 500,

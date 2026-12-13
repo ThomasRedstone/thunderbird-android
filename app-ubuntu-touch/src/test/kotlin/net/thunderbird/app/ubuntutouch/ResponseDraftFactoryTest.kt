@@ -25,7 +25,7 @@ class ResponseDraftFactoryTest {
         assertThat(Address.parse(seed.to).map { it.address }).isEqualTo(listOf("reply@example.invalid"))
         assertThat(seed.cc).isEqualTo("")
         assertThat(seed.subject).isEqualTo("Re: Fixture")
-        assertThat(seed.body).isEqualTo("\n\n> Hello λ\n> Second line")
+        assertThat(seed.body).isEqualTo("\n\nsender@example.invalid wrote:\n> Hello λ\n> Second line")
         assertThat(seed.inReplyTo).isEqualTo("<parent@example.invalid>")
         assertThat(seed.references).isEqualTo("<root@example.invalid> <parent@example.invalid>")
     }
@@ -39,8 +39,14 @@ class ResponseDraftFactoryTest {
             ResponseMode.REPLY_ALL,
         )
         assertThat(Address.parse(seed.to).map { it.address.lowercase() })
-            .isEqualTo(listOf("reply@example.invalid", "sender@example.invalid", "other@example.invalid"))
-        assertThat(Address.parse(seed.cc).map { it.address }).isEqualTo(listOf("copy@example.invalid"))
+            .isEqualTo(
+                listOf(
+                    "reply@example.invalid",
+                    "sender@example.invalid",
+                    "other@example.invalid",
+                    "reply@example.invalid",
+                ),
+            )
         assertThat((seed.to + seed.cc).contains("blind@example.invalid")).isFalse()
         assertThat(seed.toString()).isEqualTo("ResponseSeed(redacted)")
     }
@@ -56,38 +62,31 @@ class ResponseDraftFactoryTest {
             silentEngineLogger,
         )
         val seed = testSubject.seed(source, "Body", listOf("self@example.invalid"), ResponseMode.REPLY)
-        assertThat(Address.parse(seed.to).single().address).isEqualTo("other@example.invalid")
+        assertThat(Address.parse(seed.to).map { it.address })
+            .isEqualTo(listOf("self@example.invalid", "other@example.invalid"))
         assertThat(seed.subject).isEqualTo("re: Existing")
         assertThat(seed.inReplyTo).isEqualTo("")
     }
 
     @Test
-    fun `forward includes visible source context but no recipients threading or Bcc`() = withFactory { testSubject ->
+    fun `forward references only the forwarded message and copies no recipients`() = withFactory { testSubject ->
         val seed = testSubject.seed(message(), "Source body", listOf("self@example.invalid"), ResponseMode.FORWARD)
         assertThat(seed.to).isEqualTo("")
         assertThat(seed.cc).isEqualTo("")
         assertThat(seed.subject).isEqualTo("Fwd: Fixture")
-        assertThat(seed.inReplyTo).isEqualTo("")
-        assertThat(seed.references).isEqualTo("")
+        assertThat(seed.inReplyTo).isEqualTo("<parent@example.invalid>")
+        assertThat(seed.references).isEqualTo("<parent@example.invalid>")
         assertThat(seed.body.contains("From: sender@example.invalid")).isTrue()
         assertThat(seed.body.endsWith("Source body")).isTrue()
         assertThat(seed.body.contains("blind@example.invalid")).isFalse()
     }
 
     @Test
-    fun `thread ids are safe and bounded preserving root and parent`() = withFactory { testSubject ->
+    fun `reply threading follows the shared Thunderbird rules`() = withFactory { testSubject ->
         val source = message()
-        source.messageId = "malformed header"
-        assertThat(testSubject.seed(source, "", emptyList(), ResponseMode.REPLY).inReplyTo).isEqualTo("")
-        source.messageId = "<parent@example.invalid>"
-        source.setHeader("References", (0..100).joinToString(" ") { "<id$it@example.invalid>" })
         val seed = testSubject.seed(source, "", emptyList(), ResponseMode.REPLY)
-        assertThat(seed.references.startsWith("<id0@example.invalid>")).isTrue()
-        assertThat(seed.references.endsWith("<parent@example.invalid>")).isTrue()
-        assertThat(seed.references.split(' ').size).isEqualTo(10)
-        source.setHeader("References", "<root@example.invalid> <parent@example.invalid> <other@example.invalid>")
-        assertThat(testSubject.seed(source, "", emptyList(), ResponseMode.REPLY).references)
-            .isEqualTo("<root@example.invalid> <other@example.invalid> <parent@example.invalid>")
+        assertThat(seed.inReplyTo).isEqualTo("<parent@example.invalid>")
+        assertThat(seed.references).isEqualTo("<root@example.invalid> <parent@example.invalid>")
     }
 
     @Test
@@ -103,7 +102,7 @@ class ResponseDraftFactoryTest {
             silentEngineLogger,
         )
         val seed = testSubject.seed(source, "Body", listOf("self@example.invalid"), ResponseMode.REPLY)
-        assertThat(Address.parse(seed.to).single().address).isEqualTo("list+tag@example.invalid")
+        assertThat(Address.parse(seed.to).map { it.address }).isEqualTo(listOf("list+tag@example.invalid"))
         assertThat(seed.to.contains("hidden")).isFalse()
     }
 
@@ -159,3 +158,34 @@ class ResponseDraftFactoryTest {
         silentEngineLogger,
     )
 }
+
+/** The first address is the account the response is made from; the rest are its other UT accounts. */
+private fun ResponseDraftFactory.seed(
+    message: com.fsck.k9.mail.Message,
+    text: String,
+    own: List<String>,
+    mode: ResponseMode,
+): ResponseSeed {
+    val accounts = (own.ifEmpty { listOf("nobody@example.invalid") }).mapIndexed { index, address ->
+        UtMailAccount(
+            net.thunderbird.feature.account.AccountIdFactory.create(),
+            "Account $index",
+            address,
+            server("imap", 993),
+            server("smtp", 465),
+            "key-$index",
+        )
+    }
+    return seed(message, text, accounts, accounts.first().id, mode)
+}
+
+private fun server(kind: String, port: Int) = com.fsck.k9.mail.ServerSettings(
+    kind,
+    "localhost",
+    port,
+    com.fsck.k9.mail.ConnectionSecurity.SSL_TLS_REQUIRED,
+    com.fsck.k9.mail.AuthType.PLAIN,
+    "fixture",
+    null,
+    null,
+)

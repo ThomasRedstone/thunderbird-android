@@ -1,17 +1,17 @@
 package com.fsck.k9.storage.messages
 
-import androidx.core.database.getLongOrNull
+import net.thunderbird.legacy.sqlite.getLongOrNull
 import com.fsck.k9.helper.mapToSet
 import com.fsck.k9.mail.Header
 import com.fsck.k9.mail.internet.MimeHeader
 import com.fsck.k9.mail.message.MessageHeaderParser
-import com.fsck.k9.mailstore.LockableDatabase
+import net.thunderbird.legacy.sqlite.LockableDatabase
 import com.fsck.k9.mailstore.MessageNotFoundException
 import java.util.Date
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.mail.message.list.LocalMessageUidPrefixProvider
 
-internal class RetrieveMessageOperations(
+class RetrieveMessageOperations(
     private val lockableDatabase: LockableDatabase,
     private val localMessageUidPrefixProvider: LocalMessageUidPrefixProvider,
 ) {
@@ -56,7 +56,7 @@ internal class RetrieveMessageOperations(
                 ).use { cursor ->
                     while (cursor.moveToNext()) {
                         val databaseId = cursor.getLong(0)
-                        val serverId = cursor.getString(1)
+                        val serverId = cursor.getString(1)!!
 
                         databaseIdToServerIdMapping[databaseId] = serverId
                     }
@@ -77,7 +77,7 @@ internal class RetrieveMessageOperations(
             ).use { cursor ->
                 val result = mutableSetOf<String>()
                 while (cursor.moveToNext()) {
-                    val uid = cursor.getString(0)
+                    val uid = cursor.getString(0)!!
                     result.add(uid)
                 }
                 result
@@ -150,7 +150,7 @@ internal class RetrieveMessageOperations(
             ).use { cursor ->
                 val result = mutableMapOf<String, Long?>()
                 while (cursor.moveToNext()) {
-                    val uid = cursor.getString(0)
+                    val uid = cursor.getString(0)!!
                     val date = cursor.getLongOrNull(1)
                     result[uid] = date
                 }
@@ -185,7 +185,7 @@ internal class RetrieveMessageOperations(
             ).use { cursor ->
                 if (!cursor.moveToFirst()) throw MessageNotFoundException(folderId, messageServerId)
 
-                val headerBytes = cursor.getBlob(0)
+                val headerBytes = cursor.getBlob(0)!!
                 val lowercaseHeaderNames = headerNames?.mapToSet(headerNames.size) { it.lowercase() }
 
                 val header = MimeHeader()

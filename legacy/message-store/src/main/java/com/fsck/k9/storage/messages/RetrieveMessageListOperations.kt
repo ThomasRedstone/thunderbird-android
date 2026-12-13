@@ -1,15 +1,15 @@
 package com.fsck.k9.storage.messages
 
-import android.database.Cursor
+import net.thunderbird.legacy.sqlite.Cursor
 import app.k9mail.legacy.mailstore.MessageDetailsAccessor
 import app.k9mail.legacy.mailstore.MessageMapper
 import app.k9mail.legacy.message.extractors.PreviewResult
 import com.fsck.k9.mail.Address
 import com.fsck.k9.mailstore.DatabasePreviewType
-import com.fsck.k9.mailstore.LockableDatabase
+import net.thunderbird.legacy.sqlite.LockableDatabase
 import net.thunderbird.feature.search.legacy.sql.SqlWhereClause
 
-internal class RetrieveMessageListOperations(private val lockableDatabase: LockableDatabase) {
+class RetrieveMessageListOperations(private val lockableDatabase: LockableDatabase) {
 
     fun <T> getMessages(
         selection: String,
@@ -195,7 +195,7 @@ private class CursorMessageAccessor(val cursor: Cursor, val includesThreadCount:
     override val id: Long
         get() = cursor.getLong(0)
     override val messageServerId: String
-        get() = cursor.getString(1)
+        get() = cursor.getString(1)!!
     override val folderId: Long
         get() = cursor.getLong(2)
     override val fromAddresses: List<Address>
@@ -212,9 +212,9 @@ private class CursorMessageAccessor(val cursor: Cursor, val includesThreadCount:
         get() = cursor.getString(8)
     override val preview: PreviewResult
         get() {
-            return when (DatabasePreviewType.fromDatabaseValue(cursor.getString(9))) {
+            return when (DatabasePreviewType.fromDatabaseValue(cursor.getString(9)!!)) {
                 DatabasePreviewType.NONE -> PreviewResult.none()
-                DatabasePreviewType.TEXT -> PreviewResult.text(cursor.getString(10))
+                DatabasePreviewType.TEXT -> PreviewResult.text(cursor.getString(10)!!)
                 DatabasePreviewType.ENCRYPTED -> PreviewResult.encrypted()
                 DatabasePreviewType.ERROR -> PreviewResult.error()
             }

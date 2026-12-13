@@ -1,6 +1,6 @@
 package com.fsck.k9.storage.messages
 
-import android.database.sqlite.SQLiteDatabase
+import net.thunderbird.legacy.sqlite.ConnectionSQLiteDatabase
 import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
@@ -9,21 +9,21 @@ import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.fsck.k9.mail.Header
 import com.fsck.k9.mail.testing.crlf
-import com.fsck.k9.storage.RobolectricTest
 import java.util.Date
 import net.thunderbird.core.common.mail.Flag
+import net.thunderbird.legacy.sqlite.ConnectionLockableDatabase
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
-class RetrieveMessageOperationsTest : RobolectricTest() {
-    private lateinit var sqliteDatabase: SQLiteDatabase
+class RetrieveMessageOperationsTest {
+    private lateinit var sqliteDatabase: ConnectionSQLiteDatabase
     private lateinit var retrieveMessageOperations: RetrieveMessageOperations
 
     @Before
     fun setUp() {
         sqliteDatabase = createDatabase()
-        val lockableDatabase = createLockableDatabaseMock(sqliteDatabase)
+        val lockableDatabase = ConnectionLockableDatabase(sqliteDatabase)
         val localMessageUidPrefixProvider = FakeLocalMessageUidPrefixProvider()
         retrieveMessageOperations = RetrieveMessageOperations(lockableDatabase, localMessageUidPrefixProvider)
     }

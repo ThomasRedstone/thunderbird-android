@@ -9,7 +9,6 @@
     <ID>LongMethod:CopyMessageOperationsTest.kt:CopyMessageOperationsTest$@Test fun `copy message into an existing thread`</ID>
     <ID>LongMethod:CopyMessageOperationsTest.kt:CopyMessageOperationsTest$@Test fun `copy message that is part of a thread`</ID>
     <ID>LongMethod:MoveMessageOperationsTest.kt:MoveMessageOperationsTest$@Test fun `move message when destination has empty message entry`</ID>
-    <ID>LongMethod:RetrieveMessageListOperations.kt:RetrieveMessageListOperations$fun &lt;T&gt; getThreadedMessages: List&lt;T&gt;</ID>
     <ID>LongMethod:SaveMessageOperationsTest.kt:SaveMessageOperationsTest$@Test fun `save local message`</ID>
     <ID>LongMethod:SaveMessageOperationsTest.kt:SaveMessageOperationsTest$@Test fun `save message with multipart body`</ID>
     <ID>LongMethod:SaveMessageOperationsTest.kt:SaveMessageOperationsTest$@Test fun `save message with text_plain body`</ID>
@@ -49,6 +48,19 @@
     <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$7</ID>
     <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$8</ID>
     <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$9</ID>
+    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$10</ID>
+    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$11</ID>
+    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$12</ID>
+    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$13</ID>
+    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$14</ID>
+    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$15</ID>
+    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$3</ID>
+    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$4</ID>
+    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$5</ID>
+    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$6</ID>
+    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$7</ID>
+    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$8</ID>
+    <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$9</ID>
     <ID>MagicNumber:StorageMigrationTo17.kt:StorageMigrationTo17$0x0000FF</ID>
     <ID>MagicNumber:StorageMigrationTo17.kt:StorageMigrationTo17$0x00FF00</ID>
     <ID>MagicNumber:StorageMigrationTo17.kt:StorageMigrationTo17$0x00FFFF</ID>
@@ -57,7 +69,6 @@
     <ID>MagicNumber:StorageMigrationTo17.kt:StorageMigrationTo17$0xFF00FF</ID>
     <ID>MagicNumber:StorageMigrationTo17.kt:StorageMigrationTo17$0xFFFF00</ID>
     <ID>MagicNumber:StorageMigrationTo17.kt:StorageMigrationTo17$0xFFFFFF</ID>
-    <ID>MaxLineLength:RetrieveMessageListOperationsTest.kt:RetrieveMessageListOperationsTest$fun</ID>
     <ID>ReturnCount:SaveMessageOperationsTest.kt:SaveMessageOperationsTest$private fun Message.getDownloadState: MessageDownloadState</ID>
     <ID>ReturnCount:StorageMigrationTo19.kt:StorageMigrationTo19$private fun markIfGmailAccount</ID>
     <ID>SwallowedException:SaveMessageOperations.kt:SaveMessageOperations$e: IOException</ID>

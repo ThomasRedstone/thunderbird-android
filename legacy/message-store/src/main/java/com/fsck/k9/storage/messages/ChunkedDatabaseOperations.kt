@@ -1,11 +1,12 @@
 package com.fsck.k9.storage.messages
 
+private const val DEFAULT_CHUNK_SIZE = 500
 private const val MAX_CHUNK_SIZE = 1000
 
 fun <T> performChunkedOperation(
     arguments: Collection<T>,
     argumentTransformation: (T) -> String,
-    chunkSize: Int = 500,
+    chunkSize: Int = DEFAULT_CHUNK_SIZE,
     operation: (selectionSet: String, selectionArguments: Array<String>) -> Unit,
 ) {
     require(arguments.isNotEmpty()) { "'arguments' must not be empty" }

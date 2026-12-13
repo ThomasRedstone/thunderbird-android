@@ -17,5 +17,22 @@
     <ID>MagicNumber:RetrieveFolderOperations.kt:CursorFolderAccessor$9</ID>
     <ID>TooManyFunctions:RetrieveFolderOperations.kt:RetrieveFolderOperations</ID>
     <ID>TooManyFunctions:UpdateFolderOperations.kt:UpdateFolderOperations</ID>
+    <ID>LongMethod:RetrieveMessageListOperations.kt:RetrieveMessageListOperations$fun &lt;T&gt; getThreadedMessages: List&lt;T&gt;</ID>
+    <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$10</ID>
+    <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$11</ID>
+    <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$12</ID>
+    <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$13</ID>
+    <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$14</ID>
+    <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$15</ID>
+    <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$16</ID>
+    <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$17</ID>
+    <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$3</ID>
+    <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$4</ID>
+    <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$5</ID>
+    <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$6</ID>
+    <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$7</ID>
+    <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$8</ID>
+    <ID>MagicNumber:RetrieveMessageListOperations.kt:CursorMessageAccessor$9</ID>
+    <ID>MaxLineLength:RetrieveMessageListOperationsTest.kt:RetrieveMessageListOperationsTest$fun</ID>
   </CurrentIssues>
 </SmellBaseline>

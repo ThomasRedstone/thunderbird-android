@@ -15,14 +15,12 @@ import net.thunderbird.legacy.core.mailstore.folder.FakeOutboxFolderManager
 import org.junit.After
 import org.junit.Test
 import org.mockito.kotlin.mock
-import org.robolectric.RuntimeEnvironment
 
 class MessagingControllerRemovedAccountTest : K9RobolectricTest() {
     private val removedAccountId = AccountIdFactory.create()
     private val accountManager = FakeLegacyAccountManager()
 
     private val testSubject = MessagingController(
-        RuntimeEnvironment.getApplication(),
         mock(),
         mock(),
         mock(),
@@ -42,6 +40,9 @@ class MessagingControllerRemovedAccountTest : K9RobolectricTest() {
         ),
         FakeOutboxFolderManager(OUTBOX_FOLDER_ID),
         accountManager,
+        K9SyncPolicy(),
+        mock(),
+        AndroidControllerThreadSetup(),
     )
 
     @After

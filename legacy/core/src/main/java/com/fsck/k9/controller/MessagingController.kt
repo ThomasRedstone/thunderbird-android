@@ -2,9 +2,6 @@
 
 package com.fsck.k9.controller
 
-import android.content.Context
-import android.os.Process
-import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
 import app.k9mail.legacy.di.DI
 import app.k9mail.legacy.mailstore.FolderDetailsAccessor
@@ -14,7 +11,6 @@ import app.k9mail.legacy.message.controller.MessagingControllerMailChecker
 import app.k9mail.legacy.message.controller.MessagingControllerRegistry
 import app.k9mail.legacy.message.controller.MessagingListener
 import app.k9mail.legacy.message.controller.SimpleMessagingListener
-import com.fsck.k9.K9
 import com.fsck.k9.backend.BackendManager
 import com.fsck.k9.backend.api.Backend
 import com.fsck.k9.backend.api.SyncConfig
@@ -31,7 +27,6 @@ import com.fsck.k9.controller.MessagingControllerCommands.PendingMoveAndMarkAsRe
 import com.fsck.k9.controller.MessagingControllerCommands.PendingMoveOrCopy
 import com.fsck.k9.controller.MessagingControllerCommands.PendingReplace
 import com.fsck.k9.controller.MessagingControllerCommands.PendingSetFlag
-import com.fsck.k9.core.BuildConfig
 import com.fsck.k9.helper.MutableBoolean
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.AuthenticationFailedException
@@ -103,7 +98,6 @@ import net.thunderbird.feature.search.legacy.LocalMessageSearch
 //  these suppressions.
 @Suppress("LargeClass", "TooManyFunctions")
 class MessagingController internal constructor(
-    private val context: Context?,
     private val notificationController: NotificationController,
     private val notificationStrategy: NotificationStrategy,
     private val localStoreProvider: LocalStoreProvider,
@@ -119,6 +113,9 @@ class MessagingController internal constructor(
     private val notificationManager: NotificationManager,
     outboxFolderManager: OutboxFolderManager,
     accountManager: LegacyAccountManager,
+    private val syncPolicy: SyncPolicy,
+    private val powerManager: PowerManager,
+    private val controllerThreadSetup: ControllerThreadSetup,
 ) : MessagingControllerRegistry, MessagingControllerMailChecker, PendingCommandProcessor {
     private val controllerThread: Thread
 
@@ -171,7 +168,7 @@ class MessagingController internal constructor(
     }
 
     private fun runInBackground() {
-        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+        controllerThreadSetup.onControllerThreadStart()
         while (!stopped) {
             var commandDescription: String? = null
             try {
@@ -219,7 +216,12 @@ class MessagingController internal constructor(
                 queue.put(command)
                 return
             } catch (ie: InterruptedException) {
-                SystemClock.sleep(PUT_COMMAND_RETRY_DELAY_MILLIS)
+                try {
+                    Thread.sleep(PUT_COMMAND_RETRY_DELAY_MILLIS)
+                } catch (@Suppress("SwallowedException") sleepInterrupted: InterruptedException) {
+                    // Same as SystemClock.sleep(): keep going and restore the interrupt flag
+                    Thread.currentThread().interrupt()
+                }
                 e = ie
             }
         }
@@ -790,7 +792,7 @@ class MessagingController internal constructor(
             }
             localStore.removePendingCommand(command)
 
-            if (BuildConfig.DEBUG) {
+            if (syncPolicy.isDebug) {
                 throw AssertionError("Unexpected exception while processing pending command", e)
             }
         }
@@ -990,7 +992,7 @@ class MessagingController internal constructor(
                         "flag wasn't set"
                 }
 
-                if (BuildConfig.DEBUG) {
+                if (syncPolicy.isDebug) {
                     throw AssertionError("Placeholder message must have the DELETED flag set")
                 }
             }
@@ -1650,7 +1652,7 @@ class MessagingController internal constructor(
         val messageId = message.databaseId
         var lastFailure: Exception? = null
         try {
-            if (message.getHeader(K9.IDENTITY_HEADER).size > 0 || message.isSet(Flag.DRAFT)) {
+            if (message.getHeader(syncPolicy.identityHeader).size > 0 || message.isSet(Flag.DRAFT)) {
                 logger.verbose(TAG) {
                     "The user has set the Outbox and Drafts folder to the same thing. This message " +
                         "appears to be a draft, so K-9 will not send it"
@@ -1688,7 +1690,7 @@ class MessagingController internal constructor(
             if (e.isPermanentFailure) {
                 val errorMessage = e.message
                 outboxStateRepository.setSendAttemptError(messageId, errorMessage!!)
-            } else if (outboxState.numberOfSendAttempts + 1 >= K9.MAX_SEND_ATTEMPTS) {
+            } else if (outboxState.numberOfSendAttempts + 1 >= syncPolicy.maxSendAttempts) {
                 outboxStateRepository.setSendAttemptsExceeded(messageId)
             }
 
@@ -2502,11 +2504,9 @@ class MessagingController internal constructor(
     ) {
         val wakeLock: WakeLock?
         if (useManualWakeLock) {
-            val pm = DI.get(PowerManager::class.java)
-
-            wakeLock = pm.newWakeLock("K9 MessagingController.checkMail")
+            wakeLock = powerManager.newWakeLock("K9 MessagingController.checkMail")
             wakeLock.setReferenceCounted(false)
-            wakeLock.acquire(K9.MANUAL_WAKE_LOCK_TIMEOUT.toLong())
+            wakeLock.acquire(syncPolicy.manualWakeLockTimeoutMillis)
         } else {
             wakeLock = null
         }

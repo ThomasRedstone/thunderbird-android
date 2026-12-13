@@ -24,7 +24,6 @@ import org.junit.After
 import org.junit.Test
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.mock
-import org.robolectric.RuntimeEnvironment
 
 class MessagingControllerRefreshFolderListTest : K9RobolectricTest() {
     private val account = FakeLegacyAccount.create()
@@ -44,7 +43,6 @@ class MessagingControllerRefreshFolderListTest : K9RobolectricTest() {
     )
 
     private val testSubject = MessagingController(
-        RuntimeEnvironment.getApplication(),
         mock(),
         mock(),
         mock(),
@@ -64,6 +62,9 @@ class MessagingControllerRefreshFolderListTest : K9RobolectricTest() {
         ),
         FakeOutboxFolderManager(OUTBOX_FOLDER_ID),
         accountManager,
+        K9SyncPolicy(),
+        mock(),
+        AndroidControllerThreadSetup(),
     )
 
     @After

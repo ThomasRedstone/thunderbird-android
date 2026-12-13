@@ -1,11 +1,12 @@
 package com.fsck.k9.controller.push
 
+import com.fsck.k9.notification.PushNotificationManager
 import org.koin.dsl.module
 
 internal val controllerPushDiModule = module {
-    single { PushServiceManager(context = get(), logger = get()) }
-    single { BootCompleteManager(context = get(), logger = get()) }
-    single { AutoSyncManager(context = get(), generalSettingsManager = get(), logger = get()) }
+    single<PushServiceManager> { AndroidPushServiceManager(context = get(), logger = get()) }
+    single<BootCompleteManager> { AndroidBootCompleteManager(context = get(), logger = get()) }
+    single<AutoSyncManager> { AndroidAutoSyncManager(context = get(), generalSettingsManager = get(), logger = get()) }
     single {
         AccountPushControllerFactory(
             backendManager = get(),
@@ -24,7 +25,7 @@ internal val controllerPushDiModule = module {
             bootCompleteManager = get(),
             autoSyncManager = get(),
             alarmPermissionManager = get(),
-            pushNotificationManager = get(),
+            pushStatusDisplay = get<PushNotificationManager>(),
             connectivityManager = get(),
             accountPushControllerFactory = get(),
             pushFolderTrackingRepository = get(),

@@ -24,11 +24,14 @@ class BootCompleteReceiver : BroadcastReceiver(), KoinComponent {
     }
 }
 
-class BootCompleteManager(context: Context, private val logger: Logger) {
+internal class AndroidBootCompleteManager(
+    context: Context,
+    private val logger: Logger,
+) : BootCompleteManager {
     private val packageManager = context.packageManager
     private val componentName = ComponentName(context, BootCompleteReceiver::class.java)
 
-    fun enableReceiver() {
+    override fun enableReceiver() {
         logger.verbose(tag = TAG) { "Enable BootCompleteReceiver" }
         try {
             packageManager.setComponentEnabledSetting(componentName, COMPONENT_ENABLED_STATE_ENABLED, DONT_KILL_APP)
@@ -37,7 +40,7 @@ class BootCompleteManager(context: Context, private val logger: Logger) {
         }
     }
 
-    fun disableReceiver() {
+    override fun disableReceiver() {
         logger.verbose(tag = TAG) { "Disable BootCompleteReceiver" }
         try {
             packageManager.setComponentEnabledSetting(componentName, COMPONENT_ENABLED_STATE_DISABLED, DONT_KILL_APP)

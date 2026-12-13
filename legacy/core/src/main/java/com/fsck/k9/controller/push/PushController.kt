@@ -2,7 +2,6 @@ package com.fsck.k9.controller.push
 
 import com.fsck.k9.backend.BackendManager
 import com.fsck.k9.helper.mapToSet
-import com.fsck.k9.notification.PushNotificationManager
 import com.fsck.k9.notification.PushNotificationState
 import com.fsck.k9.notification.PushNotificationState.ALARM_PERMISSION_MISSING
 import com.fsck.k9.notification.PushNotificationState.LISTENING
@@ -49,7 +48,7 @@ class PushController internal constructor(
     private val bootCompleteManager: BootCompleteManager,
     private val autoSyncManager: AutoSyncManager,
     private val alarmPermissionManager: AlarmPermissionManager,
-    private val pushNotificationManager: PushNotificationManager,
+    private val pushStatusDisplay: PushStatusDisplay,
     private val connectivityManager: ConnectivityManager,
     private val accountPushControllerFactory: AccountPushControllerFactory,
     private val pushFolderTrackingRepository: PushFolderTrackingRepository,
@@ -278,7 +277,7 @@ class PushController internal constructor(
     }
 
     private fun setPushNotificationState(notificationState: PushNotificationState) {
-        pushNotificationManager.notificationState = notificationState
+        pushStatusDisplay.notificationState = notificationState
     }
 
     private fun startServices() {

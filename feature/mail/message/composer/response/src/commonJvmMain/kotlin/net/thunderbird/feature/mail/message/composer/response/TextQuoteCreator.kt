@@ -1,18 +1,17 @@
-package com.fsck.k9.message.quote
+package net.thunderbird.feature.mail.message.composer.response
 
-import com.fsck.k9.CoreResourceProvider
 import com.fsck.k9.mail.Address
 import com.fsck.k9.mail.Message
 import com.fsck.k9.mail.Message.RecipientType
 import net.thunderbird.core.android.account.QuoteStyle
 
-class TextQuoteCreator(
+public class TextQuoteCreator(
     private val quoteDateFormatter: QuoteDateFormatter,
-    private val resourceProvider: CoreResourceProvider,
+    private val resourceProvider: QuoteResources,
 ) {
     private val prefixInsertionRegex = Regex("(?m)^")
 
-    fun quoteOriginalTextMessage(
+    public fun quoteOriginalTextMessage(
         originalMessage: Message,
         messageBody: String?,
         quoteStyle: QuoteStyle,
@@ -95,7 +94,7 @@ class TextQuoteCreator(
 
     private fun Array<Address>.displayString() = Address.toString(this).let { it.ifEmpty { null } }
 
-    companion object {
+    private companion object {
         private const val CRLF = "\r\n"
     }
 }

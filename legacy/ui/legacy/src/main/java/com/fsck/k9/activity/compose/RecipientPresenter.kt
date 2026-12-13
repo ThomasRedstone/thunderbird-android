@@ -17,7 +17,7 @@ import com.fsck.k9.activity.compose.ComposeCryptoStatus.SendErrorState
 import com.fsck.k9.autocrypt.AutocryptDraftStateHeader
 import com.fsck.k9.autocrypt.AutocryptDraftStateHeaderParser
 import com.fsck.k9.helper.MailTo
-import com.fsck.k9.helper.ReplyToParser
+import net.thunderbird.feature.mail.message.composer.response.ReplyToParser
 import com.fsck.k9.mail.Address
 import com.fsck.k9.mail.Message
 import com.fsck.k9.mail.Message.RecipientType
@@ -153,7 +153,7 @@ class RecipientPresenter(
         return false
     }
 
-    fun initFromReplyToMessage(message: Message?, isReplyAll: Boolean) {
+    fun initFromReplyToMessage(message: Message, isReplyAll: Boolean) {
         val replyToAddresses = if (isReplyAll) {
             forceShowCcBcc = true
             replyToParser.getRecipientsToReplyAllTo(message, account)

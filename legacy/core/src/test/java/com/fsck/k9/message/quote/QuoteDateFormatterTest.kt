@@ -13,6 +13,7 @@ import net.thunderbird.core.preference.display.DisplaySettings
 import net.thunderbird.core.preference.network.NetworkSettings
 import net.thunderbird.core.preference.notification.NotificationPreference
 import net.thunderbird.core.preference.privacy.PrivacySettings
+import net.thunderbird.feature.mail.message.composer.response.QuoteDateFormatter
 import org.junit.After
 import org.junit.Before
 import org.junit.Test

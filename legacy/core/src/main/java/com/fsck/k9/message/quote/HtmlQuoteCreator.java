@@ -14,6 +14,7 @@ import com.fsck.k9.mail.Message.RecipientType;
 import com.fsck.k9.message.html.HtmlConverter;
 import net.thunderbird.core.preference.GeneralSettingsManager;
 import net.thunderbird.components.core.logging.Logger;
+import net.thunderbird.feature.mail.message.composer.response.QuoteDateFormatter;
 
 
 public class HtmlQuoteCreator {

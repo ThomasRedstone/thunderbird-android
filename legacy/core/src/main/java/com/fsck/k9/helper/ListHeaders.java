@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 import com.fsck.k9.mail.Address;
 import com.fsck.k9.mail.Message;
 import net.thunderbird.components.core.logging.Logger;
+import net.thunderbird.feature.mail.message.composer.response.ListPostAddresses;
 
 
 /**
@@ -36,6 +37,10 @@ public class ListHeaders {
     public static final String LIST_POST_HEADER = "List-Post";
     private static final Pattern MAILTO_CONTAINER_PATTERN = Pattern.compile("<(mailto:.+)>");
 
+
+    public static ListPostAddresses listPostAddresses(Logger logger) {
+        return message -> getListPostAddresses(message, logger);
+    }
 
     public static Address[] getListPostAddresses(Message message, Logger logger) {
         String[] headerValues = message.getHeader(LIST_POST_HEADER);

@@ -21,7 +21,6 @@ import androidx.core.view.isVisible
 import app.k9mail.core.ui.legacy.designsystem.atom.icon.Icons
 import com.fsck.k9.FontSizes
 import com.fsck.k9.contacts.ContactPictureLoader
-import com.fsck.k9.helper.Utility
 import com.fsck.k9.mail.Address
 import com.fsck.k9.ui.R
 import com.fsck.k9.ui.messagelist.MessageListAppearance
@@ -30,6 +29,7 @@ import com.google.android.material.textview.MaterialTextView
 import java.util.Locale
 import kotlin.math.max
 import net.thunderbird.core.preference.display.visualSettings.message.list.UiDensity
+import net.thunderbird.feature.mail.message.composer.response.SubjectStripper
 import net.thunderbird.feature.mail.message.list.R as MessageListR
 
 @Suppress("TooManyFunctions")
@@ -162,7 +162,7 @@ class MessageViewHolder(
         noSubjectText
     } else if (threadCount > 1) {
         // If this is a thread, strip the RE/FW from the subject.  "Be like Outlook."
-        Utility.stripSubject(subject)
+        SubjectStripper.strip(subject)
     } else {
         subject
     }

@@ -6,7 +6,8 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import com.fsck.k9.FakeLegacyAccount
-import com.fsck.k9.helper.ReplyToParser
+import com.fsck.k9.helper.ListHeaders
+import net.thunderbird.feature.mail.message.composer.response.ReplyToParser
 import com.fsck.k9.mail.testing.message.buildMessage
 import kotlin.test.Test
 import net.thunderbird.components.core.logging.testing.TestLogger
@@ -21,7 +22,7 @@ class LegacyReplyActionStrategyTest {
 
     private val accountId = AccountIdFactory.create()
     private val account = createAccount()
-    private val replyActionStrategy = LegacyReplyActionStrategy(ReplyToParser(TestLogger()))
+    private val replyActionStrategy = LegacyReplyActionStrategy(ReplyToParser(ListHeaders.listPostAddresses(TestLogger())))
 
     @Test
     fun `message sent to only our identity`() {

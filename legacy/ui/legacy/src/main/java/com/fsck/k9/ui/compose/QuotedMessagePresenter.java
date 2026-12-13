@@ -25,7 +25,7 @@ import com.fsck.k9.message.extractors.BodyTextExtractor;
 import com.fsck.k9.message.html.HtmlConverter;
 import com.fsck.k9.message.quote.HtmlQuoteCreator;
 import com.fsck.k9.message.quote.InsertableHtmlContent;
-import com.fsck.k9.message.quote.TextQuoteCreator;
+import net.thunderbird.feature.mail.message.composer.response.TextQuoteCreator;
 import com.fsck.k9.message.signature.HtmlSignatureRemover;
 import com.fsck.k9.message.signature.TextSignatureRemover;
 import net.thunderbird.core.android.account.QuoteStyle;

@@ -10,7 +10,7 @@ import com.fsck.k9.mail.internet.MimeUtility
 import com.fsck.k9.mailstore.LocalMessage
 import com.fsck.k9.message.extractors.TextPartFinder
 import com.fsck.k9.message.html.HtmlConverter
-import com.fsck.k9.message.quote.QuoteDateFormatter
+import net.thunderbird.feature.mail.message.composer.response.QuoteDateFormatter
 
 /**
  * Create a Share intent containing important headers and the body text of a message

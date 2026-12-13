@@ -10,7 +10,7 @@ import androidx.core.os.BundleCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
-import com.fsck.k9.EmailAddressValidator
+import net.thunderbird.feature.mail.message.composer.response.EmailAddressValidator
 import com.fsck.k9.activity.account.identity.LegacyIdentitySignatureWebViewConfigurator
 import com.fsck.k9.ui.R
 import com.fsck.k9.ui.base.BaseActivity

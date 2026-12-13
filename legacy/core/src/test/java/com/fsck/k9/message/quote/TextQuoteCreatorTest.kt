@@ -10,6 +10,8 @@ import com.fsck.k9.mail.testing.crlf
 import java.util.Date
 import net.thunderbird.core.android.account.QuoteStyle
 import net.thunderbird.core.android.testing.RobolectricTest
+import net.thunderbird.feature.mail.message.composer.response.QuoteDateFormatter
+import net.thunderbird.feature.mail.message.composer.response.TextQuoteCreator
 import org.junit.Test
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq

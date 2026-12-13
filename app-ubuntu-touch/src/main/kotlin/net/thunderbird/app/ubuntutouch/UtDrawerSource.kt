@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import net.thunderbird.feature.account.AccountId
@@ -25,9 +26,10 @@ import org.koin.dsl.module
  *
  * Thunderbird's own implementations read the legacy Android stores; this adapter publishes the accounts
  * and folders of [LiveMailState] instead, and turns the drawer's sync requests into mailbox refreshes.
+ * With [counts], every account's cached folders and unread counts are read too, not only the open one's.
  * Folder ids are IMAP paths here, so each one gets a stable numeric id for the drawer's lifetime.
  */
-internal class UtDrawerSource :
+internal class UtDrawerSource(private val counts: DrawerFolderCounts? = null) :
     UseCase.GetDisplayAccounts,
     UseCase.GetDisplayFoldersForAccount,
     UseCase.SyncAllAccounts,
@@ -35,7 +37,7 @@ internal class UtDrawerSource :
     DrawerConfigWriter {
 
     private val accounts = MutableStateFlow<List<UtMailAccount>>(emptyList())
-    private val folders = MutableStateFlow<Map<AccountId, List<MailFolder>>>(emptyMap())
+    private val folders = MutableStateFlow<Map<AccountId, List<DrawerFolderCount>>>(emptyMap())
     private val config = MutableStateFlow(
         DrawerConfig(showUnifiedFolders = false, showStarredCount = false, expandAllFolder = true),
     )
@@ -45,20 +47,28 @@ internal class UtDrawerSource :
     /** Account to refresh, or null for every account. */
     val refreshRequests: SharedFlow<AccountId?> = syncRequests
 
+    /** Reads the cache when [counts] is set, so call it off the UI thread. */
     fun publish(state: LiveMailState) {
+        val cached = counts?.let { reader -> state.accounts.associate { it.id to reader.folders(it.id) } }.orEmpty()
+        val open = state.account?.let { id ->
+            val unread = cached[id].orEmpty().associate { it.folder.id to it.unread }
+            mapOf(id to state.folders.map { DrawerFolderCount(it, unread[it.id] ?: 0) })
+        }.orEmpty()
+        folders.value = folders.value + cached.filterValues { it.isNotEmpty() } + open.filterValues { it.isNotEmpty() }
         accounts.value = state.accounts
-        val account = state.account ?: return
-        folders.value = folders.value + (account to state.folders)
     }
 
     fun folder(accountId: AccountId, folderId: Long): MailFolder? = folders.value[accountId]
-        ?.firstOrNull { numericId(accountId, it.id) == folderId }
+        ?.map { it.folder }?.firstOrNull { numericId(accountId, it.id) == folderId }
 
     fun drawerFolderId(accountId: AccountId, folder: MailFolder?): String? = folder?.let {
         "${accountId}_${numericId(accountId, it.id)}"
     }
 
-    override fun invoke(showUnifiedAccount: Boolean): Flow<List<DisplayAccount>> = accounts.map { list ->
+    override fun invoke(showUnifiedAccount: Boolean): Flow<List<DisplayAccount>> = combine(accounts, folders) {
+            list,
+            all,
+        ->
         list.map { account ->
             MailDisplayAccount(
                 id = account.id,
@@ -67,7 +77,7 @@ internal class UtDrawerSource :
                 color = accountColor(account.id),
                 avatar = Avatar.Monogram(account.id, account.displayName.take(1).uppercase()),
                 hasAutoExpandFolder = true,
-                unreadMessageCount = 0,
+                unreadMessageCount = all[account.id].orEmpty().sumOf { it.unread },
                 starredMessageCount = 0,
                 hasError = false,
             )
@@ -75,7 +85,7 @@ internal class UtDrawerSource :
     }
 
     override fun invoke(accountId: AccountId): Flow<List<DisplayFolder>> = folders.map { all ->
-        all[accountId].orEmpty().map { folder -> folder.toDisplayFolder(accountId) }
+        all[accountId].orEmpty().map { it.folder.toDisplayFolder(accountId, it.unread) }
     }
 
     override fun invoke(): Flow<Result<Unit>> = flowOf(Result.success(syncRequests.tryEmit(null).let { }))
@@ -90,7 +100,7 @@ internal class UtDrawerSource :
     fun syncAccount(accountId: AccountId): Flow<Result<Unit>> =
         flowOf(Result.success(syncRequests.tryEmit(accountId).let { }))
 
-    private fun MailFolder.toDisplayFolder(accountId: AccountId): DisplayFolder {
+    private fun MailFolder.toDisplayFolder(accountId: AccountId, unread: Int): DisplayFolder {
         val inbox = id.equals(INBOX, ignoreCase = true)
         return MailDisplayFolder(
             accountId = accountId,
@@ -101,7 +111,7 @@ internal class UtDrawerSource :
                 isLocalOnly = false,
             ),
             isInTopGroup = inbox,
-            unreadMessageCount = 0,
+            unreadMessageCount = unread,
             starredMessageCount = 0,
             pathDelimiter = "/",
         )
@@ -129,7 +139,7 @@ internal class UtDrawerSource :
 
 /** Binds [UtDrawerSource] as the host side of Thunderbird's drawer (`featureNavigationDrawerDropdownDiModule`). */
 internal val utDrawerModule = module {
-    single { UtDrawerSource() }
+    single { UtDrawerSource(getOrNull<MailDatabase>()?.let(::CachedDrawerFolderCounts)) }
     single<UseCase.GetDisplayAccounts> { get<UtDrawerSource>() }
     single<UseCase.GetDisplayFoldersForAccount> { get<UtDrawerSource>() }
     single<UseCase.SyncAllAccounts> { get<UtDrawerSource>() }

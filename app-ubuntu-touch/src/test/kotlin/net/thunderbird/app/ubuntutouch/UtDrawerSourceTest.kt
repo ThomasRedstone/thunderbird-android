@@ -79,6 +79,24 @@ class UtDrawerSourceTest {
     }
 
     @Test
+    fun `shows cached folders and unread counts for accounts that are not open`() = runTest {
+        val other = account.copy(id = AccountIdFactory.create(), displayName = "other")
+        val cache = mapOf(
+            account.id to listOf(DrawerFolderCount(inbox, 3), DrawerFolderCount(archive, 1)),
+            other.id to listOf(DrawerFolderCount(inbox, 5)),
+        )
+        val source = UtDrawerSource { cache[it].orEmpty() }
+        source.publish(LiveMailState(listOf(account, other), account.id, listOf(inbox)))
+
+        val open = source(account.id).first().map { it as MailDisplayFolder }
+        assertThat(open.map { it.folder.name to it.unreadMessageCount }).containsExactly("Inbox" to 3)
+        val closed = source(other.id).first().map { it as MailDisplayFolder }
+        assertThat(closed.map { it.folder.name to it.unreadMessageCount }).containsExactly("Inbox" to 5)
+        val accounts = source(showUnifiedAccount = false).first().map { it as MailDisplayAccount }
+        assertThat(accounts.map { it.unreadMessageCount }).containsExactly(3, 5)
+    }
+
+    @Test
     fun `turns drawer sync requests into refresh requests`() = runTest(UnconfinedTestDispatcher()) {
         val source = UtDrawerSource()
         val all = async { source.refreshRequests.first() }

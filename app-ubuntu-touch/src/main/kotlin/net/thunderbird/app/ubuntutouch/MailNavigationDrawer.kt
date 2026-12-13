@@ -9,6 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import net.thunderbird.components.ui.bolt.organism.drawer.ModalDrawerSheet
 import net.thunderbird.components.ui.bolt.organism.drawer.ModalNavigationDrawer
 import net.thunderbird.feature.navigation.drawer.dropdown.FolderDrawerState
@@ -27,7 +29,10 @@ internal fun MailNavigationDrawer(
     val source = koinInject<UtDrawerSource>()
     val current by rememberUpdatedState(state)
     val dispatch by rememberUpdatedState(onEvent)
-    LaunchedEffect(source, state.accounts, state.account, state.folders) { source.publish(state) }
+    // Messages and pending actions change unread counts; the cache is read off the UI thread.
+    LaunchedEffect(source, state.accounts, state.account, state.folders, state.messages, state.pendingActions) {
+        withContext(Dispatchers.IO) { source.publish(state) }
+    }
     // Thunderbird always shows an account; open the first one once, as its default account.
     var openedDefault by remember { mutableStateOf(false) }
     LaunchedEffect(state.account, state.accounts, state.busy) {

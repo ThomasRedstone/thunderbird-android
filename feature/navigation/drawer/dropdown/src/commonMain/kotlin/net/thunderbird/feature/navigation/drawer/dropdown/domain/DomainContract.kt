@@ -9,7 +9,7 @@ import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.DisplayF
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.DisplayTreeFolder
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.UnifiedDisplayFolder
 
-internal interface DomainContract {
+interface DomainContract {
 
     interface UseCase {
         fun interface GetDrawerConfig {

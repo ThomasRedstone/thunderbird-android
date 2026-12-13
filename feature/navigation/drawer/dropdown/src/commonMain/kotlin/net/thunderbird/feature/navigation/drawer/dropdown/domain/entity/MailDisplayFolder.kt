@@ -4,7 +4,7 @@ import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.folder.api.Folder
 import net.thunderbird.feature.mail.folder.api.FolderPathDelimiter
 
-internal data class MailDisplayFolder(
+data class MailDisplayFolder(
     override val accountId: AccountId,
     val folder: Folder,
     val isInTopGroup: Boolean,

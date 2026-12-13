@@ -4,7 +4,7 @@ import androidx.compose.runtime.Stable
 import net.thunderbird.feature.account.AccountId
 
 @Stable
-internal data class FolderDrawerState(
+data class FolderDrawerState(
     val selectedAccountId: AccountId? = null,
     val selectedFolderId: String? = null,
 )

@@ -3,7 +3,7 @@ package net.thunderbird.feature.navigation.drawer.dropdown.domain.entity
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.avatar.Avatar
 
-internal data class MailDisplayAccount(
+data class MailDisplayAccount(
     override val id: AccountId,
     val name: String,
     val email: String,

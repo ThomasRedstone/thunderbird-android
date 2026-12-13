@@ -13,7 +13,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Suppress("LongParameterList")
 @Composable
-internal fun DrawerView(
+fun DrawerView(
     drawerState: FolderDrawerState,
     openAccount: (accountId: AccountId) -> Unit,
     openFolder: (accountId: AccountId, folderId: Long) -> Unit,

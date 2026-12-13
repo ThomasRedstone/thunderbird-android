@@ -8,7 +8,7 @@ import net.thunderbird.feature.mail.folder.api.FolderPathDelimiter
 /**
  * A unified folder in the drawer, showing the folder with the given [role] in every account.
  */
-internal data class UnifiedDisplayFolder(
+data class UnifiedDisplayFolder(
     val role: FolderRole,
     override val unreadMessageCount: Int,
     override val starredMessageCount: Int,

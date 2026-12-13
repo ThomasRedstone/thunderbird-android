@@ -56,7 +56,7 @@ private fun accountSelectorTransitionSpec(
 }
 
 @Composable
-internal fun DrawerContent(
+fun DrawerContent(
     state: State,
     onEvent: (Event) -> Unit,
     modifier: Modifier = Modifier,

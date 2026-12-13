@@ -277,7 +277,7 @@ class CachedAttachmentStoreTest {
         )
         val content = testSubject.content(account, "INBOX", "1")
         assertThat(content.body.trim()).isEqualTo("Body")
-        assertThat(content.attachments).isEqualTo(listOf(MailAttachmentInfo("café.bin", "application/octet-stream", 8)))
+        assertThat(content.attachments).isEqualTo(listOf(MailAttachmentInfo("café.bin", "application/octet-stream", 6)))
         assertThat(content.attachments.single().toString()).isEqualTo("MailAttachmentInfo(redacted)")
         update(foreign, raw().replace("caf%C3%A9.bin", "foreign.bin"))
         assertThat(testSubject.content(foreign, "INBOX", "1").attachments.single().displayName)

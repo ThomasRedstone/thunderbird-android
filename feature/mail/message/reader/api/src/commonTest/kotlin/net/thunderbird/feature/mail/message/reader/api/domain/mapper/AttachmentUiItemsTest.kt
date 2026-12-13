@@ -1,8 +1,10 @@
 package net.thunderbird.feature.mail.message.reader.api.domain.mapper
 
+import assertk.assertThat
+import assertk.assertions.isEqualTo
+import assertk.assertions.isInstanceOf
+import assertk.assertions.prop
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import net.thunderbird.feature.mail.message.reader.api.ui.attachment.AttachmentUiItem
 
 class AttachmentUiItemsTest {
@@ -24,23 +26,22 @@ class AttachmentUiItemsTest {
 
     @Test
     fun `plain attachment is a file with formatted size`() {
-        val item = item(Metadata())
-
-        assertIs<AttachmentUiItem.File<*>>(item)
-        assertEquals("12 B", item.formattedSize)
+        assertThat(item(Metadata()))
+            .isInstanceOf<AttachmentUiItem.File<*>>()
+            .prop(AttachmentUiItem.File<*>::formattedSize)
+            .isEqualTo("12 B")
     }
 
     @Test
     fun `kinds follow image and inline flags`() {
-        assertIs<AttachmentUiItem.RemoteImage<*>>(item(Metadata(isSupportedImage = true)))
-        assertIs<AttachmentUiItem.InlinedImage<*>>(
-            item(Metadata(isSupportedImage = true, isContentAvailable = false, inline = true)),
-        )
-        assertIs<AttachmentUiItem.InlinedFile<*>>(item(Metadata(inline = true)))
+        assertThat(item(Metadata(isSupportedImage = true))).isInstanceOf<AttachmentUiItem.RemoteImage<*>>()
+        assertThat(item(Metadata(isSupportedImage = true, isContentAvailable = false, inline = true)))
+            .isInstanceOf<AttachmentUiItem.InlinedImage<*>>()
+        assertThat(item(Metadata(inline = true))).isInstanceOf<AttachmentUiItem.InlinedFile<*>>()
     }
 
     @Test
     fun `unknown size has no text`() {
-        assertEquals("", item(Metadata(size = UNKNOWN_ATTACHMENT_SIZE)).formattedSize)
+        assertThat(item(Metadata(size = UNKNOWN_ATTACHMENT_SIZE)).formattedSize).isEqualTo("")
     }
 }

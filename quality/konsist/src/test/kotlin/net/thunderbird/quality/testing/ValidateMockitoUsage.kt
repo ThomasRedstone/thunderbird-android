@@ -40,7 +40,7 @@ class ValidateMockitoUsage {
             feature/funding/googleplay/src/test/kotlin/net/thunderbird/feature/funding/googleplay/data/remote/bilingclient/BillingConnectorTest.kt
             feature/funding/googleplay/src/test/kotlin/net/thunderbird/feature/funding/googleplay/ui/reminder/FragmentLifecycleObserverTest.kt
             feature/funding/googleplay/src/test/kotlin/net/thunderbird/feature/funding/googleplay/ui/reminder/FundingReminderTest.kt
-            feature/navigation/drawer/dropdown/src/test/kotlin/net/thunderbird/feature/navigation/drawer/dropdown/domain/usecase/GetDrawerConfigTest.kt
+            feature/navigation/drawer/dropdown/src/jvmTest/kotlin/net/thunderbird/feature/navigation/drawer/dropdown/domain/usecase/GetDrawerConfigTest.kt
             feature/notification/impl/src/androidHostTest/kotlin/net/thunderbird/feature/notification/impl/intent/action/DefaultNotificationActionIntentCreatorTest.kt
             feature/settings/import/src/test/kotlin/app/k9mail/feature/settings/import/ui/SettingsImportViewModelTest.kt
             feature/widget/unread/src/test/kotlin/app/k9mail/feature/widget/unread/UnreadWidgetDataProviderTest.kt
@@ -51,8 +51,7 @@ class ValidateMockitoUsage {
             legacy/core/src/test/java/com/fsck/k9/controller/NotificationOperationsTest.kt
             legacy/core/src/test/java/com/fsck/k9/helper/MessageHelperTest.kt
             legacy/core/src/test/java/com/fsck/k9/mailstore/folder/DefaultOutboxFolderManagerTest.kt
-            legacy/core/src/test/java/com/fsck/k9/mailstore/K9BackendDefaultStorageTest.kt
-            legacy/core/src/test/java/com/fsck/k9/mailstore/K9BackendFolderTest.kt
+            legacy/message-store/src/test/java/com/fsck/k9/mailstore/K9BackendDefaultStorageTest.kt
             legacy/core/src/test/java/com/fsck/k9/mailstore/MessageListCacheTest.kt
             legacy/core/src/test/java/com/fsck/k9/mailstore/MessageListRepositoryTest.kt
             legacy/core/src/test/java/com/fsck/k9/message/html/HtmlConverterTest.kt
@@ -89,11 +88,11 @@ class ValidateMockitoUsage {
             legacy/mailstore/src/test/java/app/k9mail/legacy/mailstore/MessageStoreManagerTest.kt
             legacy/storage/src/test/java/com/fsck/k9/preferences/StorageEditorTest.kt
             legacy/storage/src/test/java/com/fsck/k9/preferences/StoragePersisterTest.kt
-            legacy/storage/src/test/java/com/fsck/k9/storage/messages/CopyMessageOperationsTest.kt
-            legacy/storage/src/test/java/com/fsck/k9/storage/messages/DeleteFolderOperationsTest.kt
-            legacy/storage/src/test/java/com/fsck/k9/storage/messages/DeleteMessageOperationsTest.kt
+            legacy/message-store/src/test/java/com/fsck/k9/storage/messages/CopyMessageOperationsTest.kt
+            legacy/message-store/src/test/java/com/fsck/k9/storage/messages/DeleteFolderOperationsTest.kt
+            legacy/message-store/src/test/java/com/fsck/k9/storage/messages/DeleteMessageOperationsTest.kt
             legacy/storage/src/test/java/com/fsck/k9/storage/messages/MessageDatabaseHelpers.kt
-            legacy/storage/src/test/java/com/fsck/k9/storage/messages/SaveMessageOperationsTest.kt
+            legacy/message-store/src/test/java/com/fsck/k9/storage/messages/SaveMessageOperationsTest.kt
             legacy/storage/src/test/java/com/fsck/k9/storage/migrations/MigrationTo85Test.kt
             legacy/storage/src/test/java/com/fsck/k9/storage/migrations/MigrationTo86Test.kt
             legacy/storage/src/test/java/com/fsck/k9/storage/migrations/MigrationTo87Test.kt

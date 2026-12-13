@@ -1,38 +1,40 @@
 package net.thunderbird.feature.mail.message.composer.response
 
+import assertk.assertThat
+import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import com.fsck.k9.mail.Message
+import com.fsck.k9.mail.internet.MimeMessage
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.mock
 
 class ReplyThreadingTest {
-    private fun message(id: String?, refs: Array<String>?) = mock<Message> {
-        on { messageId } doReturn id
-        on { references } doReturn refs
+    private fun message(id: String?, refs: Array<String>?): Message = object : MimeMessage() {
+        override fun getMessageId(): String? = id
+
+        override fun getReferences(): Array<String>? = refs
     }
 
     @Test
     fun replyWithoutReferencesReferencesOnlyTheParent() =
-        assertEquals(ReplyThreading("<a@x>", "<a@x>"), ReplyThreading.forReply(message("<a@x>", null)))
+        assertThat(ReplyThreading.forReply(message("<a@x>", null))).isEqualTo(ReplyThreading("<a@x>", "<a@x>"))
 
     @Test
-    fun replyAppendsTheParentToExistingReferences() = assertEquals(
-        ReplyThreading("<c@x>", "<a@x><b@x> <c@x>"),
-        ReplyThreading.forReply(message("<c@x>", arrayOf("<a@x>", "<b@x>"))),
-    )
+    fun replyAppendsTheParentToExistingReferences() {
+        val reply = ReplyThreading.forReply(message("<c@x>", arrayOf("<a@x>", "<b@x>")))
+
+        assertThat(reply).isEqualTo(ReplyThreading("<c@x>", "<a@x><b@x> <c@x>"))
+    }
 
     @Test
-    fun forwardReferencesOnlyTheForwardedMessage() =
-        assertEquals(
-            ReplyThreading("<c@x>", "<c@x>"),
-            ReplyThreading.forForward(message("<c@x>", arrayOf("<a@x>"))),
-        )
+    fun forwardReferencesOnlyTheForwardedMessage() {
+        val forward = ReplyThreading.forForward(message("<c@x>", arrayOf("<a@x>")))
+
+        assertThat(forward).isEqualTo(ReplyThreading("<c@x>", "<c@x>"))
+    }
 
     @Test
     fun missingOrEmptyMessageIdGivesNoThreading() {
-        assertNull(ReplyThreading.forReply(message(null, null)))
-        assertNull(ReplyThreading.forForward(message("", null)))
+        assertThat(ReplyThreading.forReply(message(null, null))).isNull()
+        assertThat(ReplyThreading.forForward(message("", null))).isNull()
     }
 }

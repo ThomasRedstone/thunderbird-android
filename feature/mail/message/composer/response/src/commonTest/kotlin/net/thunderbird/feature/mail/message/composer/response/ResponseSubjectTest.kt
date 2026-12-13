@@ -1,37 +1,39 @@
 package net.thunderbird.feature.mail.message.composer.response
 
+import assertk.assertThat
+import assertk.assertions.isEqualTo
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
 class ResponseSubjectTest {
     @Test
-    fun `reply adds prefix`() = assertEquals("Re: Hello", ResponseSubject.reply("Hello"))
+    fun `reply adds prefix`() = assertThat(ResponseSubject.reply("Hello")).isEqualTo("Re: Hello")
 
     @Test
     fun `reply keeps an existing prefix in any case`() {
-        assertEquals("RE: Hello", ResponseSubject.reply("RE: Hello"))
-        assertEquals("re: Hello", ResponseSubject.reply("re: Hello"))
+        assertThat(ResponseSubject.reply("RE: Hello")).isEqualTo("RE: Hello")
+        assertThat(ResponseSubject.reply("re: Hello")).isEqualTo("re: Hello")
     }
 
     @Test
     fun `reply replaces German Aw prefix`() {
-        assertEquals("Re: Hallo", ResponseSubject.reply("AW: Hallo"))
-        assertEquals("Re: Hallo", ResponseSubject.reply("aw:Hallo"))
+        assertThat(ResponseSubject.reply("AW: Hallo")).isEqualTo("Re: Hallo")
+        assertThat(ResponseSubject.reply("aw:Hallo")).isEqualTo("Re: Hallo")
     }
 
     @Test
-    fun `reply to null subject is empty`() = assertEquals("", ResponseSubject.reply(null))
+    fun `reply to null subject is empty`() = assertThat(ResponseSubject.reply(null)).isEqualTo("")
 
     @Test
-    fun `reply to empty subject`() = assertEquals("Re: ", ResponseSubject.reply(""))
+    fun `reply to empty subject`() = assertThat(ResponseSubject.reply("")).isEqualTo("Re: ")
 
     @Test
     fun `forward adds prefix once`() {
-        assertEquals("Fwd: Hello", ResponseSubject.forward("Hello"))
-        assertEquals("FWD: Hello", ResponseSubject.forward("FWD: Hello"))
-        assertEquals("", ResponseSubject.forward(null))
+        assertThat(ResponseSubject.forward("Hello")).isEqualTo("Fwd: Hello")
+        assertThat(ResponseSubject.forward("FWD: Hello")).isEqualTo("FWD: Hello")
+        assertThat(ResponseSubject.forward(null)).isEqualTo("")
     }
 
     @Test
-    fun `forward does not treat Re as forwarded`() = assertEquals("Fwd: Re: Hi", ResponseSubject.forward("Re: Hi"))
+    fun `forward does not treat Re as forwarded`() =
+        assertThat(ResponseSubject.forward("Re: Hi")).isEqualTo("Fwd: Re: Hi")
 }

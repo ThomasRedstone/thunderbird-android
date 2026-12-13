@@ -1,5 +1,7 @@
 package com.fsck.k9.controller
 
+import assertk.assertThat
+import assertk.assertions.isEqualTo
 import com.fsck.k9.controller.MessagingControllerCommands.PendingAppend
 import com.fsck.k9.controller.MessagingControllerCommands.PendingCommand
 import com.fsck.k9.controller.MessagingControllerCommands.PendingDelete
@@ -12,7 +14,6 @@ import com.fsck.k9.controller.MessagingControllerCommands.PendingMoveOrCopy
 import com.fsck.k9.controller.MessagingControllerCommands.PendingReplace
 import com.fsck.k9.controller.MessagingControllerCommands.PendingSetFlag
 import net.thunderbird.core.common.mail.Flag
-import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
@@ -31,8 +32,8 @@ class PendingCommandGoldenJsonTest {
     @Test
     fun `every command type serializes to its pinned JSON`() {
         for ((name, command, json) in golden()) {
-            assertEquals(name, command.commandName)
-            assertEquals("serialized form of $name", json, serializer.serialize(command))
+            assertThat(command.commandName).isEqualTo(name)
+            assertThat(serializer.serialize(command), name = "serialized form of $name").isEqualTo(json)
         }
     }
 
@@ -40,28 +41,28 @@ class PendingCommandGoldenJsonTest {
     fun `every pinned JSON deserializes to the original command`() {
         for ((name, command, json) in golden()) {
             val restored = serializer.unserialize(DATABASE_ID, name, json)
-            assertEquals(name, DATABASE_ID, restored.databaseId)
+            assertThat(restored.databaseId, name = name).isEqualTo(DATABASE_ID)
             restored.databaseId = 0
-            assertEquals("round trip of $name", json, serializer.serialize(restored))
+            assertThat(serializer.serialize(restored), name = "round trip of $name").isEqualTo(json)
         }
     }
 
     @Test
     fun `deserialized fields match`() {
         val moveOrCopy = serializer.unserialize(DATABASE_ID, "move_or_copy", MOVE_OR_COPY) as PendingMoveOrCopy
-        assertEquals(42, moveOrCopy.srcFolderId)
-        assertEquals(23, moveOrCopy.destFolderId)
-        assertEquals(true, moveOrCopy.isCopy)
-        assertEquals(mapOf("uid_1" to "uid_other_1"), moveOrCopy.newUidMap)
+        assertThat(moveOrCopy.srcFolderId).isEqualTo(42)
+        assertThat(moveOrCopy.destFolderId).isEqualTo(23)
+        assertThat(moveOrCopy.isCopy).isEqualTo(true)
+        assertThat(moveOrCopy.newUidMap).isEqualTo(mapOf("uid_1" to "uid_other_1"))
 
         val setFlag = serializer.unserialize(DATABASE_ID, "set_flag", SET_FLAG) as PendingSetFlag
-        assertEquals(Flag.SEEN, setFlag.flag)
-        assertEquals(true, setFlag.newState)
-        assertEquals(listOf("uid_1", "uid_2"), setFlag.uids)
+        assertThat(setFlag.flag).isEqualTo(Flag.SEEN)
+        assertThat(setFlag.newState).isEqualTo(true)
+        assertThat(setFlag.uids).isEqualTo(listOf("uid_1", "uid_2"))
 
         val replace = serializer.unserialize(DATABASE_ID, "replace", REPLACE) as PendingReplace
-        assertEquals(7, replace.uploadMessageId)
-        assertEquals(8, replace.deleteMessageId)
+        assertThat(replace.uploadMessageId).isEqualTo(7)
+        assertThat(replace.deleteMessageId).isEqualTo(8)
     }
 
     private data class Golden(val name: String, val command: PendingCommand, val json: String)

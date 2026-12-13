@@ -1,7 +1,8 @@
 package net.thunderbird.feature.mail.message.reader.api.domain
 
+import assertk.assertThat
+import assertk.assertions.isEqualTo
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
 class ReaderRecipientGroupsTest {
     private val me = ReaderAddress("me@example.org")
@@ -18,8 +19,8 @@ class ReaderRecipientGroupsTest {
             meText = "me",
         )
 
-        assertEquals(listOf(ReaderRecipientKind.To, ReaderRecipientKind.Bcc), groups.map { it.kind })
-        assertEquals(listOf("Alice", "me"), groups[0].names)
-        assertEquals(listOf("bob@example.org"), groups[1].names)
+        assertThat(groups.map { it.kind }).isEqualTo(listOf(ReaderRecipientKind.To, ReaderRecipientKind.Bcc))
+        assertThat(groups[0].names).isEqualTo(listOf("Alice", "me"))
+        assertThat(groups[1].names).isEqualTo(listOf("bob@example.org"))
     }
 }

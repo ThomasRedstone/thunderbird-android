@@ -35,7 +35,7 @@ internal object MviBaseline {
     )
 
     val screensOutsideUiPackage = setOf(
-        "feature/onboarding/migration/api/src/main/kotlin/app/k9mail/feature/onboarding/migration/api/OnboardingMigrationManager.kt::OnboardingMigrationScreen",
+        "feature/onboarding/migration/api/src/commonMain/kotlin/app/k9mail/feature/onboarding/migration/api/OnboardingMigrationManager.kt::OnboardingMigrationScreen",
         "feature/onboarding/migration/noop/src/main/kotlin/app/k9mail/feature/onboarding/migration/noop/NoOpOnboardingMigrationManager.kt::OnboardingMigrationScreen",
         "feature/onboarding/migration/thunderbird/src/main/kotlin/app/k9mail/feature/onboarding/migration/thunderbird/TbOnboardingMigrationManager.kt::OnboardingMigrationScreen",
         "feature/onboarding/migration/thunderbird/src/main/kotlin/app/k9mail/feature/onboarding/migration/thunderbird/TbOnboardingMigrationScreen.kt::TbOnboardingMigrationScreen",
@@ -44,9 +44,9 @@ internal object MviBaseline {
 
     val composablesTakingViewModel = setOf(
         "feature/account/oauth/src/commonMain/kotlin/app/k9mail/feature/account/oauth/ui/AccountOAuthView.kt::AccountOAuthView",
-        "feature/account/server/validation/src/main/kotlin/app/k9mail/feature/account/server/validation/ui/ServerValidationContent.kt::ServerValidationContent",
-        "feature/account/setup/src/main/kotlin/app/k9mail/feature/account/setup/ui/autodiscovery/AccountAutoDiscoveryContent.kt::AccountAutoDiscoveryContent",
-        "feature/account/setup/src/main/kotlin/app/k9mail/feature/account/setup/ui/autodiscovery/AccountAutoDiscoveryContent.kt::AutoDiscoveryContent",
-        "feature/account/setup/src/main/kotlin/app/k9mail/feature/account/setup/ui/autodiscovery/AccountAutoDiscoveryContent.kt::ContentView",
+        "feature/account/server/validation/src/commonMain/kotlin/app/k9mail/feature/account/server/validation/ui/ServerValidationContent.kt::ServerValidationContent",
+        "feature/account/setup/src/commonMain/kotlin/app/k9mail/feature/account/setup/ui/autodiscovery/AccountAutoDiscoveryContent.kt::AccountAutoDiscoveryContent",
+        "feature/account/setup/src/commonMain/kotlin/app/k9mail/feature/account/setup/ui/autodiscovery/AccountAutoDiscoveryContent.kt::AutoDiscoveryContent",
+        "feature/account/setup/src/commonMain/kotlin/app/k9mail/feature/account/setup/ui/autodiscovery/AccountAutoDiscoveryContent.kt::ContentView",
     )
 }

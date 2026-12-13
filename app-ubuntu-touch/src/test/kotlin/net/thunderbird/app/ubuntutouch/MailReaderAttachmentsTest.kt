@@ -23,6 +23,16 @@ class MailReaderAttachmentsTest : ComposeUiTestHarness() {
     }
 
     @Test
+    fun `reader shows the attachment size when the store knows it`() = runComposeTest {
+        setContent {
+            ThunderbirdBoltTheme {
+                Surface { LiveMailScreen(state(complete = true, size = 1_500), onEvent = {}) }
+            }
+        }
+        onNodeWithText("1.5 kB", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun `incomplete reader requests complete download and hides provisional metadata`() = runComposeTest {
         setContent {
             ThunderbirdBoltTheme {
@@ -34,7 +44,7 @@ class MailReaderAttachmentsTest : ComposeUiTestHarness() {
         onNodeWithText("Attachments (1)").assertDoesNotExist()
     }
 
-    private fun state(complete: Boolean) = LiveMailState(
+    private fun state(complete: Boolean, size: Long = -1L) = LiveMailState(
         emptyList(),
         account = AccountIdFactory.create(),
         folder = MailFolder("INBOX", "Inbox"),
@@ -42,7 +52,7 @@ class MailReaderAttachmentsTest : ComposeUiTestHarness() {
             MailSummary("1", "Subject", "Sender", false),
             "Cached body",
             complete,
-            attachments = listOf(MailAttachmentInfo("café.bin", "application/octet-stream")),
+            attachments = listOf(MailAttachmentInfo("café.bin", "application/octet-stream", size)),
         ),
     )
 }

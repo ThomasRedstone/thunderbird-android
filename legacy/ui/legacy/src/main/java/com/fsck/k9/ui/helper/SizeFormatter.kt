@@ -2,25 +2,17 @@ package com.fsck.k9.ui.helper
 
 import android.content.res.Resources
 import com.fsck.k9.ui.R
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderSizeUnit
+import net.thunderbird.feature.mail.message.reader.api.domain.readerSize
 
 class SizeFormatter(private val resources: Resources) {
     fun formatSize(size: Long): String {
-        return when {
-            size >= 999_950_000L -> {
-                val number = (size / 1_000_000L).toFloat() / 1000f
-                resources.getString(R.string.size_format_gigabytes, number)
-            }
-            size >= 999_950L -> {
-                val number = (size / 1000L).toFloat() / 1000f
-                resources.getString(R.string.size_format_megabytes, number)
-            }
-            size >= 1000L -> {
-                val number = size.toFloat() / 1000f
-                resources.getString(R.string.size_format_kilobytes, number)
-            }
-            else -> {
-                resources.getString(R.string.size_format_bytes, size)
-            }
+        val scaled = readerSize(size)
+        return when (scaled.unit) {
+            ReaderSizeUnit.GIGABYTES -> resources.getString(R.string.size_format_gigabytes, scaled.value)
+            ReaderSizeUnit.MEGABYTES -> resources.getString(R.string.size_format_megabytes, scaled.value)
+            ReaderSizeUnit.KILOBYTES -> resources.getString(R.string.size_format_kilobytes, scaled.value)
+            ReaderSizeUnit.BYTES -> resources.getString(R.string.size_format_bytes, size)
         }
     }
 }

@@ -10,6 +10,11 @@ check_arm64() {
     readelf -h "$1" | grep -q 'Machine:.*AArch64' || { echo "Not ARM64: $1" >&2; exit 1; }
 }
 check_arm64 "$APP/bin/mail-demo"
+check_arm64 "$TEMP/viewer/mail-html-viewer"
+[[ -x "$TEMP/viewer/mail-html-viewer" ]] || { echo "Formatted viewer is not executable" >&2; exit 1; }
+dpkg-deb -I "$PACKAGE" manifest > "$TEMP/control-manifest.json"
+grep -q "\"framework\": \"ubuntu-touch-24.04-2.x\"" "$TEMP/control-manifest.json" ||
+    { echo "Click manifest framework is not ubuntu-touch-24.04-2.x" >&2; exit 1; }
 check_arm64 "$APP/lib/runtime/bin/java"
 check_arm64 "$APP/lib/runtime/lib/server/libjvm.so"
 for lib in "$APP"/lib/runtime/lib/libawt*.so; do check_arm64 "$lib"; done
@@ -35,4 +40,4 @@ for jar in "$APP"/lib/app/*sqlite-bundled-jvm*.jar; do
 done
 sha256sum "$PACKAGE"
 stat --printf='Package bytes: %s\n' "$PACKAGE"
-echo 'ARM64 launcher, JVM, AWT and Skiko verified'
+echo 'ARM64 launcher, JVM, AWT, Skiko and formatted viewer verified; framework 24.04-2.x'

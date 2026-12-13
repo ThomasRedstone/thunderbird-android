@@ -3,6 +3,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
 : "${UT_ARM_PACKAGER_IMAGE:?Build arm-packager.Dockerfile and set an image ID or digest}"
+: "${UT_VIEWER_BUILDER_IMAGE:?Build viewer-builder.Dockerfile and set an image ID or digest}"
 : "${UT_OUTPUT:?Choose a new absent absolute output directory}"
 [[ "$UT_OUTPUT" = /* && ! -e "$UT_OUTPUT" ]] || { echo 'UT_OUTPUT must be absolute and absent' >&2; exit 1; }
 [[ ${UT_BUILD_JOBS:-4} =~ ^[1-9][0-9]*$ ]] || exit 1
@@ -32,9 +33,14 @@ docker run --rm --platform linux/arm64 --network none --cpus "${UT_BUILD_JOBS:-4
     --user "$(id -u):$(id -g)" -v "$STAGE/inputs:/inputs:ro" -v "$STAGE/image:/output" \
     "${runtime_mounts[@]}" "$UT_ARM_PACKAGER_IMAGE" /usr/lib/jvm/java-21-openjdk-arm64/bin/jpackage \
     --type app-image --name mail-demo --input /inputs --main-jar mail-demo.jar \
-    --main-class net.thunderbird.app.ubuntutouch.MainKt --dest /output --app-version 0.1.48 \
+    --main-class net.thunderbird.app.ubuntutouch.MainKt --dest /output --app-version 0.1.49 \
     "${runtime_options[@]}"
-mkdir "$STAGE/payload"
+mkdir "$STAGE/viewer" "$STAGE/payload" "$STAGE/payload/viewer"
+docker run --rm --platform linux/arm64 --network none --cpus "${UT_BUILD_JOBS:-4}" --memory 4g \
+    --user "$(id -u):$(id -g)" -v "$HERE/../viewer:/src:ro" -v "$STAGE/viewer:/build" "$UT_VIEWER_BUILDER_IMAGE" \
+    sh -c "cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build /build -j${UT_BUILD_JOBS:-4} >/dev/null && strip /build/mail-html-viewer"
+cp "$STAGE/viewer/mail-html-viewer" "$STAGE/payload/viewer/"
+docker run --rm --platform linux/arm64 --network none "$UT_VIEWER_BUILDER_IMAGE" cat /BUILD-PACKAGES.txt > "$STAGE/payload/viewer/BUILDER-PACKAGES.txt"
 cp -a "$STAGE/image/mail-demo" "$STAGE/payload/"
 for name in manifest.json mail-demo.apparmor mail-demo.desktop mail-demo.svg launch.sh clickable.yaml; do
     cp "$HERE/$name" "$STAGE/payload/"
@@ -49,7 +55,8 @@ git rev-parse HEAD > "$STAGE/payload/mail-demo/SOURCE-COMMIT.txt"
 git diff --binary HEAD > "$STAGE/payload/mail-demo/SOURCE-CHANGES.patch"
 tar --exclude=build -czf "$STAGE/payload/mail-demo/PORT-SOURCES.tar.gz" \
     app-ubuntu-touch app-composition feature/mail/message/list/api feature/mail/message/list/internal \
-    feature/mail/message/reader/api feature/mail/message/reader/impl \
+    feature/mail/message/reader/api feature/mail/message/reader/impl feature/mail/message/reader/html \
+    library/html-cleaner \
     core/common core/ui/contract settings.gradle.kts gradle/libs.versions.toml docs/engineering/ubuntu-touch-roadmap.md \
     components/ui/bolt/src/commonMain/kotlin/net/thunderbird/components/ui/bolt/atom/textfield/TextFieldOutlinedPassword.kt \
     mail/common/src/main/java/com/fsck/k9/mail/ssl/PlainSocketFactory.kt \

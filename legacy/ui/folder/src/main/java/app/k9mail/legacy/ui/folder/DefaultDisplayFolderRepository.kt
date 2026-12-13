@@ -3,9 +3,9 @@ package app.k9mail.legacy.ui.folder
 import app.k9mail.legacy.mailstore.FolderSettingsChangedListener
 import app.k9mail.legacy.mailstore.FolderTypeMapper
 import app.k9mail.legacy.mailstore.MessageStoreManager
+import app.k9mail.legacy.mailstore.displayFolderOrder
 import app.k9mail.legacy.message.controller.MessagingControllerRegistry
 import app.k9mail.legacy.message.controller.SimpleMessagingListener
-import java.text.Collator
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -31,17 +31,11 @@ class DefaultDisplayFolderRepository(
     private val outboxFolderManager: OutboxFolderManager,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : DisplayFolderRepository {
-    private val sortForDisplay =
-        compareByDescending<DisplayFolder> { it.folder.type == FolderType.INBOX }
-            .thenByDescending { it.folder.type == FolderType.OUTBOX }
-            .thenByDescending { it.folder.type != FolderType.REGULAR }
-            .thenByDescending { it.isInTopGroup }
-            .thenBy(
-                // #10718 use locale-sensitive ordering for folders
-                Collator.getInstance().apply {
-                    decomposition = Collator.CANONICAL_DECOMPOSITION
-                },
-            ) { it.folder.name }
+    private val sortForDisplay = displayFolderOrder<DisplayFolder>(
+        type = { it.folder.type },
+        isInTopGroup = { it.isInTopGroup },
+        name = { it.folder.name },
+    )
 
     private fun getDisplayFolders(
         accountId: AccountId,

@@ -1,14 +1,17 @@
 package net.thunderbird.app.ubuntutouch
 
-import com.fsck.k9.backend.api.FolderInfo
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.ServerSettings
+import com.fsck.k9.mail.internet.MimeMessage
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountIdFactory
 
@@ -92,47 +95,34 @@ object ConfinedMoveRecoveryProbe {
             )
             AccountSettingsStorage(database).insert(account)
             val binding = mailCacheBinding(account)
-            val storage = PersistentBackendStorage(database, account.id.toString())
-            storage.createFolderUpdater().use {
-                it.createFolders(
-                    listOf(
-                        FolderInfo("INBOX", "Inbox", FolderType.INBOX),
-                        FolderInfo("Archive", "Archive", FolderType.REGULAR),
-                    ),
-                )
-            }
-            val source = storage.getFolder("INBOX")
-            source.setFolderExtraNumber("imapUidValidity", 1)
-            storage.getFolder("Archive").setFolderExtraNumber("imapUidValidity", 2)
-            storage.getFolder("Archive").setFolderExtraString(CACHE_BINDING_KEY, binding)
-            database.execute(
-                "INSERT INTO messages(folder,uid,mime,origin_binding,effective_date) VALUES(?,'1',?,?,42)",
-                source.id,
-                bytes(),
-                binding,
-            )
-            database.execute("INSERT INTO flags(folder,uid,flag) VALUES(?,'1','SEEN')", source.id)
-            database.execute("INSERT INTO flags(folder,uid,flag) VALUES(?,'1','X_DOWNLOADED_FULL')", source.id)
-            val moves = MailMoveStore(database)
+            val seeds = StoreTestFixtures(database, directory.toFile())
+            seeds.syncedFolder(account.id, "INBOX", FolderType.INBOX, validity = 1, binding = binding)
+            seeds.syncedFolder(account.id, "Archive", FolderType.REGULAR, validity = 2, binding = binding)
+            seeds.saveMessage(account.id, "INBOX", "1", sourceText())
+            seeds.folder(account.id, "INBOX").setMessageFlag("1", Flag.SEEN, true)
+            val stores = seeds.stores
+            val moves = MailMoveStore(database, stores)
             val claimed = moves.claim(moves.enqueue(MailMessageKey(account.id, "INBOX", "1"), "Archive", kind))
             check(claimed.state == MailMoveState.WORKING && claimed.attempt == 1L)
-            storage.createFolderUpdater().use { it.deleteFolders(listOf("INBOX")) }
-            check(MailMovePayloadStore(database).info(account.id, claimed.id)?.bytes == bytes().size.toLong())
+            seeds.storage(account.id, binding).createFolderUpdater().use { it.deleteFolders(listOf("INBOX")) }
+            check(MailMovePayloadStore(database, stores).info(account.id, claimed.id)?.bytes == bytes().size.toLong())
             beforeClose(database)
+            seeds.close()
         }
     }
 
     internal fun verifyFixture(directory: Path, kind: MailMoveKind = MailMoveKind.MOVE) {
         MailDatabase(directory.resolve("mail.sqlite")).use { database ->
             check(database.query("PRAGMA quick_check") { getText(0) } == listOf("ok"))
-            val moves = MailMoveStore(database)
+            val stores = UtMessageStoreProvider(directory, TestLogger())
+            val moves = MailMoveStore(database, stores)
             val recovered = moves.list(accountId()).single()
             check(recovered.kind == kind)
             check(recovered.state == MailMoveState.UNKNOWN && recovered.uncertain && recovered.attempt == 1L)
             check(runCatching { moves.claim(recovered) }.isFailure)
             check(runCatching { moves.cancelQueued(recovered) }.isFailure)
-            val payloads = MailMovePayloadStore(database)
-            check(payloads.info(accountId(), recovered.id) == MailMovePayloadInfo(bytes().size.toLong(), true, 42L))
+            val payloads = MailMovePayloadStore(database, stores)
+            check(payloads.info(accountId(), recovered.id) == MailMovePayloadInfo(bytes().size.toLong(), true, 42_000L))
             check(payloads.flags(accountId(), recovered.id) == setOf(Flag.SEEN, Flag.X_DOWNLOADED_FULL))
             var offset: Long? = 0L
             val expected = bytes()
@@ -148,19 +138,39 @@ object ConfinedMoveRecoveryProbe {
             check(runCatching { payloads.page(foreign, recovered.id, 0) }.isFailure)
             check(runCatching { payloads.releaseAfterDestinationCache(recovered, "77") }.isFailure)
             check(payloads.info(accountId(), recovered.id) != null)
+            stores.close()
         }
     }
 
     private const val CRASH_EXIT = 77
 
     private fun accountId() = AccountIdFactory.of("00000000-0000-0000-0000-000000000001")
-    private fun bytes() = ByteArray(SOURCE_PAGE_BYTES * 2 + 17) { (it * 31).toByte() }
+    private fun sourceText() =
+        "Subject: Fixture\r\nDate: Thu, 01 Jan 1970 00:00:42 +0000\r\n\r\n" + "b".repeat(SOURCE_PAGE_BYTES * 2 + 17)
+
+    /** The message as the store reassembles it. */
+    private fun bytes(): ByteArray = ByteArrayOutputStream().also {
+        MimeMessage.parseMimeMessage(
+            ByteArrayInputStream(sourceText().toByteArray()),
+            false,
+            silentEngineLogger,
+        ).writeTo(it)
+    }.toByteArray()
+
     private fun cleanup(directory: Path) {
         val owned = setOf("mail.sqlite", "mail.sqlite-journal", "mail.sqlite-wal", "mail.sqlite-shm")
         Files.list(directory).use { stream ->
             val paths = stream.toList()
-            check(paths.all { it.fileName.toString() in owned && Files.isRegularFile(it, LinkOption.NOFOLLOW_LINKS) })
-            paths.forEach(Files::delete)
+            check(
+                paths.all {
+                    (it.fileName.toString() in owned && Files.isRegularFile(it, LinkOption.NOFOLLOW_LINKS)) ||
+                        (
+                            it.fileName.toString() == "thunderbird-store" &&
+                                Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS)
+                            )
+                },
+            )
+            paths.forEach { check(it.toFile().deleteRecursively()) }
         }
         Files.delete(directory)
     }

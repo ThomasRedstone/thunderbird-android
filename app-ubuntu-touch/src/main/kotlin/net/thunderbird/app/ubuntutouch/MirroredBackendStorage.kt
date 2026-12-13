@@ -12,6 +12,7 @@ import com.fsck.k9.mail.internet.MimeMessage
 import java.nio.file.Files
 import java.util.Date
 import net.thunderbird.core.common.mail.Flag
+import net.thunderbird.feature.account.AccountId
 
 /**
  * Sync writes land in Thunderbird's own store ([primary], a `K9BackendStorage`) and are replayed into the older
@@ -24,13 +25,19 @@ import net.thunderbird.core.common.mail.Flag
 internal class MirroredBackendStorage(
     private val primary: BackendStorage,
     private val mirror: BackendStorage,
+    private val origins: MirrorOrigins? = null,
 ) : BackendStorage {
     override fun getFolder(folderServerId: String): BackendFolder =
-        MirroredBackendFolder(primary.getFolder(folderServerId), mirror.getFolder(folderServerId))
+        MirroredBackendFolder(
+            primary.getFolder(folderServerId),
+            mirror.getFolder(folderServerId),
+            origins?.at(folderServerId),
+        )
 
     override fun getFolderServerIds(): List<String> = primary.getFolderServerIds()
 
-    override fun createFolderUpdater(): BackendFolderUpdater = Updater(primary.createFolderUpdater(), mirror)
+    override fun createFolderUpdater(): BackendFolderUpdater =
+        Updater(primary.createFolderUpdater(), mirror, origins)
 
     override fun getExtraString(name: String): String? = primary.getExtraString(name)
 
@@ -46,8 +53,11 @@ internal class MirroredBackendStorage(
         mirror.setExtraNumber(name, value)
     }
 
-    private class Updater(private val primary: BackendFolderUpdater, private val mirror: BackendStorage) :
-        BackendFolderUpdater {
+    private class Updater(
+        private val primary: BackendFolderUpdater,
+        private val mirror: BackendStorage,
+        private val origins: MirrorOrigins?,
+    ) : BackendFolderUpdater {
         override fun createFolders(folders: List<FolderInfo>): Set<Long> {
             val created = primary.createFolders(folders)
             val known = mirror.getFolderServerIds().toSet()
@@ -59,6 +69,7 @@ internal class MirroredBackendStorage(
 
         override fun deleteFolders(folderServerIds: List<String>) {
             primary.deleteFolders(folderServerIds)
+            origins?.forgetFolders(folderServerIds)
             val known = mirror.getFolderServerIds().toSet()
             mirror.createFolderUpdater().use { it.deleteFolders(folderServerIds.filter { id -> id in known }) }
         }
@@ -78,6 +89,7 @@ internal class MirroredBackendStorage(
 internal class MirroredBackendFolder(
     private val primary: BackendFolder,
     private val mirror: BackendFolder,
+    private val origins: FolderOrigins? = null,
 ) : BackendFolder {
     override val name: String get() = primary.name
     override val visibleLimit: Int get() = primary.visibleLimit
@@ -88,11 +100,13 @@ internal class MirroredBackendFolder(
     override fun destroyMessages(messageServerIds: List<String>) {
         primary.destroyMessages(messageServerIds)
         mirror.destroyMessages(messageServerIds)
+        origins?.forget(messageServerIds)
     }
 
     override fun clearAllMessages() {
         primary.clearAllMessages()
         mirror.clearAllMessages()
+        origins?.forgetAll()
     }
 
     override fun getMoreMessages(): BackendFolder.MoreMessages = primary.getMoreMessages()
@@ -136,6 +150,7 @@ internal class MirroredBackendFolder(
                 }
             mirror.saveMessage(copy(), downloadState)
             primary.saveMessage(copy(), downloadState)
+            origins?.record(checkNotNull(message.uid))
         } finally {
             Files.deleteIfExists(copyFile)
         }
@@ -155,4 +170,25 @@ internal class MirroredBackendFolder(
         primary.setFolderExtraNumber(name, value)
         mirror.setFolderExtraNumber(name, value)
     }
+}
+
+/** Records, for every message the mirror writes, which account connection it came through. */
+internal class MirrorOrigins(
+    private val store: MessageOriginStore,
+    private val account: AccountId,
+    private val binding: String,
+) {
+    fun at(folder: String) = FolderOrigins(store, account, binding, folder)
+    fun forgetFolders(folders: Collection<String>) = store.forgetFolders(account, folders)
+}
+
+internal class FolderOrigins(
+    private val store: MessageOriginStore,
+    private val account: AccountId,
+    private val binding: String,
+    private val folder: String,
+) {
+    fun record(uid: String) = store.record(account, folder, uid, binding)
+    fun forget(uids: Collection<String>) = store.forget(account, folder, uids)
+    fun forgetAll() = store.forgetAll(account, folder)
 }

@@ -1,6 +1,8 @@
 package net.thunderbird.app.ubuntutouch
 
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderType
+import net.thunderbird.feature.mail.folder.api.SpecialFolderSelectionStrategy
 
 internal enum class SentCopyState { WAITING, WORKING, SAVED, UNKNOWN }
 internal data class SentCopy(
@@ -22,20 +24,19 @@ internal data class SentCopyClaim(
 
 /** Copy state is independent from SMTP delivery. Only acknowledged SENT rows can be filed. */
 @Suppress("MagicNumber") // Fixed SQL projection indices.
-internal class SentCopyStore(private val database: MailDatabase) {
-    fun folders(account: AccountId): List<MailFolder> = database.query(
-        "SELECT server_id,name FROM folders WHERE account=? ORDER BY name",
-        account.toString(),
-    ) { MailFolder(getText(0), getText(1)) }
+internal class SentCopyStore(private val database: MailDatabase, private val stores: UtMessageStoreProvider) {
+    private val selection = SpecialFolderSelectionStrategy()
+
+    fun folders(account: AccountId): List<MailFolder> =
+        StoreMailReads(stores).folders(account).sortedBy { it.name }
 
     fun target(account: AccountId): String? {
         val configured = database.query("SELECT folder FROM sent_settings WHERE account=?", account.toString()) {
             if (isNull(0)) null else getText(0)
         }
         if (configured.isNotEmpty()) return configured.single()
-        return database.query("SELECT server_id FROM folders WHERE account=? AND type='SENT'", account.toString()) {
-            getText(0)
-        }.singleOrNull()
+        // Thunderbird's own automatic choice: the first folder the store knows as Sent.
+        return selection.selectSpecialFolder(StoreMailReads(stores).remoteFolders(account), FolderType.SENT)?.serverId
     }
 
     fun configure(account: AccountId, folder: String?) {

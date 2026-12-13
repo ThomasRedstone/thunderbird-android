@@ -105,7 +105,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
                 }
             }
             single { OAuthProviderRegistry() }
-            single { UtAccountManager(get(), get(), get()) }
+            single { UtAccountManager(get(), get(), get(), onDeleted = { get<UtMessageStoreProvider>().delete(it) }) }
             single { ManagedOAuthCredentialStore(get()) }
             single { OAuthTokenStore(get<ManagedOAuthCredentialStore>()) }
             single { JdkOAuthTokenHttp() } onClose { it?.close() }
@@ -127,18 +127,18 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
                 )
             }
             single<LiveMailRepository> { PersistentLiveMailRepository(get(), get(), get(), get()) }
-            single<ServerSearchOperations> { PersistentServerSearchOperations(get(), get(), get()) }
+            single<ServerSearchOperations> { PersistentServerSearchOperations(get(), get(), get(), get()) }
             factory { ServerSearchViewModel(get(), get()) }
             single { UtMessageStoreProvider(mailDatabasePath().parent, engineLogger(get())) } onClose { it?.close() }
             single { MailSortPreferences(mailDatabasePath().resolveSibling("mail-sort")) }
             single<MessageHtmlViewer> { messageHtmlViewer(isUbuntuTouch) }
             factory { LiveMailViewModel(get(), get(), sortPreferences = get(), htmlViewer = get()) }
             single { MessageSaveRuntime(get(), get(), mailDatabasePath().parent, currentAppId()) }
-            single<MailMoveOperations> { PersistentMailMoveOperations(get(), get(), get()) }
+            single<MailMoveOperations> { PersistentMailMoveOperations(get(), get(), get(), get()) }
             single { MailMoveViewModel(get()) }
             single { OutgoingMailStore(get()) }
             single<OutgoingTransport> { SessionOutgoingTransport(get()) }
-            single { SentCopyStore(get()) }
+            single { SentCopyStore(get(), get()) }
             single<SentCopyTransport> { SessionSentCopyTransport(get()) }
             single { SentCopyFiler(get(), get()) }
             single { OutgoingMailSender(get(), get(), get()) }

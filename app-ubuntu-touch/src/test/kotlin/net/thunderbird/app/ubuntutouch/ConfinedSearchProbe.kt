@@ -1,12 +1,9 @@
 package net.thunderbird.app.ubuntutouch
 
-import com.fsck.k9.backend.api.FolderInfo
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.FolderType
-import com.fsck.k9.mail.MessageDownloadState
 import com.fsck.k9.mail.ServerSettings
-import com.fsck.k9.mail.internet.MimeMessage
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Base64
@@ -56,38 +53,37 @@ internal object SearchRuntimeFixture {
         val path = directory.resolve("mail.sqlite")
         val primary = account("Primary")
         val secondary = account("Secondary")
-        UtMessageStoreProvider(directory, logger).use { stores ->
-            MailDatabase(path).use { database -> seed(database, stores, listOf(primary, secondary)) }
-        }
+        MailDatabase(path).use { database -> seed(database, directory, listOf(primary, secondary)) }
         val before = bodyFiles(directory.resolve("mime"))
-        UtMessageStoreProvider(directory, logger).use { stores ->
-            MailDatabase(path).use { database ->
-                val manager = UtAccountManager(AccountSettingsStorage(database), noSecrets)
-                val sessions =
-                    ForegroundMailSessionFactory(
-                        manager,
-                        database,
-                        JvmTrustedSocketFactory(),
-                        logger,
-                        directory.resolve("mime"),
-                    )
-                val repository = PersistentLiveMailRepository(database, sessions, stores = stores)
-                val model = withContext(Dispatchers.Main) { LiveMailViewModel(manager, repository) }
-                try {
-                    withContext(Dispatchers.Main) { navigate(model, primary, secondary) }
-                    check(PendingFlagStore(database).list(primary.id).isEmpty())
-                    check(PendingFlagStore(database).list(secondary.id).single().folder == "INBOX")
-                    check(OutgoingMailStore(database).list(primary.id).isEmpty())
-                    check(OutgoingMailStore(database).list(secondary.id).single().state == OutgoingState.DRAFT)
-                    val attachments = CachedAttachmentStore(stores, directory.resolve("exports"))
-                    val info = attachments.list(secondary.id, "INBOX", "1").single()
-                    attachments.prepare(secondary.id, "INBOX", "1", info.reference).use {
-                        check(Files.readAllBytes(it.file).contentEquals(byteArrayOf(0, 1, 2, 3, 4, 5)))
-                    }
-                    Files.list(directory.resolve("exports")).use { check(it.count() == 0L) }
-                } finally {
-                    withContext(Dispatchers.Main) { model.close() }
+        MailDatabase(path).use { database ->
+            val stores = UtMessageStoreProvider(directory, logger)
+            val manager = UtAccountManager(AccountSettingsStorage(database), noSecrets)
+            val sessions =
+                ForegroundMailSessionFactory(
+                    manager,
+                    database,
+                    JvmTrustedSocketFactory(),
+                    logger,
+                    directory.resolve("mime"),
+                    stores = stores,
+                )
+            val repository = PersistentLiveMailRepository(database, sessions, stores = stores)
+            val model = withContext(Dispatchers.Main) { LiveMailViewModel(manager, repository) }
+            try {
+                withContext(Dispatchers.Main) { navigate(model, primary, secondary) }
+                check(PendingFlagStore(database, stores).list(primary.id).isEmpty())
+                check(PendingFlagStore(database, stores).list(secondary.id).single().folder == "INBOX")
+                check(OutgoingMailStore(database).list(primary.id).isEmpty())
+                check(OutgoingMailStore(database).list(secondary.id).single().state == OutgoingState.DRAFT)
+                val attachments = CachedAttachmentStore(stores, directory.resolve("exports"))
+                val info = attachments.list(secondary.id, "INBOX", "1").single()
+                attachments.prepare(secondary.id, "INBOX", "1", info.reference).use {
+                    check(Files.readAllBytes(it.file).contentEquals(byteArrayOf(0, 1, 2, 3, 4, 5)))
                 }
+                Files.list(directory.resolve("exports")).use { check(it.count() == 0L) }
+            } finally {
+                withContext(Dispatchers.Main) { model.close() }
+                stores.close()
             }
         }
         check(bodyFiles(directory.resolve("mime")) == before) { "Cached MIME resources were not released" }
@@ -122,32 +118,23 @@ internal object SearchRuntimeFixture {
         check(model.state.value.searchHits.size == 2 && model.state.value.notice == null)
     }
 
-    private suspend fun seed(database: MailDatabase, stores: UtMessageStoreProvider, accounts: List<UtMailAccount>) {
-        for (account in accounts) {
-            AccountSettingsStorage(database).insert(account)
-            val storage = PersistentBackendStorage(database, account.id.toString())
-            storage.createFolderUpdater().use {
-                it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
+    private fun seed(database: MailDatabase, directory: Path, accounts: List<UtMailAccount>) =
+        StoreTestFixtures(database, directory.toFile()).use { fixtures ->
+            for (account in accounts) {
+                AccountSettingsStorage(database).insert(account)
+                fixtures.syncedFolder(account.id, "INBOX", FolderType.INBOX, 42)
+                val text = Base64.getEncoder().encodeToString("Body ${account.displayName} λ".toByteArray())
+                val raw = "From: sender@example.invalid\r\nSubject: Shared subject\r\n" +
+                    "Message-ID: <${account.id}@example.invalid>\r\n" +
+                    "Content-Type: multipart/mixed; boundary=fixture\r\n\r\n" +
+                    "--fixture\r\nContent-Type: text/plain; charset=utf-8\r\n" +
+                    "Content-Transfer-Encoding: base64\r\n\r\n$text\r\n" +
+                    "--fixture\r\nContent-Type: application/octet-stream\r\n" +
+                    "Content-Disposition: attachment; filename=fixture.bin\r\n" +
+                    "Content-Transfer-Encoding: base64\r\n\r\nAAECAwQF\r\n--fixture--\r\n"
+                fixtures.saveMessage(account.id, "INBOX", "1", raw)
             }
-            val folder = storage.getFolder("INBOX")
-            folder.setFolderExtraNumber("imapUidValidity", 42)
-            val text = Base64.getEncoder().encodeToString("Body ${account.displayName} λ".toByteArray())
-            val raw = "From: sender@example.invalid\r\nSubject: Shared subject\r\n" +
-                "Message-ID: <${account.id}@example.invalid>\r\n" +
-                "Content-Type: multipart/mixed; boundary=fixture\r\n\r\n" +
-                "--fixture\r\nContent-Type: text/plain; charset=utf-8\r\n" +
-                "Content-Transfer-Encoding: base64\r\n\r\n$text\r\n" +
-                "--fixture\r\nContent-Type: application/octet-stream\r\n" +
-                "Content-Disposition: attachment; filename=fixture.bin\r\n" +
-                "Content-Transfer-Encoding: base64\r\n\r\nAAECAwQF\r\n--fixture--\r\n"
-            val message = MimeMessage.parseMimeMessage(raw.byteInputStream(), true, silentEngineLogger).apply {
-                uid =
-                    "1"
-            }
-            folder.saveMessage(message, MessageDownloadState.FULL)
-            stores.seedMessage(account.id, "1", raw)
         }
-    }
 
     private fun account(name: String): UtMailAccount {
         val id = AccountIdFactory.create()

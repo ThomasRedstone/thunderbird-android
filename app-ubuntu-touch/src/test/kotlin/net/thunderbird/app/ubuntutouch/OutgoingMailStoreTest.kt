@@ -30,8 +30,13 @@ class OutgoingMailStoreTest {
         BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
     }
 
+    private val registry = StoreFixtureRegistry { directory.root }
+
+    private fun seeds(database: MailDatabase): StoreTestFixtures = registry.of(database)
+
     @After
     fun restoreMimeDirectory() {
+        registry.close()
         BinaryTempFileBody.setTempDirectory(previousMimeDirectory)
     }
 
@@ -181,7 +186,7 @@ class OutgoingMailStoreTest {
             assertThat(OutgoingMailStore(database).list(accountId)).isEqualTo(emptyList())
             assertThat(SignonIdentityIndex(database).find("fixture")).isEqualTo(42L)
             assertThat(AccountSettingsStorage(database).all().single().id).isEqualTo(accountId)
-            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(19L)
+            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(20L)
         }
     }
 
@@ -388,7 +393,7 @@ class OutgoingMailStoreTest {
             assertThat(testSubject.get(account, id).bcc).isEqualTo("blind@example.invalid")
             assertThat(testSubject.get(account, id).hasUncertainAttempt).isFalse()
             assertThat(testSubject.claim(account, id) != null).isTrue()
-            assertThat(PendingFlagStore(database).list(account).isEmpty()).isTrue()
+            assertThat(PendingFlagStore(database, seeds(database).stores).list(account).isEmpty()).isTrue()
         }
     }
 
@@ -399,6 +404,14 @@ class OutgoingMailStoreTest {
             val account = account(database)
             val store = OutgoingMailStore(database)
             val draft = queued(store, account)
+            database.execute("DROP TABLE pending_flags")
+            database.execute(
+                "CREATE TABLE pending_flags (id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, " +
+                    "folder INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE, uid TEXT NOT NULL, " +
+                    "flag TEXT NOT NULL, enabled INTEGER NOT NULL, uid_validity INTEGER NOT NULL, " +
+                    "UNIQUE(account,folder,uid,flag))",
+            )
             database.execute(
                 "INSERT INTO folders(account,server_id,name,type) VALUES(?,'INBOX','Inbox','INBOX')",
                 account.id.toString(),
@@ -424,7 +437,9 @@ class OutgoingMailStoreTest {
             assertThat(testSubject.get(account, id).inReplyTo).isEqualTo("")
             assertThat(testSubject.get(account, id).references).isEqualTo("")
             assertThat(testSubject.claim(account, id) != null).isTrue()
-            assertThat(PendingFlagStore(database).list(account).single().uidValidity).isEqualTo(42L)
+            val pending = PendingFlagStore(database, seeds(database).stores).list(account).single()
+            assertThat(pending.uidValidity).isEqualTo(42L)
+            assertThat(pending.folder).isEqualTo("INBOX")
         }
     }
 
@@ -456,7 +471,7 @@ class OutgoingMailStoreTest {
             val testSubject = OutgoingMailStore(database)
             assertThat(testSubject.get(account, id).inReplyTo).isEqualTo("<parent@example.invalid>")
             assertThat(checkNotNull(testSubject.claim(account, id)).contentEquals(raw)).isTrue()
-            assertThat(SentCopyStore(database).status(account, id)).isEqualTo(null)
+            assertThat(SentCopyStore(database, seeds(database).stores).status(account, id)).isEqualTo(null)
         }
     }
 

@@ -17,6 +17,7 @@ internal class UtAccountManager(
     private val storage: AccountSettingsStorage,
     private val credentials: CredentialStore,
     private val oauthProviders: OAuthProviderRegistry = OAuthProviderRegistry(),
+    private val onDeleted: (AccountId) -> Unit = {},
 ) : AccountManager<UtMailAccount>, AccountRepository {
     private val accounts = MutableStateFlow(storage.all())
     private val sessions = mutableMapOf<MailSessionResources, UtMailAccount>()
@@ -125,6 +126,7 @@ internal class UtAccountManager(
         credentials.delete(account.credentialKey)
         retireAccountSessions(accountId)
         storage.delete(accountId)
+        onDeleted(accountId)
         reload()
         storage.completeCredentialCleanup(account.credentialKey)
     }

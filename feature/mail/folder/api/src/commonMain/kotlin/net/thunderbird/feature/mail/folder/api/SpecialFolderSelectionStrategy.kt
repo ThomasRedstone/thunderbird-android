@@ -1,13 +1,12 @@
-package com.fsck.k9.mailstore
+package net.thunderbird.feature.mail.folder.api
 
 import net.thunderbird.feature.mail.folder.FolderType
-import net.thunderbird.feature.mail.folder.api.RemoteFolder
 
 /**
  * Implements the automatic special folder selection strategy.
  */
-class SpecialFolderSelectionStrategy {
-    fun selectSpecialFolder(
+public class SpecialFolderSelectionStrategy {
+    public fun selectSpecialFolder(
         folders: List<RemoteFolder>,
         type: FolderType,
     ): RemoteFolder? {

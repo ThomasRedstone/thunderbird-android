@@ -88,14 +88,17 @@ object ConfinedMoveProtocolProbe {
         MailDatabase(directory.resolve("mail.sqlite")).use { database ->
             val accounts = manager(database)
             accounts.createWithPasswords(account, AccountPasswords(PASSWORD, PASSWORD))
-            val sessions = ForegroundMailSessionFactory(
-                accounts,
-                database,
-                JvmTrustedSocketFactory(systemTrustManager(trust)),
-                logger,
-                directory.resolve("mime"),
-            )
-            exerciseFiling(database, accounts, sessions, unknown, role, kind)
+            UtMessageStoreProvider(directory, logger).use { stores ->
+                val sessions = ForegroundMailSessionFactory(
+                    accounts,
+                    database,
+                    JvmTrustedSocketFactory(systemTrustManager(trust)),
+                    logger,
+                    directory.resolve("mime"),
+                    stores = stores,
+                )
+                exerciseFiling(database, accounts, sessions, stores, unknown, role, kind)
+            }
         }
         check(logs == 0)
     }
@@ -104,6 +107,7 @@ object ConfinedMoveProtocolProbe {
         database: MailDatabase,
         accounts: UtAccountManager,
         sessions: ForegroundMailSessionFactory,
+        stores: UtMessageStoreProvider,
         unknown: Boolean,
         role: MailFolderRole?,
         kind: MailMoveKind,
@@ -117,7 +121,7 @@ object ConfinedMoveProtocolProbe {
         val repository = PersistentLiveMailRepository(database, sessions)
         val original = repository.messages(account.id, "INBOX").single()
         val uid = original.id
-        val operations = PersistentMailMoveOperations(database, accounts, sessions)
+        val operations = PersistentMailMoveOperations(database, accounts, sessions, stores)
         val key = MailMessageKey(account.id, "INBOX", uid)
         operations.verify(key, MailOperation())
         if (role != null) {
@@ -129,7 +133,7 @@ object ConfinedMoveProtocolProbe {
         val complete = operations.submit(queued, MailOperation(), acknowledgeDuplicateRisk = false)
         val expected = if (unknown) MailMoveState.UNKNOWN else MailMoveState.COMPLETE
         check(complete.state == expected)
-        val payloads = MailMovePayloadStore(database)
+        val payloads = MailMovePayloadStore(database, stores)
         check(payloads.info(account.id, complete.id) != null)
         check(operations.reconcile(complete, MailOperation()))
         if (kind == MailMoveKind.COPY) {
@@ -140,7 +144,7 @@ object ConfinedMoveProtocolProbe {
         val destination = repository.messages(account.id, "Archive").single()
         check(repository.content(account.id, "Archive", destination.id).body.trim() == "Controlled incoming body")
         check((payloads.info(account.id, complete.id) != null) == unknown)
-        check(MailMoveStore(database).get(account.id, complete.id).state == expected)
+        check(MailMoveStore(database, stores).get(account.id, complete.id).state == expected)
         check(runCatching { operations.submit(complete, MailOperation(), false) }.isFailure)
     }
 

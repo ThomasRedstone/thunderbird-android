@@ -2,7 +2,7 @@ package net.thunderbird.app.common.feature.mail.message.mapper
 
 import android.net.Uri
 import com.eygraber.uri.toKmpUri
-import com.fsck.k9.helper.Utility
+import com.fsck.k9.helper.MessageIdUtility
 import com.fsck.k9.mail.Address
 import com.fsck.k9.mail.Part
 import com.fsck.k9.mail.internet.MessageExtractor
@@ -118,11 +118,11 @@ internal class LegacyToDomainMessageMapper(
         return MessageHeaders(
             messageId = MessageHeaderId(messageId.orEmpty()),
             references = references.firstOrNull()
-                ?.let(Utility::extractMessageIds)
+                ?.let(MessageIdUtility::extractMessageIds)
                 ?.map(::MessageHeaderId)
                 ?: emptyList(),
             inReplyTo = inReplyToHeader.firstOrNull()
-                ?.let(Utility::extractMessageIds)
+                ?.let(MessageIdUtility::extractMessageIds)
                 ?.map(::MessageHeaderId)
                 ?: emptyList(),
             extra = headers

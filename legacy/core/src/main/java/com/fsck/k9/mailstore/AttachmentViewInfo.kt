@@ -5,6 +5,8 @@ import androidx.core.net.toUri
 import com.fsck.k9.helper.MimeTypeUtil
 import com.fsck.k9.mail.Part
 import net.thunderbird.feature.mail.message.reader.api.domain.mapper.AttachmentViewInfoMapper
+import net.thunderbird.feature.mail.message.reader.api.domain.mapper.UNKNOWN_ATTACHMENT_SIZE
+import net.thunderbird.feature.mail.message.reader.api.domain.mapper.toAttachmentUiItem
 import net.thunderbird.feature.mail.message.reader.api.ui.attachment.AttachmentUri
 import net.thunderbird.feature.mail.message.reader.api.ui.attachment.AttachmentUiItem
 
@@ -59,7 +61,7 @@ class AttachmentViewInfo(
     override fun getPart(): Part? = part
 
     companion object {
-        const val UNKNOWN_SIZE: Long = -1
+        const val UNKNOWN_SIZE: Long = UNKNOWN_ATTACHMENT_SIZE
     }
 }
 
@@ -69,60 +71,7 @@ class DefaultAttachmentViewInfoMapper(
     override fun AttachmentViewInfoMapper.AttachmentMetadata<Part>.toUiItem(
         encrypted: Boolean,
     ): AttachmentUiItem<Part> {
-        val size = getSize()
-        val formattedSize = when (size) {
-            AttachmentViewInfo.UNKNOWN_SIZE -> ""
-            else -> sizeFormatter(size)
-        }
-        return when {
-            isSupportedImage && isContentAvailable ->
-                AttachmentUiItem.RemoteImage(
-                    id = AttachmentUri(uri),
-                    url = uri,
-                    filename = filename,
-                    formattedSize = formattedSize,
-                    size = size,
-                    mimeType = getMimeType(),
-                    part = getPart(),
-                    downloaded = isContentAvailable,
-                    encrypted = encrypted,
-                )
-
-            isSupportedImage && isInlineAttachment() ->
-                AttachmentUiItem.InlinedImage(
-                    id = AttachmentUri(uri),
-                    rawBase64 = uri,
-                    filename = filename,
-                    formattedSize = formattedSize,
-                    size = size,
-                    mimeType = getMimeType(),
-                    part = getPart(),
-                    downloaded = isContentAvailable,
-                    encrypted = encrypted,
-                )
-
-            isInlineAttachment() -> AttachmentUiItem.InlinedFile(
-                id = AttachmentUri(uri),
-                filename = filename,
-                formattedSize = formattedSize,
-                size = size,
-                mimeType = getMimeType(),
-                part = getPart(),
-                downloaded = isContentAvailable,
-                encrypted = encrypted,
-            )
-
-            else -> AttachmentUiItem.File(
-                id = AttachmentUri(uri),
-                filename = filename,
-                formattedSize = formattedSize,
-                size = size,
-                mimeType = getMimeType(),
-                part = getPart(),
-                downloaded = isContentAvailable,
-                encrypted = encrypted,
-            )
-        }
+        return toAttachmentUiItem(encrypted, sizeFormatter)
     }
 
     override fun AttachmentUiItem<Part>.toDomainItem(): AttachmentViewInfoMapper.AttachmentMetadata<Part> =

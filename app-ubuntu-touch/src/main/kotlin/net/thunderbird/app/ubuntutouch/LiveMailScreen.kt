@@ -136,14 +136,18 @@ private fun CachedReader(
     val previous = adjacentMessage(ids, content.summary.id, -1)
     val next = adjacentMessage(ids, content.summary.id, 1)
     val saveRequest = state.saveRequest()
+    val accountAddress = state.accounts.find { it.id == state.account }?.address
     Column(modifier) {
         ReaderTools(state, onSave, onMove, onEvent)
         MessageReaderPage(
             MessageReaderPageContent(
                 subject = content.summary.subject,
-                sender = content.summary.sender,
+                sender = content.readerSender(),
                 body = content.body,
                 accountName = state.accounts.find { it.id == state.account }?.displayName,
+                recipients = content.readerRecipients(accountAddress),
+                recipientGroups = content.readerRecipientGroups(accountAddress),
+                date = content.readerDate(),
                 complete = content.complete,
                 plainText = content.plainText,
                 unread = content.summary.unread,

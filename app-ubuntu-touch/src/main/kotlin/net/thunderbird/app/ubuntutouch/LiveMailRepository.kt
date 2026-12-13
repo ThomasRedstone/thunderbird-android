@@ -21,6 +21,7 @@ internal data class MailContent(
     val attachments: List<MailAttachmentInfo> = emptyList(),
     /** Sanitized display HTML from Thunderbird's extractor; null when only the text body is available. */
     val html: String? = null,
+    val recipients: MailRecipients = MailRecipients(),
 )
 
 /** Local reads never request credentials or initiate network activity. Blocking methods require an IO caller. */
@@ -115,6 +116,7 @@ internal class PersistentLiveMailRepository(
                 text != null,
                 if (complete) attachmentParts(message).map(::attachmentInfo) else emptyList(),
                 bodyHtml?.let { renderer -> runCatching { renderer.render(message) }.getOrNull() },
+                mailRecipients(message),
             )
         }
     }

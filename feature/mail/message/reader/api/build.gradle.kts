@@ -15,6 +15,8 @@ kotlin {
             implementation(projects.core.common)
             implementation(projects.core.ui.contract)
             implementation(projects.core.featureflag)
+            implementation(projects.core.preference.api)
+            implementation(libs.kotlinx.datetime)
             implementation(projects.feature.account.api)
 
             implementation(libs.jetbrains.compose.ui.tooling)

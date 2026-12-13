@@ -10,6 +10,8 @@ import com.fsck.k9.ui.R
 import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListPreferencesManager
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderAddress
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRecipientFormatter
 
 /**
  * Get the display name for a recipient to be shown in the message view screen.
@@ -25,6 +27,8 @@ internal class RealMessageViewRecipientFormatter(
     private val contactNameColor: Int?,
     private val meText: String,
 ) : MessageViewRecipientFormatter {
+    private val sharedFormatter = ReaderRecipientFormatter(meText)
+
     override fun getDisplayName(address: Address, account: LegacyAccount): CharSequence {
         val identity = account.findIdentity(address)
         if (identity != null) {
@@ -61,18 +65,7 @@ internal class RealMessageViewRecipientFormatter(
     }
 
     private fun buildDisplayName(address: Address): CharSequence {
-        return address.personal?.takeIf {
-            it.isNotBlank() && !it.equals(meText, ignoreCase = true) && !isSpoofAddress(it)
-        } ?: address.address
-    }
-
-    private fun isSpoofAddress(displayName: String): Boolean {
-        val atIndex = displayName.indexOf('@')
-        return if (atIndex > 0) {
-            displayName[atIndex - 1] != '('
-        } else {
-            false
-        }
+        return sharedFormatter.displayName(ReaderAddress(address.address, address.personal))
     }
 }
 

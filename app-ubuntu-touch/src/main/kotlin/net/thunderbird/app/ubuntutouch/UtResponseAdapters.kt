@@ -61,7 +61,7 @@ internal object UtQuoteResources : QuoteResources {
     override fun replyHeader(sender: String, sentDate: String) = "On $sentDate, $sender wrote:"
 }
 
-/** Fixed default settings; `QuoteDateFormatter` only reads the privacy time-zone flag. */
+/** Fixed default settings with debug logging off; read by `QuoteDateFormatter` and the message store. */
 internal class UtGeneralSettingsManager : GeneralSettingsManager {
     private val settings = MutableStateFlow(GeneralSettings(platformConfigProvider = UtPlatformConfig))
 

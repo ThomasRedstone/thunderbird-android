@@ -11,11 +11,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.concurrent.ConcurrentHashMap
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import net.thunderbird.components.core.logging.Logger
-import net.thunderbird.core.common.appConfig.PlatformConfigProvider
-import net.thunderbird.core.preference.GeneralSettings
 import net.thunderbird.core.preference.GeneralSettingsManager
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.list.LocalMessageUidPrefixProvider
@@ -136,29 +132,4 @@ internal class UtMessageStoreProvider(
 /** Same prefix as Thunderbird's internal `DefaultLocalMessageUidPrefixProvider`, which is not visible to apps. */
 internal class UtLocalMessageUidPrefixProvider : LocalMessageUidPrefixProvider {
     override fun get(): String = "K9LOCAL:"
-}
-
-/** In-memory general settings with debug logging off, so store code never logs file names. */
-internal class UtGeneralSettingsManager : GeneralSettingsManager {
-    private val settings = MutableStateFlow(
-        GeneralSettings(
-            platformConfigProvider = object : PlatformConfigProvider {
-                override val isDebug: Boolean = false
-            },
-        ),
-    )
-
-    override fun save(config: GeneralSettings) {
-        settings.value = config
-    }
-
-    override fun getConfig(): GeneralSettings = settings.value
-
-    override fun getConfigFlow(): Flow<GeneralSettings> = settings
-
-    @Deprecated("Use getConfig()", ReplaceWith("getConfig()"))
-    override fun getSettings(): GeneralSettings = settings.value
-
-    @Deprecated("Use getConfigFlow()", ReplaceWith("getConfigFlow()"))
-    override fun getSettingsFlow(): Flow<GeneralSettings> = settings
 }

@@ -1,6 +1,7 @@
 package com.fsck.k9.view
 
 import com.fsck.k9.helper.ListHeaders
+import net.thunderbird.feature.mail.message.composer.response.ListPostAddresses
 import net.thunderbird.feature.mail.message.composer.response.ReplyToParser
 import com.fsck.k9.mail.Message
 import com.fsck.k9.mailstore.AttachmentResolver
@@ -18,7 +19,8 @@ internal val viewDiModule = module {
         @OptIn(ExperimentalTime::class)
         RelativeDateTimeFormatter(context = get(), clock = get())
     }
-    factory { ReplyToParser(ListHeaders.listPostAddresses(get())) }
+    factory<ListPostAddresses> { ListHeaders.listPostAddresses(get()) }
+    factory { ReplyToParser(get()) }
     factory<ReplyActionStrategy<LegacyAccount, Message>> {
         LegacyReplyActionStrategy(
             replyRoParser = get(),

@@ -871,6 +871,20 @@ public class MimeTypeUtil {
             { "zmm", "application/vnd.handheld-entertainment+xml" }
     };
 
+    /**
+     * Platform specific lookup of a MIME type by file extension (lower case, without the dot). On Android this is
+     * backed by {@code android.webkit.MimeTypeMap}; without one only the built-in table is used.
+     */
+    public interface ExtensionMimeTypeLookup {
+        String getMimeTypeFromExtension(String extension);
+    }
+
+    private static volatile ExtensionMimeTypeLookup extensionMimeTypeLookup = null;
+
+    public static void setExtensionMimeTypeLookup(ExtensionMimeTypeLookup lookup) {
+        extensionMimeTypeLookup = lookup;
+    }
+
     public static boolean isDefaultMimeType(String mimeType) {
         return isSameMimeType(mimeType, DEFAULT_ATTACHMENT_MIME_TYPE);
     }
@@ -881,7 +895,10 @@ public class MimeTypeUtil {
 
         if (filename != null && filename.lastIndexOf('.') != -1) {
             extension = filename.substring(filename.lastIndexOf('.') + 1).toLowerCase(Locale.US);
-            returnedType = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
+            ExtensionMimeTypeLookup lookup = extensionMimeTypeLookup;
+            if (lookup != null) {
+                returnedType = lookup.getMimeTypeFromExtension(extension);
+            }
         }
         // If the MIME type set by the user's mailer is application/octet-stream, try to figure
         // out whether there's a sane file type extension.

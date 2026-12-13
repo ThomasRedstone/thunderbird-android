@@ -34,7 +34,7 @@ class K9MessageStore(
     private val attachmentFileManager = AttachmentFileManager(storageFilesProvider, generalSettingsManager, logger)
     private val threadMessageOperations = ThreadMessageOperations()
     private val saveMessageOperations = SaveMessageOperations(
-        lockableDatabase = database,
+        lockableDatabase = sharedDatabase,
         attachmentFileManager = attachmentFileManager,
         partInfoExtractor = basicPartInfoExtractor,
         threadMessageOperations = threadMessageOperations,

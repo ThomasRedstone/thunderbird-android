@@ -3,7 +3,9 @@ package com.fsck.k9
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.webkit.MimeTypeMap
 import com.fsck.k9.core.BuildConfig
+import com.fsck.k9.helper.MimeTypeUtil
 import com.fsck.k9.job.K9JobManager
 import com.fsck.k9.mail.internet.BinaryTempFileBody
 import com.fsck.k9.notification.NotificationController
@@ -38,6 +40,9 @@ object Core : KoinComponent {
 
     fun init(context: Context) {
         BinaryTempFileBody.setTempDirectory(context.cacheDir)
+        MimeTypeUtil.setExtensionMimeTypeLookup { extension ->
+            MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
+        }
 
         setServicesEnabled(context)
 

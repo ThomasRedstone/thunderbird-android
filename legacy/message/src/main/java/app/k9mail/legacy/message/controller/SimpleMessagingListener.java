@@ -4,7 +4,6 @@ package app.k9mail.legacy.message.controller;
 
 import java.util.List;
 
-import android.content.Context;
 import com.fsck.k9.mail.Message;
 import com.fsck.k9.mail.Part;
 import net.thunderbird.feature.account.AccountId;
@@ -57,11 +56,11 @@ public abstract class SimpleMessagingListener implements MessagingListener {
     }
 
     @Override
-    public void checkMailStarted(Context context, AccountId accountId) {
+    public void checkMailStarted(AccountId accountId) {
     }
 
     @Override
-    public void checkMailFinished(Context context, AccountId accountId) {
+    public void checkMailFinished(AccountId accountId) {
     }
 
     @Override

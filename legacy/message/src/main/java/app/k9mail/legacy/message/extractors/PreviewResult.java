@@ -1,7 +1,7 @@
 package app.k9mail.legacy.message.extractors;
 
 
-import androidx.annotation.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 
 public class PreviewResult {
@@ -14,7 +14,7 @@ public class PreviewResult {
         this.previewText = previewText;
     }
 
-    public static PreviewResult text(@NonNull String previewText) {
+    public static PreviewResult text(@NotNull String previewText) {
         return new PreviewResult(PreviewType.TEXT, previewText);
     }
 

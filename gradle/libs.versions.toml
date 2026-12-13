@@ -166,6 +166,7 @@ tb-quality-detekt = { id = "net.thunderbird.gradle.plugin.quality.detekt" }
 tb-quality-spotless = { id = "net.thunderbird.gradle.plugin.quality.spotless" }
 
 [libraries]
+androidx-sqlite = { module = "androidx.sqlite:sqlite", version = "2.7.1" }
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version = "2.7.1" }
 android-billing = { module = "com.android.billingclient:billing", version.ref = "androidBilling" }
 android-billing-ktx = { module = "com.android.billingclient:billing-ktx", version.ref = "androidBilling" }

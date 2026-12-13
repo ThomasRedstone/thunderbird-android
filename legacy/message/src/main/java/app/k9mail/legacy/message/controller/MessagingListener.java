@@ -3,7 +3,6 @@ package app.k9mail.legacy.message.controller;
 
 
 import java.util.List;
-import android.content.Context;
 import com.fsck.k9.mail.Message;
 import com.fsck.k9.mail.Part;
 import net.thunderbird.feature.account.AccountId;
@@ -24,8 +23,8 @@ public interface MessagingListener {
     void loadMessageRemoteFinished(AccountId accountId, long folderId, String uid);
     void loadMessageRemoteFailed(AccountId accountId, long folderId, String uid, Throwable t);
 
-    void checkMailStarted(Context context, AccountId accountId);
-    void checkMailFinished(Context context, AccountId accountId);
+    void checkMailStarted(AccountId accountId);
+    void checkMailFinished(AccountId accountId);
 
     void folderStatusChanged(AccountId accountId, long folderId);
 

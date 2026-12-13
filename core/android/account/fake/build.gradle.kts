@@ -1,9 +1,5 @@
 plugins {
-    id(ThunderbirdPlugins.Library.android)
-}
-
-android {
-    namespace = "net.thunderbird.core.android.account.fake"
+    id(ThunderbirdPlugins.Library.jvm)
 }
 
 dependencies {

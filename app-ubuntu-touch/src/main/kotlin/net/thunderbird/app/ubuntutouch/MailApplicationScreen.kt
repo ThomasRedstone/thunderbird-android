@@ -21,6 +21,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import app.k9mail.feature.account.setup.navigation.AccountSetupNavHost
+import app.k9mail.feature.account.setup.navigation.AccountSetupRoute
 import app.k9mail.feature.onboarding.main.navigation.OnboardingNavHost
 import app.k9mail.feature.onboarding.main.navigation.OnboardingRoute
 import kotlinx.coroutines.CancellationException
@@ -74,7 +75,8 @@ internal fun MailApplicationScreen(
 
         MailDestination.SETUP -> AccountSetupNavHost(
             onBack = { destination = MailDestination.MAILBOX },
-            onFinish = { destination = MailDestination.MAILBOX },
+            // Thundermail and QR routes have no UT screen yet, so only a created account leaves the wizard.
+            onFinish = { if (it is AccountSetupRoute.AccountSetup) destination = MailDestination.MAILBOX },
         )
 
         MailDestination.ACCOUNTS -> AccountsDestination({ createAccounts() }, keyboard, lifecycle) { destination = it }

@@ -138,6 +138,7 @@ import net.thunderbird.components.core.outcome.OutcomeKt;
 import net.thunderbird.core.android.account.Identity;
 import net.thunderbird.core.android.account.LegacyAccount;
 import net.thunderbird.core.android.account.LegacyAccountManager;
+import net.thunderbird.feature.mail.message.composer.response.ReplyThreading;
 import net.thunderbird.feature.mail.message.composer.response.ReplyToParser;
 import net.thunderbird.feature.mail.message.composer.response.ResponseSubject;
 import net.thunderbird.core.android.common.camera.CameraCaptureHandler;
@@ -1575,16 +1576,10 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         boolean isReplyAll = action == Action.REPLY_ALL;
         recipientPresenter.initFromReplyToMessage(message, isReplyAll);
 
-        if (message.getMessageId() != null && message.getMessageId().length() > 0) {
-            repliedToMessageId = message.getMessageId();
-
-            String[] refs = message.getReferences();
-            if (refs != null && refs.length > 0) {
-                referencedMessageIds = TextUtils.join("", refs) + " " + repliedToMessageId;
-            } else {
-                referencedMessageIds = repliedToMessageId;
-            }
-
+        ReplyThreading replyThreading = ReplyThreading.forReply(message);
+        if (replyThreading != null) {
+            repliedToMessageId = replyThreading.getInReplyTo();
+            referencedMessageIds = replyThreading.getReferences();
         } else {
             logger.debug(TAG, null, () -> "could not get Message-ID.");
         }
@@ -1607,9 +1602,10 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         // of the forwarded message in the references and the reply to.  TB
         // only includes ID of the message being forwarded in the reference,
         // even if there are multiple references.
-        if (!TextUtils.isEmpty(message.getMessageId())) {
-            repliedToMessageId = message.getMessageId();
-            referencedMessageIds = repliedToMessageId;
+        ReplyThreading forwardThreading = ReplyThreading.forForward(message);
+        if (forwardThreading != null) {
+            repliedToMessageId = forwardThreading.getInReplyTo();
+            referencedMessageIds = forwardThreading.getReferences();
         } else {
             logger.debug(TAG, null, () -> "could not get Message-ID.");
         }

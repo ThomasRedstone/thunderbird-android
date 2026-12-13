@@ -6,6 +6,7 @@ plugins {
 dependencies {
     api(projects.library.htmlCleaner)
     api(projects.feature.mail.message.reader.api)
+    api(projects.mail.common)
     implementation(projects.core.common)
     implementation(libs.jsoup)
     implementation(libs.koin.core)

@@ -1,13 +1,8 @@
 plugins {
-    id(ThunderbirdPlugins.Library.android)
-}
-
-android {
-    namespace = "app.k9mail.legacy.mailstore"
+    id(ThunderbirdPlugins.Library.jvm)
 }
 
 dependencies {
-    implementation(projects.legacy.di)
     implementation(projects.legacy.message)
 
     implementation(projects.core.common)
@@ -20,6 +15,7 @@ dependencies {
 
     testImplementation(projects.core.android.account.fake)
     testImplementation(libs.mockito.kotlin)
+    testImplementation(libs.turbine)
     testImplementation(projects.feature.account.fake)
 }
 

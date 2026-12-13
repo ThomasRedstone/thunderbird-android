@@ -1,10 +1,10 @@
 package com.fsck.k9.backends
 
-import android.content.Context
 import com.fsck.k9.backend.api.Backend
 import com.fsck.k9.backend.imap.ImapBackend
 import com.fsck.k9.backend.imap.ImapPushConfigProvider
 import com.fsck.k9.mail.AuthType
+import com.fsck.k9.mail.oauth.OAuth2TokenProvider
 import com.fsck.k9.mail.power.PowerManager
 import com.fsck.k9.mail.ssl.TrustedSocketFactory
 import com.fsck.k9.mail.store.imap.IdleRefreshManager
@@ -25,6 +25,13 @@ import net.thunderbird.feature.account.AccountId
 
 interface ImapBackendFactory : BackendFactory
 
+/**
+ * Creates the platform's OAuth 2.0 token provider for an account. Android implements this with AppAuth.
+ */
+fun interface OAuth2TokenProviderCreator {
+    fun create(accountId: AccountId): OAuth2TokenProvider
+}
+
 @Suppress("LongParameterList")
 class DefaultImapBackendFactory(
     private val accountManager: LegacyAccountManager,
@@ -32,7 +39,7 @@ class DefaultImapBackendFactory(
     private val idleRefreshManager: IdleRefreshManager,
     private val backendStorageFactory: BackendStorageFactory,
     private val trustedSocketFactory: TrustedSocketFactory,
-    private val context: Context,
+    private val oAuth2TokenProviderCreator: OAuth2TokenProviderCreator,
     private val clientInfoAppName: String,
     private val clientInfoAppVersion: String,
     private val logger: Logger,
@@ -91,9 +98,8 @@ class DefaultImapBackendFactory(
         return SmtpTransport(serverSettings, trustedSocketFactory, oauth2TokenProvider, logger)
     }
 
-    private fun createOAuth2TokenProvider(accountId: AccountId): RealOAuth2TokenProvider {
-        val authStateStorage = AccountAuthStateStorage(accountManager, accountId)
-        return RealOAuth2TokenProvider(context, authStateStorage, logger)
+    private fun createOAuth2TokenProvider(accountId: AccountId): OAuth2TokenProvider {
+        return oAuth2TokenProviderCreator.create(accountId)
     }
 
     private fun createPushConfigProvider(account: LegacyAccount) = object : ImapPushConfigProvider {

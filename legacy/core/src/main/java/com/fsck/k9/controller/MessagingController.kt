@@ -2,9 +2,6 @@
 
 package com.fsck.k9.controller
 
-import android.content.Context
-import android.os.Process
-import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
 import app.k9mail.legacy.di.DI
 import app.k9mail.legacy.mailstore.FolderDetailsAccessor
@@ -14,7 +11,6 @@ import app.k9mail.legacy.message.controller.MessagingControllerMailChecker
 import app.k9mail.legacy.message.controller.MessagingControllerRegistry
 import app.k9mail.legacy.message.controller.MessagingListener
 import app.k9mail.legacy.message.controller.SimpleMessagingListener
-import com.fsck.k9.K9
 import com.fsck.k9.backend.BackendManager
 import com.fsck.k9.backend.api.Backend
 import com.fsck.k9.backend.api.SyncConfig
@@ -31,7 +27,6 @@ import com.fsck.k9.controller.MessagingControllerCommands.PendingMoveAndMarkAsRe
 import com.fsck.k9.controller.MessagingControllerCommands.PendingMoveOrCopy
 import com.fsck.k9.controller.MessagingControllerCommands.PendingReplace
 import com.fsck.k9.controller.MessagingControllerCommands.PendingSetFlag
-import com.fsck.k9.core.BuildConfig
 import com.fsck.k9.helper.MutableBoolean
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.AuthenticationFailedException
@@ -51,7 +46,6 @@ import com.fsck.k9.mailstore.MessageListCache
 import com.fsck.k9.mailstore.OutboxState
 import com.fsck.k9.mailstore.SaveMessageDataCreator
 import com.fsck.k9.mailstore.SendState
-import com.fsck.k9.notification.NotificationController
 import com.fsck.k9.notification.NotificationStrategy
 import java.util.Date
 import java.util.EnumSet
@@ -103,8 +97,7 @@ import net.thunderbird.feature.search.legacy.LocalMessageSearch
 //  these suppressions.
 @Suppress("LargeClass", "TooManyFunctions")
 class MessagingController internal constructor(
-    private val context: Context?,
-    private val notificationController: NotificationController,
+    private val syncNotifier: SyncNotifier,
     private val notificationStrategy: NotificationStrategy,
     private val localStoreProvider: LocalStoreProvider,
     private val backendManager: BackendManager,
@@ -119,7 +112,10 @@ class MessagingController internal constructor(
     private val notificationManager: NotificationManager,
     outboxFolderManager: OutboxFolderManager,
     accountManager: LegacyAccountManager,
-) : MessagingControllerRegistry, MessagingControllerMailChecker {
+    private val syncPolicy: SyncPolicy,
+    private val powerManager: PowerManager,
+    private val controllerThreadSetup: ControllerThreadSetup,
+) : MessagingControllerRegistry, MessagingControllerMailChecker, PendingCommandProcessor {
     private val controllerThread: Thread
 
     private val queuedCommands: BlockingQueue<Command> = PriorityBlockingQueue()
@@ -171,7 +167,7 @@ class MessagingController internal constructor(
     }
 
     private fun runInBackground() {
-        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+        controllerThreadSetup.onControllerThreadStart()
         while (!stopped) {
             var commandDescription: String? = null
             try {
@@ -219,7 +215,12 @@ class MessagingController internal constructor(
                 queue.put(command)
                 return
             } catch (ie: InterruptedException) {
-                SystemClock.sleep(PUT_COMMAND_RETRY_DELAY_MILLIS)
+                try {
+                    Thread.sleep(PUT_COMMAND_RETRY_DELAY_MILLIS)
+                } catch (@Suppress("SwallowedException") sleepInterrupted: InterruptedException) {
+                    // Same as SystemClock.sleep(): keep going and restore the interrupt flag
+                    Thread.currentThread().interrupt()
+                }
                 e = ie
             }
         }
@@ -674,7 +675,7 @@ class MessagingController internal constructor(
             logger.debug(TAG) {
                 "handleAuthenticationFailure: sending system notification via old notification controller"
             }
-            notificationController.showAuthenticationErrorNotification(accountId, incoming)
+            syncNotifier.showAuthenticationErrorNotification(accountId, incoming)
         }
     }
 
@@ -790,7 +791,7 @@ class MessagingController internal constructor(
             }
             localStore.removePendingCommand(command)
 
-            if (BuildConfig.DEBUG) {
+            if (syncPolicy.isDebug) {
                 throw AssertionError("Unexpected exception while processing pending command", e)
             }
         }
@@ -803,7 +804,7 @@ class MessagingController internal constructor(
      * created.
      */
     @Throws(MessagingException::class)
-    fun processPendingAppend(command: PendingAppend, accountId: AccountId) {
+    override fun processPendingAppend(command: PendingAppend, accountId: AccountId) {
         val localStore = localStoreProvider.getInstance(accountId)
         val folderId = command.folderId
         val localFolder = localStore.getFolder(folderId)
@@ -873,7 +874,7 @@ class MessagingController internal constructor(
         }
     }
 
-    fun processPendingReplace(pendingReplace: PendingReplace, accountId: AccountId) {
+    override fun processPendingReplace(pendingReplace: PendingReplace, accountId: AccountId) {
         draftOperations.processPendingReplace(pendingReplace, accountId)
     }
 
@@ -891,7 +892,7 @@ class MessagingController internal constructor(
     }
 
     @Throws(MessagingException::class)
-    fun processPendingMoveOrCopy(command: PendingMoveOrCopy, accountId: AccountId) {
+    override fun processPendingMoveOrCopy(command: PendingMoveOrCopy, accountId: AccountId) {
         val srcFolder = command.srcFolderId
         val destFolder = command.destFolderId
         val operation = if (command.isCopy) MoveOrCopyFlavor.COPY else MoveOrCopyFlavor.MOVE
@@ -903,7 +904,7 @@ class MessagingController internal constructor(
     }
 
     @Throws(MessagingException::class)
-    fun processPendingMoveAndRead(command: PendingMoveAndMarkAsRead, accountId: AccountId) {
+    override fun processPendingMoveAndRead(command: PendingMoveAndMarkAsRead, accountId: AccountId) {
         val srcFolder = command.srcFolderId
         val destFolder = command.destFolderId
         val newUidMap = command.newUidMap
@@ -990,7 +991,7 @@ class MessagingController internal constructor(
                         "flag wasn't set"
                 }
 
-                if (BuildConfig.DEBUG) {
+                if (syncPolicy.isDebug) {
                     throw AssertionError("Placeholder message must have the DELETED flag set")
                 }
             }
@@ -1012,7 +1013,7 @@ class MessagingController internal constructor(
      * Processes a pending mark read or unread command.
      */
     @Throws(MessagingException::class)
-    fun processPendingSetFlag(command: PendingSetFlag, accountId: AccountId) {
+    override fun processPendingSetFlag(command: PendingSetFlag, accountId: AccountId) {
         val backend = getBackend(accountId)
         val folderServerId = getFolderServerId(accountId, command.folderId)
         backend.setFlag(folderServerId, command.uids, command.flag, command.newState)
@@ -1024,7 +1025,7 @@ class MessagingController internal constructor(
     }
 
     @Throws(MessagingException::class)
-    fun processPendingDelete(command: PendingDelete, accountId: AccountId) {
+    override fun processPendingDelete(command: PendingDelete, accountId: AccountId) {
         val folderId = command.folderId
         val uids = command.uids
 
@@ -1044,14 +1045,14 @@ class MessagingController internal constructor(
     }
 
     @Throws(MessagingException::class)
-    fun processPendingExpunge(command: PendingExpunge, accountId: AccountId) {
+    override fun processPendingExpunge(command: PendingExpunge, accountId: AccountId) {
         val backend = getBackend(accountId)
         val folderServerId = getFolderServerId(accountId, command.folderId)
         backend.expunge(folderServerId)
     }
 
     @Throws(MessagingException::class)
-    fun processPendingMarkAllAsRead(command: PendingMarkAllAsRead, accountId: AccountId) {
+    override fun processPendingMarkAllAsRead(command: PendingMarkAllAsRead, accountId: AccountId) {
         val folderId = command.folderId
         val localStore = localStoreProvider.getInstance(accountId)
         val localFolder = localStore.getFolder(folderId)
@@ -1173,7 +1174,7 @@ class MessagingController internal constructor(
     private fun cancelNotificationsForMessages(accountId: AccountId, folderId: Long, uids: List<String>) {
         for (uid in uids) {
             val messageReference = MessageReference(accountId, folderId, uid)
-            notificationController.removeNewMailNotification(accountId, messageReference)
+            syncNotifier.removeNewMailNotification(accountId, messageReference)
         }
     }
 
@@ -1321,7 +1322,7 @@ class MessagingController internal constructor(
 
     fun markMessageAsOpened(accountId: AccountId, message: LocalMessage) {
         threadPool.execute {
-            notificationController.removeNewMailNotification(
+            syncNotifier.removeNewMailNotification(
                 accountId,
                 message.makeMessageReference()
             )
@@ -1489,14 +1490,14 @@ class MessagingController internal constructor(
     private fun showSendingNotificationIfNecessary(accountId: AccountId) {
         val account = accountManager.findById(accountId)
         if (account != null && account.isNotifySync) {
-            notificationController.showSendingNotification(accountId)
+            syncNotifier.showSendingNotification(accountId)
         }
     }
 
     private fun clearSendingNotificationIfNecessary(accountId: AccountId) {
         val account = accountManager.findById(accountId)
         if (account != null && account.isNotifySync) {
-            notificationController.clearSendingNotification(accountId)
+            syncNotifier.clearSendingNotification(accountId)
         }
     }
 
@@ -1580,13 +1581,13 @@ class MessagingController internal constructor(
             }
 
             if (lastFailure != null) {
-                notificationController.showSendFailedNotification(accountId, lastFailure)
+                syncNotifier.showSendFailedNotification(accountId, lastFailure)
             }
         } catch (e: Exception) {
             logger.verbose(TAG, e) { "Failed to send pending messages" }
         } finally {
             if (lastFailure == null) {
-                notificationController.clearSendFailedNotification(accountId)
+                syncNotifier.clearSendFailedNotification(accountId)
             }
         }
     }
@@ -1650,7 +1651,7 @@ class MessagingController internal constructor(
         val messageId = message.databaseId
         var lastFailure: Exception? = null
         try {
-            if (message.getHeader(K9.IDENTITY_HEADER).size > 0 || message.isSet(Flag.DRAFT)) {
+            if (message.getHeader(syncPolicy.identityHeader).size > 0 || message.isSet(Flag.DRAFT)) {
                 logger.verbose(TAG) {
                     "The user has set the Outbox and Drafts folder to the same thing. This message " +
                         "appears to be a draft, so K-9 will not send it"
@@ -1688,7 +1689,7 @@ class MessagingController internal constructor(
             if (e.isPermanentFailure) {
                 val errorMessage = e.message
                 outboxStateRepository.setSendAttemptError(messageId, errorMessage!!)
-            } else if (outboxState.numberOfSendAttempts + 1 >= K9.MAX_SEND_ATTEMPTS) {
+            } else if (outboxState.numberOfSendAttempts + 1 >= syncPolicy.maxSendAttempts) {
                 outboxStateRepository.setSendAttemptsExceeded(messageId)
             }
 
@@ -2163,7 +2164,7 @@ class MessagingController internal constructor(
             val syncedMessages = ArrayList<LocalMessage>()
             val syncedMessageUids = ArrayList<String>()
             for (message in messages) {
-                notificationController.removeNewMailNotification(accountId, message.makeMessageReference())
+                syncNotifier.removeNewMailNotification(accountId, message.makeMessageReference())
 
                 val uid = message.uid
                 if (uid.startsWith(localMessageUidPrefixProvider.get())) {
@@ -2310,7 +2311,7 @@ class MessagingController internal constructor(
     }
 
     @Throws(MessagingException::class)
-    fun processPendingEmptySpam(accountId: AccountId) {
+    override fun processPendingEmptySpam(accountId: AccountId) {
         val account = accountManager.findById(accountId)
         if (account == null || !account.hasSpamFolder()) {
             return
@@ -2363,7 +2364,7 @@ class MessagingController internal constructor(
     }
 
     @Throws(MessagingException::class)
-    fun processPendingEmptyTrash(accountId: AccountId) {
+    override fun processPendingEmptyTrash(accountId: AccountId) {
         val account = accountManager.findById(accountId)
         if (account == null || !account.hasTrashFolder()) {
             return
@@ -2502,11 +2503,9 @@ class MessagingController internal constructor(
     ) {
         val wakeLock: WakeLock?
         if (useManualWakeLock) {
-            val pm = DI.get(PowerManager::class.java)
-
-            wakeLock = pm.newWakeLock("K9 MessagingController.checkMail")
+            wakeLock = powerManager.newWakeLock("K9 MessagingController.checkMail")
             wakeLock.setReferenceCounted(false)
-            wakeLock.acquire(K9.MANUAL_WAKE_LOCK_TIMEOUT.toLong())
+            wakeLock.acquire(syncPolicy.manualWakeLockTimeoutMillis)
         } else {
             wakeLock = null
         }
@@ -2640,19 +2639,19 @@ class MessagingController internal constructor(
     private fun showFetchingMailNotificationIfNecessary(accountId: AccountId, folder: LocalFolder) {
         val account = accountManager.findById(accountId) ?: return
         if (account.isNotifySync) {
-            notificationController.showFetchingMailNotification(accountId, folder)
+            syncNotifier.showFetchingMailNotification(accountId, folder)
         }
     }
 
     private fun showEmptyFetchingMailNotificationIfNecessary(accountId: AccountId) {
         val account = accountManager.findById(accountId) ?: return
         if (account.isNotifySync) {
-            notificationController.showEmptyFetchingMailNotification(accountId)
+            syncNotifier.showEmptyFetchingMailNotification(accountId)
         }
     }
 
     private fun clearFetchingMailNotification(accountId: AccountId) {
-        notificationController.clearFetchingMailNotification(accountId)
+        syncNotifier.clearFetchingMailNotification(accountId)
     }
 
     fun compact(accountId: AccountId) {
@@ -2667,7 +2666,7 @@ class MessagingController internal constructor(
     }
 
     fun deleteAccount(accountId: AccountId) {
-        notificationController.clearNewMailNotifications(accountId, false)
+        syncNotifier.clearNewMailNotifications(accountId, false)
         memorizingMessagingListener.removeAccount(accountId)
     }
 
@@ -2703,7 +2702,7 @@ class MessagingController internal constructor(
             accountManager,
         )
         notificationOperations =
-            NotificationOperations(notificationController, accountManager, outboxFolderManager)
+            NotificationOperations(syncNotifier, accountManager, outboxFolderManager)
         archiveOperations = ArchiveOperations(this, accountManager, featureFlagProvider)
     }
 
@@ -2733,21 +2732,21 @@ class MessagingController internal constructor(
     }
 
     fun cancelNotificationsForAccount(accountId: AccountId) {
-        notificationController.clearNewMailNotifications(accountId, true)
+        syncNotifier.clearNewMailNotifications(accountId, true)
     }
 
     fun cancelNotificationForMessage(accountId: AccountId, messageReference: MessageReference) {
-        notificationController.removeNewMailNotification(accountId, messageReference)
+        syncNotifier.removeNewMailNotification(accountId, messageReference)
     }
 
     @Deprecated("")
     fun clearCertificateErrorNotifications(accountId: AccountId, incoming: Boolean) {
-        notificationController.clearCertificateErrorNotifications(accountId, incoming)
+        syncNotifier.clearCertificateErrorNotifications(accountId, incoming)
     }
 
     fun notifyUserIfCertificateProblem(accountId: AccountId, exception: Exception?, incoming: Boolean) {
         if (exception is CertificateValidationException) {
-            notificationController.showCertificateErrorNotification(accountId, incoming)
+            syncNotifier.showCertificateErrorNotification(accountId, incoming)
         }
     }
 
@@ -2858,7 +2857,7 @@ class MessagingController internal constructor(
 
         override fun syncAuthenticationSuccess() {
             clearAuthenticationErrorNotification(accountId, true, false)
-            notificationController.clearAuthenticationErrorNotification(accountId, true)
+            syncNotifier.clearAuthenticationErrorNotification(accountId, true)
         }
 
         override fun syncHeadersStarted(folderServerId: String) {
@@ -2905,7 +2904,7 @@ class MessagingController internal constructor(
             ) {
                 // Notify with the localMessage so that we don't have to recalculate the content preview.
                 val silent = notificationState.wasNotified
-                notificationController.addNewMailNotification(accountId, message, silent)
+                syncNotifier.addNewMailNotification(accountId, message, silent)
                 notificationState.wasNotified = true
             }
 
@@ -2923,7 +2922,7 @@ class MessagingController internal constructor(
 
             val folderId = getFolderId(accountId, folderServerId)
             val messageReference = MessageReference(accountId, folderId, messageServerId)
-            notificationController.removeNewMailNotification(accountId, messageReference)
+            syncNotifier.removeNewMailNotification(accountId, messageReference)
         }
 
         override fun syncFlagChanged(folderServerId: String, messageServerId: String) {
@@ -2941,7 +2940,7 @@ class MessagingController internal constructor(
             // we're only interested in messages that need removing
             if (!shouldBeNotifiedOf) {
                 val messageReference = message.makeMessageReference()
-                notificationController.removeNewMailNotification(accountId, messageReference)
+                syncNotifier.removeNewMailNotification(accountId, messageReference)
             }
         }
 

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Set;
 
 import android.content.Context;
+import com.fsck.k9.mail.power.PowerManager;
 
 import com.fsck.k9.FakeLegacyAccount;
 import net.thunderbird.core.android.account.LegacyAccount;
@@ -149,7 +150,6 @@ public class MessagingControllerTest extends K9RobolectricTest {
 
 
         controller = new MessagingController(
-            appContext,
             notificationController,
             notificationStrategy,
             localStoreProvider,
@@ -164,7 +164,10 @@ public class MessagingControllerTest extends K9RobolectricTest {
             syncLogger,
             notificationManager,
             fakeOutboxFolderManager,
-            accountManager
+            accountManager,
+            new K9SyncPolicy(),
+            mock(PowerManager.class),
+            new AndroidControllerThreadSetup()
         );
 
         configureAccount();

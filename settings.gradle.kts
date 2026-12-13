@@ -265,6 +265,7 @@ include(
     ":backend:testing",
     ":backend:imap",
     ":backend:pop3",
+    ":backend:shared",
     ":backend:jmap",
     ":backend:demo",
 )
@@ -272,6 +273,7 @@ include(
 include(
     ":legacy:common",
     ":legacy:core",
+    ":legacy:sync-commands",
     ":legacy:crypto-openpgp",
     ":legacy:di",
     ":legacy:mailstore",

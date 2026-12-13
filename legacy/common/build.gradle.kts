@@ -7,6 +7,7 @@ dependencies {
     implementation(projects.legacy.cryptoOpenpgp)
     implementation(projects.legacy.storage)
     implementation(projects.legacy.ui.legacy)
+    implementation(projects.backend.shared)
     implementation(projects.backend.imap)
     implementation(projects.backend.pop3)
 

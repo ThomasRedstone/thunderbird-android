@@ -13,7 +13,7 @@ import net.thunderbird.feature.account.AccountId
  * The IMAP store lives as long as the cached backend, so settings changed in the meantime (e.g. "subscribed folders
  * only") must not be read from a copy of the account taken when the backend was created.
  */
-internal class AccountImapStoreConfig(
+class AccountImapStoreConfig(
     private val accountManager: LegacyAccountManager,
     private val accountId: AccountId,
     private val clientInfo: ImapClientInfo,

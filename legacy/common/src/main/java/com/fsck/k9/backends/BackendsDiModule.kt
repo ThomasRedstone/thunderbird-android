@@ -27,7 +27,13 @@ internal val backendsDiModule = module {
             idleRefreshManager = get(),
             backendStorageFactory = get(),
             trustedSocketFactory = get(),
-            context = get(),
+            oAuth2TokenProviderCreator = { accountId ->
+                RealOAuth2TokenProvider(
+                    context = get(),
+                    authStateStorage = AccountAuthStateStorage(get(), accountId),
+                    logger = get(),
+                )
+            },
             clientInfoAppName = get(named("ClientInfoAppName")),
             clientInfoAppVersion = get(named("ClientInfoAppVersion")),
             logger = get(),

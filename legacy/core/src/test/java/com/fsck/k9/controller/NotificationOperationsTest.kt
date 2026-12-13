@@ -24,14 +24,14 @@ class NotificationOperationsTest {
     private val accountWithoutInbox = createAccount(inboxFolderId = null, spamFolderId = 32)
 
     private val selectors = mutableMapOf<AccountId, (List<MessageReference>) -> List<MessageReference>>()
-    private val notificationController = mock<NotificationController> {
+    private val syncNotifier = mock<NotificationController> {
         on { clearNewMailNotifications(any(), any<(List<MessageReference>) -> List<MessageReference>>()) } doAnswer {
             selectors[it.getArgument(0)] = it.getArgument(1)
         }
     }
 
     private val testSubject = NotificationOperations(
-        notificationController = notificationController,
+        syncNotifier = syncNotifier,
         accountManager = FakeLegacyAccountManager(listOf(firstAccount, secondAccount, accountWithoutInbox)),
         outboxFolderManager = FakeOutboxFolderManager(),
     )

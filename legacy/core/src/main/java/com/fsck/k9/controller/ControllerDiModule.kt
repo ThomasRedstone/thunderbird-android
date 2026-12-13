@@ -1,12 +1,12 @@
 package com.fsck.k9.controller
 
-import android.content.Context
 import app.k9mail.legacy.mailstore.MessageStoreManager
 import app.k9mail.legacy.mailstore.domain.GetFolderIdsForTypeUseCase
 import app.k9mail.legacy.mailstore.domain.SetPushForFolderUseCase
 import app.k9mail.legacy.message.controller.MessageCountsProvider
 import app.k9mail.legacy.message.controller.MessagingControllerRegistry
 import com.fsck.k9.backend.BackendManager
+import com.fsck.k9.mail.power.PowerManager
 import com.fsck.k9.mailstore.LocalStoreProvider
 import com.fsck.k9.mailstore.SaveMessageDataCreator
 import com.fsck.k9.notification.NotificationController
@@ -25,9 +25,11 @@ import org.koin.dsl.binds
 import org.koin.dsl.module
 
 internal val controllerDiModule = module {
+    single<SyncPolicy> { K9SyncPolicy() }
+    single<ControllerThreadSetup> { AndroidControllerThreadSetup() }
+
     single {
         MessagingController(
-            get<Context>(),
             get<NotificationController>(),
             get<NotificationStrategy>(),
             get<LocalStoreProvider>(),
@@ -43,8 +45,17 @@ internal val controllerDiModule = module {
             get<NotificationManager>(),
             get<OutboxFolderManager>(),
             get<LegacyAccountManager>(),
+            get<SyncPolicy>(),
+            get<PowerManager>(),
+            get<ControllerThreadSetup>(),
         )
     } binds arrayOf(MessagingControllerRegistry::class)
+
+    // The pending command types live in :legacy:sync-commands and can't use DI themselves.
+    single(named("pendingCommandUidPrefix"), createdAtStart = true) {
+        val uidPrefixProvider = get<LocalMessageUidPrefixProvider>()
+        localMessageUidPrefixProvider = { uidPrefixProvider.get() }
+    }
 
     single {
         MessagingControllerWrapper(

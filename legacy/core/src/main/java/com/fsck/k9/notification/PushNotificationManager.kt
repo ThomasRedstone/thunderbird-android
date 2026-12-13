@@ -11,6 +11,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.PendingIntentCompat
 import com.fsck.k9.CoreResourceProvider
+import com.fsck.k9.controller.push.PushStatusDisplay
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.common.provider.NotificationIconResourceProvider
 
@@ -24,12 +25,12 @@ internal class PushNotificationManager(
     private val notificationChannelManager: NotificationChannelManager,
     private val notificationManager: NotificationManagerCompat,
     private val logger: Logger,
-) {
+) : PushStatusDisplay {
     val notificationId = NotificationIds.PUSH_NOTIFICATION_ID
 
     @get:Synchronized
     @set:Synchronized
-    var notificationState = PushNotificationState.INITIALIZING
+    override var notificationState = PushNotificationState.INITIALIZING
         set(value) {
             field = value
 

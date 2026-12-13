@@ -1,17 +1,24 @@
 plugins {
-    id(ThunderbirdPlugins.Library.androidCompose)
+    id(ThunderbirdPlugins.Library.kmpCompose)
 }
 
-android {
-    namespace = "app.k9mail.feature.onboarding.permissions"
-    resourcePrefix = "onboarding_permissions_"
+kotlin {
+    android {
+        namespace = "app.k9mail.feature.onboarding.permissions"
+    }
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.core.common)
+            implementation(projects.core.android.permissions)
+            implementation(projects.core.ui.contract)
+            implementation(projects.feature.account.common)
+        }
+    }
 }
 
-dependencies {
-    implementation(projects.core.common)
-    implementation(projects.core.android.permissions)
-    implementation(projects.core.ui.contract)
-    implementation(projects.feature.account.common)
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "app.k9mail.feature.onboarding.permissions.resources"
 }
 
 codeCoverage {

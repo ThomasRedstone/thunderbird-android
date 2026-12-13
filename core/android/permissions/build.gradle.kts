@@ -1,14 +1,17 @@
 plugins {
-    id(ThunderbirdPlugins.Library.android)
+    id(ThunderbirdPlugins.Library.kmp)
 }
 
-android {
-    namespace = "app.k9mail.core.android.permissions"
-}
-
-dependencies {
-    testImplementation(libs.androidx.test.core)
-    testImplementation(libs.robolectric)
+kotlin {
+    android {
+        namespace = "app.k9mail.core.android.permissions"
+    }
+    sourceSets {
+        androidHostTest.dependencies {
+            implementation(libs.androidx.test.core)
+            implementation(libs.robolectric)
+        }
+    }
 }
 
 codeCoverage {

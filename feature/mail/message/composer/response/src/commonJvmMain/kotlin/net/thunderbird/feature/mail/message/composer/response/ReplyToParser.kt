@@ -13,7 +13,13 @@ import net.thunderbird.core.android.account.LegacyAccount
  */
 public class ReplyToParser(private val listPostAddresses: ListPostAddresses) {
 
-    public fun getRecipientsToReplyTo(message: Message, account: LegacyAccount): ReplyToAddresses {
+    public fun getRecipientsToReplyTo(message: Message, account: LegacyAccount): ReplyToAddresses =
+        getRecipientsToReplyTo(message, account.asIdentityMatcher())
+
+    public fun getRecipientsToReplyAllTo(message: Message, account: LegacyAccount): ReplyToAddresses =
+        getRecipientsToReplyAllTo(message, account.asIdentityMatcher())
+
+    public fun getRecipientsToReplyTo(message: Message, account: IdentityMatcher): ReplyToAddresses {
         val replyToAddresses = message.replyTo
         val listPost = listPostAddresses.of(message)
 
@@ -23,14 +29,14 @@ public class ReplyToParser(private val listPostAddresses: ListPostAddresses) {
             else -> message.from
         }
 
-        if (account.isAnIdentity(candidateAddress)) {
+        if (account.isAnyIdentity(candidateAddress)) {
             candidateAddress = message.getRecipients(RecipientType.TO)
         }
 
         return ReplyToAddresses(candidateAddress)
     }
 
-    public fun getRecipientsToReplyAllTo(message: Message, account: LegacyAccount): ReplyToAddresses {
+    public fun getRecipientsToReplyAllTo(message: Message, account: IdentityMatcher): ReplyToAddresses {
         val replyToAddresses = getRecipientsToReplyTo(message, account).to.toList()
 
         val alreadyAddedAddresses = HashSet(replyToAddresses)
@@ -83,4 +89,15 @@ public class ReplyToParser(private val listPostAddresses: ListPostAddresses) {
 /** Extracts the `List-Post` addresses of a message (RFC 2369). Android implements it with `ListHeaders`. */
 public fun interface ListPostAddresses {
     public fun of(message: Message): Array<Address>
+}
+
+/** Tells whether an address is one of the user's own, so hosts without a [LegacyAccount] can use the parser. */
+public interface IdentityMatcher {
+    public fun isAnIdentity(address: Address): Boolean
+    public fun isAnyIdentity(addresses: Array<Address>): Boolean = addresses.any(::isAnIdentity)
+}
+
+private fun LegacyAccount.asIdentityMatcher() = object : IdentityMatcher {
+    override fun isAnIdentity(address: Address) = this@asIdentityMatcher.isAnIdentity(address)
+    override fun isAnyIdentity(addresses: Array<Address>) = this@asIdentityMatcher.isAnIdentity(addresses)
 }

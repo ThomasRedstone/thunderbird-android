@@ -62,6 +62,14 @@ Tests: `ReaderRecipientsTest` (commonTest, run by `:feature:mail:message:reader:
 - `expandedRecipientGroups` and a "Show all recipients" toggle in `MessageReaderPage`. Android's header has no
   expanded list to repoint (it opens the headers screen), so only UT uses this today.
 
+## Also moved (third round)
+
+- Reply rules: `ReplyRecipients.kt` holds the `ReplyToParser` selection and the `LegacyReplyActionStrategy` decision. Both Android classes delegate. UT offers Reply / Reply all from the shared `MessageReaderAction` model and rules; it has no List-Post header cached, so lists reply to From.
+- Attachment size: `ReaderSize.kt` holds the `SizeFormatter` thresholds. Android picks its localized string from them. UT records the body size in `MailAttachmentInfo` and shows English text.
+- `MessageReaderViewModel` from `reader/impl` is hosted in `MailReaderHost`. It owns the attachment list and the Reply / Reply all effects. UT supplies `UtAttachmentViewInfoMapper` and the effect wiring. Server search still maps attachments directly, with no hosted model.
+- The bottom sheet and Forward, flags and paging stay in the UT page; the shared model has no such actions.
+
+
 ## Not done
 
 - UT attachment sizes show nothing: `MailAttachmentInfo` has no size yet (`UNKNOWN_ATTACHMENT_SIZE`).
@@ -70,11 +78,7 @@ Tests: `ReaderRecipientsTest` (commonTest, run by `:feature:mail:message:reader:
 
 ## Remaining steps, in order
 
-1. Carry attachment size from the cached part into `MailAttachmentInfo`; add a commonMain size formatter for UT.
-2. Split a commonMain composable out of androidMain `AttachmentCard` and use it for UT attachments.
-3. Header actions: use the Bolt reader toolbar that `MessageReaderBottomSheet` / `MessageReaderAction` describe.
-4. Adopt `MessageReaderViewModel` from `reader/impl` in the UT host.
-5. Crypto/status chips and the "show images" prompt: move the status model; UT's HTML viewer decides blocking.
-6. Multi-identity names and contact lookup behind an interface.
-
-Body rendering stays in the Qt viewer throughout.
+1. Split a commonMain composable out of androidMain `AttachmentCard` and use it for UT attachments.
+2. Add Forward, flag and paging to the shared action model, then show `MessageReaderBottomSheet` in UT.
+3. Crypto/status chips and the "show images" prompt: move the status model; UT's HTML viewer decides blocking.
+4. Multi-identity names and contact lookup behind an interface.

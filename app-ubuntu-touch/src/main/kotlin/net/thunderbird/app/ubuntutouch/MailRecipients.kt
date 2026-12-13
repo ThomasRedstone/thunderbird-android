@@ -8,14 +8,18 @@ import java.util.Locale
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
+import net.thunderbird.feature.mail.message.composer.response.IdentityMatcher
+import net.thunderbird.feature.mail.message.composer.response.ReplyToParser
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderAddress
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderDateStyle
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRecipientFormatter
+import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
 import net.thunderbird.feature.mail.message.reader.api.domain.expandedRecipientGroups
 import net.thunderbird.feature.mail.message.reader.api.domain.extractDisplayRecipients
 import net.thunderbird.feature.mail.message.reader.api.domain.formatIsoDateTime
 import net.thunderbird.feature.mail.message.reader.api.domain.readerDateStyle
+import net.thunderbird.feature.mail.message.reader.api.domain.replyActionsFor
 import net.thunderbird.feature.mail.message.reader.api.domain.summary
 
 private const val ME_TEXT = "me"
@@ -88,4 +92,19 @@ internal fun MailContent.readerDate(
         ReaderDateStyle.Iso -> null
     }
     return formatter?.withLocale(locale)?.format(local) ?: formatIsoDateTime(timestamp, zone)
+}
+
+/**
+ * Reply actions from Thunderbird's own [ReplyToParser] and decision rule. List-Post is not parsed on the phone,
+ * so mailing lists reply to From.
+ */
+internal fun replyActions(message: Message, accountAddress: String?): ReplyActions {
+    val matcher = object : IdentityMatcher {
+        override fun isAnIdentity(address: Address) = accountAddress != null &&
+            address.address.equals(accountAddress, ignoreCase = true)
+    }
+    val parser = ReplyToParser { emptyArray() }
+    val replyTo = parser.getRecipientsToReplyTo(message, matcher)
+    val all = parser.getRecipientsToReplyAllTo(message, matcher)
+    return replyActionsFor(replyTo.to.size, all.to.size, all.cc.size)
 }

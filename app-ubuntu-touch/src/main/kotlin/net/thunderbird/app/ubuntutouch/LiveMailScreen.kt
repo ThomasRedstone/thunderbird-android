@@ -36,6 +36,7 @@ import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPage
+import net.thunderbird.feature.mail.message.reader.api.domain.MessageReaderAction
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPageAction
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPageContent
 import net.thunderbird.feature.mail.message.reader.api.ui.adjacentMessage
@@ -137,6 +138,9 @@ private fun CachedReader(
     val next = adjacentMessage(ids, content.summary.id, 1)
     val saveRequest = state.saveRequest()
     val accountAddress = state.accounts.find { it.id == state.account }?.address
+    val (host, hostedAttachments) = rememberMailReaderHost(content) { effect ->
+        onEvent(LiveMailEvent.Respond(effect.responseMode()))
+    }
     Column(modifier) {
         ReaderTools(state, onSave, onMove, onEvent)
         MessageReaderPage(
@@ -148,6 +152,7 @@ private fun CachedReader(
                 recipients = content.readerRecipients(accountAddress),
                 recipientGroups = content.readerRecipientGroups(accountAddress),
                 date = content.readerDate(),
+                replyActions = content.replyActions,
                 complete = content.complete,
                 plainText = content.plainText,
                 unread = content.summary.unread,
@@ -155,10 +160,10 @@ private fun CachedReader(
                 previousAvailable = previous != null,
                 nextAvailable = next != null,
                 busy = state.busy,
-                attachments = content.readerAttachments(),
+                attachments = hostedAttachments,
             ),
             Modifier.weight(1f),
-            onAction = { action -> onReaderAction(action, content, previous, next, onEvent) },
+            onAction = { action -> onReaderAction(action, content, previous, next, host, onEvent) },
             onAttachment = onSave?.let { save ->
                 { index ->
                     val attachment = content.attachments.getOrNull(index)
@@ -183,12 +188,13 @@ private fun onReaderAction(
     content: MailContent,
     previous: String?,
     next: String?,
+    host: MailReaderHost,
     onEvent: (LiveMailEvent) -> Unit,
 ) {
     when (action) {
         MessageReaderPageAction.DOWNLOAD -> onEvent(LiveMailEvent.Download)
-        MessageReaderPageAction.REPLY -> onEvent(LiveMailEvent.Respond(ResponseMode.REPLY))
-        MessageReaderPageAction.REPLY_ALL -> onEvent(LiveMailEvent.Respond(ResponseMode.REPLY_ALL))
+        MessageReaderPageAction.REPLY -> host.click(MessageReaderAction.Reply)
+        MessageReaderPageAction.REPLY_ALL -> host.click(MessageReaderAction.ReplyAll)
         MessageReaderPageAction.FORWARD -> onEvent(LiveMailEvent.Respond(ResponseMode.FORWARD))
         MessageReaderPageAction.TOGGLE_READ -> onEvent(LiveMailEvent.ChangeFlag(Flag.SEEN, content.summary.unread))
         MessageReaderPageAction.TOGGLE_STAR -> onEvent(LiveMailEvent.ChangeFlag(Flag.FLAGGED, !content.summary.starred))

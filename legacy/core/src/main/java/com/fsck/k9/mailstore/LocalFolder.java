@@ -27,10 +27,8 @@ import com.fsck.k9.mail.Part;
 import com.fsck.k9.mail.filter.CountingOutputStream;
 import com.fsck.k9.mail.internet.BinaryTempFileBody;
 import com.fsck.k9.mail.internet.MimeHeader;
-import com.fsck.k9.mail.internet.MimeMultipart;
 import com.fsck.k9.mail.internet.MimeUtility;
 import com.fsck.k9.mail.internet.SizeAware;
-import com.fsck.k9.mail.message.MessageHeaderParser;
 import com.fsck.k9.mailstore.LockableDatabase.DbCallback;
 import com.fsck.k9.message.extractors.AttachmentInfoExtractor;
 
@@ -357,108 +355,43 @@ public class LocalFolder {
     }
 
     private void loadMessageParts(SQLiteDatabase db, LocalMessage message) throws MessagingException {
-        Map<Long, Part> partById = new HashMap<>();
+        MessagePartTreeBuilder builder = new MessagePartTreeBuilder(
+                message,
+                message.getMessagePartId(),
+                new MessagePartFactory() {
+                    @Override
+                    public BodyPart createBodyPart(long partId, long size) throws MessagingException {
+                        return new LocalBodyPart(getAccountId(), message, partId, size);
+                    }
 
-        String[] columns = {
-                "id",                   // 0
-                "type",                 // 1
-                "parent",               // 2
-                "mime_type",            // 3
-                "decoded_body_size",    // 4
-                "display_name",         // 5
-                "header",               // 6
-                "encoding",             // 7
-                "charset",              // 8
-                "data_location",        // 9
-                "data",                 // 10
-                "preamble",             // 11
-                "epilogue",             // 12
-                "boundary",             // 13
-                "content_id",           // 14
-                "server_extra",         // 15
-        };
-        Cursor cursor = db.query("message_parts", columns, "root = ?",
+                    @Override
+                    public Message createInnerMessage(long partId) throws MessagingException {
+                        return new LocalMimeMessage(getAccountId(), message, partId);
+                    }
+                },
+                partId -> localStore.getAttachmentFile(Long.toString(partId)));
+
+        Cursor cursor = db.query("message_parts", MessagePartTreeBuilderKt.getMESSAGE_PART_COLUMNS(), "root = ?",
                 new String[] { String.valueOf(message.getMessagePartId()) }, null, null, "seq");
         try {
             while (cursor.moveToNext()) {
-                loadMessagePart(message, partById, cursor);
+                builder.add(new MessagePartRow(
+                        cursor.getLong(0),
+                        cursor.getLong(1),
+                        cursor.getString(2),
+                        cursor.getLong(3),
+                        cursor.getBlob(4),
+                        cursor.getInt(5),
+                        cursor.getString(6),
+                        cursor.getString(7),
+                        cursor.getBlob(8),
+                        cursor.getBlob(9),
+                        cursor.getBlob(10),
+                        cursor.getString(11)));
             }
         } finally {
             cursor.close();
         }
-    }
-
-    private void loadMessagePart(LocalMessage message, Map<Long, Part> partById, Cursor cursor)
-            throws MessagingException {
-
-        long id = cursor.getLong(0);
-        long parentId = cursor.getLong(2);
-        String mimeType = cursor.getString(3);
-        long size = cursor.getLong(4);
-        byte[] header = cursor.getBlob(6);
-        int dataLocation = cursor.getInt(9);
-        String serverExtra = cursor.getString(15);
-        // TODO we don't currently cache much of the part data which is computed with AttachmentInfoExtractor,
-        // TODO might want to do that at a later point?
-        // String displayName = cursor.getString(5);
-        // int type = cursor.getInt(1);
-        // boolean inlineAttachment = (type == MessagePartType.HIDDEN_ATTACHMENT);
-
-        final Part part;
-        if (id == message.getMessagePartId()) {
-            part = message;
-        } else {
-            Part parentPart = partById.get(parentId);
-            if (parentPart == null) {
-                throw new IllegalStateException("Parent part not found");
-            }
-
-            String parentMimeType = parentPart.getMimeType();
-            if (MimeUtility.isMultipart(parentMimeType)) {
-                BodyPart bodyPart = new LocalBodyPart(getAccountId(), message, id, size);
-                ((Multipart) parentPart.getBody()).addBodyPart(bodyPart);
-                part = bodyPart;
-            } else if (MimeUtility.isMessage(parentMimeType)) {
-                Message innerMessage = new LocalMimeMessage(getAccountId(), message, id);
-                parentPart.setBody(innerMessage);
-                part = innerMessage;
-            } else {
-                throw new IllegalStateException("Parent is neither a multipart nor a message");
-            }
-
-            parseHeaderBytes(part, header);
-        }
-        partById.put(id, part);
-        part.setServerExtra(serverExtra);
-
-        if (MimeUtility.isMultipart(mimeType)) {
-            byte[] preamble = cursor.getBlob(11);
-            byte[] epilogue = cursor.getBlob(12);
-            String boundary = cursor.getString(13);
-
-            MimeMultipart multipart = new MimeMultipart(mimeType, boundary);
-            part.setBody(multipart);
-            multipart.setPreamble(preamble);
-            multipart.setEpilogue(epilogue);
-        } else if (dataLocation == DataLocation.IN_DATABASE) {
-            String encoding = cursor.getString(7);
-            byte[] data = cursor.getBlob(10);
-
-            Body body = new BinaryMemoryBody(data, encoding);
-            part.setBody(body);
-        } else if (dataLocation == DataLocation.ON_DISK) {
-            String encoding = cursor.getString(7);
-
-            File file = localStore.getAttachmentFile(Long.toString(id));
-            if (file.exists()) {
-                Body body = new FileBackedBody(file, encoding);
-                part.setBody(body);
-            }
-        }
-    }
-
-    private void parseHeaderBytes(Part part, byte[] header) throws MessagingException {
-        MessageHeaderParser.parse(new ByteArrayInputStream(header), part::addRawHeader);
     }
 
     public String getMessageUidById(final long id) throws MessagingException {

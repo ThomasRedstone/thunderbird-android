@@ -4,7 +4,17 @@ import net.thunderbird.legacy.sqlite.getLongOrNull
 import com.fsck.k9.helper.mapToSet
 import com.fsck.k9.mail.Header
 import com.fsck.k9.mail.internet.MimeHeader
+import com.fsck.k9.mail.BodyPart
+import com.fsck.k9.mail.Message
+import com.fsck.k9.mail.internet.MimeBodyPart
+import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.message.MessageHeaderParser
+import com.fsck.k9.mailstore.MESSAGE_PART_COLUMNS
+import com.fsck.k9.mailstore.MessagePartFactory
+import com.fsck.k9.mailstore.MessagePartRow
+import com.fsck.k9.mailstore.MessagePartTreeBuilder
+import java.io.ByteArrayInputStream
+import java.io.File
 import net.thunderbird.legacy.sqlite.LockableDatabase
 import com.fsck.k9.mailstore.MessageNotFoundException
 import java.util.Date
@@ -83,6 +93,77 @@ class RetrieveMessageOperations(
                 result
             }
         }
+    }
+
+    /**
+     * Reassembles the stored message from its `message_parts` rows, with the flags the store holds.
+     * Returns null when there is no such message.
+     */
+    fun loadMessage(
+        folderId: Long,
+        messageServerId: String,
+        attachmentFile: (partId: Long) -> File,
+    ): MimeMessage? {
+        val rows = lockableDatabase.execute(false) { db ->
+            val rootPartId = db.query(
+                "messages",
+                arrayOf("message_part_id"),
+                "folder_id = ? AND uid = ? AND empty = 0",
+                arrayOf(folderId.toString(), messageServerId),
+                null,
+                null,
+                null,
+            ).use { if (it.moveToFirst()) it.getLong(0) else return@execute null }
+
+            db.query(
+                "message_parts",
+                MESSAGE_PART_COLUMNS,
+                "root = ?",
+                arrayOf(rootPartId.toString()),
+                null,
+                null,
+                "seq",
+            ).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) {
+                        add(
+                            MessagePartRow(
+                                id = cursor.getLong(0),
+                                parentId = cursor.getLong(1),
+                                mimeType = cursor.getString(2),
+                                size = cursor.getLong(3),
+                                header = cursor.getBlob(4),
+                                dataLocation = cursor.getInt(5),
+                                serverExtra = cursor.getString(6),
+                                encoding = cursor.getString(7),
+                                data = cursor.getBlob(8),
+                                preamble = cursor.getBlob(9),
+                                epilogue = cursor.getBlob(10),
+                                boundary = cursor.getString(11),
+                            ),
+                        )
+                    }
+                }.let { rootPartId to it }
+            }
+        } ?: return null
+
+        val (rootPartId, partRows) = rows
+        val message = MimeMessage()
+        partRows.firstOrNull { it.id == rootPartId }?.header?.let {
+            MessageHeaderParser.parse(ByteArrayInputStream(it), message::addRawHeader)
+        }
+        val builder = MessagePartTreeBuilder(
+            root = message,
+            rootPartId = rootPartId,
+            factory = object : MessagePartFactory {
+                override fun createBodyPart(partId: Long, size: Long): BodyPart = MimeBodyPart()
+                override fun createInnerMessage(partId: Long): Message = MimeMessage()
+            },
+            attachmentFile = attachmentFile,
+        )
+        partRows.forEach(builder::add)
+        message.setFlags(getMessageFlags(folderId, messageServerId), true)
+        return message
     }
 
     fun isMessagePresent(folderId: Long, messageServerId: String): Boolean {

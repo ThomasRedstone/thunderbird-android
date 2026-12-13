@@ -111,6 +111,10 @@ class K9MessageStore(
         return retrieveMessageOperations.getMessageServerIds(folderId)
     }
 
+    /** Reassembles the message from its stored parts (Thunderbird's own part-tree rebuild), or null if absent. */
+    fun loadMessage(folderId: Long, messageServerId: String): com.fsck.k9.mail.internet.MimeMessage? =
+        retrieveMessageOperations.loadMessage(folderId, messageServerId, attachmentFileManager::getAttachmentFile)
+
     override fun isMessagePresent(folderId: Long, messageServerId: String): Boolean {
         return retrieveMessageOperations.isMessagePresent(folderId, messageServerId)
     }

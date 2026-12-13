@@ -1,6 +1,5 @@
 package net.thunderbird.feature.navigation.drawer.dropdown.domain.usecase
 
-import android.content.Context
 import app.k9mail.legacy.message.controller.MessagingControllerMailChecker
 import app.k9mail.legacy.message.controller.SimpleMessagingListener
 import kotlin.coroutines.CoroutineContext
@@ -18,7 +17,7 @@ class SyncAllAccounts(
 ) : UseCase.SyncAllAccounts {
     override fun invoke(): Flow<Result<Unit>> = callbackFlow {
         val listener = object : SimpleMessagingListener() {
-            override fun checkMailFinished(context: Context?, accountId: AccountId?) {
+            override fun checkMailFinished(accountId: AccountId?) {
                 trySend(Result.success(Unit))
                 close()
             }

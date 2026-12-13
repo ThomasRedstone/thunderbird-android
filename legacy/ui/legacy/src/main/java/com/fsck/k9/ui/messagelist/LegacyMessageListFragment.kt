@@ -2528,7 +2528,7 @@ class LegacyMessageListFragment :
             }
         }
 
-        override fun checkMailFinished(context: Context?, accountId: AccountId?) {
+        override fun checkMailFinished(accountId: AccountId?) {
             handler.progress(false)
         }
 

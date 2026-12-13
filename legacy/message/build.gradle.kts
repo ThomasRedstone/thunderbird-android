@@ -1,13 +1,11 @@
 plugins {
-    id(ThunderbirdPlugins.Library.android)
-}
-
-android {
-    namespace = "app.k9mail.legacy.message"
+    id(ThunderbirdPlugins.Library.jvm)
 }
 
 dependencies {
-    implementation(projects.core.android.account)
+    api(libs.jetbrains.annotations)
+
+    implementation(projects.feature.account.api)
     implementation(projects.feature.search.implLegacy)
 
     implementation(projects.mail.common)

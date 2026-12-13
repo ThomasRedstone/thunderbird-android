@@ -119,7 +119,7 @@ class MessagingController internal constructor(
     private val notificationManager: NotificationManager,
     outboxFolderManager: OutboxFolderManager,
     accountManager: LegacyAccountManager,
-) : MessagingControllerRegistry, MessagingControllerMailChecker {
+) : MessagingControllerRegistry, MessagingControllerMailChecker, PendingCommandProcessor {
     private val controllerThread: Thread
 
     private val queuedCommands: BlockingQueue<Command> = PriorityBlockingQueue()
@@ -803,7 +803,7 @@ class MessagingController internal constructor(
      * created.
      */
     @Throws(MessagingException::class)
-    fun processPendingAppend(command: PendingAppend, accountId: AccountId) {
+    override fun processPendingAppend(command: PendingAppend, accountId: AccountId) {
         val localStore = localStoreProvider.getInstance(accountId)
         val folderId = command.folderId
         val localFolder = localStore.getFolder(folderId)
@@ -873,7 +873,7 @@ class MessagingController internal constructor(
         }
     }
 
-    fun processPendingReplace(pendingReplace: PendingReplace, accountId: AccountId) {
+    override fun processPendingReplace(pendingReplace: PendingReplace, accountId: AccountId) {
         draftOperations.processPendingReplace(pendingReplace, accountId)
     }
 
@@ -891,7 +891,7 @@ class MessagingController internal constructor(
     }
 
     @Throws(MessagingException::class)
-    fun processPendingMoveOrCopy(command: PendingMoveOrCopy, accountId: AccountId) {
+    override fun processPendingMoveOrCopy(command: PendingMoveOrCopy, accountId: AccountId) {
         val srcFolder = command.srcFolderId
         val destFolder = command.destFolderId
         val operation = if (command.isCopy) MoveOrCopyFlavor.COPY else MoveOrCopyFlavor.MOVE
@@ -903,7 +903,7 @@ class MessagingController internal constructor(
     }
 
     @Throws(MessagingException::class)
-    fun processPendingMoveAndRead(command: PendingMoveAndMarkAsRead, accountId: AccountId) {
+    override fun processPendingMoveAndRead(command: PendingMoveAndMarkAsRead, accountId: AccountId) {
         val srcFolder = command.srcFolderId
         val destFolder = command.destFolderId
         val newUidMap = command.newUidMap
@@ -1012,7 +1012,7 @@ class MessagingController internal constructor(
      * Processes a pending mark read or unread command.
      */
     @Throws(MessagingException::class)
-    fun processPendingSetFlag(command: PendingSetFlag, accountId: AccountId) {
+    override fun processPendingSetFlag(command: PendingSetFlag, accountId: AccountId) {
         val backend = getBackend(accountId)
         val folderServerId = getFolderServerId(accountId, command.folderId)
         backend.setFlag(folderServerId, command.uids, command.flag, command.newState)
@@ -1024,7 +1024,7 @@ class MessagingController internal constructor(
     }
 
     @Throws(MessagingException::class)
-    fun processPendingDelete(command: PendingDelete, accountId: AccountId) {
+    override fun processPendingDelete(command: PendingDelete, accountId: AccountId) {
         val folderId = command.folderId
         val uids = command.uids
 
@@ -1044,14 +1044,14 @@ class MessagingController internal constructor(
     }
 
     @Throws(MessagingException::class)
-    fun processPendingExpunge(command: PendingExpunge, accountId: AccountId) {
+    override fun processPendingExpunge(command: PendingExpunge, accountId: AccountId) {
         val backend = getBackend(accountId)
         val folderServerId = getFolderServerId(accountId, command.folderId)
         backend.expunge(folderServerId)
     }
 
     @Throws(MessagingException::class)
-    fun processPendingMarkAllAsRead(command: PendingMarkAllAsRead, accountId: AccountId) {
+    override fun processPendingMarkAllAsRead(command: PendingMarkAllAsRead, accountId: AccountId) {
         val folderId = command.folderId
         val localStore = localStoreProvider.getInstance(accountId)
         val localFolder = localStore.getFolder(folderId)
@@ -2310,7 +2310,7 @@ class MessagingController internal constructor(
     }
 
     @Throws(MessagingException::class)
-    fun processPendingEmptySpam(accountId: AccountId) {
+    override fun processPendingEmptySpam(accountId: AccountId) {
         val account = accountManager.findById(accountId)
         if (account == null || !account.hasSpamFolder()) {
             return
@@ -2363,7 +2363,7 @@ class MessagingController internal constructor(
     }
 
     @Throws(MessagingException::class)
-    fun processPendingEmptyTrash(accountId: AccountId) {
+    override fun processPendingEmptyTrash(accountId: AccountId) {
         val account = accountManager.findById(accountId)
         if (account == null || !account.hasTrashFolder()) {
             return

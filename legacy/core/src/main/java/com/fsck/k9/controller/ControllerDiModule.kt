@@ -46,6 +46,12 @@ internal val controllerDiModule = module {
         )
     } binds arrayOf(MessagingControllerRegistry::class)
 
+    // The pending command types live in :legacy:sync-commands and can't use DI themselves.
+    single(named("pendingCommandUidPrefix"), createdAtStart = true) {
+        val uidPrefixProvider = get<LocalMessageUidPrefixProvider>()
+        localMessageUidPrefixProvider = { uidPrefixProvider.get() }
+    }
+
     single {
         MessagingControllerWrapper(
             messagingController = get(),

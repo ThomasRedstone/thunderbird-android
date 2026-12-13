@@ -30,7 +30,7 @@ public class MessagingControllerCommands {
         PendingCommand() { }
 
         public abstract String getCommandName();
-        public abstract void execute(MessagingController controller, AccountId accountId) throws MessagingException;
+        public abstract void execute(PendingCommandProcessor controller, AccountId accountId) throws MessagingException;
     }
 
     public static class PendingMoveOrCopy extends PendingCommand {
@@ -62,7 +62,7 @@ public class MessagingControllerCommands {
         }
 
         @Override
-        public void execute(MessagingController controller, AccountId accountId) throws MessagingException {
+        public void execute(PendingCommandProcessor controller, AccountId accountId) throws MessagingException {
             controller.processPendingMoveOrCopy(this, accountId);
         }
     }
@@ -90,7 +90,7 @@ public class MessagingControllerCommands {
         }
 
         @Override
-        public void execute(MessagingController controller, AccountId accountId) throws MessagingException {
+        public void execute(PendingCommandProcessor controller, AccountId accountId) throws MessagingException {
             controller.processPendingMoveAndRead(this, accountId);
         }
     }
@@ -106,7 +106,7 @@ public class MessagingControllerCommands {
         }
 
         @Override
-        public void execute(MessagingController controller, AccountId accountId) throws MessagingException {
+        public void execute(PendingCommandProcessor controller, AccountId accountId) throws MessagingException {
             controller.processPendingEmptySpam(accountId);
         }
     }
@@ -122,7 +122,7 @@ public class MessagingControllerCommands {
         }
 
         @Override
-        public void execute(MessagingController controller, AccountId accountId) throws MessagingException {
+        public void execute(PendingCommandProcessor controller, AccountId accountId) throws MessagingException {
             controller.processPendingEmptyTrash(accountId);
         }
     }
@@ -153,7 +153,7 @@ public class MessagingControllerCommands {
         }
 
         @Override
-        public void execute(MessagingController controller, AccountId accountId) throws MessagingException {
+        public void execute(PendingCommandProcessor controller, AccountId accountId) throws MessagingException {
             controller.processPendingSetFlag(this, accountId);
         }
     }
@@ -179,7 +179,7 @@ public class MessagingControllerCommands {
         }
 
         @Override
-        public void execute(MessagingController controller, AccountId accountId) throws MessagingException {
+        public void execute(PendingCommandProcessor controller, AccountId accountId) throws MessagingException {
             controller.processPendingAppend(this, accountId);
         }
     }
@@ -206,7 +206,7 @@ public class MessagingControllerCommands {
         }
 
         @Override
-        public void execute(MessagingController controller, AccountId accountId) throws MessagingException {
+        public void execute(PendingCommandProcessor controller, AccountId accountId) throws MessagingException {
             controller.processPendingReplace(this, accountId);
         }
     }
@@ -229,7 +229,7 @@ public class MessagingControllerCommands {
         }
 
         @Override
-        public void execute(MessagingController controller, AccountId accountId) throws MessagingException {
+        public void execute(PendingCommandProcessor controller, AccountId accountId) throws MessagingException {
             controller.processPendingMarkAllAsRead(this, accountId);
         }
     }
@@ -255,7 +255,7 @@ public class MessagingControllerCommands {
         }
 
         @Override
-        public void execute(MessagingController controller, AccountId accountId) throws MessagingException {
+        public void execute(PendingCommandProcessor controller, AccountId accountId) throws MessagingException {
             controller.processPendingDelete(this, accountId);
         }
     }
@@ -278,7 +278,7 @@ public class MessagingControllerCommands {
         }
 
         @Override
-        public void execute(MessagingController controller, AccountId accountId) throws MessagingException {
+        public void execute(PendingCommandProcessor controller, AccountId accountId) throws MessagingException {
             controller.processPendingExpunge(this, accountId);
         }
     }

@@ -28,6 +28,8 @@ case "$0" in
     */*) cd "${0%/*}" ;;
 esac
 # The formatted-message viewer bundled beside the app (see viewer/).
+# As in Morph: Chromium's own sandbox cannot start under click confinement; AppArmor's webview policy confines it.
+export QTWEBENGINE_DISABLE_SANDBOX=1
 export MAIL_HTML_VIEWER="${MAIL_HTML_VIEWER:-$PWD/viewer/mail-html-viewer}"
 exec ./mail-demo/lib/runtime/bin/java "-Djava.io.tmpdir=$TMPDIR" \
     "-Dskiko.data.path=$TMPDIR/skiko" -jar ./mail-demo/lib/app/mail-demo.jar "$@"

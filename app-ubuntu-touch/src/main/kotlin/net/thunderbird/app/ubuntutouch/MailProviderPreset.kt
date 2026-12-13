@@ -33,3 +33,12 @@ internal enum class MailProviderPreset(
         "Zoho needs an app password if two-factor sign-in is on: accounts.zoho.eu > Security > App Passwords.",
     ),
 }
+
+private val presetHosts = MailProviderPreset.entries.flatMap { listOf(it.imapHost, it.smtpHost) }.toSet()
+
+/**
+ * Preset providers display app passwords in spaced groups ("abcd efgh ijkl mnop") that are pasted as shown,
+ * while the password itself never contains whitespace.
+ */
+internal fun appPasswordFor(host: String, entered: String): String =
+    if (host.trim().lowercase() in presetHosts) entered.filterNot(Char::isWhitespace) else entered

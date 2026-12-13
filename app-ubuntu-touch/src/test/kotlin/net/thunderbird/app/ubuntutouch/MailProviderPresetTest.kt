@@ -71,4 +71,24 @@ class MailProviderPresetTest {
 
         assertThat(state.preset).isNull()
     }
+
+    @Test
+    fun `spaced app passwords are saved without whitespace for preset servers only`() {
+        val gmail = blank.applyPreset(MailProviderPreset.GMAIL)
+            .changeField(AccountField.IMAP_PASSWORD, TextFieldValue(" abcd efgh\tijkl mnop "))
+            .changeField(AccountField.SMTP_HOST, TextFieldValue("mail.example.test"))
+            .changeField(AccountField.SMTP_PASSWORD, TextFieldValue("pass with spaces"))
+
+        assertThat(gmail.password(AccountField.IMAP_PASSWORD)).isEqualTo("abcdefghijklmnop")
+        assertThat(gmail.password(AccountField.SMTP_PASSWORD)).isEqualTo("pass with spaces")
+    }
+
+    @Test
+    fun `a saved gmail account being edited also strips a pasted spaced password`() {
+        val editing = blank.copy(editingId = AccountIdFactory.create())
+            .changeField(AccountField.SMTP_HOST, TextFieldValue("SMTP.Gmail.com "))
+            .changeField(AccountField.SMTP_PASSWORD, TextFieldValue("abcd efgh ijkl mnop"))
+
+        assertThat(editing.password(AccountField.SMTP_PASSWORD)).isEqualTo("abcdefghijklmnop")
+    }
 }

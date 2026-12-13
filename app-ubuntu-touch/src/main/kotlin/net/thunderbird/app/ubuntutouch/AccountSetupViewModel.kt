@@ -174,8 +174,8 @@ internal class AccountSetupViewModel(
         perform(current) {
             val existing = current.editingId?.let { checkNotNull(manager.findById(it)) }
             val account = current.account(existing)
-            val incoming = current.text(AccountField.IMAP_PASSWORD)
-            val outgoing = current.text(AccountField.SMTP_PASSWORD)
+            val incoming = current.password(AccountField.IMAP_PASSWORD)
+            val outgoing = current.password(AccountField.SMTP_PASSWORD)
             val replace = incoming.isNotEmpty() || outgoing.isNotEmpty()
             var cleaned = true
             when {

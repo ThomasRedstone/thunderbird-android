@@ -107,6 +107,12 @@ internal data class AccountSetupState(
 
     fun text(field: AccountField): String = fields.getValue(field).text
 
+    fun password(field: AccountField): String = when (field) {
+        AccountField.IMAP_PASSWORD -> appPasswordFor(text(AccountField.IMAP_HOST), text(field))
+        AccountField.SMTP_PASSWORD -> appPasswordFor(text(AccountField.SMTP_HOST), text(field))
+        else -> text(field)
+    }
+
     private fun server(type: String, host: AccountField, port: AccountField, user: AccountField, startTls: Boolean) =
         ServerSettings(
             type,

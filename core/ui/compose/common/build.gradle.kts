@@ -1,28 +1,30 @@
 plugins {
-    id(ThunderbirdPlugins.Library.androidCompose)
+    id(ThunderbirdPlugins.Library.kmpCompose)
 }
 
-android {
-    namespace = "app.k9mail.core.ui.compose.common"
-    resourcePrefix = "core_ui_common_"
+kotlin {
+    android {
+        namespace = "app.k9mail.core.ui.compose.common"
+    }
+    sourceSets {
+        commonMain.dependencies {
+            api(projects.core.ui.contract)
 
-    testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
+            implementation(projects.core.common)
+        }
+        androidMain.dependencies {
+            implementation(libs.androidx.window)
+        }
+        androidHostTest.dependencies {
+            implementation(projects.core.ui.compose.testing)
+            implementation(projects.core.android.testing)
         }
     }
 }
 
-dependencies {
-    api(projects.core.ui.contract)
-
-    implementation(projects.core.common)
-
-    implementation(libs.androidx.window)
-
-    testImplementation(projects.core.ui.compose.testing)
-    testImplementation(projects.core.ui.compose.common)
-    testImplementation(projects.core.android.testing)
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "app.k9mail.core.ui.compose.common.resources"
 }
 
 codeCoverage {

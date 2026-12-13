@@ -1,12 +1,12 @@
 package com.fsck.k9.storage.messages
 
-import android.content.ContentValues
-import android.database.sqlite.SQLiteDatabase
-import androidx.core.database.getLongOrNull
-import androidx.core.database.getStringOrNull
-import com.fsck.k9.mailstore.LockableDatabase
+import net.thunderbird.legacy.sqlite.ContentValues
+import net.thunderbird.legacy.sqlite.SQLiteDatabase
+import net.thunderbird.legacy.sqlite.getLongOrNull
+import net.thunderbird.legacy.sqlite.getStringOrNull
+import net.thunderbird.legacy.sqlite.LockableDatabase
 
-internal class KeyValueStoreOperations(private val lockableDatabase: LockableDatabase) {
+class KeyValueStoreOperations(private val lockableDatabase: LockableDatabase) {
     fun getExtraString(name: String): String? {
         return lockableDatabase.execute(false) { db ->
             db.query(

@@ -1,10 +1,10 @@
 package com.fsck.k9.storage.messages
 
-import android.content.ContentValues
-import android.database.sqlite.SQLiteDatabase
-import net.thunderbird.core.android.common.database.getLongOrNull
-import net.thunderbird.core.android.common.database.getStringOrNull
-import net.thunderbird.core.android.common.database.map
+import net.thunderbird.legacy.sqlite.ContentValues
+import net.thunderbird.legacy.sqlite.SQLiteDatabase
+import net.thunderbird.legacy.sqlite.getLongOrNull
+import net.thunderbird.legacy.sqlite.getStringOrNull
+import net.thunderbird.legacy.sqlite.map
 
 fun SQLiteDatabase.createExtraValue(
     name: String = "irrelevant",

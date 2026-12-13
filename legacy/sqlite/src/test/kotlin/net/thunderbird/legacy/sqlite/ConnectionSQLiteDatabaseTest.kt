@@ -28,7 +28,8 @@ class ConnectionSQLiteDatabaseTest {
     fun `insert returns the row id and query reads typed values back`() {
         val id = database.insert("items", null, values("a", 3, byteArrayOf(1, 2)))
 
-        database.query("items", arrayOf("id", "name", "size", "data"), "id = ?", arrayOf(id.toString()), null, null, null)
+        val columns = arrayOf("id", "name", "size", "data")
+        database.query("items", columns, "id = ?", arrayOf(id.toString()), null, null, null)
             .use { cursor ->
                 assertThat(cursor.count).isEqualTo(1)
                 assertThat(cursor.moveToFirst()).isTrue()

@@ -64,7 +64,8 @@ class K9MessageStore(
     private val checkFolderOperations = CheckFolderOperations(database)
     private val updateFolderOperations = UpdateFolderOperations(database)
     private val deleteFolderOperations = DeleteFolderOperations(database, attachmentFileManager)
-    private val keyValueStoreOperations = KeyValueStoreOperations(database)
+    private val sharedDatabase = FrameworkLockableDatabase(database)
+    private val keyValueStoreOperations = KeyValueStoreOperations(sharedDatabase)
     private val databaseOperations = DatabaseOperations(database, storageFilesProvider, logger)
 
     override fun saveRemoteMessage(folderId: Long, messageServerId: String, messageData: SaveMessageData) {

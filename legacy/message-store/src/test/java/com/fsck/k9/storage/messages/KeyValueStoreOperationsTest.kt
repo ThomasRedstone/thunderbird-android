@@ -1,23 +1,23 @@
 package com.fsck.k9.storage.messages
 
-import android.database.sqlite.SQLiteDatabase
 import assertk.assertThat
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
-import com.fsck.k9.storage.RobolectricTest
+import net.thunderbird.legacy.sqlite.ConnectionLockableDatabase
+import net.thunderbird.legacy.sqlite.ConnectionSQLiteDatabase
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
-class KeyValueStoreOperationsTest : RobolectricTest() {
-    private lateinit var sqliteDatabase: SQLiteDatabase
+class KeyValueStoreOperationsTest {
+    private lateinit var sqliteDatabase: ConnectionSQLiteDatabase
     private lateinit var keyValueStoreOperations: KeyValueStoreOperations
 
     @Before
     fun setUp() {
         sqliteDatabase = createDatabase()
-        val lockableDatabase = createLockableDatabaseMock(sqliteDatabase)
+        val lockableDatabase = ConnectionLockableDatabase(sqliteDatabase)
         keyValueStoreOperations = KeyValueStoreOperations(lockableDatabase)
     }
 

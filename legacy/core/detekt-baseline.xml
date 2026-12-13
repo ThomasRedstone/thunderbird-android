@@ -8,8 +8,6 @@
     <ID>LongMethod:TextBodyBuilderTest.kt:TextBodyBuilderTest.Companion$@JvmStatic @Parameterized.Parameters(name = "{index}: {0}") fun data: Collection&lt;TestData&gt;</ID>
     <ID>LoopWithTooManyJumpStatements:HttpUriParser.kt:HttpUriParser$while</ID>
     <ID>LoopWithTooManyJumpStatements:SettingsExporter.kt:SettingsExporter$for</ID>
-    <ID>MagicNumber:CollectionExtensions.kt:0.75F</ID>
-    <ID>MagicNumber:CollectionExtensions.kt:3</ID>
     <ID>MagicNumber:EmailTextToHtml.kt:EmailTextToHtml$3</ID>
     <ID>MagicNumber:EmailTextToHtml.kt:EmailTextToHtml$4</ID>
     <ID>MagicNumber:EmailTextToHtml.kt:EmailTextToHtml$5</ID>

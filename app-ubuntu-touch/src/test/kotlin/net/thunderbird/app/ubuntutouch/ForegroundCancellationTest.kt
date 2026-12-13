@@ -114,7 +114,8 @@ class ForegroundCancellationTest(private val incoming: Boolean, private val secu
             "From: fixture@example.invalid\r\nTo: recipient@example.invalid\r\n" +
                 "Subject: Cancel fixture\r\nContent-Type: text/plain\r\n\r\nBody\r\n"
             ).byteInputStream(),
-        true, silentEngineLogger,
+        true,
+        silentEngineLogger,
     )
 
     companion object {

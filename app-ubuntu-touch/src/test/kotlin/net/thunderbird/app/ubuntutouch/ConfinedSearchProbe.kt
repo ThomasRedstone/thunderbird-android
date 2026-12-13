@@ -136,7 +136,10 @@ internal object SearchRuntimeFixture {
                 "--fixture\r\nContent-Type: application/octet-stream\r\n" +
                 "Content-Disposition: attachment; filename=fixture.bin\r\n" +
                 "Content-Transfer-Encoding: base64\r\n\r\nAAECAwQF\r\n--fixture--\r\n"
-            val message = MimeMessage.parseMimeMessage(raw.byteInputStream(), true, silentEngineLogger).apply { uid = "1" }
+            val message = MimeMessage.parseMimeMessage(raw.byteInputStream(), true, silentEngineLogger).apply {
+                uid =
+                    "1"
+            }
             folder.saveMessage(message, MessageDownloadState.FULL)
         }
     }

@@ -158,7 +158,8 @@ Content-Type: text/plain; charset=utf-8
 
 Cached message body.
 """.replace("\n", "\r\n").byteInputStream(),
-        true, silentEngineLogger,
+        true,
+        silentEngineLogger,
     ).apply { this.uid = uid }
 
     private val inbox = FolderInfo("INBOX", "Inbox", FolderType.INBOX)

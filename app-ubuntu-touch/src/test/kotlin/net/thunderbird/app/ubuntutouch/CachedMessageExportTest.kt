@@ -10,7 +10,6 @@ import com.fsck.k9.mail.FolderType
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 import kotlinx.coroutines.CancellationException
-import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
 import org.junit.Test

@@ -119,6 +119,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single<LiveMailRepository> { PersistentLiveMailRepository(get(), get(), get()) }
             single<ServerSearchOperations> { PersistentServerSearchOperations(get(), get(), get()) }
             factory { ServerSearchViewModel(get(), get()) }
+            single { UtMessageStoreProvider(mailDatabasePath().parent, engineLogger(get())) } onClose { it?.close() }
             single { MailSortPreferences(mailDatabasePath().resolveSibling("mail-sort")) }
             single<MessageHtmlViewer> { messageHtmlViewer(isUbuntuTouch) }
             factory { LiveMailViewModel(get(), get(), sortPreferences = get(), htmlViewer = get()) }

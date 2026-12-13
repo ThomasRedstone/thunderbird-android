@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     api(projects.legacy.sqlite)
+    implementation(projects.core.common)
 
     testImplementation(projects.core.testing)
     testImplementation(projects.legacy.mailstore)

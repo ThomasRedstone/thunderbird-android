@@ -1,9 +1,9 @@
 package com.fsck.k9.storage.messages
 
-import android.content.ContentValues
-import com.fsck.k9.mailstore.LockableDatabase
+import net.thunderbird.legacy.sqlite.ContentValues
+import net.thunderbird.legacy.sqlite.LockableDatabase
 
-internal class UpdateMessageOperations(private val lockableDatabase: LockableDatabase) {
+class UpdateMessageOperations(private val lockableDatabase: LockableDatabase) {
 
     fun setNewMessageState(folderId: Long, messageServerId: String, newMessage: Boolean) {
         lockableDatabase.execute(false) { database ->

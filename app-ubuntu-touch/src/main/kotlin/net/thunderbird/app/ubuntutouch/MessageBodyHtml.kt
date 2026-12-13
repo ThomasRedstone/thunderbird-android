@@ -35,6 +35,6 @@ internal class MessageBodyHtml(htmlProcessorFactory: HtmlProcessorFactory) {
         val viewables = ArrayList<Viewable>()
         MessageExtractor.findViewablesAndAttachments(message, viewables, ArrayList<Part>())
         if (viewables.isEmpty()) return null
-        return extractor.extractTextFromViewables(viewables).html
+        return extractor.extractTextFromViewables(viewables).html?.let { InlineImages.inline(it, message) }
     }
 }

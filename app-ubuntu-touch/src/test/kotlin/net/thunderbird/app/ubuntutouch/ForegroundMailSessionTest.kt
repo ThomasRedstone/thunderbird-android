@@ -779,6 +779,83 @@ class ForegroundMailSessionTest {
         }
     }
 
+    @Test
+    fun `an html message reaches the formatted viewer sanitized with its embedded picture`() {
+        val koin = startHtmlKoin()
+        try {
+            val message = JakartaMessage(JakartaSession.getInstance(Properties()), HTML_FIXTURE.byteInputStream())
+            server.userManager.getUser("fixture").deliver(message)
+            val viewer = RecordingViewer()
+            val repository = PersistentLiveMailRepository(database, factory(), koin.get())
+            val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob())
+            LiveMailViewModel(accounts, repository, scope, htmlViewer = viewer).use { testSubject ->
+                kotlinx.coroutines.runBlocking {
+                    kotlinx.coroutines.withTimeout(60_000) {
+                        testSubject.event(LiveMailEvent.OpenAccount(account.id))
+                        val opened = testSubject.state.first { !it.busy }
+                        testSubject.event(LiveMailEvent.OpenFolder(opened.folders.single { it.id == "INBOX" }))
+                        val inbox = testSubject.state.first { !it.busy }
+                        testSubject.event(
+                            LiveMailEvent.OpenMessage(
+                                inbox.messages.single {
+                                    it.subject == "Formatted"
+                                }.id,
+                            ),
+                        )
+                        var reading = testSubject.state.first { !it.busy && it.content != null }
+                        if (!reading.content!!.complete) {
+                            testSubject.event(LiveMailEvent.Download)
+                            reading = testSubject.state.first { !it.busy && it.content?.complete == true }
+                        }
+                        testSubject.event(LiveMailEvent.ShowFormatted)
+                        kotlinx.coroutines.withTimeout(10_000) {
+                            while (viewer.documents.isEmpty()) kotlinx.coroutines.delay(20)
+                        }
+                        assertThat(reading.notice).isEqualTo(null)
+                    }
+                }
+            }
+            scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+            val document = viewer.documents.single()
+            val parsed = org.jsoup.Jsoup.parse(document.html)
+            assertThat(document.subject).isEqualTo("Formatted")
+            assertThat(parsed.select("script").size).isEqualTo(0)
+            assertThat(parsed.select("[onclick]").size).isEqualTo(0)
+            assertThat(parsed.select("img").map { it.attr("src").substringBefore(",") })
+                .isEqualTo(listOf("data:image/png;base64", "https://images.example.invalid/remote.png"))
+            assertThat(document.hasRemoteImages).isTrue()
+            assertThat(parsed.select("a[href=https://example.invalid/page]").size).isEqualTo(1)
+            // The real pipeline output, for check-pc.sh-style runs of the viewer helper.
+            Files.createDirectories(Path.of("build/viewer-fixtures"))
+            Files.writeString(Path.of("build/viewer-fixtures/greenmail.html"), document.html)
+        } finally {
+            org.koin.core.context.stopKoin()
+        }
+    }
+
+    private fun startHtmlKoin(): org.koin.core.Koin {
+        val testLogger = logger
+        val koin = org.koin.core.context.startKoin {
+            modules(
+                net.thunderbird.app.composition.appCompositionModule,
+                messageHtmlModule,
+                org.koin.dsl.module {
+                    single<net.thunderbird.components.core.logging.Logger> { testLogger }
+                },
+            )
+        }.koin
+        kotlinx.coroutines.runBlocking { initializeBundledFeatureFlags(koin) }
+        return koin
+    }
+
+    private class RecordingViewer : MessageHtmlViewer {
+        val documents = java.util.concurrent.CopyOnWriteArrayList<MessageHtmlDocument>()
+        override val available = true
+        override fun open(document: MessageHtmlDocument) {
+            documents += document
+        }
+    }
+
     private fun factory(trusted: Boolean = true) = ForegroundMailSessionFactory(
         accounts,
         database,
@@ -1386,6 +1463,22 @@ class ForegroundMailSessionTest {
             }
             if (::material.isInitialized) material.toFile().deleteRecursively()
         }
+
+        // 1x1 green PNG.
+        private const val PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNg+M8AAAICAQB7" +
+            "CYF4AAAAAElFTkSuQmCC"
+        private val HTML_FIXTURE =
+            "From: $EMAIL\r\nTo: $RECIPIENT\r\nSubject: Formatted\r\nMessage-ID: <html-fixture@example.invalid>\r\n" +
+                "MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary=REL\r\n\r\n" +
+                "--REL\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" +
+                "<html><head><style>h1{color:#246}</style><script>document.title=1</script></head><body>" +
+                "<h1>Formatted fixture</h1><p onclick=\"x()\">Plain <b>bold</b> <i>italic</i> and a " +
+                "<a href=\"https://example.invalid/page\">link</a>.</p>" +
+                "<p><img src=\"cid:green@example.invalid\" width=\"48\" height=\"48\" alt=\"embedded\"></p>" +
+                "<p><img src=\"https://images.example.invalid/remote.png\" alt=\"remote\"></p>" +
+                "</body></html>\r\n" +
+                "--REL\r\nContent-Type: image/png\r\nContent-ID: <green@example.invalid>\r\n" +
+                "Content-Transfer-Encoding: base64\r\n\r\n$PNG\r\n--REL--\r\n"
 
         private fun raw(subject: String, body: String, recipient: String = RECIPIENT): String =
             "From: $EMAIL\r\nTo: $recipient\r\nSubject: $subject\r\n" +

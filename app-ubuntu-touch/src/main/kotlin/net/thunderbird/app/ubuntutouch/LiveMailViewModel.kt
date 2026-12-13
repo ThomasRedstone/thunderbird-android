@@ -54,6 +54,7 @@ internal sealed interface LiveMailEvent {
     data class OpenSearchResult(val hit: CachedMailHit) : LiveMailEvent
     data class OpenMessage(val uid: String) : LiveMailEvent
     data class Source(val offset: Long = 0) : LiveMailEvent
+    data object ShowFormatted : LiveMailEvent
     data class Respond(val mode: ResponseMode) : LiveMailEvent
     data class ChangeFlag(val flag: Flag, val enabled: Boolean) : LiveMailEvent
     data object DiscardPending : LiveMailEvent
@@ -72,6 +73,7 @@ internal class LiveMailViewModel(
     private val repository: LiveMailRepository,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
     private val sortPreferences: MailSortPreferences? = null,
+    private val htmlViewer: MessageHtmlViewer = UnavailableMessageHtmlViewer,
 ) : AutoCloseable {
     private val selectedSort = sortPreferences?.read() ?: MailSort.NEWEST
     private val scopedSorts = java.util.concurrent.ConcurrentHashMap<MailSortContext, MailSort>()
@@ -80,6 +82,11 @@ internal class LiveMailViewModel(
     private var activeOperation: MailOperation? = null
     private var localWrite: Job? = null
     private var localWriteFailed = false
+    private val formattedViewFailed: (MailContent) -> Unit = { content ->
+        if (state.value.content?.summary?.id == content.summary.id) {
+            mutableState.value = state.value.copy(notice = FORMATTED_VIEW_UNAVAILABLE)
+        }
+    }
 
     fun event(event: LiveMailEvent) {
         val current = state.value.forMailEvent(event)
@@ -192,6 +199,8 @@ internal class LiveMailViewModel(
             is LiveMailEvent.Respond,
             is LiveMailEvent.ChangeFlag,
             -> current.content?.let { load(current, uid = it.summary.id, action = event) }
+
+            LiveMailEvent.ShowFormatted -> showFormattedView(scope, htmlViewer, current.content, formattedViewFailed)
 
             LiveMailEvent.DiscardPending -> mutableState.value = current.copy(confirmDiscard = true)
 

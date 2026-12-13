@@ -97,6 +97,30 @@ class MessageBodyHtmlTest {
         assertThat(testSubject.render(message("application/octet-stream", "AAAA"))).isNull()
     }
 
+    @Test
+    fun `embedded cid pictures become data URIs and svg or oversized parts do not`() {
+        val png = java.util.Base64.getEncoder().encodeToString(byteArrayOf(1, 2, 3))
+        val big = java.util.Base64.getMimeEncoder().encodeToString(ByteArray(InlineImages.MAX_IMAGE_BYTES + 1))
+        val raw = "From: a@example.com\r\nTo: b@example.com\r\nSubject: s\r\nMIME-Version: 1.0\r\n" +
+            "Content-Type: multipart/related; boundary=B\r\n\r\n" +
+            "--B\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" +
+            listOf("logo", "vector", "big", "none").joinToString("", "<p>", "</p>\r\n") { "<img src=\"cid:$it@x\">" } +
+            part(
+                "image/png",
+                "logo@x",
+                png,
+            ) + part("image/svg+xml", "vector@x", png) + part("image/png", "big@x", big) +
+            "--B--\r\n"
+
+        val html = testSubject.render(MimeMessage.parseMimeMessage(raw.byteInputStream(), false))
+
+        val sources = Jsoup.parse(html!!).select("img").map { it.attr("src") }
+        assertThat(sources).isEqualTo(listOf("data:image/png;base64,$png", "cid:vector@x", "cid:big@x", "cid:none@x"))
+    }
+
+    private fun part(type: String, id: String, base64: String) =
+        "--B\r\nContent-Type: $type\r\nContent-ID: <$id>\r\nContent-Transfer-Encoding: base64\r\n\r\n$base64\r\n"
+
     private fun message(type: String, body: String): MimeMessage = MimeMessage.parseMimeMessage(
         (
             "From: a@example.com\r\nTo: b@example.com\r\nSubject: s\r\nMIME-Version: 1.0\r\n" +

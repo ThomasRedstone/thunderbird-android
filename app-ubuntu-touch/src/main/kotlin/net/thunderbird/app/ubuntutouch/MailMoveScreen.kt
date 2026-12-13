@@ -193,6 +193,9 @@ internal fun ReaderTools(
     onEvent: (LiveMailEvent) -> Unit,
 ) {
     Row(Modifier.horizontalScroll(rememberScrollState())) {
+        if (state.content?.html != null) {
+            ButtonText("Formatted view", { onEvent(LiveMailEvent.ShowFormatted) }, enabled = !state.busy)
+        }
         ButtonText("View source", { onEvent(LiveMailEvent.Source()) }, enabled = !state.busy)
         ReaderSaveAction(state, onSave)
         ReaderAttachmentAction(state, onSave)

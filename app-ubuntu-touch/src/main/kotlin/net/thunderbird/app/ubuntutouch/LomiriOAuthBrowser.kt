@@ -17,7 +17,7 @@ internal fun interface OAuthBrowser {
 }
 
 internal class LomiriOAuthBrowser(
-    private val dispatch: (String) -> Unit = ::dispatchOAuthUri,
+    private val dispatch: (String) -> Unit = ::dispatchLomiriUrl,
 ) : OAuthBrowser {
     override fun open(authorizationUri: URI) {
         requireOAuthBrowserTarget(authorizationUri)
@@ -37,7 +37,7 @@ internal class LomiriOAuthBrowser(
 
 internal class OAuthBrowserException : IOException("Unable to open authorization browser")
 
-private fun dispatchOAuthUri(uri: String) {
+internal fun dispatchLomiriUrl(uri: String) {
     val builder = DBusConnectionBuilder.forSessionBus().withShared(false)
     builder.transportConfig().configureSasl().withSaslUid(UnixSystem().uid)
     builder.build().use { connection ->

@@ -94,7 +94,7 @@ import com.fsck.k9.helper.Contacts;
 import com.fsck.k9.helper.CrLfConverter;
 import com.fsck.k9.helper.IdentityHelper;
 import com.fsck.k9.helper.MailTo;
-import com.fsck.k9.helper.ReplyToParser;
+import com.fsck.k9.helper.ListHeaders;
 import com.fsck.k9.helper.SimpleTextWatcher;
 import com.fsck.k9.helper.Utility;
 import com.fsck.k9.mail.Message;
@@ -138,6 +138,7 @@ import net.thunderbird.components.core.outcome.OutcomeKt;
 import net.thunderbird.core.android.account.Identity;
 import net.thunderbird.core.android.account.LegacyAccount;
 import net.thunderbird.core.android.account.LegacyAccountManager;
+import net.thunderbird.feature.mail.message.composer.response.ReplyToParser;
 import net.thunderbird.feature.mail.message.composer.response.ResponseSubject;
 import net.thunderbird.core.android.common.camera.CameraCaptureHandler;
 import net.thunderbird.core.android.common.startup.DatabaseUpgradeInterceptor;
@@ -393,7 +394,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         OpenPgpApiManager openPgpApiManager = get(OpenPgpApiManager.class, null, () -> parametersOf(this));
         recipientPresenter = new RecipientPresenter(getApplicationContext(), getSupportLoaderManager(),
                 openPgpApiManager, recipientMvpView, account, composePgpInlineDecider, composePgpEnableByDefaultDecider,
-                new AutocryptStatusInteractor(logger), new ReplyToParser(logger),
+                new AutocryptStatusInteractor(logger), new ReplyToParser(ListHeaders.listPostAddresses(logger)),
                 DI.get(AutocryptDraftStateHeaderParser.class), logger);
         recipientPresenter.asyncUpdateCryptoStatus();
 

@@ -12,8 +12,8 @@ import com.fsck.k9.activity.compose.RecipientMvpView.CryptoSpecialModeDisplayTyp
 import com.fsck.k9.activity.compose.RecipientMvpView.CryptoStatusDisplayType
 import com.fsck.k9.activity.compose.RecipientPresenter.CryptoMode
 import com.fsck.k9.autocrypt.AutocryptDraftStateHeaderParser
-import com.fsck.k9.helper.ReplyToParser
-import com.fsck.k9.helper.ReplyToParser.ReplyToAddresses
+import net.thunderbird.feature.mail.message.composer.response.ReplyToParser
+import net.thunderbird.feature.mail.message.composer.response.ReplyToParser.ReplyToAddresses
 import com.fsck.k9.mail.Address
 import com.fsck.k9.mail.Message
 import com.fsck.k9.mail.Message.RecipientType

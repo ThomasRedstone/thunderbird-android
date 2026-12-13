@@ -6,7 +6,8 @@ import java.util.ArrayList;
 import net.thunderbird.components.core.logging.testing.TestLogger;
 import net.thunderbird.core.android.account.LegacyAccount;
 import net.thunderbird.core.android.testing.RobolectricTest;
-import com.fsck.k9.helper.ReplyToParser.ReplyToAddresses;
+import net.thunderbird.feature.mail.message.composer.response.ReplyToParser;
+import net.thunderbird.feature.mail.message.composer.response.ReplyToParser.ReplyToAddresses;
 import com.fsck.k9.mail.Address;
 import com.fsck.k9.mail.Message;
 import com.fsck.k9.mail.Message.RecipientType;
@@ -43,7 +44,7 @@ public class ReplyToParserTest extends RobolectricTest {
         message = mock(Message.class);
         account = mock(LegacyAccount.class);
 
-        replyToParser = new ReplyToParser(new TestLogger());
+        replyToParser = new ReplyToParser(ListHeaders.listPostAddresses(new TestLogger()));
     }
 
     @Test

@@ -1,3 +1,6 @@
+import com.android.build.api.withAndroid
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+
 plugins {
     id(ThunderbirdPlugins.Library.kmp)
 }
@@ -7,6 +10,24 @@ kotlin {
 
     android {
         namespace = "net.thunderbird.feature.mail.message.composer.response"
+    }
+
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("commonJvm") {
+                @Suppress("UnstableApiUsage")
+                withAndroid()
+                withJvm()
+            }
+        }
+    }
+
+    sourceSets {
+        getByName("commonJvmMain").dependencies {
+            api(projects.mail.common)
+            api(projects.core.android.account)
+        }
     }
 }
 

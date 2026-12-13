@@ -28,7 +28,7 @@ class AccountEntryNavigationTest : ComposeUiTestHarness() {
     val koin = DrawerKoinRule(
         module {
             single { UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore()) }
-            single<FeatureFlagProvider> { FeatureFlagProvider { FeatureFlagResult.Unavailable } }
+            single<FeatureFlagProvider> { UtFeatureFlagProvider { FeatureFlagResult.Enabled } }
         },
         utAccountSetupModule,
     )
@@ -40,6 +40,8 @@ class AccountEntryNavigationTest : ComposeUiTestHarness() {
         awaitText("Set up account")
         onNodeWithText("Set up account").performClick()
         awaitText("Next")
+        onNodeWithText("Sign in with Thundermail").assertDoesNotExist()
+        onNodeWithText("Scan QR code").assertDoesNotExist()
         onNodeWithText("Back").performClick()
         awaitText("Set up account")
     }
@@ -49,6 +51,8 @@ class AccountEntryNavigationTest : ComposeUiTestHarness() {
         showApp(hasAccounts = false)
 
         awaitText("Get started")
+        onNodeWithText("An open source, privacy-focused and ad-free email app.").assertExists()
+        onNodeWithText("Import K-9 settings").assertDoesNotExist()
         onNodeWithText("Get started").performClick()
         awaitText("Next")
     }

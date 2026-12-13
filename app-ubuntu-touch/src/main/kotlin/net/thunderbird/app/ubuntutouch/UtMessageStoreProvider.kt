@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.fsck.k9.mailstore.K9BackendStorage
 import com.fsck.k9.mailstore.StorageFilesProvider
 import com.fsck.k9.message.extractors.BasicPartInfoExtractor
 import com.fsck.k9.storage.StoreSchema
@@ -53,6 +54,14 @@ internal class UtMessageStoreProvider(
     fun get(accountId: AccountId): K9MessageStore = synchronized(this) {
         open[accountId]?.store ?: openStore(accountId).also { open[accountId] = it }.store
     }
+
+    /** Thunderbird's own backend storage over the account's store, as the sync engine writes through it. */
+    fun backendStorage(accountId: AccountId): K9BackendStorage = K9BackendStorage(
+        messageStore = get(accountId),
+        folderSettingsProvider = utFolderSettingsProvider(accountId),
+        saveMessageDataCreator = utSaveMessageDataCreator(),
+        listeners = emptyList(),
+    )
 
     /** Closes the account's connection; a later [get] reopens it. */
     fun close(accountId: AccountId) = synchronized(this) {

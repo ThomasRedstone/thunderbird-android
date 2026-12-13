@@ -86,6 +86,7 @@ fun main() {
     }
 }
 
+@Suppress("LongMethod") // One flat list of Koin definitions.
 private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
     modules(
         appCompositionDiModule,
@@ -115,8 +116,17 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single<OAuthBrowser> { if (isUbuntuTouch) LomiriOAuthBrowser() else DesktopOAuthBrowser() }
             single { OAuthAccountAuthorization(get(), get(), get(), get(), identity = get()) }
             factory { AccountSetupViewModel(get(), authorization = get(), providers = get()) }
-            single { ForegroundMailSessionFactory(get(), get(), JvmTrustedSocketFactory(), get(), oauth = get()) }
-            single<LiveMailRepository> { PersistentLiveMailRepository(get(), get(), get()) }
+            single {
+                ForegroundMailSessionFactory(
+                    get(),
+                    get(),
+                    JvmTrustedSocketFactory(),
+                    get(),
+                    oauth = get(),
+                    stores = get(),
+                )
+            }
+            single<LiveMailRepository> { PersistentLiveMailRepository(get(), get(), get(), get()) }
             single<ServerSearchOperations> { PersistentServerSearchOperations(get(), get(), get()) }
             factory { ServerSearchViewModel(get(), get()) }
             single { UtMessageStoreProvider(mailDatabasePath().parent, engineLogger(get())) } onClose { it?.close() }

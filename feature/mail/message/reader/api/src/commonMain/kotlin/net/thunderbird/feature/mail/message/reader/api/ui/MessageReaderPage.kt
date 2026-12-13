@@ -21,6 +21,8 @@ data class MessageReaderPageContent(
     val sender: String,
     val body: String,
     val accountName: String? = null,
+    /** Collapsed recipient line such as "me, Alice, +2"; null when the host has no recipients to show. */
+    val recipients: String? = null,
     val complete: Boolean = true,
     val plainText: Boolean = true,
     val unread: Boolean = false,
@@ -67,6 +69,7 @@ fun MessageReaderPage(
         }
         TextTitleLarge(content.subject)
         TextBodyLarge(content.sender)
+        content.recipients?.takeIf { it.isNotBlank() }?.let { TextBodyLarge("To: $it") }
         content.accountName?.let { TextBodyLarge("Account: $it") }
         if (onAction != null) {
             Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -101,18 +104,23 @@ fun MessageReaderPage(
             }
         }
         SelectionContainer { TextBodyLarge(content.body) }
-        if (!content.complete) {
-            TextBodyLarge("Download the complete message to list attachments.")
-        } else if (content.attachments.isNotEmpty()) {
-            TextBodyLarge("Attachments (${content.attachments.size})")
-            content.attachments.forEachIndexed { index, attachment ->
-                if (onAttachment == null) {
-                    TextBodyLarge(attachment.filename)
-                } else {
-                    ButtonText("Save ${attachment.filename}", { onAttachment(index) }, enabled = !content.busy)
-                }
-                TextBodyLarge(attachment.mimeType)
+        ReaderAttachments(content, onAttachment)
+    }
+}
+
+@Composable
+private fun ReaderAttachments(content: MessageReaderPageContent, onAttachment: ((Int) -> Unit)?) {
+    if (!content.complete) {
+        TextBodyLarge("Download the complete message to list attachments.")
+    } else if (content.attachments.isNotEmpty()) {
+        TextBodyLarge("Attachments (${content.attachments.size})")
+        content.attachments.forEachIndexed { index, attachment ->
+            if (onAttachment == null) {
+                TextBodyLarge(attachment.filename)
+            } else {
+                ButtonText("Save ${attachment.filename}", { onAttachment(index) }, enabled = !content.busy)
             }
+            TextBodyLarge(attachment.mimeType)
         }
     }
 }

@@ -1,21 +1,27 @@
 plugins {
-    id(ThunderbirdPlugins.Library.androidCompose)
+    id(ThunderbirdPlugins.Library.kmpCompose)
 }
 
-android {
-    namespace = "app.k9mail.feature.account.server.certificate"
-    resourcePrefix = "account_server_certificate_"
+kotlin {
+    android {
+        namespace = "app.k9mail.feature.account.server.certificate"
+    }
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.core.common)
+            implementation(projects.core.ui.compose.common)
+            implementation(projects.feature.account.common)
+
+            implementation(projects.mail.common)
+            implementation(libs.okio)
+            implementation(libs.jetbrains.compose.navigation.event)
+        }
+    }
 }
 
-dependencies {
-    implementation(projects.core.common)
-    implementation(projects.core.ui.compose.common)
-    implementation(projects.feature.account.common)
-
-    implementation(projects.mail.common)
-    implementation(libs.okio)
-
-    testImplementation(projects.core.ui.compose.testing)
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "app.k9mail.feature.account.server.certificate.resources"
 }
 
 codeCoverage {

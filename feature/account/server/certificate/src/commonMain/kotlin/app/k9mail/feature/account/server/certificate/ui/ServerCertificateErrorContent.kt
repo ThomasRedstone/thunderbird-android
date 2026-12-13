@@ -13,11 +13,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import app.k9mail.core.ui.compose.common.resources.annotatedStringResource
 import app.k9mail.core.ui.compose.common.text.bold
-import app.k9mail.feature.account.server.certificate.R
 import app.k9mail.feature.account.server.certificate.domain.entity.FormattedServerCertificateError
+import app.k9mail.feature.account.server.certificate.resources.Res
+import app.k9mail.feature.account.server.certificate.resources.account_server_certificate_unknown_error_description_format
+import app.k9mail.feature.account.server.certificate.resources.account_server_certificate_unknown_error_subtitle
+import app.k9mail.feature.account.server.certificate.resources.account_server_certificate_warning_title
 import app.k9mail.feature.account.server.certificate.ui.ServerCertificateErrorContract.State
 import net.thunderbird.components.ui.bolt.atom.icon.Icon
 import net.thunderbird.components.ui.bolt.atom.icon.Icons
@@ -26,6 +28,7 @@ import net.thunderbird.components.ui.bolt.atom.text.TextHeadlineMedium
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleMedium
 import net.thunderbird.components.ui.bolt.template.ResponsiveWidthContainer
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @Composable
@@ -60,7 +63,7 @@ private fun CertificateErrorOverview(state: State) {
         modifier = Modifier.padding(all = BoltTheme.spacings.double),
     ) {
         WarningTitle()
-        TextTitleMedium(stringResource(R.string.account_server_certificate_unknown_error_subtitle))
+        TextTitleMedium(stringResource(Res.string.account_server_certificate_unknown_error_subtitle))
 
         Spacer(modifier = Modifier.height(BoltTheme.spacings.quadruple))
 
@@ -83,7 +86,7 @@ private fun WarningTitle() {
                 .requiredSize(BoltTheme.sizes.icon),
         )
         TextHeadlineMedium(
-            text = stringResource(R.string.account_server_certificate_warning_title),
+            text = stringResource(Res.string.account_server_certificate_warning_title),
             modifier = Modifier.alignByBaseline(),
         )
     }
@@ -96,7 +99,7 @@ private fun CertificateErrorDescription(
 ) {
     TextBodyLarge(
         text = annotatedStringResource(
-            id = R.string.account_server_certificate_unknown_error_description_format,
+            resource = Res.string.account_server_certificate_unknown_error_description_format,
             serverNameFormatter.format(certificateError.hostname).bold(),
         ),
     )

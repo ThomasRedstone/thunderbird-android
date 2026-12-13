@@ -7,15 +7,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import app.k9mail.feature.account.server.certificate.R
 import app.k9mail.feature.account.server.certificate.domain.entity.ServerCertificateProperties
+import app.k9mail.feature.account.server.certificate.resources.Res
+import app.k9mail.feature.account.server.certificate.resources.account_server_certificate_fingerprints_section
+import app.k9mail.feature.account.server.certificate.resources.account_server_certificate_issuer
+import app.k9mail.feature.account.server.certificate.resources.account_server_certificate_not_valid_after
+import app.k9mail.feature.account.server.certificate.resources.account_server_certificate_not_valid_before
+import app.k9mail.feature.account.server.certificate.resources.account_server_certificate_section_title
+import app.k9mail.feature.account.server.certificate.resources.account_server_certificate_subject
+import app.k9mail.feature.account.server.certificate.resources.account_server_certificate_subject_alternative_names
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextLabelSmall
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleSmall
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import okio.ByteString
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @Composable
@@ -32,11 +39,11 @@ internal fun ServerCertificateView(
             top = BoltTheme.spacings.double,
         ),
     ) {
-        TextTitleLarge(stringResource(R.string.account_server_certificate_section_title))
+        TextTitleLarge(stringResource(Res.string.account_server_certificate_section_title))
         Spacer(modifier = Modifier.height(BoltTheme.spacings.double))
 
         if (serverCertificateProperties.subjectAlternativeNames.isNotEmpty()) {
-            TextTitleSmall(stringResource(R.string.account_server_certificate_subject_alternative_names))
+            TextTitleSmall(stringResource(Res.string.account_server_certificate_subject_alternative_names))
             for (subjectAlternativeName in serverCertificateProperties.subjectAlternativeNames) {
                 BulletedListItem(serverNameFormatter.format(subjectAlternativeName))
             }
@@ -44,27 +51,27 @@ internal fun ServerCertificateView(
             Spacer(modifier = Modifier.height(BoltTheme.spacings.double))
         }
 
-        TextTitleSmall(stringResource(R.string.account_server_certificate_not_valid_before))
+        TextTitleSmall(stringResource(Res.string.account_server_certificate_not_valid_before))
         TextBodyLarge(text = serverCertificateProperties.notValidBefore)
 
         Spacer(modifier = Modifier.height(BoltTheme.spacings.default))
 
-        TextTitleSmall(stringResource(R.string.account_server_certificate_not_valid_after))
+        TextTitleSmall(stringResource(Res.string.account_server_certificate_not_valid_after))
         TextBodyLarge(text = serverCertificateProperties.notValidAfter)
 
         Spacer(modifier = Modifier.height(BoltTheme.spacings.double))
 
-        TextTitleSmall(stringResource(R.string.account_server_certificate_subject))
+        TextTitleSmall(stringResource(Res.string.account_server_certificate_subject))
         TextBodyLarge(text = serverCertificateProperties.subject)
 
         Spacer(modifier = Modifier.height(BoltTheme.spacings.double))
 
-        TextTitleSmall(stringResource(R.string.account_server_certificate_issuer))
+        TextTitleSmall(stringResource(Res.string.account_server_certificate_issuer))
         TextBodyLarge(text = serverCertificateProperties.issuer)
 
         Spacer(modifier = Modifier.height(BoltTheme.spacings.double))
 
-        TextLabelSmall(text = stringResource(R.string.account_server_certificate_fingerprints_section))
+        TextLabelSmall(text = stringResource(Res.string.account_server_certificate_fingerprints_section))
         Spacer(modifier = Modifier.height(BoltTheme.spacings.default))
 
         Fingerprint("SHA-1", serverCertificateProperties.fingerprintSha1, fingerprintFormatter)

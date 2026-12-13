@@ -10,6 +10,7 @@ kotlin {
         commonMain.dependencies {
             implementation(projects.core.common)
             implementation(projects.core.ui.contract)
+            implementation(projects.core.ui.compose.common)
 
             implementation(projects.mail.common)
 

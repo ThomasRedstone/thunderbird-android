@@ -60,6 +60,7 @@ dependencies {
 
     implementation(projects.mail.protocols.imap)
     implementation(projects.backend.imap)
+    implementation(projects.backend.shared)
 
     implementation(projects.feature.thundermail.api)
     implementation(projects.feature.thundermail.internal)

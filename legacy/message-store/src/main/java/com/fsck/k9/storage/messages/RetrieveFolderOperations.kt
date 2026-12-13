@@ -1,19 +1,19 @@
 package com.fsck.k9.storage.messages
 
-import android.database.Cursor
-import androidx.core.database.getLongOrNull
+import net.thunderbird.legacy.sqlite.Cursor
+import net.thunderbird.legacy.sqlite.getLongOrNull
 import app.k9mail.legacy.mailstore.FolderDetailsAccessor
 import app.k9mail.legacy.mailstore.FolderMapper
 import app.k9mail.legacy.mailstore.MoreMessages
 import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mailstore.FolderNotFoundException
-import com.fsck.k9.mailstore.LockableDatabase
+import net.thunderbird.legacy.sqlite.LockableDatabase
 import com.fsck.k9.mailstore.toFolderType
-import net.thunderbird.core.android.common.database.map
+import net.thunderbird.legacy.sqlite.map
 import net.thunderbird.feature.search.legacy.SearchConditionTreeNode
 import net.thunderbird.feature.search.legacy.sql.SqlWhereClause
 
-internal class RetrieveFolderOperations(private val lockableDatabase: LockableDatabase) {
+class RetrieveFolderOperations(private val lockableDatabase: LockableDatabase) {
     fun <T> getFolder(folderId: Long, mapper: FolderMapper<T>): T? {
         return getFolder(
             selection = "id = ?",
@@ -201,10 +201,10 @@ private class CursorFolderAccessor(val cursor: Cursor) : FolderDetailsAccessor {
         get() = cursor.getLong(0)
 
     override val name: String
-        get() = cursor.getString(1)
+        get() = cursor.getString(1)!!
 
     override val type: FolderType
-        get() = cursor.getString(2).toFolderType()
+        get() = cursor.getString(2)!!.toFolderType()
 
     override val serverId: String?
         get() = cursor.getString(3)

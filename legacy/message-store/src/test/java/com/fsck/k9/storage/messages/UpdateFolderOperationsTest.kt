@@ -1,12 +1,12 @@
 package com.fsck.k9.storage.messages
 
-import android.database.sqlite.SQLiteDatabase
+import net.thunderbird.legacy.sqlite.ConnectionLockableDatabase
+import net.thunderbird.legacy.sqlite.ConnectionSQLiteDatabase
 import app.k9mail.legacy.mailstore.MoreMessages
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.none
 import assertk.assertions.prop
-import com.fsck.k9.storage.RobolectricTest
 import net.thunderbird.feature.mail.folder.api.Folder
 import net.thunderbird.feature.mail.folder.api.FolderDetails
 import net.thunderbird.feature.mail.folder.FolderType
@@ -15,14 +15,14 @@ import org.junit.Before
 import org.junit.Test
 import com.fsck.k9.mail.FolderType as RemoteFolderType
 
-class UpdateFolderOperationsTest : RobolectricTest() {
-    private lateinit var sqliteDatabase: SQLiteDatabase
+class UpdateFolderOperationsTest {
+    private lateinit var sqliteDatabase: ConnectionSQLiteDatabase
     private lateinit var updateFolderOperations: UpdateFolderOperations
 
     @Before
     fun setUp() {
         sqliteDatabase = createDatabase()
-        val lockableDatabase = createLockableDatabaseMock(sqliteDatabase)
+        val lockableDatabase = ConnectionLockableDatabase(sqliteDatabase)
         updateFolderOperations = UpdateFolderOperations(lockableDatabase)
     }
 

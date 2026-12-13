@@ -1,28 +1,28 @@
 package com.fsck.k9.storage.messages
 
-import android.database.sqlite.SQLiteDatabase
+import net.thunderbird.legacy.sqlite.ConnectionLockableDatabase
+import net.thunderbird.legacy.sqlite.ConnectionSQLiteDatabase
 import app.k9mail.legacy.mailstore.CreateFolderInfo
 import app.k9mail.legacy.mailstore.FolderSettings
 import assertk.assertThat
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import com.fsck.k9.mail.FolderType
-import com.fsck.k9.storage.RobolectricTest
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
-class CreateFolderOperationsTest : RobolectricTest() {
+class CreateFolderOperationsTest {
 
     private val accountId = AccountIdFactory.create()
-    private lateinit var sqliteDatabase: SQLiteDatabase
+    private lateinit var sqliteDatabase: ConnectionSQLiteDatabase
     private lateinit var createFolderOperations: CreateFolderOperations
 
     @Before
     fun setUp() {
         sqliteDatabase = createDatabase()
-        val lockableDatabase = createLockableDatabaseMock(sqliteDatabase)
+        val lockableDatabase = ConnectionLockableDatabase(sqliteDatabase)
         createFolderOperations = CreateFolderOperations(lockableDatabase, accountId)
     }
 

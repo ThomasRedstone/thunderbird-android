@@ -1,13 +1,13 @@
 package com.fsck.k9.storage.messages
 
-import android.content.ContentValues
+import net.thunderbird.legacy.sqlite.ContentValues
 import app.k9mail.legacy.mailstore.MoreMessages
 import com.fsck.k9.mail.FolderType
-import com.fsck.k9.mailstore.LockableDatabase
+import net.thunderbird.legacy.sqlite.LockableDatabase
 import com.fsck.k9.mailstore.toDatabaseFolderType
 import net.thunderbird.feature.mail.folder.api.FolderDetails
 
-internal class UpdateFolderOperations(private val lockableDatabase: LockableDatabase) {
+class UpdateFolderOperations(private val lockableDatabase: LockableDatabase) {
     fun changeFolder(folderServerId: String, name: String, type: FolderType) {
         lockableDatabase.execute(false) { db ->
             val values = ContentValues().apply {

@@ -1,6 +1,7 @@
 package com.fsck.k9.notification
 
 import app.k9mail.legacy.message.controller.MessageReference
+import com.fsck.k9.controller.SyncNotifier
 import com.fsck.k9.mailstore.LocalFolder
 import com.fsck.k9.mailstore.LocalMessage
 import net.thunderbird.components.core.logging.Logger
@@ -15,56 +16,56 @@ class NotificationController internal constructor(
     private val sendFailedNotificationController: SendFailedNotificationController,
     private val newMailNotificationController: NewMailNotificationController,
     private val logger: Logger,
-) {
-    fun showCertificateErrorNotification(accountId: AccountId, incoming: Boolean) {
+) : SyncNotifier {
+    override fun showCertificateErrorNotification(accountId: AccountId, incoming: Boolean) {
         certificateErrorNotificationController.showCertificateErrorNotification(accountId, incoming)
     }
 
-    fun clearCertificateErrorNotifications(accountId: AccountId, incoming: Boolean) {
+    override fun clearCertificateErrorNotifications(accountId: AccountId, incoming: Boolean) {
         certificateErrorNotificationController.clearCertificateErrorNotifications(accountId, incoming)
     }
 
-    fun showAuthenticationErrorNotification(accountId: AccountId, incoming: Boolean) {
+    override fun showAuthenticationErrorNotification(accountId: AccountId, incoming: Boolean) {
         authenticationErrorNotificationController.showAuthenticationErrorNotification(accountId, incoming)
     }
 
-    fun clearAuthenticationErrorNotification(accountId: AccountId, incoming: Boolean) {
+    override fun clearAuthenticationErrorNotification(accountId: AccountId, incoming: Boolean) {
         authenticationErrorNotificationController.clearAuthenticationErrorNotification(accountId, incoming)
     }
 
-    fun showSendingNotification(accountId: AccountId) {
+    override fun showSendingNotification(accountId: AccountId) {
         syncNotificationController.showSendingNotification(accountId)
     }
 
-    fun clearSendingNotification(accountId: AccountId) {
+    override fun clearSendingNotification(accountId: AccountId) {
         syncNotificationController.clearSendingNotification(accountId)
     }
 
-    fun showSendFailedNotification(accountId: AccountId, exception: Exception) {
+    override fun showSendFailedNotification(accountId: AccountId, exception: Exception) {
         sendFailedNotificationController.showSendFailedNotification(accountId, exception)
     }
 
-    fun clearSendFailedNotification(accountId: AccountId) {
+    override fun clearSendFailedNotification(accountId: AccountId) {
         sendFailedNotificationController.clearSendFailedNotification(accountId)
     }
 
-    fun showFetchingMailNotification(accountId: AccountId, folder: LocalFolder) {
+    override fun showFetchingMailNotification(accountId: AccountId, folder: LocalFolder) {
         syncNotificationController.showFetchingMailNotification(accountId, folder)
     }
 
-    fun showEmptyFetchingMailNotification(accountId: AccountId) {
+    override fun showEmptyFetchingMailNotification(accountId: AccountId) {
         syncNotificationController.showEmptyFetchingMailNotification(accountId)
     }
 
-    fun clearFetchingMailNotification(accountId: AccountId) {
+    override fun clearFetchingMailNotification(accountId: AccountId) {
         syncNotificationController.clearFetchingMailNotification(accountId)
     }
 
-    fun restoreNewMailNotifications(accounts: List<AccountId>) {
+    override fun restoreNewMailNotifications(accounts: List<AccountId>) {
         newMailNotificationController.restoreNewMailNotifications(accounts)
     }
 
-    fun addNewMailNotification(accountId: AccountId, message: LocalMessage, silent: Boolean) {
+    override fun addNewMailNotification(accountId: AccountId, message: LocalMessage, silent: Boolean) {
         logger.verbose(TAG) {
             "Creating notification for message ${message.accountId}:${message.folder.databaseId}:${message.uid}"
         }
@@ -72,7 +73,7 @@ class NotificationController internal constructor(
         newMailNotificationController.addNewMailNotification(accountId, message, silent)
     }
 
-    fun removeNewMailNotification(accountId: AccountId, messageReference: MessageReference) {
+    override fun removeNewMailNotification(accountId: AccountId, messageReference: MessageReference) {
         logger.verbose(TAG) { "Removing notification for message $messageReference" }
 
         newMailNotificationController.removeNewMailNotifications(accountId, clearNewMessageState = true) {
@@ -80,7 +81,7 @@ class NotificationController internal constructor(
         }
     }
 
-    fun clearNewMailNotifications(
+    override fun clearNewMailNotifications(
         accountId: AccountId,
         selector: (List<MessageReference>) -> List<MessageReference>,
     ) {
@@ -89,7 +90,7 @@ class NotificationController internal constructor(
         newMailNotificationController.removeNewMailNotifications(accountId, clearNewMessageState = false, selector)
     }
 
-    fun clearNewMailNotifications(accountId: AccountId, clearNewMessageState: Boolean) {
+    override fun clearNewMailNotifications(accountId: AccountId, clearNewMessageState: Boolean) {
         logger.verbose(TAG) { "Removing all notifications for account $accountId" }
 
         newMailNotificationController.clearNewMailNotifications(accountId, clearNewMessageState)

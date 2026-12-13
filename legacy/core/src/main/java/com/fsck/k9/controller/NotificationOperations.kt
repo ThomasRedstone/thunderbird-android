@@ -1,6 +1,5 @@
 package com.fsck.k9.controller
 
-import com.fsck.k9.notification.NotificationController
 import com.fsck.k9.search.isNewMessages
 import com.fsck.k9.search.isSingleFolder
 import com.fsck.k9.search.folderIdsFor
@@ -13,7 +12,7 @@ import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
 
 internal class NotificationOperations(
-    private val notificationController: NotificationController,
+    private val syncNotifier: SyncNotifier,
     private val accountManager: LegacyAccountManager,
     private val outboxFolderManager: OutboxFolderManager,
 ) {
@@ -42,12 +41,12 @@ internal class NotificationOperations(
     private fun clearAllNotifications() {
         val accountIds = accountManager.findAll().map { it.id }
         for (accountId in accountIds) {
-            notificationController.clearNewMailNotifications(accountId, clearNewMessageState = false)
+            syncNotifier.clearNewMailNotifications(accountId, clearNewMessageState = false)
         }
     }
 
     private fun clearNotifications(accountId: AccountId, folderId: Long) {
-        notificationController.clearNewMailNotifications(accountId) { messageReferences ->
+        syncNotifier.clearNewMailNotifications(accountId) { messageReferences ->
             messageReferences.filter { messageReference -> messageReference.folderId == folderId }
         }
     }

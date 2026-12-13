@@ -6,6 +6,7 @@ import java.net.URI
 import java.util.Locale
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.message.composer.response.ResponseSubject
 
 internal enum class ResponseMode { REPLY, REPLY_ALL, FORWARD }
 
@@ -40,7 +41,7 @@ internal class ResponseDraftFactory(private val database: MailDatabase) {
         val subject = message.subject.orEmpty().replace(Regex("[\\r\\n]+"), " ")
         if (mode == ResponseMode.FORWARD) {
             return ResponseSeed(
-                subject = prefix(subject, "Fwd"),
+                subject = ResponseSubject.forward(subject),
                 body = forwardedText(message, subject, text),
             )
         }
@@ -74,7 +75,7 @@ internal class ResponseDraftFactory(private val database: MailDatabase) {
         return ResponseSeed(
             to = recipients.joinToString(", ") { it.toEncodedString() },
             cc = cc.joinToString(", ") { it.toEncodedString() },
-            subject = prefix(subject, "Re"),
+            subject = ResponseSubject.reply(subject),
             body = "\n\n" + text.replace("\r\n", "\n").lineSequence().joinToString("\n") { "> $it" },
             inReplyTo = parent.takeIf { it.length <= MAX_ID_LENGTH }.orEmpty(),
             references = references,
@@ -103,9 +104,6 @@ internal class ResponseDraftFactory(private val database: MailDatabase) {
         if (cc.isNotEmpty()) append("Cc: ${cc.joinToString { it.toString() }}\n")
         append("\n$text")
     }
-
-    private fun prefix(subject: String, prefix: String): String =
-        if (subject.startsWith("$prefix:", ignoreCase = true)) subject else "$prefix: $subject"
 
     private companion object {
         val MAILTO = Regex("<mailto:([^<>?\\s]+)(?:\\?[^<>]*)?>", RegexOption.IGNORE_CASE)

@@ -16,6 +16,9 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class AccountEntryNavigationTest : ComposeUiTestHarness() {
+    @get:Rule
+    val koin = DrawerKoinRule()
+
     @get:Rule val directory = TemporaryFolder()
 
     @Test

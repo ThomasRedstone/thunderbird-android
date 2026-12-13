@@ -4,6 +4,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -19,12 +20,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import net.thunderbird.components.ui.bolt.atom.button.ButtonIcon
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
+import net.thunderbird.components.ui.bolt.atom.icon.Icons
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
+import net.thunderbird.components.ui.bolt.organism.TopAppBar
+import net.thunderbird.components.ui.bolt.organism.TopAppBarWithMenuButton
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
@@ -40,6 +46,8 @@ internal fun LiveMailScreen(
     state: LiveMailState,
     keyboard: MaliitKeyboard? = null,
     openNavigation: (() -> Unit)? = null,
+    onCompose: (() -> Unit)? = null,
+    banner: @Composable () -> Unit = {},
     onAddAccount: (() -> Unit)? = null,
     onSave: ((MessageSaveEvent) -> Unit)? = null,
     onMove: ((MailMoveEvent.Open) -> Unit)? = null,
@@ -51,63 +59,63 @@ internal fun LiveMailScreen(
     val height = keyboard?.height?.collectAsState()?.value ?: 0
     val windowHeight = LocalWindowInfo.current.containerSize.height.coerceAtLeast(0)
     val inset = with(LocalDensity.current) { height.coerceIn(0, windowHeight).toDp() }
-    Column(
-        Modifier.fillMaxSize().padding(16.dp).padding(bottom = inset),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row {
-            if (openNavigation != null) ButtonText("Menu", openNavigation, enabled = !state.busy)
-            TextTitleLarge("Mailboxes")
-        }
-        ReaderNavigationControls(state, onEvent)
-        val content = state.content
-        when {
-            state.source != null -> MailSourceScreen(state.source, state.busy, onEvent, Modifier.weight(1f))
+    Column(Modifier.fillMaxSize().padding(bottom = inset)) {
+        MailTopAppBar(state, openNavigation, onCompose, onEvent)
+        banner()
+        Column(
+            Modifier.weight(1f).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ReaderNavigationControls(state, onEvent)
+            val content = state.content
+            when {
+                state.source != null -> MailSourceScreen(state.source, state.busy, onEvent, Modifier.weight(1f))
 
-            content != null -> CachedReader(state, content, onSave, onMove, onEvent, Modifier.weight(1f))
+                content != null -> CachedReader(state, content, onSave, onMove, onEvent, Modifier.weight(1f))
 
-            state.folder != null -> {
-                MailMessageList(
-                    state,
-                    onEvent,
-                    keyboard,
-                    messageListRenderer,
-                    canonicalState,
-                    onCanonicalEvent,
-                    Modifier.weight(1f),
-                )
-            }
-
-            state.account != null -> {
-                if (state.folders.isEmpty() &&
-                    !state.busy
-                ) {
-                    TextBodyLarge("No cached folders. Refresh to discover folders.")
+                state.folder != null -> {
+                    MailMessageList(
+                        state,
+                        onEvent,
+                        keyboard,
+                        messageListRenderer,
+                        canonicalState,
+                        onCanonicalEvent,
+                        Modifier.weight(1f),
+                    )
                 }
-                LazyColumn(Modifier.weight(1f)) {
-                    items(state.folders, key = { it.id }) { folder ->
-                        ButtonText(
-                            folder.name,
-                            { onEvent(LiveMailEvent.OpenFolder(folder)) },
-                            Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                            enabled = !state.busy,
-                        )
+
+                state.account != null -> {
+                    if (state.folders.isEmpty() &&
+                        !state.busy
+                    ) {
+                        TextBodyLarge("No cached folders. Refresh to discover folders.")
+                    }
+                    LazyColumn(Modifier.weight(1f)) {
+                        items(state.folders, key = { it.id }) { folder ->
+                            ButtonText(
+                                folder.name,
+                                { onEvent(LiveMailEvent.OpenFolder(folder)) },
+                                Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("mailbox-folder-${folder.id}"),
+                                enabled = !state.busy,
+                            )
+                        }
                     }
                 }
-            }
 
-            else -> {
-                if (state.accounts.isEmpty()) {
-                    TextBodyLarge("Add an account to get started.")
-                    if (onAddAccount != null) ButtonText("Set up account", onAddAccount)
-                }
-                LazyColumn(Modifier.weight(1f)) {
-                    items(state.accounts, key = { it.id.toString() }) { account ->
-                        ButtonText(
-                            account.displayName,
-                            { onEvent(LiveMailEvent.OpenAccount(account.id)) },
-                            Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                        )
+                else -> {
+                    if (state.accounts.isEmpty()) {
+                        TextBodyLarge("Add an account to get started.")
+                        if (onAddAccount != null) ButtonText("Set up account", onAddAccount)
+                    }
+                    LazyColumn(Modifier.weight(1f)) {
+                        items(state.accounts, key = { it.id.toString() }) { account ->
+                            ButtonText(
+                                account.displayName,
+                                { onEvent(LiveMailEvent.OpenAccount(account.id)) },
+                                Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -327,3 +335,26 @@ private fun CachedSearchScope.label(): String = when (this) {
 
 private fun accountLabel(state: LiveMailState, hit: CachedMailHit): String =
     "${state.accounts.find { it.id == hit.account }?.displayName ?: "Unavailable account"}\n"
+
+@Composable
+private fun MailTopAppBar(
+    state: LiveMailState,
+    openNavigation: (() -> Unit)?,
+    onCompose: (() -> Unit)?,
+    onEvent: (LiveMailEvent) -> Unit,
+) {
+    val title = state.folder?.name
+        ?: state.accounts.firstOrNull { it.id == state.account }?.displayName
+        ?: "Mailboxes"
+    val actions: @Composable RowScope.() -> Unit = {
+        if (state.account != null) {
+            ButtonIcon(onClick = { onEvent(LiveMailEvent.Refresh) }, imageVector = Icons.Outlined.Sync)
+        }
+        if (onCompose != null) ButtonIcon(onClick = onCompose, imageVector = Icons.Outlined.Add)
+    }
+    if (openNavigation != null) {
+        TopAppBarWithMenuButton(title = title, onMenuClick = { if (!state.busy) openNavigation() }, actions = actions)
+    } else {
+        TopAppBar(title = title, actions = actions)
+    }
+}

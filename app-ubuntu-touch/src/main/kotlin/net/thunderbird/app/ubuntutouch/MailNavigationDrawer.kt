@@ -1,71 +1,70 @@
 package net.thunderbird.app.ubuntutouch
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.components.ui.bolt.organism.drawer.ModalDrawerSheet
 import net.thunderbird.components.ui.bolt.organism.drawer.ModalNavigationDrawer
-import net.thunderbird.components.ui.bolt.organism.drawer.NavigationDrawerItem
+import net.thunderbird.feature.navigation.drawer.dropdown.FolderDrawerState
+import net.thunderbird.feature.navigation.drawer.dropdown.ui.DrawerView
+import org.koin.compose.koinInject
 
-/** Mailbox navigation backed by the same account and folder projection as the protected cache. */
+/** Thunderbird's account and folder drawer, fed from the mailbox projection of the protected cache. */
 @Composable
 internal fun MailNavigationDrawer(
     state: LiveMailState,
     onEvent: (LiveMailEvent) -> Unit,
     onAccounts: () -> Unit,
-    onCompose: () -> Unit,
     content: @Composable (openDrawer: () -> Unit) -> Unit,
 ) {
+    val source = koinInject<UtDrawerSource>()
+    val current by rememberUpdatedState(state)
+    val dispatch by rememberUpdatedState(onEvent)
+    LaunchedEffect(source, state.accounts, state.account, state.folders) { source.publish(state) }
+    // Thunderbird always shows an account; open the first one once, as its default account.
+    var openedDefault by remember { mutableStateOf(false) }
+    LaunchedEffect(state.account, state.accounts, state.busy) {
+        val first = state.accounts.firstOrNull()
+        val idle = state.account == null && !state.busy
+        if (!openedDefault && idle && first != null) {
+            openedDefault = true
+            dispatch(LiveMailEvent.OpenAccount(first.id))
+        }
+    }
+    LaunchedEffect(source) {
+        source.refreshRequests.collect { if (!current.busy) dispatch(LiveMailEvent.Refresh) }
+    }
     ModalNavigationDrawer(
         modifier = Modifier.fillMaxSize(),
         drawerContent = { closeDrawer ->
             ModalDrawerSheet {
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                    TextTitleLarge("Accounts")
-                    state.accounts.forEach { account ->
-                        NavigationDrawerItem(
-                            label = account.displayName,
-                            selected = account.id == state.account && state.folder == null,
-                            modifier = Modifier.testTag("drawer-account-${account.id}"),
-                            onClick = {
-                                if (!state.busy) {
-                                    onEvent(LiveMailEvent.OpenAccount(account.id))
-                                    closeDrawer()
-                                }
-                            },
-                        )
-                    }
-                    NavigationDrawerItem("Manage accounts", false, {
-                        onAccounts()
-                        closeDrawer()
-                    })
-                    if (state.account != null) {
-                        TextTitleLarge("Folders")
-                        state.folders.forEach { folder ->
-                            NavigationDrawerItem(
-                                label = folder.name,
-                                selected = folder.id == state.folder?.id,
-                                modifier = Modifier.testTag("drawer-folder-${folder.id}"),
-                                onClick = {
-                                    if (!state.busy) {
-                                        onEvent(LiveMailEvent.OpenFolder(folder))
-                                        closeDrawer()
-                                    }
-                                },
-                            )
+                DrawerView(
+                    drawerState = FolderDrawerState(
+                        selectedAccountId = state.account,
+                        selectedFolderId = state.account?.let { source.drawerFolderId(it, state.folder) },
+                    ),
+                    openAccount = { accountId ->
+                        if (!current.busy && accountId != current.account) {
+                            dispatch(LiveMailEvent.OpenAccount(accountId))
                         }
-                    }
-                    NavigationDrawerItem("Write", false, {
-                        onCompose()
-                        closeDrawer()
-                    })
-                }
+                    },
+                    openFolder = { accountId, folderId ->
+                        val folder = source.folder(accountId, folderId)
+                        if (!current.busy && folder != null && accountId == current.account) {
+                            dispatch(LiveMailEvent.OpenFolder(folder))
+                        }
+                    },
+                    openUnifiedFolder = {},
+                    openSettings = onAccounts,
+                    openAddAccount = onAccounts,
+                    closeDrawer = closeDrawer,
+                )
             }
         },
         content = content,

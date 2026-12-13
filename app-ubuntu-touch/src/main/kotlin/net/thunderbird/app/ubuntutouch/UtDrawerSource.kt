@@ -1,0 +1,139 @@
+package net.thunderbird.app.ubuntutouch
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.account.avatar.Avatar
+import net.thunderbird.feature.mail.folder.FolderType
+import net.thunderbird.feature.mail.folder.api.Folder
+import net.thunderbird.feature.navigation.drawer.api.NavigationDrawerExternalContract.DrawerConfig
+import net.thunderbird.feature.navigation.drawer.api.NavigationDrawerExternalContract.DrawerConfigLoader
+import net.thunderbird.feature.navigation.drawer.api.NavigationDrawerExternalContract.DrawerConfigWriter
+import net.thunderbird.feature.navigation.drawer.dropdown.domain.DomainContract.UseCase
+import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.DisplayAccount
+import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.DisplayFolder
+import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisplayAccount
+import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisplayFolder
+import org.koin.dsl.module
+
+/**
+ * Feeds Thunderbird's drawer use cases from the mailbox projection the Ubuntu Touch app already holds.
+ *
+ * Thunderbird's own implementations read the legacy Android stores; this adapter publishes the accounts
+ * and folders of [LiveMailState] instead, and turns the drawer's sync requests into mailbox refreshes.
+ * Folder ids are IMAP paths here, so each one gets a stable numeric id for the drawer's lifetime.
+ */
+internal class UtDrawerSource :
+    UseCase.GetDisplayAccounts,
+    UseCase.GetDisplayFoldersForAccount,
+    UseCase.SyncAllAccounts,
+    DrawerConfigLoader,
+    DrawerConfigWriter {
+
+    private val accounts = MutableStateFlow<List<UtMailAccount>>(emptyList())
+    private val folders = MutableStateFlow<Map<AccountId, List<MailFolder>>>(emptyMap())
+    private val config = MutableStateFlow(
+        DrawerConfig(showUnifiedFolders = false, showStarredCount = false, expandAllFolder = true),
+    )
+    private val numericIds = mutableMapOf<Pair<AccountId, String>, Long>()
+    private val syncRequests = MutableSharedFlow<AccountId?>(extraBufferCapacity = 1)
+
+    /** Account to refresh, or null for every account. */
+    val refreshRequests: SharedFlow<AccountId?> = syncRequests
+
+    fun publish(state: LiveMailState) {
+        accounts.value = state.accounts
+        val account = state.account ?: return
+        folders.value = folders.value + (account to state.folders)
+    }
+
+    fun folder(accountId: AccountId, folderId: Long): MailFolder? = folders.value[accountId]
+        ?.firstOrNull { numericId(accountId, it.id) == folderId }
+
+    fun drawerFolderId(accountId: AccountId, folder: MailFolder?): String? = folder?.let {
+        "${accountId}_${numericId(accountId, it.id)}"
+    }
+
+    override fun invoke(showUnifiedAccount: Boolean): Flow<List<DisplayAccount>> = accounts.map { list ->
+        list.map { account ->
+            MailDisplayAccount(
+                id = account.id,
+                name = account.displayName,
+                email = account.address,
+                color = accountColor(account.id),
+                avatar = Avatar.Monogram(account.id, account.displayName.take(1).uppercase()),
+                hasAutoExpandFolder = true,
+                unreadMessageCount = 0,
+                starredMessageCount = 0,
+                hasError = false,
+            )
+        }
+    }
+
+    override fun invoke(accountId: AccountId): Flow<List<DisplayFolder>> = folders.map { all ->
+        all[accountId].orEmpty().map { folder -> folder.toDisplayFolder(accountId) }
+    }
+
+    override fun invoke(): Flow<Result<Unit>> = flowOf(Result.success(syncRequests.tryEmit(null).let { }))
+
+    override fun loadDrawerConfigFlow(): Flow<DrawerConfig> = config
+
+    override fun writeDrawerConfig(drawerConfig: DrawerConfig) {
+        config.value = drawerConfig
+    }
+
+    /** Backs [UseCase.SyncAccount], whose signature clashes with [UseCase.GetDisplayFoldersForAccount]. */
+    fun syncAccount(accountId: AccountId): Flow<Result<Unit>> =
+        flowOf(Result.success(syncRequests.tryEmit(accountId).let { }))
+
+    private fun MailFolder.toDisplayFolder(accountId: AccountId): DisplayFolder {
+        val inbox = id.equals(INBOX, ignoreCase = true)
+        return MailDisplayFolder(
+            accountId = accountId,
+            folder = Folder(
+                id = numericId(accountId, id),
+                name = name,
+                type = if (inbox) FolderType.INBOX else FolderType.REGULAR,
+                isLocalOnly = false,
+            ),
+            isInTopGroup = inbox,
+            unreadMessageCount = 0,
+            starredMessageCount = 0,
+            pathDelimiter = "/",
+        )
+    }
+
+    @Synchronized
+    private fun numericId(accountId: AccountId, folderId: String): Long =
+        numericIds.getOrPut(accountId to folderId) { numericIds.size + 1L }
+
+    private companion object {
+        const val INBOX = "INBOX"
+
+        /** Thunderbird's account palette (`account_colors.xml`); UT accounts store no colour, so the id picks one. */
+        val ACCOUNT_COLORS = intArrayOf(
+            0xFFFFB300.toInt(), 0xFFFB8C00.toInt(), 0xFFF4511E.toInt(), 0xFFE53935.toInt(),
+            0xFFC0CA33.toInt(), 0xFF7CB342.toInt(), 0xFF388E3C.toInt(), 0xFF00897B.toInt(),
+            0xFF00ACC1.toInt(), 0xFF039BE5.toInt(), 0xFF1976D2.toInt(), 0xFF3949AB.toInt(),
+            0xFFE91E63.toInt(), 0xFF8E24AA.toInt(), 0xFF5E35B1.toInt(), 0xFF455A64.toInt(),
+        )
+
+        fun accountColor(accountId: AccountId): Int =
+            ACCOUNT_COLORS[Math.floorMod(accountId.toString().hashCode(), ACCOUNT_COLORS.size)]
+    }
+}
+
+/** Binds [UtDrawerSource] as the host side of Thunderbird's drawer (`featureNavigationDrawerDropdownDiModule`). */
+internal val utDrawerModule = module {
+    single { UtDrawerSource() }
+    single<UseCase.GetDisplayAccounts> { get<UtDrawerSource>() }
+    single<UseCase.GetDisplayFoldersForAccount> { get<UtDrawerSource>() }
+    single<UseCase.SyncAllAccounts> { get<UtDrawerSource>() }
+    single<UseCase.SyncAccount> { UseCase.SyncAccount { get<UtDrawerSource>().syncAccount(it) } }
+    single<DrawerConfigLoader> { get<UtDrawerSource>() }
+    single<DrawerConfigWriter> { get<UtDrawerSource>() }
+}

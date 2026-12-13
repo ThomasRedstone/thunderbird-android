@@ -1,0 +1,92 @@
+package net.thunderbird.app.ubuntutouch
+
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
+import com.fsck.k9.mail.AuthType
+import com.fsck.k9.mail.ConnectionSecurity
+import com.fsck.k9.mail.ServerSettings
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.FolderType
+import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisplayAccount
+import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisplayFolder
+import org.junit.Test
+
+class UtDrawerSourceTest {
+    private val server = ServerSettings(
+        "imap",
+        "imap.example.invalid",
+        993,
+        ConnectionSecurity.SSL_TLS_REQUIRED,
+        AuthType.PLAIN,
+        "fixture",
+        null,
+        null,
+    )
+    private val account = UtMailAccount(
+        AccountIdFactory.create(),
+        "fixture",
+        "fixture@example.invalid",
+        server,
+        server.copy(type = "smtp", port = 465),
+        "fixture-key",
+    )
+    private val inbox = MailFolder("INBOX", "Inbox")
+    private val archive = MailFolder("Archive", "Archive")
+
+    @Test
+    fun `publishes accounts and the open account's folders`() = runTest {
+        val source = UtDrawerSource()
+        source.publish(LiveMailState(listOf(account), account.id, listOf(inbox, archive)))
+
+        val accounts = source(showUnifiedAccount = false).first()
+        assertThat(accounts.map { (it as MailDisplayAccount).name }).containsExactly("fixture")
+        assertThat((accounts.single() as MailDisplayAccount).email).isEqualTo("fixture@example.invalid")
+
+        val folders = source(account.id).first().map { it as MailDisplayFolder }
+        assertThat(folders.map { it.folder.name }).containsExactly("Inbox", "Archive")
+        assertThat(folders.map { it.folder.type }).containsExactly(FolderType.INBOX, FolderType.REGULAR)
+        assertThat(folders.map { it.isInTopGroup }).containsExactly(true, false)
+    }
+
+    @Test
+    fun `maps the drawer's numeric folder id back to the mailbox folder`() = runTest {
+        val source = UtDrawerSource()
+        source.publish(LiveMailState(listOf(account), account.id, listOf(inbox, archive)))
+        val drawerFolder = source(account.id).first()
+            .map { it as MailDisplayFolder }
+            .single { it.folder.name == "Archive" }
+
+        assertThat(source.folder(account.id, drawerFolder.folder.id)).isEqualTo(archive)
+        assertThat(source.drawerFolderId(account.id, archive)).isEqualTo(drawerFolder.folderId)
+        assertThat(source.folder(account.id, -1)).isNull()
+    }
+
+    @Test
+    fun `keeps folders of accounts opened earlier`() = runTest {
+        val other = account.copy(id = AccountIdFactory.create(), displayName = "other")
+        val source = UtDrawerSource()
+        source.publish(LiveMailState(listOf(account, other), account.id, listOf(inbox)))
+        source.publish(LiveMailState(listOf(account, other), other.id, listOf(archive)))
+
+        assertThat(source(account.id).first().map { (it as MailDisplayFolder).folder.name }).containsExactly("Inbox")
+        assertThat(source(other.id).first().map { (it as MailDisplayFolder).folder.name }).containsExactly("Archive")
+    }
+
+    @Test
+    fun `turns drawer sync requests into refresh requests`() = runTest(UnconfinedTestDispatcher()) {
+        val source = UtDrawerSource()
+        val all = async { source.refreshRequests.first() }
+        source().first()
+        assertThat(all.await()).isNull()
+
+        val one = async { source.refreshRequests.first() }
+        source.syncAccount(account.id).first()
+        assertThat(one.await()).isEqualTo(account.id)
+    }
+}

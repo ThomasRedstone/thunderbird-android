@@ -243,25 +243,27 @@ private fun MailboxContent(
     onCanonicalEvent: ((MessageListEvent) -> Unit)?,
 ) {
     val saveState = transfers.save
-    if (saveState?.pending?.record != null || saveState?.notice != null) {
-        ButtonText("Review message transfer", panels.save)
-    }
-    if (transfers.moves != null) {
-        ButtonText("Move / copy history", {
-            transfers.moveEvent(MailMoveEvent.Open())
-            panels.move()
-        })
-    }
     MailNavigationDrawer(
         state = state,
         onEvent = onEvent,
         onAccounts = { navigation.navigate(MailDestination.ACCOUNTS) },
-        onCompose = { navigation.navigate(MailDestination.COMPOSE) },
     ) { openDrawer ->
         LiveMailScreen(
             state,
             keyboard,
             openNavigation = openDrawer,
+            onCompose = { navigation.navigate(MailDestination.COMPOSE) },
+            banner = {
+                if (saveState?.pending?.record != null || saveState?.notice != null) {
+                    ButtonText("Review message transfer", panels.save)
+                }
+                if (transfers.moves != null) {
+                    ButtonText("Move / copy history", {
+                        transfers.moveEvent(MailMoveEvent.Open())
+                        panels.move()
+                    })
+                }
+            },
             onAddAccount = { navigation.navigate(MailDestination.ACCOUNTS) },
             onSave = saveState?.let { saved ->
                 { request ->

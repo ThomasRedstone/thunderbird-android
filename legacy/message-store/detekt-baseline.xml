@@ -1,0 +1,8 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongMethod:MoveMessageOperationsTest.kt:MoveMessageOperationsTest$@Test fun `move message when destination has empty message entry`</ID>
+    <ID>LongMethod:ThreadMessageOperationsTest.kt:ThreadMessageOperationsTest$@Test fun `merge two existing threads`</ID>
+  </CurrentIssues>
+</SmellBaseline>

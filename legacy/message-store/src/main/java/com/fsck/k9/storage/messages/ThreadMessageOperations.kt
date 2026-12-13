@@ -1,12 +1,12 @@
 package com.fsck.k9.storage.messages
 
-import android.content.ContentValues
-import android.database.sqlite.SQLiteDatabase
+import net.thunderbird.legacy.sqlite.ContentValues
+import net.thunderbird.legacy.sqlite.SQLiteDatabase
 import com.fsck.k9.helper.MessageIdUtility
 import com.fsck.k9.mail.Message
 import com.fsck.k9.mail.message.MessageHeaderParser
 
-internal class ThreadMessageOperations {
+class ThreadMessageOperations {
 
     fun createOrUpdateParentThreadEntries(
         database: SQLiteDatabase,
@@ -201,20 +201,20 @@ LIMIT 1
     }
 }
 
-internal data class ThreadInfo(
+data class ThreadInfo(
     val threadId: Long?,
     val messageId: Long?,
     val rootId: Long,
     val parentId: Long?,
 )
 
-internal data class ThreadHeaders(
+data class ThreadHeaders(
     val messageIdHeader: String?,
     val inReplyToHeader: String?,
     val referencesHeader: String?,
 )
 
-internal fun Message.toThreadHeaders(): ThreadHeaders {
+fun Message.toThreadHeaders(): ThreadHeaders {
     return ThreadHeaders(
         messageIdHeader = messageId,
         inReplyToHeader = getHeader("In-Reply-To").firstOrNull(),

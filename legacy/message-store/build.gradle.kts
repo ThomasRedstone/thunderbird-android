@@ -5,9 +5,15 @@ plugins {
 
 dependencies {
     api(projects.legacy.sqlite)
+    api(projects.core.logging.api)
+    api(projects.feature.account.api)
+    api(projects.feature.mail.message.list.api)
+    api(projects.mail.common)
+
+    implementation(projects.legacy.mailstore)
 
     testImplementation(projects.core.testing)
-    testImplementation(projects.legacy.mailstore)
-    testImplementation(projects.feature.mail.message.list.api)
+    testImplementation(libs.tb.mobile.components.core.logging.testing)
+    testImplementation(projects.feature.account.fake)
     testImplementation(libs.androidx.sqlite.bundled)
 }

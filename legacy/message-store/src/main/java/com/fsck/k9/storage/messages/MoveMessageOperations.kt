@@ -1,19 +1,19 @@
 package com.fsck.k9.storage.messages
 
-import android.content.ContentValues
-import android.database.sqlite.SQLiteDatabase
-import com.fsck.k9.mailstore.LockableDatabase
+import net.thunderbird.legacy.sqlite.ContentValues
+import net.thunderbird.legacy.sqlite.SQLiteDatabase
+import net.thunderbird.legacy.sqlite.LockableDatabase
 import java.util.UUID
 import net.thunderbird.components.core.logging.Logger
-import net.thunderbird.core.android.common.database.getIntOrNull
-import net.thunderbird.core.android.common.database.getLongOrNull
-import net.thunderbird.core.android.common.database.getStringOrNull
+import net.thunderbird.legacy.sqlite.getIntOrNull
+import net.thunderbird.legacy.sqlite.getLongOrNull
+import net.thunderbird.legacy.sqlite.getStringOrNull
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.list.LocalMessageUidPrefixProvider
 
 private const val TAG = "MoveMessageOperations"
 
-internal class MoveMessageOperations(
+class MoveMessageOperations(
     private val database: LockableDatabase,
     private val threadMessageOperations: ThreadMessageOperations,
     private val accountId: AccountId,

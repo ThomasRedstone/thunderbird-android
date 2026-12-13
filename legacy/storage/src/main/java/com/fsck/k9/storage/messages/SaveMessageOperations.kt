@@ -110,7 +110,11 @@ internal class SaveMessageOperations(
         message: Message,
         messageData: SaveMessageData,
     ): Long {
-        val threadInfo = threadMessageOperations.doMessageThreading(database, folderId, message.toThreadHeaders())
+        val threadInfo = threadMessageOperations.doMessageThreading(
+            FrameworkSQLiteDatabase(database),
+            folderId,
+            message.toThreadHeaders(),
+        )
 
         val rootMessagePartId = saveMessageParts(database, message)
         val messageId = saveMessage(
@@ -123,7 +127,12 @@ internal class SaveMessageOperations(
         )
 
         if (threadInfo?.threadId == null) {
-            threadMessageOperations.createThreadEntry(database, messageId, threadInfo?.rootId, threadInfo?.parentId)
+            threadMessageOperations.createThreadEntry(
+                FrameworkSQLiteDatabase(database),
+                messageId,
+                threadInfo?.rootId,
+                threadInfo?.parentId,
+            )
         }
 
         createOrReplaceFulltextEntry(database, messageId, messageData)

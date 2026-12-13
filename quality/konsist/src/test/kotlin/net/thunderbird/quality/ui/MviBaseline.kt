@@ -43,7 +43,7 @@ internal object MviBaseline {
     )
 
     val composablesTakingViewModel = setOf(
-        "feature/account/oauth/src/main/kotlin/app/k9mail/feature/account/oauth/ui/AccountOAuthView.kt::AccountOAuthView",
+        "feature/account/oauth/src/commonMain/kotlin/app/k9mail/feature/account/oauth/ui/AccountOAuthView.kt::AccountOAuthView",
         "feature/account/server/validation/src/main/kotlin/app/k9mail/feature/account/server/validation/ui/ServerValidationContent.kt::ServerValidationContent",
         "feature/account/setup/src/main/kotlin/app/k9mail/feature/account/setup/ui/autodiscovery/AccountAutoDiscoveryContent.kt::AccountAutoDiscoveryContent",
         "feature/account/setup/src/main/kotlin/app/k9mail/feature/account/setup/ui/autodiscovery/AccountAutoDiscoveryContent.kt::AutoDiscoveryContent",

@@ -9,7 +9,7 @@ import net.thunderbird.core.common.provider.AppNameProvider
 @Composable
 fun WelcomeScreen(
     onStartClick: () -> Unit,
-    onImportClick: () -> Unit,
+    onImportClick: (() -> Unit)?,
     appNameProvider: AppNameProvider,
     modifier: Modifier = Modifier,
 ) {

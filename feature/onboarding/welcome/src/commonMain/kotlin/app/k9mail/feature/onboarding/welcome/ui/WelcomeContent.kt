@@ -22,7 +22,6 @@ import app.k9mail.feature.onboarding.welcome.resources.Res
 import app.k9mail.feature.onboarding.welcome.resources.onboarding_welcome_developed_by
 import app.k9mail.feature.onboarding.welcome.resources.onboarding_welcome_import_button
 import app.k9mail.feature.onboarding.welcome.resources.onboarding_welcome_start_button
-import app.k9mail.feature.onboarding.welcome.resources.onboarding_welcome_text
 import net.thunderbird.components.ui.bolt.atom.Surface
 import net.thunderbird.components.ui.bolt.atom.button.ButtonFilled
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
@@ -46,7 +45,7 @@ private const val LOGO_SIZE_SMALL_DP = 80
 @Composable
 internal fun WelcomeContent(
     onStartClick: () -> Unit,
-    onImportClick: () -> Unit,
+    onImportClick: (() -> Unit)?,
     appName: String,
     modifier: Modifier = Modifier,
 ) {
@@ -186,7 +185,7 @@ private fun WelcomeMessage(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         TextBodyLarge(
-            text = stringResource(Res.string.onboarding_welcome_text),
+            text = stringResource(welcomeTextResource),
             textAlign = TextAlign.Center,
         )
     }
@@ -195,7 +194,7 @@ private fun WelcomeMessage(
 @Composable
 private fun WelcomeFooterSection(
     onStartClick: () -> Unit,
-    onImportClick: () -> Unit,
+    onImportClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -216,7 +215,7 @@ private fun WelcomeFooterSection(
 @Composable
 private fun WelcomeFooter(
     onStartClick: () -> Unit,
-    onImportClick: () -> Unit,
+    onImportClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -229,10 +228,12 @@ private fun WelcomeFooter(
             onClick = onStartClick,
             modifier = Modifier.testTag(OnboardingWelcomeTestTags.TEST_TAG_BTN_WELCOME_GET_STARTED),
         )
-        ButtonText(
-            text = stringResource(Res.string.onboarding_welcome_import_button),
-            onClick = onImportClick,
-        )
+        if (onImportClick != null) {
+            ButtonText(
+                text = stringResource(Res.string.onboarding_welcome_import_button),
+                onClick = onImportClick,
+            )
+        }
 
         TextBodySmall(
             text = stringResource(Res.string.onboarding_welcome_developed_by),

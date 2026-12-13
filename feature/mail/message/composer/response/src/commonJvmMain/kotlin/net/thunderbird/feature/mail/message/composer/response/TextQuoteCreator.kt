@@ -25,7 +25,7 @@ public class TextQuoteCreator(
     }
 
     private fun prefixQuoteText(body: String, originalMessage: Message, prefix: String): String {
-        val sentDate = quoteDateFormatter.format(originalMessage.sentDate)
+        val sentDate = originalMessage.sentDate?.let { quoteDateFormatter.format(it) }.orEmpty()
         val sender = Address.toString(originalMessage.from)
 
         return buildString {
@@ -45,7 +45,7 @@ public class TextQuoteCreator(
     }
 
     private fun headerQuoteText(body: String, originalMessage: Message): String {
-        val sentDate = quoteDateFormatter.format(originalMessage.sentDate)
+        val sentDate = originalMessage.sentDate?.let { quoteDateFormatter.format(it) }.orEmpty()
 
         return buildString {
             append(CRLF)

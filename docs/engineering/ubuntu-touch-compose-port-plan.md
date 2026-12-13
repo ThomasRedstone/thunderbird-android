@@ -52,8 +52,12 @@ Compose Desktop app reuses it instead of keeping local copies.
 
 1. `HtmlQuoteCreator` and `InsertableHtmlContent` (need `HtmlConverter`, `DI`, `HTMLTag`).
 2. Recipient parsing/dedup beyond the validator; use it in UT `ComposerViewModel`.
-3. Make `ResponseDraftFactory` use `ReplyToParser`, `IdentityHelper`, `ReplyThreading` and
-   `TextQuoteCreator` instead of its own copies (needs a `LegacyAccount` per UT account).
+3. Done: UT `ResponseDraftFactory` now uses `ReplyToParser`, `ReplyThreading`, `TextQuoteCreator` and
+   `QuoteDateFormatter`; its local copies are gone. UT supplies only adapters (`UtResponseAdapters.kt`): a
+   `LegacyAccount` per UT account, a `List-Post` parser, `QuoteResources` and fixed general settings.
+   `IdentityHelper` is not wired yet: UT drafts carry no From identity until the composer has an identity picker.
+   Behaviour now follows Android: reply-all keeps case-differing duplicates, forward carries In-Reply-To/References,
+   a null sent date no longer crashes `TextQuoteCreator` (fixed in the shared code).
 4. Split `MessageBuilder` into a pure plain-text builder and the Android-only attachment/PGP parts.
 5. Shared Compose components for recipient chips, quoted-text toggle and identity picker.
 6. HTML compose, attachments and PGP.

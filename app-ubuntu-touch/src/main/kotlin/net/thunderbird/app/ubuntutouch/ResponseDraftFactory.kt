@@ -1,12 +1,14 @@
 package net.thunderbird.app.ubuntutouch
 
-import com.fsck.k9.mail.Address
 import com.fsck.k9.mail.Message
-import java.net.URI
-import java.util.Locale
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.core.android.account.QuoteStyle
+import net.thunderbird.feature.mail.message.composer.response.QuoteDateFormatter
+import net.thunderbird.feature.mail.message.composer.response.ReplyThreading
+import net.thunderbird.feature.mail.message.composer.response.ReplyToParser
 import net.thunderbird.feature.mail.message.composer.response.ResponseSubject
+import net.thunderbird.feature.mail.message.composer.response.TextQuoteCreator
 
 internal enum class ResponseMode { REPLY, REPLY_ALL, FORWARD }
 
@@ -21,7 +23,7 @@ internal data class ResponseSeed(
     override fun toString(): String = "ResponseSeed(redacted)"
 }
 
-/** Creates a saved local draft only. Android's legacy recipient parser depends on LegacyAccount. */
+/** Creates a saved local draft only, using the shared Thunderbird response code. */
 internal class ResponseDraftFactory(private val database: MailDatabase) {
     fun create(account: AccountId, folder: String, uid: String, mode: ResponseMode): String {
         val accounts = AccountSettingsStorage(database).all()
@@ -30,86 +32,48 @@ internal class ResponseDraftFactory(private val database: MailDatabase) {
         check(Flag.X_DOWNLOADED_FULL in cached.getMessageFlags(uid)) { "Download the complete message first" }
         val seed = cached.withCachedMessage(uid) { message ->
             val text = checkNotNull(plainTextBody(message)) { "A plain-text body is required" }
-            seed(message, text, accounts.map { it.address }, mode)
+            seed(message, text, accounts, account, mode)
         }
         return OutgoingMailStore(
             database,
         ).create(account, MailSignatureStore(database).read(account).apply(seed, mode)).id
     }
 
-    internal fun seed(message: Message, text: String, ownAddresses: List<String>, mode: ResponseMode): ResponseSeed {
+    internal fun seed(
+        message: Message,
+        text: String,
+        accounts: List<UtMailAccount>,
+        account: AccountId,
+        mode: ResponseMode,
+    ): ResponseSeed {
+        val legacy = accounts.first { it.id == account }.toLegacyAccount(accounts)
         val subject = message.subject.orEmpty().replace(Regex("[\\r\\n]+"), " ")
+        val quote = TextQuoteCreator(QuoteDateFormatter(UtGeneralSettingsManager()), UtQuoteResources)
+        fun quoted(style: QuoteStyle) = quote.quoteOriginalTextMessage(message, text, style, legacy.quotePrefix ?: "> ")
+            .replace("\r\n", "\n")
         if (mode == ResponseMode.FORWARD) {
+            val threading = ReplyThreading.forForward(message)
             return ResponseSeed(
                 subject = ResponseSubject.forward(subject),
-                body = forwardedText(message, subject, text),
+                body = "\n" + quoted(QuoteStyle.HEADER),
+                inReplyTo = threading?.inReplyTo.orEmpty(),
+                references = threading?.references.orEmpty(),
             )
         }
-        val own = ownAddresses.map { it.lowercase(Locale.ROOT) }.toSet()
-        val reply = replyTargets(message)
-        val primary = reply.filterNot { it.address.lowercase(Locale.ROOT) in own }.ifEmpty {
-            message.getRecipients(Message.RecipientType.TO).filterNot { it.address.lowercase(Locale.ROOT) in own }
-        }
-        val to = if (mode == ResponseMode.REPLY_ALL) {
-            primary + message.from + message.getRecipients(Message.RecipientType.TO)
+        val parser = ReplyToParser(utListPostAddresses)
+        val addresses = if (mode == ResponseMode.REPLY_ALL) {
+            parser.getRecipientsToReplyAllTo(message, legacy)
         } else {
-            primary
+            parser.getRecipientsToReplyTo(message, legacy)
         }
-        val seen = own.toMutableSet()
-        fun unique(addresses: List<Address>) = addresses.filter { seen.add(it.address.lowercase(Locale.ROOT)) }
-        val recipients = unique(to.toList())
-        val cc = if (mode == ResponseMode.REPLY_ALL) {
-            unique(message.getRecipients(Message.RecipientType.CC).toList())
-        } else {
-            emptyList()
-        }
-        val parent = message.messageId.orEmpty().trim().takeIf { MESSAGE_ID.matches(it) }.orEmpty()
-        val ancestors = MESSAGE_ID.findAll(message.getHeader("References").joinToString(" "))
-            .map { it.value }.filter { it.length <= MAX_ID_LENGTH }.toList()
-        val thread = (
-            ancestors.filter {
-                it != parent
-            } + listOfNotNull(parent.takeIf { it.length in 1..MAX_ID_LENGTH })
-            ).distinct()
-        val references = (thread.take(1) + thread.takeLast(MAX_RECENT_IDS)).distinct().joinToString(" ")
+        val threading = ReplyThreading.forReply(message)
         return ResponseSeed(
-            to = recipients.joinToString(", ") { it.toEncodedString() },
-            cc = cc.joinToString(", ") { it.toEncodedString() },
+            to = addresses.to.joinToString(", ") { it.toEncodedString() },
+            cc = addresses.cc.joinToString(", ") { it.toEncodedString() },
             subject = ResponseSubject.reply(subject),
-            body = "\n\n" + text.replace("\r\n", "\n").lineSequence().joinToString("\n") { "> $it" },
-            inReplyTo = parent.takeIf { it.length <= MAX_ID_LENGTH }.orEmpty(),
-            references = references,
+            body = "\n\n" + quoted(QuoteStyle.PREFIX),
+            inReplyTo = threading?.inReplyTo.orEmpty(),
+            references = threading?.references.orEmpty(),
         )
-    }
-
-    private fun replyTargets(message: Message): Array<Address> {
-        if (message.replyTo.isNotEmpty()) return message.replyTo
-        val lists = message.getHeader("List-Post").mapNotNull { header ->
-            MAILTO.find(header)?.groupValues?.get(1)?.let { path ->
-                runCatching { URI("mailto:$path").schemeSpecificPart }.getOrNull()
-                    ?.takeIf { it.length <= MAX_LIST_ADDRESS && it.none { character -> character in "\r\n" } }
-                    ?.let { Address.parse(it).firstOrNull { address -> '@' in address.address } }
-            }
-        }
-        return if (lists.isNotEmpty()) lists.toTypedArray() else message.from
-    }
-
-    private fun forwardedText(message: Message, subject: String, text: String): String = buildString {
-        append("\n\n---------- Forwarded text ----------\n")
-        append("From: ${message.from.joinToString { it.toString() }}\n")
-        message.sentDate?.let { append("Date: $it\n") }
-        append("Subject: $subject\n")
-        append("To: ${message.getRecipients(Message.RecipientType.TO).joinToString { it.toString() }}\n")
-        val cc = message.getRecipients(Message.RecipientType.CC)
-        if (cc.isNotEmpty()) append("Cc: ${cc.joinToString { it.toString() }}\n")
-        append("\n$text")
-    }
-
-    private companion object {
-        val MAILTO = Regex("<mailto:([^<>?\\s]+)(?:\\?[^<>]*)?>", RegexOption.IGNORE_CASE)
-        const val MAX_LIST_ADDRESS = 8192
-        val MESSAGE_ID = Regex("<[^<>\\s]+@[^<>\\s]+>")
-        const val MAX_ID_LENGTH = 512
-        const val MAX_RECENT_IDS = 9
     }
 }

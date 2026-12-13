@@ -7,6 +7,9 @@ dependencies {
     api(projects.legacy.sqlite)
     api(projects.legacy.mailstore)
     api(projects.legacy.message)
+    api(projects.backend.api)
+    api(projects.core.android.account)
+    api(projects.feature.mail.message.reader.html)
     api(projects.mail.common)
     api(projects.core.preference.api)
     api(projects.core.logging.api)
@@ -19,6 +22,7 @@ dependencies {
     implementation(projects.feature.search.implLegacy)
     implementation(libs.mime4j.core)
     implementation(libs.commons.io)
+    implementation(libs.androidx.annotation)
 
     testImplementation(projects.core.testing)
     testImplementation(projects.mail.testing)

@@ -3,7 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>ComplexCondition:HttpUriParser.kt:HttpUriParser$!compressionEnabled &amp;&amp; beginSegmentsCount + endSegmentsCount == 8 || compressionEnabled &amp;&amp; beginSegmentsCount + endSegmentsCount &lt; 8</ID>
-    <ID>ForbiddenComment:K9BackendFolderTest.kt:K9BackendFolderTest$// FIXME: This is a hack to get Preferences into a state where it's safe to call newAccount()</ID>
     <ID>LongMethod:MessageListRepositoryTest.kt:MessageListRepositoryTest$@Test fun `getThread() should use flag values from the cache`</ID>
     <ID>LongMethod:TextBodyBuilderTest.kt:TextBodyBuilderTest.Companion$@JvmStatic @Parameterized.Parameters(name = "{index}: {0}") fun data: Collection&lt;TestData&gt;</ID>
     <ID>LoopWithTooManyJumpStatements:HttpUriParser.kt:HttpUriParser$while</ID>
@@ -42,9 +41,6 @@
     <ID>ReturnCount:MailSyncWorker.kt:MailSyncWorker$override fun doWork: Result</ID>
     <ID>ReturnCount:MessageHelper.kt:MessageHelper.Companion$@JvmStatic fun toFriendly: CharSequence</ID>
     <ID>ReturnCount:MessageRepository.kt:MessageRepository$private fun List&lt;Header&gt;.parseDate: MessageDate</ID>
-    <ID>ReturnCount:PreviewTextExtractor.kt:PreviewTextExtractor$private fun extractUnquotedText: String</ID>
-    <ID>ReturnCount:TextPartFinder.kt:TextPartFinder$private fun findTextPartInMultipart: Part?</ID>
-    <ID>ReturnCount:TextPartFinder.kt:TextPartFinder$private fun findTextPartInMultipartAlternative: Part?</ID>
     <ID>SwallowedException:MessageRepository.kt:MessageRepository$e: Exception</ID>
     <ID>SwallowedException:QuoteDateFormatter.kt:QuoteDateFormatter$e: Exception</ID>
     <ID>SwallowedException:SettingsExporter.kt:SettingsExporter$e: InvalidSettingValueException</ID>
@@ -56,7 +52,6 @@
     <ID>TooGenericExceptionCaught:SettingsExporter.kt:SettingsExporter$e: Exception</ID>
     <ID>TooManyFunctions:CoreResourceProvider.kt:CoreResourceProvider</ID>
     <ID>TooManyFunctions:HttpUriParser.kt:HttpUriParser : UriParser</ID>
-    <ID>TooManyFunctions:K9BackendFolder.kt:K9BackendFolder : BackendFolder</ID>
     <ID>TooManyFunctions:MessageListCache.kt:MessageListCache</ID>
     <ID>TooManyFunctions:NotificationActionCreator.kt:NotificationActionCreator</ID>
     <ID>TooManyFunctions:NotificationChannelManager.kt:NotificationChannelManager</ID>

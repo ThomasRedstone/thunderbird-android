@@ -1,0 +1,24 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:HttpUriParser.kt:HttpUriParser$(!compressionEnabled &amp;&amp; beginSegmentsCount + endSegmentsCount == 8) || (compressionEnabled &amp;&amp; beginSegmentsCount + endSegmentsCount &lt; 8)</ID>
+    <ID>LoopWithTooManyJumpStatements:HttpUriParser.kt:HttpUriParser$while</ID>
+    <ID>MagicNumber:EmailTextToHtml.kt:EmailTextToHtml$3</ID>
+    <ID>MagicNumber:EmailTextToHtml.kt:EmailTextToHtml$4</ID>
+    <ID>MagicNumber:EmailTextToHtml.kt:EmailTextToHtml$5</ID>
+    <ID>MagicNumber:HttpUriParser.kt:HttpUriParser$10</ID>
+    <ID>MagicNumber:HttpUriParser.kt:HttpUriParser$255</ID>
+    <ID>MagicNumber:HttpUriParser.kt:HttpUriParser$4</ID>
+    <ID>MagicNumber:HttpUriParser.kt:HttpUriParser$5</ID>
+    <ID>MagicNumber:HttpUriParser.kt:HttpUriParser$65535</ID>
+    <ID>MagicNumber:HttpUriParser.kt:HttpUriParser$7</ID>
+    <ID>MagicNumber:HttpUriParser.kt:HttpUriParser$8</ID>
+    <ID>ReturnCount:EmailSection.kt:EmailSection$override fun subSequence: CharSequence</ID>
+    <ID>ReturnCount:HttpUriParser.kt:HttpUriParser$override fun parseUri: UriMatch?</ID>
+    <ID>ReturnCount:HttpUriParser.kt:HttpUriParser$private fun tryMatchAuthority: Int</ID>
+    <ID>ReturnCount:HttpUriParser.kt:HttpUriParser$private fun tryMatchDomainName: Int</ID>
+    <ID>ReturnCount:HttpUriParser.kt:HttpUriParser$private fun tryMatchIpv4Address: Int</ID>
+    <ID>TooManyFunctions:HttpUriParser.kt:HttpUriParser : UriParser</ID>
+  </CurrentIssues>
+</SmellBaseline>

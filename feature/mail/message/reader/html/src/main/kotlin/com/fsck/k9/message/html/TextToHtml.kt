@@ -40,6 +40,7 @@ class TextToHtml private constructor(
                     modificationStack.push(modification)
                     currentIndex = modification.startIndex
                 }
+
                 is HtmlModification.Replace -> {
                     modification.replace(this)
                     currentIndex = modification.endIndex

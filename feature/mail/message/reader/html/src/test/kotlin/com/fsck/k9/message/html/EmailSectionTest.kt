@@ -84,7 +84,9 @@ class EmailSectionTest {
                 }
 
                 ' ' -> if (isStartOfLine) spaces++
+
                 ']' -> builder.addSegment(spaces, startIndex, index)
+
                 else -> isStartOfLine = false
             }
         }

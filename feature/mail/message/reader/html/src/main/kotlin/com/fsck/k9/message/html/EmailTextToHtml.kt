@@ -1,9 +1,9 @@
 package com.fsck.k9.message.html
 
-import app.k9mail.legacy.di.DI
 import net.thunderbird.feature.mail.message.reader.api.css.CssClassNameProvider
 import net.thunderbird.feature.mail.message.reader.api.css.CssVariableNameProvider
 import org.intellij.lang.annotations.Language
+import org.koin.core.context.GlobalContext
 
 class EmailTextToHtml private constructor(
     private val cssClassNameProvider: CssClassNameProvider,
@@ -72,8 +72,8 @@ class EmailTextToHtml private constructor(
 
         @JvmStatic
         fun convert(text: String): String {
-            val cssClassNameProvider = DI.get<CssClassNameProvider>()
-            val cssVariableNameProvider = DI.get<CssVariableNameProvider>()
+            val cssClassNameProvider = GlobalContext.get().get<CssClassNameProvider>()
+            val cssVariableNameProvider = GlobalContext.get().get<CssVariableNameProvider>()
             return EmailTextToHtml(cssClassNameProvider, cssVariableNameProvider, text).convert()
         }
     }

@@ -7,6 +7,7 @@ dependencies {
     api(projects.mail.common)
     api(projects.backend.api)
     api(projects.library.htmlCleaner)
+    api(projects.feature.mail.message.reader.html)
     api(projects.core.mail.mailserver)
     api(projects.core.android.common)
     api(projects.core.android.account)

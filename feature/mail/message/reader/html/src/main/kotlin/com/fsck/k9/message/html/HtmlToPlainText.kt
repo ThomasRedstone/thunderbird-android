@@ -37,14 +37,17 @@ private class FormattingVisitor : NodeVisitor {
                     linkText.append(text)
                 }
             }
+
             name == "li" -> {
                 startNewLine()
                 append("* ")
             }
+
             name == "a" && node.hasAttr("href") -> {
                 collectLinkText = true
                 linkText.clear()
             }
+
             node is Element && node.isBlock -> startNewLine()
         }
     }
@@ -53,12 +56,15 @@ private class FormattingVisitor : NodeVisitor {
         val name = node.nodeName()
         when {
             name == "li" -> append("\n")
+
             name == "br" -> append("\n")
+
             node is Element && node.isBlock -> {
                 if (node.hasText()) {
                     addEmptyLine()
                 }
             }
+
             name == "a" && node.hasAttr("href") -> {
                 collectLinkText = false
 

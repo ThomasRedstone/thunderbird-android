@@ -53,6 +53,7 @@ class EmailSectionExtractor private constructor(val text: String) {
     private fun detectQuoteCharacters(index: Int, character: Char) {
         when (character) {
             ' ' -> spaces++
+
             '>' -> {
                 if (quoteDepth == 0 && currentQuoteDepth == 0) {
                     addUnquotedLineToSection(newlineIndex + 1)
@@ -60,6 +61,7 @@ class EmailSectionExtractor private constructor(val text: String) {
                 currentQuoteDepth++
                 spaces = 0
             }
+
             '\n' -> {
                 if (quoteDepth != currentQuoteDepth) {
                     finishSection()
@@ -69,6 +71,7 @@ class EmailSectionExtractor private constructor(val text: String) {
                     sectionBuilder.addBlankSegment(startIndex = index - spaces, endIndex = index + 1)
                 }
             }
+
             else -> {
                 isStartOfLine = false
                 startOfContentIndex = index - spaces

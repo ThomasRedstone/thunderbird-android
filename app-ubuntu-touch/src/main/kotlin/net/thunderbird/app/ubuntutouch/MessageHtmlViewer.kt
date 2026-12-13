@@ -49,6 +49,7 @@ internal class QtWebEngineMessageViewer(
     private val helper: File,
     private val workDirectory: File,
     private val linkOpener: LinkOpener,
+    private val darkMode: () -> Boolean = { false },
     private val start: (
         List<String>,
     ) -> Process = { ProcessBuilder(it).redirectError(ProcessBuilder.Redirect.DISCARD).start() },
@@ -69,6 +70,7 @@ internal class QtWebEngineMessageViewer(
             add("--subject")
             add(document.subject.ifBlank { "(No subject)" })
             if (document.hasRemoteImages) add("--has-remote-images")
+            if (darkMode()) add("--dark")
         }
         val process = try {
             start(command)
@@ -148,6 +150,7 @@ internal fun messageHtmlViewer(
         helper,
         File(System.getProperty("java.io.tmpdir"), "message-viewer"),
         if (isUbuntuTouch) LomiriLinkOpener() else DesktopLinkOpener(),
+        darkMode = { systemPrefersDark(isUbuntuTouch, environment) == true },
     )
 }
 

@@ -58,6 +58,21 @@ class MessageHtmlViewerTest {
     }
 
     @Test
+    fun `dark theme asks the helper for a dark view`() {
+        val record = directory.newFile("record")
+        val helper = script("""echo "${'$'}@" > "${record.path}"""")
+        var process: Process? = null
+        val viewer = QtWebEngineMessageViewer(helper, File(directory.root, "work"), {}, darkMode = { true }) {
+            ProcessBuilder(it).start().also { started -> process = started }
+        }
+
+        viewer.open(MessageHtmlDocument("<p>Hi</p>", "Subject"))
+        assertThat(process!!.waitFor(10, TimeUnit.SECONDS)).isTrue()
+
+        assertThat(record.readText().trim().endsWith("--subject Subject --dark")).isTrue()
+    }
+
+    @Test
     fun `document without remote pictures does not offer Show pictures`() {
         assertThat(
             MessageHtmlDocument(

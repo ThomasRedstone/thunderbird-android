@@ -115,7 +115,8 @@ int main(int argc, char *argv[])
     QCommandLineOption quitOption("quit-after-load", "Exit once the document has loaded (testing).");
     QCommandLineOption hasRemoteOption("has-remote-images", "The document refers to remote images; offer Show pictures.");
     QCommandLineOption remoteOption("remote-images", "Load remote images from the start (testing).");
-    parser.addOptions({documentOption, titleOption, screenshotOption, quitOption, hasRemoteOption, remoteOption});
+    QCommandLineOption darkOption("dark", "Show the message darkened, as Thunderbird does in its dark theme.");
+    parser.addOptions({documentOption, titleOption, screenshotOption, quitOption, hasRemoteOption, remoteOption, darkOption});
     parser.addHelpOption();
     parser.process(app);
 
@@ -146,6 +147,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("messageTitle", title);
     engine.rootContext()->setContextProperty("hasRemoteImages", parser.isSet(hasRemoteOption));
     engine.rootContext()->setContextProperty("remoteImagesAtStart", parser.isSet(remoteOption));
+    engine.rootContext()->setContextProperty("darkMode", parser.isSet(darkOption));
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(4); }, Qt::QueuedConnection);
     engine.load(QUrl(QStringLiteral("qrc:/Viewer.qml")));

@@ -1,5 +1,6 @@
 package net.thunderbird.app.ubuntutouch
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -57,7 +58,11 @@ fun main() {
             KeyboardWindowFocus(window, keyboard, lifecycle)
             val density = if (isUbuntuTouch) Density(FP4_UI_DENSITY) else LocalDensity.current
             CompositionLocalProvider(LocalDensity provides density) {
-                ThunderbirdBoltTheme {
+                ThunderbirdBoltTheme(
+                    darkTheme = remember {
+                        systemPrefersDark(isUbuntuTouch)
+                    } ?: isSystemInDarkTheme(),
+                ) {
                     Surface(Modifier.fillMaxSize()) {
                         MailApplicationScreen(
                             keyboard,

@@ -9,6 +9,16 @@ ApplicationWindow {
     width: 540
     height: 1000
     title: messageTitle
+    // The toolbar and link dialog follow the message into the dark theme.
+    Component.onCompleted: {
+        if (!darkMode) return
+        palette.window = "#121212"
+        palette.windowText = "#f3f3f3"
+        palette.base = "#1e1e1e"
+        palette.text = "#f3f3f3"
+        palette.button = "#2a2a2a"
+        palette.buttonText = "#f3f3f3"
+    }
 
     header: ToolBar {
         RowLayout {
@@ -36,7 +46,7 @@ ApplicationWindow {
         id: view
         anchors.fill: parent
         profile: viewerProfile
-        url: documentUrl
+        backgroundColor: darkMode ? "#121212" : "white"
         // Two layers: local content may not reach the network at all until the reader asks for pictures,
         // and even then the request policy lets through images only.
         property bool remoteImages: remoteImagesAtStart
@@ -55,6 +65,13 @@ ApplicationWindow {
         settings.hyperlinkAuditingEnabled: false
         settings.autoLoadIconsForPage: false
         settings.playbackRequiresUserGesture: true
+
+        // Thunderbird darkens messages with Chromium's own algorithm (WebView algorithmic darkening); this is the
+        // same Blink feature. The setting exists from Qt 6.7, and the document loads only once it is applied.
+        Component.onCompleted: {
+            if (darkMode && "forceDarkMode" in settings) settings.forceDarkMode = true
+            url = documentUrl
+        }
 
         onNavigationRequested: function(request) {
             if (request.url === documentUrl && request.navigationType !== WebEngineNavigationRequest.LinkClickedNavigation)

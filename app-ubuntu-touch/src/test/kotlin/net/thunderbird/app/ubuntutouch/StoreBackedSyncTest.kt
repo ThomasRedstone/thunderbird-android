@@ -112,6 +112,50 @@ class StoreBackedSyncTest {
         }
     }
 
+    @Test
+    fun `an upgrade from a cache that already has data shows no old folders and syncs every folder first`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            UtMessageStoreProvider(directory.root.toPath(), TestLogger()).use { stores ->
+                val (account, manager) = createAccount(database)
+                val legacy = PersistentBackendStorage(database, account.toString())
+                legacy.createFolderUpdater().use {
+                    it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
+                }
+                legacy.getFolder("INBOX").setLastChecked(9L)
+                legacy.getFolder("INBOX")
+                    .saveMessage(message("1", "Cached", "Mon, 26 Oct 2026 01:00:00 +0000"), MessageDownloadState.FULL)
+                val repository = PersistentLiveMailRepository(
+                    database,
+                    ForegroundMailSessionFactory(
+                        manager,
+                        database,
+                        JvmTrustedSocketFactory(),
+                        TestLogger(),
+                        directory.root.toPath().resolve("mime"),
+                        stores = stores,
+                    ),
+                    stores = stores,
+                )
+
+                assertThat(repository.folders(account)).isEqualTo(emptyList())
+                assertThat(repository.neverChecked(account, "INBOX")).isTrue()
+
+                // Once the store holds the synced folder with mail, it is no longer never-checked.
+                val storage = stores.backendStorage(account)
+                storage.createFolderUpdater().use {
+                    it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
+                }
+                assertThat(repository.neverChecked(account, "INBOX")).isTrue()
+                val folder = storage.getFolder("INBOX")
+                folder.saveMessage(message("1", "Cached", "Mon, 26 Oct 2026 01:00:00 +0000"), MessageDownloadState.FULL)
+                assertThat(repository.neverChecked(account, "INBOX")).isTrue()
+                folder.setLastChecked(5L)
+                assertThat(repository.neverChecked(account, "INBOX")).isFalse()
+                assertThat(repository.folders(account).map { it.id }).containsExactly("INBOX")
+            }
+        }
+    }
+
     private fun createAccount(database: MailDatabase): Pair<AccountId, UtAccountManager> {
         val account = AccountIdFactory.create()
         val manager = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())

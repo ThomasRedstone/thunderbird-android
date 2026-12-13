@@ -45,7 +45,9 @@ internal data class LiveMailState(
 internal sealed interface LiveMailEvent {
     data class Selection(val action: MailSelectionAction) : LiveMailEvent
     data class Sort(val sort: MailSort) : LiveMailEvent
-    data class OpenAccount(val id: AccountId) : LiveMailEvent
+
+    /** [startup] is the one-off open at app start: it always syncs the folder list and Inbox. */
+    data class OpenAccount(val id: AccountId, val startup: Boolean = false) : LiveMailEvent
     data class OpenFolder(val folder: MailFolder) : LiveMailEvent
     data class Search(val query: String) : LiveMailEvent {
         override fun toString(): String = "Search(redacted)"
@@ -68,6 +70,7 @@ internal sealed interface LiveMailEvent {
     data object Back : LiveMailEvent
 }
 
+@Suppress("TooManyFunctions") // One owner for the mail screen's events and the operations they start.
 internal class LiveMailViewModel(
     private val manager: UtAccountManager,
     private val repository: LiveMailRepository,
@@ -106,14 +109,7 @@ internal class LiveMailViewModel(
                 load(current.copy(sort = event.sort), action = event)
             }
 
-            is LiveMailEvent.OpenAccount -> {
-                require(manager.findById(event.id) != null)
-                // An account whose folder list was never fetched has nothing cached to show.
-                load(
-                    LiveMailState(manager.findAll(), account = event.id, sort = selectedSort),
-                    network = repository.folders(event.id).isEmpty(),
-                )
-            }
+            is LiveMailEvent.OpenAccount -> openAccount(event)
 
             is LiveMailEvent.OpenFolder -> {
                 require(event.folder in current.folders)
@@ -145,6 +141,16 @@ internal class LiveMailViewModel(
 
             else -> Unit
         }
+    }
+
+    /** An account whose folder list was never fetched has nothing cached to show, so it syncs on open. */
+    private fun openAccount(event: LiveMailEvent.OpenAccount) {
+        require(manager.findById(event.id) != null)
+        load(
+            LiveMailState(manager.findAll(), account = event.id, sort = selectedSort),
+            network = event.startup || repository.folders(event.id).isEmpty(),
+            action = event.takeIf { it.startup },
+        )
     }
 
     private fun back(current: LiveMailState) {
@@ -321,7 +327,7 @@ internal class LiveMailViewModel(
         }
         if (action is LiveMailEvent.Sort) sortPreferences?.save(action.sort, initial.sortContext())
         if (action == LiveMailEvent.ConfirmDiscard) repository.discardFlags(account)
-        if (network) repository.refresh(account, initial.folder?.id, checkNotNull(operation))
+        if (network) refreshFromServer(account, initial, action, checkNotNull(operation))
         if (download && uid != null) {
             repository.download(account, checkNotNull(initial.folder).id, uid, checkNotNull(operation))
         }
@@ -341,6 +347,19 @@ internal class LiveMailViewModel(
         }
         val loaded = readCache(prepared, uid, operation).withFlagSyncResult(replay)
         return if (action is LiveMailEvent.Selection) loaded.copy(selection = MailSelection()) else loaded
+    }
+
+    private fun refreshFromServer(
+        account: AccountId,
+        initial: LiveMailState,
+        action: LiveMailEvent?,
+        operation: MailOperation,
+    ) {
+        if (action is LiveMailEvent.OpenAccount && action.startup) {
+            repository.refreshStartup(account, operation)
+        } else {
+            repository.refresh(account, initial.folder?.id, operation)
+        }
     }
 
     private fun readCache(initial: LiveMailState, uid: String?, operation: MailOperation? = null): LiveMailState {

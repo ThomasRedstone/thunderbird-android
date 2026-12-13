@@ -59,6 +59,37 @@ class LiveMailViewModelTest {
     }
 
     @Test
+    fun `opening the default account at app start syncs its folder list and inbox even with a populated cache`() =
+        runTest {
+            MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+                val manager = manager(database)
+                val repository = FakeLiveMailRepository()
+                val testSubject = LiveMailViewModel(manager, repository, backgroundScope)
+
+                testSubject.event(LiveMailEvent.OpenAccount(manager.findAll().single().id, startup = true))
+                testSubject.state.first { !it.busy }
+
+                assertThat(repository.startupRefreshes).isEqualTo(1)
+                assertThat(repository.refreshes).isEqualTo(0)
+            }
+        }
+
+    @Test
+    fun `opening an account by hand does not sync when its folders are already known`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            val manager = manager(database)
+            val repository = FakeLiveMailRepository()
+            val testSubject = LiveMailViewModel(manager, repository, backgroundScope)
+
+            testSubject.event(LiveMailEvent.OpenAccount(manager.findAll().single().id))
+            testSubject.state.first { !it.busy }
+
+            assertThat(repository.startupRefreshes).isEqualTo(0)
+            assertThat(repository.refreshes).isEqualTo(0)
+        }
+    }
+
+    @Test
     fun `cached navigation is offline and failed refresh preserves readable mail`() = runTest {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val manager = manager(database)
@@ -329,6 +360,10 @@ private class FakeLiveMailRepository : LiveMailRepository {
     var includeArchive = false
     var lastFlagFolder: String? = null
     var refreshes = 0
+    var startupRefreshes = 0
+    override fun refreshStartup(account: AccountId, operation: MailOperation) {
+        startupRefreshes++
+    }
     val neverCheckedFolders = mutableSetOf<String>()
     override fun neverChecked(account: AccountId, folder: String) = folder in neverCheckedFolders
     private var downloaded = false

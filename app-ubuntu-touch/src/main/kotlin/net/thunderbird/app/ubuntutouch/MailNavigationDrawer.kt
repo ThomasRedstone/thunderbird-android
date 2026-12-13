@@ -40,7 +40,7 @@ internal fun MailNavigationDrawer(
         val idle = state.account == null && !state.busy
         if (!openedDefault && idle && first != null) {
             openedDefault = true
-            dispatch(LiveMailEvent.OpenAccount(first.id))
+            dispatch(LiveMailEvent.OpenAccount(first.id, startup = true))
         }
     }
     LaunchedEffect(source) {

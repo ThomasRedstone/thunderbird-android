@@ -1,7 +1,6 @@
 package app.k9mail.feature.account.edit.ui.server.settings
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -12,11 +11,13 @@ import app.k9mail.feature.account.edit.ui.server.settings.save.SaveIncomingServe
 import app.k9mail.feature.account.edit.ui.server.settings.save.SaveServerSettingsScreen
 import app.k9mail.feature.account.server.validation.ui.IncomingServerValidationViewModel
 import app.k9mail.feature.account.server.validation.ui.ServerValidationScreen
-import net.thunderbird.feature.account.server.settings.R
+import net.thunderbird.feature.account.server.settings.resources.Res
+import net.thunderbird.feature.account.server.settings.resources.account_server_settings_incoming_top_bar_title
 import net.thunderbird.feature.account.server.settings.ui.incoming.IncomingServerSettingsScreen
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.jetbrains.compose.resources.stringResource
 
 private const val NESTED_NAVIGATION_ROUTE_MODIFY = "modify"
 private const val NESTED_NAVIGATION_ROUTE_VALIDATE = "validate"
@@ -53,7 +54,7 @@ fun EditIncomingServerSettingsNavHost(
         }
         composable(route = NESTED_NAVIGATION_ROUTE_VALIDATE) {
             ServerValidationScreen(
-                title = stringResource(id = R.string.account_server_settings_incoming_top_bar_title),
+                title = stringResource(Res.string.account_server_settings_incoming_top_bar_title),
                 onBack = { navController.popBackStack() },
                 onNext = { navController.navigateToSave() },
                 viewModel = koinViewModel<IncomingServerValidationViewModel> {
@@ -64,7 +65,7 @@ fun EditIncomingServerSettingsNavHost(
         }
         composable(route = NESTED_NAVIGATION_ROUTE_SAVE) {
             SaveServerSettingsScreen(
-                title = stringResource(id = R.string.account_server_settings_incoming_top_bar_title),
+                title = stringResource(Res.string.account_server_settings_incoming_top_bar_title),
                 onNext = { onFinish(AccountEditRoute.IncomingServerSettings(accountUuid)) },
                 onBack = { navController.popBackStack(route = NESTED_NAVIGATION_ROUTE_MODIFY, inclusive = false) },
                 viewModel = koinViewModel<SaveIncomingServerSettingsViewModel> {

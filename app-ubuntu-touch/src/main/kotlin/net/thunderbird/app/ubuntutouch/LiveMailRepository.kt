@@ -116,7 +116,7 @@ internal class PersistentLiveMailRepository(
                 text ?: htmlTextBody(message) ?: "No cached readable body.",
                 complete,
                 text != null,
-                if (complete) attachmentParts(message).map(::attachmentInfo) else emptyList(),
+                if (complete) attachmentParts(message).map(::attachmentInfoWithSize) else emptyList(),
                 bodyHtml?.let { renderer -> runCatching { renderer.render(message) }.getOrNull() },
                 mailRecipients(message),
                 replyActions(message, AccountSettingsStorage(database).all().find { it.id == account }?.address),

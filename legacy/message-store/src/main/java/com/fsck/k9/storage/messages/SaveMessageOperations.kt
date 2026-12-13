@@ -1,7 +1,8 @@
 package com.fsck.k9.storage.messages
 
-import android.content.ContentValues
-import android.database.sqlite.SQLiteDatabase
+import net.thunderbird.legacy.sqlite.ContentValues
+import net.thunderbird.legacy.sqlite.LockableDatabase
+import net.thunderbird.legacy.sqlite.SQLiteDatabase
 import app.k9mail.legacy.mailstore.SaveMessageData
 import app.k9mail.legacy.message.extractors.PreviewResult.PreviewType
 import com.fsck.k9.mail.Address
@@ -18,7 +19,6 @@ import com.fsck.k9.mail.internet.MimeHeader
 import com.fsck.k9.mail.internet.MimeUtility
 import com.fsck.k9.mail.internet.SizeAware
 import com.fsck.k9.mailstore.DatabasePreviewType
-import com.fsck.k9.mailstore.LockableDatabase
 import com.fsck.k9.message.extractors.BasicPartInfoExtractor
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -38,7 +38,7 @@ import org.apache.james.mime4j.util.MimeUtil
 
 internal const val MAX_BODY_SIZE_FOR_DATABASE = 16 * 1024L
 
-internal class SaveMessageOperations(
+class SaveMessageOperations(
     private val lockableDatabase: LockableDatabase,
     private val attachmentFileManager: AttachmentFileManager,
     private val partInfoExtractor: BasicPartInfoExtractor,

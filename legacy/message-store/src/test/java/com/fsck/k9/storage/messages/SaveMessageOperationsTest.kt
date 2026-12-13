@@ -1,6 +1,6 @@
 package com.fsck.k9.storage.messages
 
-import android.database.sqlite.SQLiteDatabase
+import net.thunderbird.legacy.sqlite.SQLiteDatabase
 import app.k9mail.legacy.mailstore.SaveMessageData
 import app.k9mail.legacy.message.extractors.PreviewResult
 import assertk.assertThat
@@ -17,18 +17,18 @@ import com.fsck.k9.mail.Part
 import com.fsck.k9.mail.testing.message.buildMessage
 import com.fsck.k9.mailstore.StorageFilesProvider
 import com.fsck.k9.message.extractors.BasicPartInfoExtractor
-import com.fsck.k9.storage.RobolectricTest
 import java.io.ByteArrayOutputStream
 import java.util.Stack
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.legacy.sqlite.ConnectionLockableDatabase
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mockito.mock
 
-class SaveMessageOperationsTest : RobolectricTest() {
+class SaveMessageOperationsTest {
 
     private val accountId = AccountIdFactory.create()
     private var localMessageUidProvider = FakeLocalMessageUidPrefixProvider()
@@ -45,7 +45,7 @@ class SaveMessageOperationsTest : RobolectricTest() {
             override fun getDatabaseFile() = error("Not implemented")
             override fun getAttachmentDirectory() = messagePartDirectory
         }
-        val lockableDatabase = createLockableDatabaseMock(sqliteDatabase)
+        val lockableDatabase = ConnectionLockableDatabase(sqliteDatabase)
         val attachmentFileManager = AttachmentFileManager(storageFilesProvider, mock(), TestLogger())
         val basicPartInfoExtractor = BasicPartInfoExtractor()
         val threadMessageOperations = ThreadMessageOperations()

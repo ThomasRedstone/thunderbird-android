@@ -30,10 +30,11 @@ class K9MessageStore(
     localMessageUidPrefixProvider: LocalMessageUidPrefixProvider,
     logger: Logger,
 ) : MessageStore {
+    private val sharedDatabase = FrameworkLockableDatabase(database)
     private val attachmentFileManager = AttachmentFileManager(storageFilesProvider, generalSettingsManager, logger)
     private val threadMessageOperations = ThreadMessageOperations()
     private val saveMessageOperations = SaveMessageOperations(
-        lockableDatabase = database,
+        lockableDatabase = sharedDatabase,
         attachmentFileManager = attachmentFileManager,
         partInfoExtractor = basicPartInfoExtractor,
         threadMessageOperations = threadMessageOperations,
@@ -64,7 +65,6 @@ class K9MessageStore(
     private val checkFolderOperations = CheckFolderOperations(database)
     private val updateFolderOperations = UpdateFolderOperations(database)
     private val deleteFolderOperations = DeleteFolderOperations(database, attachmentFileManager)
-    private val sharedDatabase = FrameworkLockableDatabase(database)
     private val keyValueStoreOperations = KeyValueStoreOperations(sharedDatabase)
     private val databaseOperations = DatabaseOperations(database, storageFilesProvider, logger)
 

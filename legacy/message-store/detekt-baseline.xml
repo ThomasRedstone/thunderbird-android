@@ -63,5 +63,6 @@
     <ID>ReturnCount:SaveMessageOperationsTest.kt:SaveMessageOperationsTest$private fun Message.getDownloadState: MessageDownloadState</ID>
     <ID>SwallowedException:SaveMessageOperations.kt:SaveMessageOperations$e: IOException</ID>
     <ID>TooManyFunctions:SaveMessageOperations.kt:SaveMessageOperations</ID>
+    <ID>TooManyFunctions:K9MessageStore.kt:K9MessageStore : MessageStore</ID>
   </CurrentIssues>
 </SmellBaseline>

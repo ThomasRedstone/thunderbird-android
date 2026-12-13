@@ -8,7 +8,7 @@ import app.k9mail.legacy.mailstore.MoreMessages
 import app.k9mail.legacy.mailstore.SaveMessageData
 import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.Header
-import com.fsck.k9.mailstore.LockableDatabase
+import net.thunderbird.legacy.sqlite.LockableDatabase
 import com.fsck.k9.mailstore.StorageFilesProvider
 import com.fsck.k9.message.extractors.BasicPartInfoExtractor
 import java.util.Date
@@ -30,11 +30,10 @@ class K9MessageStore(
     localMessageUidPrefixProvider: LocalMessageUidPrefixProvider,
     logger: Logger,
 ) : MessageStore {
-    private val sharedDatabase = FrameworkLockableDatabase(database)
     private val attachmentFileManager = AttachmentFileManager(storageFilesProvider, generalSettingsManager, logger)
     private val threadMessageOperations = ThreadMessageOperations()
     private val saveMessageOperations = SaveMessageOperations(
-        lockableDatabase = sharedDatabase,
+        lockableDatabase = database,
         attachmentFileManager = attachmentFileManager,
         partInfoExtractor = basicPartInfoExtractor,
         threadMessageOperations = threadMessageOperations,
@@ -42,31 +41,31 @@ class K9MessageStore(
         localMessageUidPrefixProvider = localMessageUidPrefixProvider,
     )
     private val copyMessageOperations = CopyMessageOperations(
-        lockableDatabase = sharedDatabase,
+        lockableDatabase = database,
         attachmentFileManager = attachmentFileManager,
         threadMessageOperations = threadMessageOperations,
         accountId = accountId,
         localMessageUidPrefixProvider = localMessageUidPrefixProvider,
     )
     private val moveMessageOperations = MoveMessageOperations(
-        database = sharedDatabase,
+        database = database,
         threadMessageOperations = threadMessageOperations,
         accountId = accountId,
         localMessageUidPrefixProvider = localMessageUidPrefixProvider,
         logger = logger,
     )
-    private val flagMessageOperations = FlagMessageOperations(sharedDatabase)
-    private val updateMessageOperations = UpdateMessageOperations(sharedDatabase)
-    private val retrieveMessageOperations = RetrieveMessageOperations(sharedDatabase, localMessageUidPrefixProvider)
-    private val retrieveMessageListOperations = RetrieveMessageListOperations(sharedDatabase)
-    private val deleteMessageOperations = DeleteMessageOperations(sharedDatabase, attachmentFileManager)
-    private val createFolderOperations = CreateFolderOperations(sharedDatabase, accountId)
-    private val retrieveFolderOperations = RetrieveFolderOperations(sharedDatabase)
-    private val checkFolderOperations = CheckFolderOperations(sharedDatabase)
-    private val updateFolderOperations = UpdateFolderOperations(sharedDatabase)
-    private val deleteFolderOperations = DeleteFolderOperations(sharedDatabase, attachmentFileManager)
-    private val keyValueStoreOperations = KeyValueStoreOperations(sharedDatabase)
-    private val databaseOperations = DatabaseOperations(sharedDatabase, storageFilesProvider, logger)
+    private val flagMessageOperations = FlagMessageOperations(database)
+    private val updateMessageOperations = UpdateMessageOperations(database)
+    private val retrieveMessageOperations = RetrieveMessageOperations(database, localMessageUidPrefixProvider)
+    private val retrieveMessageListOperations = RetrieveMessageListOperations(database)
+    private val deleteMessageOperations = DeleteMessageOperations(database, attachmentFileManager)
+    private val createFolderOperations = CreateFolderOperations(database, accountId)
+    private val retrieveFolderOperations = RetrieveFolderOperations(database)
+    private val checkFolderOperations = CheckFolderOperations(database)
+    private val updateFolderOperations = UpdateFolderOperations(database)
+    private val deleteFolderOperations = DeleteFolderOperations(database, attachmentFileManager)
+    private val keyValueStoreOperations = KeyValueStoreOperations(database)
+    private val databaseOperations = DatabaseOperations(database, storageFilesProvider, logger)
 
     override fun saveRemoteMessage(folderId: Long, messageServerId: String, messageData: SaveMessageData) {
         saveMessageOperations.saveRemoteMessage(folderId, messageServerId, messageData)

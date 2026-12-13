@@ -46,7 +46,6 @@
     <ID>MagicNumber:StorageMigrationTo17.kt:StorageMigrationTo17$0xFFFF00</ID>
     <ID>MagicNumber:StorageMigrationTo17.kt:StorageMigrationTo17$0xFFFFFF</ID>
     <ID>ReturnCount:StorageMigrationTo19.kt:StorageMigrationTo19$private fun markIfGmailAccount</ID>
-    <ID>TooManyFunctions:K9MessageStore.kt:K9MessageStore : MessageStore</ID>
     <ID>TooManyFunctions:MigrationTo73.kt:MigrationTo73</ID>
   </CurrentIssues>
 </SmellBaseline>

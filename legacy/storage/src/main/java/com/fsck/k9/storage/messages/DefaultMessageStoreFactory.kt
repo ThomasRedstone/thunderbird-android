@@ -25,15 +25,16 @@ class DefaultMessageStoreFactory(
     override fun create(accountId: AccountId): ListenableMessageStore {
         val account = accountManager.findById(accountId) ?: error("Account not found: $accountId")
         val localStore = localStoreProvider.getInstance(accountId)
+        val sharedDatabase = FrameworkLockableDatabase(localStore.database)
         if (account.incomingServerSettings.host.isGoogle() ||
             account.outgoingServerSettings.host.isGoogle()
         ) {
-            val folderNameSanitizer = FolderNameSanitizer(FrameworkLockableDatabase(localStore.database))
+            val folderNameSanitizer = FolderNameSanitizer(sharedDatabase)
             folderNameSanitizer.removeGmailPrefixFromFolders()
         }
         val storageFilesProvider = storageFilesProviderFactory.createStorageFilesProvider(account.id)
         val messageStore = K9MessageStore(
-            localStore.database,
+            sharedDatabase,
             storageFilesProvider,
             basicPartInfoExtractor,
             generalSettingsManager,

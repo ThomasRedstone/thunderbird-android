@@ -101,7 +101,11 @@ internal class LiveMailViewModel(
 
             is LiveMailEvent.OpenAccount -> {
                 require(manager.findById(event.id) != null)
-                load(LiveMailState(manager.findAll(), account = event.id, sort = selectedSort))
+                // An account whose folder list was never fetched has nothing cached to show.
+                load(
+                    LiveMailState(manager.findAll(), account = event.id, sort = selectedSort),
+                    network = repository.folders(event.id).isEmpty(),
+                )
             }
 
             is LiveMailEvent.OpenFolder -> {

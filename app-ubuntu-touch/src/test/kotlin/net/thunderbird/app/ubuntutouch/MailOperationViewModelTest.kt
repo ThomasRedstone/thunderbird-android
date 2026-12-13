@@ -4,8 +4,10 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
+import com.fsck.k9.backend.api.FolderInfo
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
+import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.mail.internet.BinaryTempFileBody
 import java.net.InetAddress
@@ -212,7 +214,7 @@ class MailOperationViewModelTest {
                 null,
                 null,
             )
-            createWithPasswords(
+            val account =
                 UtMailAccount(
                     AccountIdFactory.create(),
                     "Fixture",
@@ -220,8 +222,12 @@ class MailOperationViewModelTest {
                     settings,
                     settings.copy(type = "smtp"),
                     UUID.randomUUID().toString(),
-                ),
-                AccountPasswords("fixture", "fixture"),
-            )
+                )
+            createWithPasswords(account, AccountPasswords("fixture", "fixture"))
+            // A folder list from an earlier sync keeps opening the account offline,
+            // so each test controls its own connection.
+            PersistentBackendStorage(database, account.id.toString()).createFolderUpdater().use {
+                it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
+            }
         }
 }

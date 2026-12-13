@@ -25,6 +25,7 @@ import java.util.Properties
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.first
 import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
@@ -745,6 +746,39 @@ class ForegroundMailSessionTest {
         assertThat(logEvents).isEqualTo(0)
     }
 
+    @Test
+    fun `a new account with many labels shows and stores its inbox without a manual refresh`() {
+        val user = server.userManager.getUser("fixture")
+        val hosts = server.managers.imapHostManager
+        val labels = GMAIL_LIKE_FOLDERS
+        labels.forEach { hosts.createMailbox(user, it) }
+        try {
+            repeat(INBOX_FIXTURE_COUNT) { deliver("Inbox fixture $it", "Body $it") }
+            val repository = PersistentLiveMailRepository(database, factory())
+            val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob())
+            LiveMailViewModel(accounts, repository, scope).use { testSubject ->
+                kotlinx.coroutines.runBlocking {
+                    kotlinx.coroutines.withTimeout(60_000) {
+                        testSubject.event(LiveMailEvent.OpenAccount(account.id))
+                        val opened = testSubject.state.first { !it.busy }
+                        assertThat(opened.notice).isEqualTo(null)
+                        assertThat(opened.folders.map { it.id }.containsAll(labels + "INBOX")).isTrue()
+
+                        testSubject.event(LiveMailEvent.OpenFolder(opened.folders.single { it.id == "INBOX" }))
+                        val inbox = testSubject.state.first { !it.busy }
+                        assertThat(inbox.notice).isEqualTo(null)
+                        assertThat(inbox.messages.size).isEqualTo(INBOX_FIXTURE_COUNT)
+                    }
+                }
+            }
+            scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+            val stored = PersistentBackendStorage(database, account.id.toString()).getFolder("INBOX")
+            assertThat(stored.getMessageServerIds().size).isEqualTo(INBOX_FIXTURE_COUNT)
+        } finally {
+            labels.reversed().forEach { name -> runCatching { hosts.deleteMailbox(user, name) } }
+        }
+    }
+
     private fun factory(trusted: Boolean = true) = ForegroundMailSessionFactory(
         accounts,
         database,
@@ -1298,6 +1332,20 @@ class ForegroundMailSessionTest {
         private const val EMAIL = "fixture@example.invalid"
         private const val RECIPIENT = "recipient@example.invalid"
         private const val PASSWORD = "fixture-password"
+        private const val INBOX_FIXTURE_COUNT = 30
+        private val GMAIL_LIKE_FOLDERS = listOf(
+            "[Gmail]",
+            "[Gmail].All Mail",
+            "[Gmail].Drafts",
+            "[Gmail].Important",
+            "[Gmail].Sent Mail",
+            "[Gmail].Spam",
+            "[Gmail].Starred",
+            "[Gmail].Trash",
+            "Projects",
+            "Projects.Alpha",
+            "Projects.Beta",
+        ) + (1..20).map { "Label %02d".format(it) }
         private lateinit var material: Path
         private lateinit var server: GreenMail
         private lateinit var trustedCertificates: KeyStore

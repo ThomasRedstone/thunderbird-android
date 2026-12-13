@@ -12,10 +12,14 @@ import net.thunderbird.core.preference.display.visualSettings.message.list.Messa
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderAddress
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderDateStyle
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRecipientFormatter
+import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
 import net.thunderbird.feature.mail.message.reader.api.domain.expandedRecipientGroups
 import net.thunderbird.feature.mail.message.reader.api.domain.extractDisplayRecipients
 import net.thunderbird.feature.mail.message.reader.api.domain.formatIsoDateTime
 import net.thunderbird.feature.mail.message.reader.api.domain.readerDateStyle
+import net.thunderbird.feature.mail.message.reader.api.domain.replyActionsFor
+import net.thunderbird.feature.mail.message.reader.api.domain.replyAllRecipients
+import net.thunderbird.feature.mail.message.reader.api.domain.replyToRecipients
 import net.thunderbird.feature.mail.message.reader.api.domain.summary
 
 private const val ME_TEXT = "me"
@@ -27,6 +31,7 @@ internal data class MailRecipients(
     val to: List<ReaderAddress> = emptyList(),
     val cc: List<ReaderAddress> = emptyList(),
     val bcc: List<ReaderAddress> = emptyList(),
+    val replyTo: List<ReaderAddress> = emptyList(),
 ) {
     override fun toString(): String = "MailRecipients(redacted)"
 }
@@ -36,6 +41,7 @@ internal fun mailRecipients(message: Message): MailRecipients = MailRecipients(
     to = message.getRecipients(Message.RecipientType.TO).map(Address::toReaderAddress),
     cc = message.getRecipients(Message.RecipientType.CC).map(Address::toReaderAddress),
     bcc = message.getRecipients(Message.RecipientType.BCC).map(Address::toReaderAddress),
+    replyTo = message.replyTo.orEmpty().map(Address::toReaderAddress),
 )
 
 private fun Address.toReaderAddress() = ReaderAddress(address.orEmpty(), personal)
@@ -88,4 +94,14 @@ internal fun MailContent.readerDate(
         ReaderDateStyle.Iso -> null
     }
     return formatter?.withLocale(locale)?.format(local) ?: formatIsoDateTime(timestamp, zone)
+}
+
+/** Reply actions by Thunderbird's rules; List-Post is not cached on the phone, so mailing lists reply to From. */
+internal fun MailContent.readerReplyActions(accountAddress: String?): ReplyActions {
+    fun mine(address: ReaderAddress) = accountAddress != null && address.address.equals(accountAddress, true)
+    val replyTo = replyToRecipients(recipients.replyTo, emptyList(), recipients.from, recipients.to) { it.any(::mine) }
+    val all = with(recipients) {
+        replyAllRecipients(replyTo, emptyList(), from, to, cc, { it.any(::mine) }, ::mine)
+    }
+    return replyActionsFor(replyTo.size, all.to.size, all.cc.size)
 }

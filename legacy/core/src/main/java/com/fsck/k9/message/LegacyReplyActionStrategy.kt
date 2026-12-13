@@ -4,8 +4,8 @@ import com.fsck.k9.helper.ReplyToParser
 import com.fsck.k9.mail.Message
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.feature.mail.message.reader.api.strategy.ReplyActionStrategy
-import net.thunderbird.feature.mail.message.reader.api.domain.ReplyAction
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
+import net.thunderbird.feature.mail.message.reader.api.domain.replyActionsFor
 
 /**
  * Figures out which reply actions are available to the user.
@@ -19,16 +19,11 @@ class LegacyReplyActionStrategy(private val replyRoParser: ReplyToParser) :
         val recipientsToReplyTo = replyRoParser.getRecipientsToReplyTo(message, account)
         val recipientsToReplyAllTo = replyRoParser.getRecipientsToReplyAllTo(message, account)
 
-        val replyToAllCount = recipientsToReplyAllTo.to.size + recipientsToReplyAllTo.cc.size
-        return if (replyToAllCount <= 1) {
-            if (recipientsToReplyTo.to.isEmpty()) {
-                ReplyActions(defaultAction = null)
-            } else {
-                ReplyActions(defaultAction = ReplyAction.REPLY)
-            }
-        } else {
-            ReplyActions(defaultAction = ReplyAction.REPLY, additionalActions = listOf(ReplyAction.REPLY_ALL))
-        }
+        return replyActionsFor(
+            replyToCount = recipientsToReplyTo.to.size,
+            replyAllToCount = recipientsToReplyAllTo.to.size,
+            replyAllCcCount = recipientsToReplyAllTo.cc.size,
+        )
     }
 }
 

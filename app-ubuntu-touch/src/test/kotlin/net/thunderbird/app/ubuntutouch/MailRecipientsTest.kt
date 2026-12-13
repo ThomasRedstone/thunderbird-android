@@ -65,4 +65,15 @@ class MailRecipientsTest {
 
         assertEquals(listOf(listOf("me"), listOf("a@example.org")), groups.map { it.names })
     }
+
+    @Test
+    fun `reply all is offered only when others are addressed`() {
+        val alice = ReaderAddress("alice@example.org")
+        val me = ReaderAddress("me@example.org")
+        val solo = content(MailRecipients(from = listOf(alice), to = listOf(me)))
+        val group = content(MailRecipients(from = listOf(alice), to = listOf(me, ReaderAddress("bob@example.org"))))
+
+        assertEquals(emptyList(), solo.readerReplyActions("me@example.org").additionalActions)
+        assertEquals(2, group.readerReplyActions("me@example.org").let { 1 + it.additionalActions.size })
+    }
 }

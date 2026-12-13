@@ -18,7 +18,11 @@ import androidx.compose.ui.unit.dp
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
+import net.thunderbird.feature.mail.message.reader.api.domain.MessageReaderAction
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRecipientGroup
+import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
+import net.thunderbird.feature.mail.message.reader.api.domain.toMessageReaderAction
+import org.jetbrains.compose.resources.stringResource
 import net.thunderbird.feature.mail.message.reader.api.ui.attachment.AttachmentUiItem
 
 /** The platform host supplies content from its own account-scoped message repository. */
@@ -41,8 +45,15 @@ data class MessageReaderPageContent(
     val nextAvailable: Boolean = false,
     val busy: Boolean = false,
     val attachments: List<AttachmentUiItem<*>> = emptyList(),
+    /** Which reply actions Thunderbird's rules offer; null when the host has not worked it out, which offers both. */
+    val replyActions: ReplyActions? = null,
 ) {
     override fun toString(): String = "MessageReaderPageContent(redacted)"
+}
+
+private fun MessageReaderAction.toPageAction() = when (this) {
+    MessageReaderAction.Reply -> MessageReaderPageAction.REPLY
+    MessageReaderAction.ReplyAll -> MessageReaderPageAction.REPLY_ALL
 }
 
 enum class MessageReaderPageAction {
@@ -90,8 +101,15 @@ fun MessageReaderPage(
                 )
             }
             Row(Modifier.horizontalScroll(rememberScrollState())) {
-                ButtonText("Reply", { onAction(MessageReaderPageAction.REPLY) }, enabled = content.canRespond)
-                ButtonText("Reply all", { onAction(MessageReaderPageAction.REPLY_ALL) }, enabled = content.canRespond)
+                val offered = content.replyActions?.let { listOfNotNull(it.defaultAction) + it.additionalActions }
+                for (action in listOf(MessageReaderAction.Reply, MessageReaderAction.ReplyAll)) {
+                    if (offered != null && offered.none { it.toMessageReaderAction() == action }) continue
+                    ButtonText(
+                        stringResource(action.label),
+                        { onAction(action.toPageAction()) },
+                        enabled = content.canRespond,
+                    )
+                }
                 ButtonText("Forward text", { onAction(MessageReaderPageAction.FORWARD) }, enabled = content.canRespond)
             }
             if (!content.plainText) TextBodyLarge("Reply and forward require a cached plain-text body in this preview.")

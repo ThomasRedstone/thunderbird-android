@@ -1,9 +1,6 @@
 package net.thunderbird.core.android.account
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
-@Parcelize
+@CommonParcelize
 data class Identity(
     val description: String? = null,
     val name: String? = null,
@@ -12,7 +9,7 @@ data class Identity(
     val signatureUse: Boolean = false,
     val signatureIsHtml: Boolean = false,
     val replyTo: String? = null,
-) : Parcelable {
+) : CommonParcelable {
 
     val isHtmlSignaturePresent get() = signatureIsHtml && signatureUse && !signature.isNullOrEmpty()
 

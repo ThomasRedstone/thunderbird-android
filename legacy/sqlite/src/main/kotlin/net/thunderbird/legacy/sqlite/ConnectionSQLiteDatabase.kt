@@ -47,7 +47,8 @@ class ConnectionSQLiteDatabase(val connection: SQLiteConnection) : SQLiteDatabas
     override fun insert(table: String, nullColumnHack: String?, values: ContentValues): Long {
         return try {
             insertWithOnConflict(table, nullColumnHack, values, SQLiteDatabase.CONFLICT_NONE)
-        } catch (e: SQLiteException) {
+        } catch (@Suppress("SwallowedException") e: SQLiteException) {
+            // Android logs the error and returns -1 here.
             -1
         }
     }
@@ -59,7 +60,8 @@ class ConnectionSQLiteDatabase(val connection: SQLiteConnection) : SQLiteDatabas
     override fun replace(table: String, nullColumnHack: String?, initialValues: ContentValues): Long {
         return try {
             insertWithOnConflict(table, nullColumnHack, initialValues, SQLiteDatabase.CONFLICT_REPLACE)
-        } catch (e: SQLiteException) {
+        } catch (@Suppress("SwallowedException") e: SQLiteException) {
+            // Android logs the error and returns -1 here.
             -1
         }
     }
@@ -116,19 +118,20 @@ class ConnectionSQLiteDatabase(val connection: SQLiteConnection) : SQLiteDatabas
 
     override fun execSQL(sql: String) {
         connection.prepare(sql).use { statement ->
-            @Suppress("ControlFlowWithEmptyBody")
-            while (statement.step()) {
-            }
+            stepToEnd(statement)
         }
     }
 
     override fun execSQL(sql: String, bindArgs: Array<out Any?>) {
         connection.prepare(sql).use { statement ->
             bindArgs.forEachIndexed { index, value -> statement.bindValue(index + 1, value) }
-            @Suppress("ControlFlowWithEmptyBody")
-            while (statement.step()) {
-            }
+            stepToEnd(statement)
         }
+    }
+
+    private fun stepToEnd(statement: SQLiteStatement) {
+        var hasRow = statement.step()
+        while (hasRow) hasRow = statement.step()
     }
 
     override var version: Int
@@ -174,6 +177,7 @@ internal fun SQLiteStatement.bindValue(index: Int, value: Any?) {
 /**
  * A cursor over rows read in full when the query ran, which gives it a [count] like an Android cursor.
  */
+@Suppress("TooManyFunctions")
 internal class MaterializedCursor(
     override val columnNames: Array<String>,
     private val rows: List<Array<Any?>>,

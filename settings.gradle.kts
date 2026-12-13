@@ -276,6 +276,7 @@ include(
     ":legacy:di",
     ":legacy:mailstore",
     ":legacy:message",
+    ":legacy:sqlite",
     ":legacy:storage",
     ":legacy:ui:base",
     ":legacy:ui:folder",

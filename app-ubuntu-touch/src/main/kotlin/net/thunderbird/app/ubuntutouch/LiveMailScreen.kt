@@ -152,7 +152,7 @@ private fun CachedReader(
                 recipients = content.readerRecipients(accountAddress),
                 recipientGroups = content.readerRecipientGroups(accountAddress),
                 date = content.readerDate(),
-                replyActions = content.readerReplyActions(accountAddress),
+                replyActions = content.replyActions,
                 complete = content.complete,
                 plainText = content.plainText,
                 unread = content.summary.unread,

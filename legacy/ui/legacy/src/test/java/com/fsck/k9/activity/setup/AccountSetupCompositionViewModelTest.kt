@@ -6,7 +6,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
 import assertk.assertions.isTrue
 import assertk.assertions.prop
-import com.fsck.k9.EmailAddressValidator
+import net.thunderbird.feature.mail.message.composer.response.EmailAddressValidator
 import com.fsck.k9.FakeLegacyAccount
 import com.fsck.k9.activity.account.identity.LegacyIdentitySignatureWebViewConfigurator
 import com.fsck.k9.activity.setup.AccountSetupCompositionContract.Event

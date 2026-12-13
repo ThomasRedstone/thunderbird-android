@@ -81,7 +81,6 @@ import com.fsck.k9.controller.MessagingControllerWrapper
 import com.fsck.k9.controller.UnifiedFolderSynchronizer
 import com.fsck.k9.fragment.ConfirmationDialogFragment
 import com.fsck.k9.fragment.ConfirmationDialogFragment.ConfirmationDialogFragmentListener
-import com.fsck.k9.helper.Utility
 import com.fsck.k9.helper.mapToSet
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mailstore.LocalStoreProvider
@@ -154,6 +153,7 @@ import net.thunderbird.feature.account.avatar.AvatarMonogramCreator
 import net.thunderbird.feature.changelog.internal.ui.RecentChangesContract
 import net.thunderbird.feature.changelog.internal.ui.RecentChangesViewModel
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
+import net.thunderbird.feature.mail.message.composer.response.SubjectStripper
 import net.thunderbird.feature.mail.message.list.domain.model.SortCriteria
 import net.thunderbird.feature.mail.message.list.domain.model.SortType
 import net.thunderbird.feature.mail.message.list.extension.toDomainSortType
@@ -1844,7 +1844,7 @@ class MessageListFragment :
         }
 
         if (isThreadDisplay) {
-            val strippedSubject = messageListItems.first().subject?.let { Utility.stripSubject(it) }
+            val strippedSubject = messageListItems.first().subject?.let { SubjectStripper.strip(it) }
             threadTitle = if (strippedSubject.isNullOrEmpty()) {
                 getString(R.string.general_no_subject)
             } else {
@@ -2106,7 +2106,7 @@ class MessageListFragment :
             }
         }
 
-        override fun checkMailFinished(context: Context?, accountId: AccountId) {
+        override fun checkMailFinished(accountId: AccountId) {
             handler.progress(false)
         }
 

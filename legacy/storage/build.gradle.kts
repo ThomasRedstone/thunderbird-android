@@ -5,6 +5,7 @@ plugins {
 dependencies {
     api(libs.koin.core)
 
+    implementation(projects.feature.mail.message.composer.response)
     implementation(projects.feature.mail.message.list.api)
 
     implementation(projects.legacy.core)

@@ -21,6 +21,7 @@ dependencies {
 
     api(projects.feature.search.implLegacy)
     api(projects.feature.mail.account.api)
+    api(projects.feature.mail.message.composer.response)
     api(projects.legacy.di)
     api(projects.legacy.mailstore)
     api(projects.legacy.message)

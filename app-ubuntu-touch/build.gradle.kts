@@ -52,6 +52,7 @@ dependencies {
     runtimeOnly(libs.kxml2)
     implementation(libs.koin.compose)
     implementation(libs.koin.compose.viewmodel)
+    implementation(projects.feature.mail.message.composer.response)
     implementation(projects.feature.mail.message.list.api)
     implementation(projects.feature.mail.message.reader.api)
     implementation(projects.feature.mail.message.reader.impl)

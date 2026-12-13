@@ -1,6 +1,6 @@
 package com.fsck.k9.message
 
-import com.fsck.k9.helper.ReplyToParser
+import net.thunderbird.feature.mail.message.composer.response.ReplyToParser
 import com.fsck.k9.mail.Message
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.feature.mail.message.reader.api.strategy.ReplyActionStrategy

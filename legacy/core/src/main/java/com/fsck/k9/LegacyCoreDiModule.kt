@@ -27,6 +27,7 @@ import net.thunderbird.core.android.network.coreAndroidNetworkDiModule
 import net.thunderbird.core.preference.storage.DefaultStorageProvider
 import net.thunderbird.core.preference.storage.StorageProvider
 import net.thunderbird.feature.account.storage.legacy.featureAccountStorageLegacyDiModule
+import net.thunderbird.feature.mail.message.composer.response.EmailAddressValidator
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 

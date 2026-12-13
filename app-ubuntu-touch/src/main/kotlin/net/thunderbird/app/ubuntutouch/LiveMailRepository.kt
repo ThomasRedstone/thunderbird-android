@@ -1,5 +1,6 @@
 package net.thunderbird.app.ubuntutouch
 
+import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
 import com.fsck.k9.mail.Message
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
@@ -22,6 +23,7 @@ internal data class MailContent(
     /** Sanitized display HTML from Thunderbird's extractor; null when only the text body is available. */
     val html: String? = null,
     val recipients: MailRecipients = MailRecipients(),
+    val replyActions: ReplyActions? = null,
 )
 
 /** Local reads never request credentials or initiate network activity. Blocking methods require an IO caller. */
@@ -117,6 +119,7 @@ internal class PersistentLiveMailRepository(
                 if (complete) attachmentParts(message).map(::attachmentInfo) else emptyList(),
                 bodyHtml?.let { renderer -> runCatching { renderer.render(message) }.getOrNull() },
                 mailRecipients(message),
+                replyActions(message, AccountSettingsStorage(database).all().find { it.id == account }?.address),
             )
         }
     }

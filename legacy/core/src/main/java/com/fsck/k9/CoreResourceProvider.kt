@@ -1,21 +1,16 @@
 package com.fsck.k9
 
-import com.fsck.k9.message.html.MessageHeaderLabels
 import com.fsck.k9.notification.PushNotificationState
+import net.thunderbird.feature.mail.message.composer.response.QuoteResources
 
-interface CoreResourceProvider : MessageHeaderLabels {
+interface CoreResourceProvider : QuoteResources {
     fun defaultIdentityDescription(): String
 
     fun contactDisplayNamePrefix(): String
     fun contactUnknownSender(): String
     fun contactUnknownRecipient(): String
 
-    fun messageHeaderSeparator(): String
-
     fun userAgent(): String
-
-    fun replyHeader(sender: String): String
-    fun replyHeader(sender: String, sentDate: String): String
 
     fun unifiedInboxTitle(): String
     fun unifiedInboxDetail(): String

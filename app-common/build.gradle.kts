@@ -15,6 +15,7 @@ dependencies {
     implementation(projects.appComposition)
 
     api(projects.legacy.common)
+    api(projects.feature.mail.message.reader.html)
     api(projects.legacy.ui.legacy)
 
     api(projects.feature.account.core)

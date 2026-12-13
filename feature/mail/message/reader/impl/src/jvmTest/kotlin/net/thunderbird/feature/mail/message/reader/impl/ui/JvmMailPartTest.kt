@@ -1,9 +1,10 @@
 package net.thunderbird.feature.mail.message.reader.impl.ui
 
+import assertk.assertThat
+import assertk.assertions.isEqualTo
+import assertk.assertions.isSameInstanceAs
 import com.fsck.k9.mail.internet.MimeBodyPart
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertSame
 import net.thunderbird.feature.mail.message.reader.api.domain.mapper.AttachmentViewInfoMapper
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderViewContract
 import net.thunderbird.feature.mail.message.reader.api.ui.attachment.AttachmentUiItem
@@ -33,9 +34,9 @@ class JvmMailPartTest {
         )
 
         val displayed = testSubject.state.value.attachments.single()
-        assertSame(part, displayed.part)
-        assertEquals("fixture.pdf", displayed.filename)
-        assertEquals("application/pdf", displayed.mimeType)
+        assertThat(displayed.part).isSameInstanceAs(part)
+        assertThat(displayed.filename).isEqualTo("fixture.pdf")
+        assertThat(displayed.mimeType).isEqualTo("application/pdf")
     }
 }
 

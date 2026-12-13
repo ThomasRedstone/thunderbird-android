@@ -1,32 +1,34 @@
 package net.thunderbird.feature.mail.message.composer.response
 
+import assertk.assertThat
+import assertk.assertions.isEqualTo
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
 class SubjectStripperTest {
     @Test
-    fun `plain subject is unchanged`() = assertEquals("Hello world", SubjectStripper.strip("Hello world"))
+    fun `plain subject is unchanged`() = assertThat(SubjectStripper.strip("Hello world")).isEqualTo("Hello world")
 
     @Test
-    fun `strips repeated response markers`() = assertEquals("Hello", SubjectStripper.strip("Re: RE: Fwd: Hello"))
+    fun `strips repeated response markers`() =
+        assertThat(SubjectStripper.strip("Re: RE: Fwd: Hello")).isEqualTo("Hello")
 
     @Test
     fun `strips localized markers`() {
-        assertEquals("Hallo", SubjectStripper.strip("AW: Hallo"))
-        assertEquals("Salut", SubjectStripper.strip("Réf. : Salut"))
-        assertEquals("Hi", SubjectStripper.strip("Re[2]: Hi"))
+        assertThat(SubjectStripper.strip("AW: Hallo")).isEqualTo("Hallo")
+        assertThat(SubjectStripper.strip("Réf. : Salut")).isEqualTo("Salut")
+        assertThat(SubjectStripper.strip("Re[2]: Hi")).isEqualTo("Hi")
     }
 
     @Test
     fun `keeps a leading mailing list tag`() {
-        assertEquals("[foo] Re: blah", SubjectStripper.strip("[foo] Re: blah"))
-        assertEquals("[foo] blah", SubjectStripper.strip("Re: [foo] Re: [foo] blah"))
+        assertThat(SubjectStripper.strip("[foo] Re: blah")).isEqualTo("[foo] Re: blah")
+        assertThat(SubjectStripper.strip("Re: [foo] Re: [foo] blah")).isEqualTo("[foo] blah")
     }
 
     @Test
     fun `does not strip markers inside the subject`() =
-        assertEquals("About Re: things", SubjectStripper.strip("About Re: things"))
+        assertThat(SubjectStripper.strip("About Re: things")).isEqualTo("About Re: things")
 
     @Test
-    fun trims() = assertEquals("Hello", SubjectStripper.strip("Re:  Hello  "))
+    fun trims() = assertThat(SubjectStripper.strip("Re:  Hello  ")).isEqualTo("Hello")
 }

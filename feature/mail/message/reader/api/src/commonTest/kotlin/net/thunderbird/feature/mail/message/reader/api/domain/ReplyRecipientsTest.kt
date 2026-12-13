@@ -1,22 +1,23 @@
 package net.thunderbird.feature.mail.message.reader.api.domain
 
+import assertk.assertThat
+import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class ReplyRecipientsTest {
     @Test
     fun `one recipient only offers reply, none offers nothing`() {
-        assertEquals(ReplyActions(ReplyAction.REPLY), replyActionsFor(1, 1, 0))
-        assertNull(replyActionsFor(0, 0, 0).defaultAction)
+        assertThat(replyActionsFor(1, 1, 0)).isEqualTo(ReplyActions(ReplyAction.REPLY))
+        assertThat(replyActionsFor(0, 0, 0).defaultAction).isNull()
     }
 
     @Test
     fun `several recipients also offer reply all`() {
         val actions = replyActionsFor(1, 1, 1)
 
-        assertEquals(ReplyAction.REPLY, actions.defaultAction)
-        assertEquals(listOf(ReplyAction.REPLY_ALL), actions.additionalActions)
-        assertEquals(MessageReaderAction.ReplyAll, ReplyAction.REPLY_ALL.toMessageReaderAction())
+        assertThat(actions.defaultAction).isEqualTo(ReplyAction.REPLY)
+        assertThat(actions.additionalActions).isEqualTo(listOf(ReplyAction.REPLY_ALL))
+        assertThat(ReplyAction.REPLY_ALL.toMessageReaderAction()).isEqualTo(MessageReaderAction.ReplyAll)
     }
 }

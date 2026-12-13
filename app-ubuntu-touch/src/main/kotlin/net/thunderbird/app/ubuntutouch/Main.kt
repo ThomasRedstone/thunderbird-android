@@ -41,6 +41,8 @@ fun main() {
     initializeMailRuntime(koin.get())
     runBlocking { initializeBundledFeatureFlags(koin) }
     val keyboard = if (isUbuntuTouch) koin.get<MaliitKeyboard>() else null
+    // A finger reaches the app as a mouse button under Xwayland; MAIL_TOUCH_INPUT=1 tries the same on a PC.
+    if (isUbuntuTouch || System.getenv("MAIL_TOUCH_INPUT") == "1") TouchPointerBridge.install()
     application {
         val scope = rememberCoroutineScope()
         val lifecycle = remember { MailWindowLifecycle(scope) }

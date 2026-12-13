@@ -1,11 +1,11 @@
-package com.fsck.k9.helper
+package net.thunderbird.feature.mail.message.composer.response
 
 import com.fsck.k9.mail.Message
 import com.fsck.k9.mail.Message.RecipientType
 import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.android.account.LegacyAccount
 
-object IdentityHelper {
+public object IdentityHelper {
     private val RECIPIENT_TYPES = listOf(
         RecipientType.TO,
         RecipientType.CC,
@@ -28,7 +28,7 @@ object IdentityHelper {
      * @see LegacyAccount.findIdentity
      */
     @JvmStatic
-    fun getRecipientIdentityFromMessage(account: LegacyAccount, message: Message): Identity {
+    public fun getRecipientIdentityFromMessage(account: LegacyAccount, message: Message): Identity {
         val recipient: Identity? = RECIPIENT_TYPES.asSequence()
             .flatMap { recipientType -> message.getRecipients(recipientType).asSequence() }
             .map { address -> account.findIdentity(address) }
@@ -52,7 +52,7 @@ object IdentityHelper {
      * @see LegacyAccount.findIdentity
      */
     @JvmStatic
-    fun getSenderIdentityFromMessage(account: LegacyAccount, message: Message): Identity? {
+    public fun getSenderIdentityFromMessage(account: LegacyAccount, message: Message): Identity? {
         return message.from.firstNotNullOfOrNull { address -> account.findIdentity(address) }
     }
 }

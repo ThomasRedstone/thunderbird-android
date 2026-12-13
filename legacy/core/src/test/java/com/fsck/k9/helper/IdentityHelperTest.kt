@@ -13,6 +13,7 @@ import com.fsck.k9.mail.internet.AddressHeaderBuilder
 import com.fsck.k9.mail.internet.MimeMessage
 import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.android.account.LegacyAccount
+import net.thunderbird.feature.mail.message.composer.response.IdentityHelper
 import net.thunderbird.core.android.testing.RobolectricTest
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Test

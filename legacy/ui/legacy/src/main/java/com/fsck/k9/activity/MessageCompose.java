@@ -92,7 +92,7 @@ import com.fsck.k9.fragment.ProgressDialogFragment;
 import com.fsck.k9.fragment.ProgressDialogFragment.CancelListener;
 import com.fsck.k9.helper.Contacts;
 import com.fsck.k9.helper.CrLfConverter;
-import com.fsck.k9.helper.IdentityHelper;
+import net.thunderbird.feature.mail.message.composer.response.IdentityHelper;
 import com.fsck.k9.helper.MailTo;
 import com.fsck.k9.helper.ListHeaders;
 import com.fsck.k9.helper.SimpleTextWatcher;

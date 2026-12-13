@@ -16,10 +16,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.k9mail.feature.onboarding.welcome.R
+import app.k9mail.feature.onboarding.welcome.resources.Res
+import app.k9mail.feature.onboarding.welcome.resources.onboarding_welcome_developed_by
+import app.k9mail.feature.onboarding.welcome.resources.onboarding_welcome_import_button
+import app.k9mail.feature.onboarding.welcome.resources.onboarding_welcome_start_button
+import app.k9mail.feature.onboarding.welcome.resources.onboarding_welcome_text
 import net.thunderbird.components.ui.bolt.atom.Surface
 import net.thunderbird.components.ui.bolt.atom.button.ButtonFilled
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
@@ -32,6 +35,7 @@ import net.thunderbird.components.ui.bolt.template.LazyColumnWithHeaderFooter
 import net.thunderbird.components.ui.bolt.template.ResponsiveContent
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val CIRCLE_COLOR = 0xFFEEEEEE
 private const val CIRCLE_SIZE_DP = 200
@@ -182,7 +186,7 @@ private fun WelcomeMessage(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         TextBodyLarge(
-            text = stringResource(id = R.string.onboarding_welcome_text),
+            text = stringResource(Res.string.onboarding_welcome_text),
             textAlign = TextAlign.Center,
         )
     }
@@ -221,17 +225,17 @@ private fun WelcomeFooter(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ButtonFilled(
-            text = stringResource(id = R.string.onboarding_welcome_start_button),
+            text = stringResource(Res.string.onboarding_welcome_start_button),
             onClick = onStartClick,
             modifier = Modifier.testTag(OnboardingWelcomeTestTags.TEST_TAG_BTN_WELCOME_GET_STARTED),
         )
         ButtonText(
-            text = stringResource(id = R.string.onboarding_welcome_import_button),
+            text = stringResource(Res.string.onboarding_welcome_import_button),
             onClick = onImportClick,
         )
 
         TextBodySmall(
-            text = stringResource(R.string.onboarding_welcome_developed_by),
+            text = stringResource(Res.string.onboarding_welcome_developed_by),
             modifier = Modifier
                 .padding(top = BoltTheme.spacings.quadruple)
                 .padding(horizontal = BoltTheme.spacings.double),

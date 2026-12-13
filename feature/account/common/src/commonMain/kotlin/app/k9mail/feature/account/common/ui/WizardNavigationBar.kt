@@ -7,20 +7,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import app.k9mail.feature.account.common.R
+import app.k9mail.feature.account.common.resources.Res
+import app.k9mail.feature.account.common.resources.account_common_button_back
+import app.k9mail.feature.account.common.resources.account_common_button_next
 import net.thunderbird.components.ui.bolt.atom.button.ButtonFilled
 import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
 import net.thunderbird.components.ui.bolt.template.ResponsiveWidthContainer
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun WizardNavigationBar(
     onNextClick: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    nextButtonText: String = stringResource(id = R.string.account_common_button_next),
-    backButtonText: String = stringResource(id = R.string.account_common_button_back),
+    nextButtonText: String = stringResource(Res.string.account_common_button_next),
+    backButtonText: String = stringResource(Res.string.account_common_button_back),
     state: WizardNavigationBarState = WizardNavigationBarState(),
 ) {
     ResponsiveWidthContainer(

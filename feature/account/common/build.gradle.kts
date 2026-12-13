@@ -1,20 +1,23 @@
 plugins {
-    id(ThunderbirdPlugins.Library.androidCompose)
+    id(ThunderbirdPlugins.Library.kmpCompose)
 }
 
-android {
-    namespace = "app.k9mail.feature.account.common"
-    resourcePrefix = "account_common_"
+kotlin {
+    android {
+        namespace = "app.k9mail.feature.account.common"
+    }
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.core.common)
+            implementation(projects.feature.account.api)
+            implementation(projects.mail.common)
+        }
+    }
 }
 
-dependencies {
-    implementation(projects.core.common)
-
-    implementation(projects.feature.account.api)
-
-    implementation(projects.mail.common)
-
-    testImplementation(projects.core.ui.compose.testing)
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "app.k9mail.feature.account.common.resources"
 }
 
 codeCoverage {

@@ -141,9 +141,10 @@ private fun CachedReader(
         MessageReaderPage(
             MessageReaderPageContent(
                 subject = content.summary.subject,
-                sender = content.summary.sender,
+                sender = content.readerSender(),
                 body = content.body,
                 accountName = state.accounts.find { it.id == state.account }?.displayName,
+                recipients = content.readerRecipients(state.accounts.find { it.id == state.account }?.address),
                 complete = content.complete,
                 plainText = content.plainText,
                 unread = content.summary.unread,

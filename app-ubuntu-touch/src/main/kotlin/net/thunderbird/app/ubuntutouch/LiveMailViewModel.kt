@@ -117,6 +117,7 @@ internal class LiveMailViewModel(
                         returnFolder = null,
                         returnAccount = null,
                     ),
+                    network = repository.neverChecked(checkNotNull(current.account), event.folder.id),
                 )
             }
 

@@ -43,6 +43,9 @@ internal interface LiveMailRepository {
         error("Queued sync is unavailable")
     }
     fun pendingFlags(account: AccountId): Int = 0
+
+    // A folder the server has never been checked for has an empty cache, so opening it must sync.
+    fun neverChecked(account: AccountId, folder: String): Boolean = false
     fun folders(account: AccountId): List<MailFolder>
     fun messages(account: AccountId, folder: String): List<MailSummary>
     fun content(account: AccountId, folder: String, uid: String): MailContent
@@ -84,6 +87,9 @@ internal class PersistentLiveMailRepository(
         database.query("SELECT server_id,name FROM folders WHERE account=? ORDER BY name", account.toString()) {
             MailFolder(getText(0), getText(1))
         }
+
+    override fun neverChecked(account: AccountId, folder: String): Boolean =
+        folder in storage(account).getFolderServerIds() && storage(account).getFolder(folder).lastChecked() == null
 
     override fun messages(account: AccountId, folder: String): List<MailSummary> {
         val cached = storage(account).getFolder(folder)

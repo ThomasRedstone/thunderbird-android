@@ -42,6 +42,23 @@ class LiveMailViewModelTest {
     }
 
     @Test
+    fun `opening a folder that was never checked syncs it from the server`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            val manager = manager(database)
+            val repository = FakeLiveMailRepository()
+            repository.neverCheckedFolders += repository.folder.id
+            val testSubject = LiveMailViewModel(manager, repository, backgroundScope)
+            testSubject.event(LiveMailEvent.OpenAccount(manager.findAll().single().id))
+            testSubject.state.first { !it.busy }
+
+            testSubject.event(LiveMailEvent.OpenFolder(repository.folder))
+            testSubject.state.first { !it.busy }
+
+            assertThat(repository.refreshes).isEqualTo(1)
+        }
+    }
+
+    @Test
     fun `cached navigation is offline and failed refresh preserves readable mail`() = runTest {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val manager = manager(database)
@@ -312,6 +329,8 @@ private class FakeLiveMailRepository : LiveMailRepository {
     var includeArchive = false
     var lastFlagFolder: String? = null
     var refreshes = 0
+    val neverCheckedFolders = mutableSetOf<String>()
+    override fun neverChecked(account: AccountId, folder: String) = folder in neverCheckedFolders
     private var downloaded = false
     override fun folders(account: AccountId) =
         if (includeArchive) listOf(folder, MailFolder("Archive", "Archive")) else listOf(folder)

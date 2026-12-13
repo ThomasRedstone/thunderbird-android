@@ -40,6 +40,7 @@ internal class PersistentBackendFolder(
         metadata.text("moreMessages")?.let(MoreMessages::valueOf) ?: MoreMessages.UNKNOWN
     override fun setMoreMessages(moreMessages: MoreMessages) = metadata.setText("moreMessages", moreMessages.name)
     override fun setLastChecked(timestamp: Long) = metadata.setNumber("lastChecked", timestamp)
+    fun lastChecked(): Long? = metadata.number("lastChecked")
 
     // The engine forwards root exception messages here; never persist reflected credentials or raw server errors.
     override fun setStatus(status: String?) = metadata.setText("status", status?.let { "failed" })

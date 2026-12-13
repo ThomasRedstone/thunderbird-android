@@ -22,8 +22,8 @@ import net.thunderbird.feature.mail.message.reader.api.domain.MessageReaderActio
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRecipientGroup
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
 import net.thunderbird.feature.mail.message.reader.api.domain.toMessageReaderAction
-import org.jetbrains.compose.resources.stringResource
 import net.thunderbird.feature.mail.message.reader.api.ui.attachment.AttachmentUiItem
+import org.jetbrains.compose.resources.stringResource
 
 /** The platform host supplies content from its own account-scoped message repository. */
 data class MessageReaderPageContent(

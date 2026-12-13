@@ -124,13 +124,13 @@ Ubuntu Touch 24.04-2.x build 708, reached as `phablet` on `100.87.156.48:2222`. 
 rsync, checked against their host SHA256, then installed through phone-local `/snap/bin/phone-manager.pm push`.
 No firmware, OS policy, lifecycle exemption or other application was changed. No reboot was performed.
 
-| Version | Device finding or change |
-| --- | --- |
-| 0.1.0 | Installation succeeded; normal confined launch failed because external `mkdir` was forbidden. |
-| 0.1.1 | Launcher uses builtins and Java creates the cache; JVM starts. |
-| 0.1.2 | Preserves Lomiri's full `APP_ID` instead of overwriting it with the cache name. The user confirms the app opens and the filter cursor flashes, but reports a missing keyboard and a small canvas. |
-| 0.1.3 | Explicit screen-sized canvas and FP4 density fix. Captured app buffer is 1080x2259 and fills the window with readable UI. The user subsequently confirms correct physical sizing. |
-| 0.1.4 | Adds the Kotlin Maliit adapter, following the existing `ut-platform` protocol; installed; the user confirms a correctly sized window with working on-screen typing. |
+| Version |                                                                                     Device finding or change                                                                                      |
+|---------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 0.1.0   | Installation succeeded; normal confined launch failed because external `mkdir` was forbidden.                                                                                                     |
+| 0.1.1   | Launcher uses builtins and Java creates the cache; JVM starts.                                                                                                                                    |
+| 0.1.2   | Preserves Lomiri's full `APP_ID` instead of overwriting it with the cache name. The user confirms the app opens and the filter cursor flashes, but reports a missing keyboard and a small canvas. |
+| 0.1.3   | Explicit screen-sized canvas and FP4 density fix. Captured app buffer is 1080x2259 and fills the window with readable UI. The user subsequently confirms correct physical sizing.                 |
+| 0.1.4   | Adds the Kotlin Maliit adapter, following the existing `ut-platform` protocol; installed; the user confirms a correctly sized window with working on-screen typing.                               |
 
 Current installed artifact:
 

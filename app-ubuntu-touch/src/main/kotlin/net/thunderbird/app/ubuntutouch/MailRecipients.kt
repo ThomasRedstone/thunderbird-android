@@ -8,9 +8,9 @@ import java.util.Locale
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
+import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat
 import net.thunderbird.feature.mail.message.composer.response.IdentityMatcher
 import net.thunderbird.feature.mail.message.composer.response.ReplyToParser
-import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderAddress
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderDateStyle
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRecipientFormatter

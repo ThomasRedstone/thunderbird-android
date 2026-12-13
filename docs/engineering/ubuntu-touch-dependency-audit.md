@@ -10,16 +10,16 @@ local `components` build. It does not depend on Android application assembly or 
 
 ## Reuse and remaining gaps
 
-| Area | Existing implementation | First preview choice |
-| --- | --- | --- |
-| Mailbox | JVM `backend:demo` with bundled EML resources | Refresh folders and synchronise into app-owned memory |
-| MIME | JVM `mail:common` | Decode `text/plain` with `MessageExtractor`; explicitly label HTML-only messages |
-| Design system | KMP Bolt with JVM target | Existing theme, text, buttons, surfaces and text field |
-| Folder and message screens | Legacy list and application wiring depend on Android | Small app-local Compose screens over demo data |
-| Reader | KMP API/implementation, with `androidMain` depending on `legacy:core` | Plain-text reader; no WebView or HTML engine |
-| Storage | Shared repository/Room desktop architecture exists | In-memory demo only; assess shared persistence for live mail |
-| Authentication and sync | Android account, OAuth and lifecycle integration remain | No accounts, credentials or network requests |
-| Runtime | Compose Desktop, AWT and Skiko | Host bytecode compilation, ARM64 JDK packaging and explicit ARM64 Skiko |
+|            Area            |                        Existing implementation                        |                               First preview choice                               |
+|----------------------------|-----------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| Mailbox                    | JVM `backend:demo` with bundled EML resources                         | Refresh folders and synchronise into app-owned memory                            |
+| MIME                       | JVM `mail:common`                                                     | Decode `text/plain` with `MessageExtractor`; explicitly label HTML-only messages |
+| Design system              | KMP Bolt with JVM target                                              | Existing theme, text, buttons, surfaces and text field                           |
+| Folder and message screens | Legacy list and application wiring depend on Android                  | Small app-local Compose screens over demo data                                   |
+| Reader                     | KMP API/implementation, with `androidMain` depending on `legacy:core` | Plain-text reader; no WebView or HTML engine                                     |
+| Storage                    | Shared repository/Room desktop architecture exists                    | In-memory demo only; assess shared persistence for live mail                     |
+| Authentication and sync    | Android account, OAuth and lifecycle integration remain               | No accounts, credentials or network requests                                     |
+| Runtime                    | Compose Desktop, AWT and Skiko                                        | Host bytecode compilation, ARM64 JDK packaging and explicit ARM64 Skiko          |
 
 Both KMP convention plugins already configure Android and JVM targets. JVM mail modules resolve the JVM variants of
 shared contracts; Android source sets do not need to be compiled for this application. The full settings/build-plugin
@@ -55,7 +55,6 @@ now has a Kotlin Maliit adapter using the protocol already proven in `ut-platfor
 focus/reset/hide, preedit/commit/control-key callbacks and geometry. Its D-Bus JVM dependencies are confined to the new
 application. See the evidence record for software checks and the remaining physical input acceptance.
 
-
 ## Reuse reassessment: shared mobile UI on Ubuntu Touch (2026-10-28)
 
 ### Target and reference
@@ -76,19 +75,19 @@ needs replacement. The port must inspect and adapt the actual mobile feature imp
 
 ### Verified reuse map
 
-| Area | Evidence in this checkout | Consequence |
-| --- | --- | --- |
-| Mail engine/MIME | `backend/imap`, `mail/common`, `mail/protocols/imap`, `mail/protocols/smtp`; already used by the UT session adapter | Retain mature protocol/domain behaviour and its tests |
-| Shared application assembly | `app-composition/README.md`, `AppCompositionModule.kt`, `feature/mail/MailCompositionModule.kt` | Existing KMP composition is a concrete integration candidate; current UT Main does not use it |
-| Shared core services | `core/file` JVM implementations, `core/configstore/impl-backend`, `feature/account/core` | Supply UT paths/platform dependencies and reuse shared contracts/implementations where suitable |
-| Existing export | `feature/mail/message/export/impl-eml/.../EmlMessageExporter.kt` delegates to shared FileManager | Reuse export policy where compatible; it does not replace private snapshot/Content Hub lease/recovery ownership |
-| Reader | `reader/impl` common view model, CSS/settings providers and bottom sheet compile on JVM; `MailPart.jvm.kt` is only an interface | Reuse these pieces with a real MIME adapter; this is not a complete JVM message reader/HTML renderer |
-| Mobile message list | `list/internal/.../MessageListScreenRenderer.kt`, `component/page/MessageListPage.kt`, `MessageListStateMachine.kt`; API `ReadMessageItem.kt` and `UnreadMessageItem.kt` | Substantial existing Compose UI/state machinery is an extraction candidate even though its modules currently use the Android plugin |
-| List dependencies | `BuildSwipeActions.kt` depends on LegacyAccountManager; the view model uses Android-generated R strings; list modules pull core/android and legacy/mailstore | Separate resource/platform/data adapters instead of automatically replacing the UI/state machine |
-| Mobile legacy integration | `legacy/ui/legacy/.../MessageListFragment.kt` imports Android Views/Fragments; `activity/MessageCompose.java` is an Android Activity | These hosts cannot run unchanged in a JVM Click; extract/adapt their mobile behaviour and preserve Android consumers |
-| Storage/controller | `legacy/core/.../LocalStore.java` uses ContentValues/Cursor/SQLiteDatabase; MessagingController uses Context/SystemClock | A real platform/storage boundary is needed; the proposed database architecture is not an implemented drop-in shared store |
-| Notifications | JVM `feature/notification/impl/.../NotificationModule.jvm.kt` is an empty module | Shared composition compilation does not establish native notification delivery |
-| Platform ownership | Click/JRE/Skiko staging, Maliit, confinement, SignOn, Lomiri browser/Content Hub/lifecycle | These UT adapters remain relevant whichever shared mobile UI is used |
+|            Area             |                                                                        Evidence in this checkout                                                                         |                                                             Consequence                                                             |
+|-----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| Mail engine/MIME            | `backend/imap`, `mail/common`, `mail/protocols/imap`, `mail/protocols/smtp`; already used by the UT session adapter                                                      | Retain mature protocol/domain behaviour and its tests                                                                               |
+| Shared application assembly | `app-composition/README.md`, `AppCompositionModule.kt`, `feature/mail/MailCompositionModule.kt`                                                                          | Existing KMP composition is a concrete integration candidate; current UT Main does not use it                                       |
+| Shared core services        | `core/file` JVM implementations, `core/configstore/impl-backend`, `feature/account/core`                                                                                 | Supply UT paths/platform dependencies and reuse shared contracts/implementations where suitable                                     |
+| Existing export             | `feature/mail/message/export/impl-eml/.../EmlMessageExporter.kt` delegates to shared FileManager                                                                         | Reuse export policy where compatible; it does not replace private snapshot/Content Hub lease/recovery ownership                     |
+| Reader                      | `reader/impl` common view model, CSS/settings providers and bottom sheet compile on JVM; `MailPart.jvm.kt` is only an interface                                          | Reuse these pieces with a real MIME adapter; this is not a complete JVM message reader/HTML renderer                                |
+| Mobile message list         | `list/internal/.../MessageListScreenRenderer.kt`, `component/page/MessageListPage.kt`, `MessageListStateMachine.kt`; API `ReadMessageItem.kt` and `UnreadMessageItem.kt` | Substantial existing Compose UI/state machinery is an extraction candidate even though its modules currently use the Android plugin |
+| List dependencies           | `BuildSwipeActions.kt` depends on LegacyAccountManager; the view model uses Android-generated R strings; list modules pull core/android and legacy/mailstore             | Separate resource/platform/data adapters instead of automatically replacing the UI/state machine                                    |
+| Mobile legacy integration   | `legacy/ui/legacy/.../MessageListFragment.kt` imports Android Views/Fragments; `activity/MessageCompose.java` is an Android Activity                                     | These hosts cannot run unchanged in a JVM Click; extract/adapt their mobile behaviour and preserve Android consumers                |
+| Storage/controller          | `legacy/core/.../LocalStore.java` uses ContentValues/Cursor/SQLiteDatabase; MessagingController uses Context/SystemClock                                                 | A real platform/storage boundary is needed; the proposed database architecture is not an implemented drop-in shared store           |
+| Notifications               | JVM `feature/notification/impl/.../NotificationModule.jvm.kt` is an empty module                                                                                         | Shared composition compilation does not establish native notification delivery                                                      |
+| Platform ownership          | Click/JRE/Skiko staging, Maliit, confinement, SignOn, Lomiri browser/Content Hub/lifecycle                                                                               | These UT adapters remain relevant whichever shared mobile UI is used                                                                |
 
 The list page and read/unread rows inspected here contain Compose code rather than Android View code. Their transitive
 resources, preferences, account models, notification scaffold and data side effects still need tracing. A superficial
@@ -157,7 +156,6 @@ OAuth changes, system-service changes, release claims, and unreviewed API/intern
 roadmap remains intact. The 1–3 day prototype and subsequent schedule ranges are planning allowances, not evidence of
 completion or a delivery promise; revise them from the prototype's observed blockers.
 
-
 ### Prototype step 1: canonical state-machine view model extraction
 
 The message-list contract's only `core:ui:compose:common` import is BaseStateMachineViewModel.
@@ -173,7 +171,6 @@ mobile-list prototype. Preserve event ordering, effect delivery, side-effect han
 logging semantics. Do not redesign the controller or replace it with the preview's app-local view models. This follows
 the requested shared-mobile-UI adaptation within existing API/internal boundaries; the whole screen's remaining
 resource, account and legacy-service dependencies remain open.
-
 
 Step1 implemented: `core/ui/contract/src/commonMain/.../mvi/BaseStateMachineViewModel.kt` now owns the existing
 state-machine view-model behaviour. Its code is extracted from the Android module; the old
@@ -202,11 +199,9 @@ old view-model import; its internal module still includes data/side-effect/platf
 platform contracts/resource consumers and adapt the existing mobile page/rows/state machine with Android regression
 coverage. Do not claim success from the base view-model extraction alone.
 
-
 Concrete consumer check after the extraction: `:feature:mail:message:list:internal:compileDebugKotlin` also passes
 (`/tmp/thunderbird-mobile-state-list-consumer.log`, exit0,229 tasks), compiling the actual Android message-list view
 model/renderer dependency path in addition to its API wrapper. This remains compile evidence, not physical UI acceptance.
-
 
 ### Prototype step 2 plan: preserve the canonical message-list API on Android/JVM
 
@@ -222,7 +217,6 @@ run on Android and JVM. Validate JVM compilation/tests, Android actual/API and c
 The full internal page/state-machine/source-side-effect extraction remains the next step; module conversion alone
 is not a completed mobile UI or a reason to copy it into the UT shell.
 
-
 Step2 working state at handover: existing API sources are now divided into commonMain/androidMain/jvmMain and the
 KMP build compiles for JVM and Android; existing sort tests pass on JVM and the concrete Android list consumer compiles
 (`/tmp/thunderbird-mobile-list-api-kmp.log`, exit0). The next combined interaction/Android/legacy check stopped at a
@@ -234,7 +228,6 @@ with the failing regression retained. The old internal caller ignores the Boolea
 the legacy callback consumes it. Preserve this distinction. Android host and full legacy consumer acceptance remain
 unverified because the combined invocation stopped at JVM tests. This working conversion is checkpointed separately;
 it is not a passed/merged portability milestone or the full mobile-list prototype.
-
 
 ### Prototype step 2 completed and canonical callback regression fixed
 
@@ -254,7 +247,6 @@ cases plus canonical read-row open, read/unread star toggles in both directions 
 Final spotlessCheck passes in `/tmp/thunderbird-mobile-list-api-final-check.log`. The original mobile row code is now
 rendered/interacted with on both targets, not replaced by a preview lookalike. The complete internal mobile list page,
 state machine/data side effects, UT assembly and device acceptance remain required; this is not the full prototype.
-
 
 ### Prototype step 3 plan: share the existing state machine and side effects
 

@@ -16,16 +16,16 @@ Compose Desktop app reuses it instead of keeping local copies.
 
 ## Android compose map
 
-| Piece | Location (legacy/) | Kind | Move? |
-|---|---|---|---|
-| Reply/forward subject rules | `ui/legacy/.../activity/MessageCompose.java` (`processMessageToReplyTo`, `processMessageToForward`) | Pure logic, inline in an Activity | Done: `ResponseSubject` |
-| Subject stripping (`Re:`, `Fwd:`, list tags) | `core/.../helper/Utility.java` `stripSubject` | Pure logic, Java | Yes, next candidate |
-| Quote prefix, quote header, reply style | `ui/legacy/.../ui/compose/QuotedMessagePresenter.java`, `core/.../message/quote/*` | Mixed: quoting is pure, presenter is View-bound | Quote helpers yes, presenter no |
-| Recipient parsing and validation | `core/.../EmailAddressValidator.kt`, `Address` (mail:common), `RecipientPresenter.kt` | Validator pure; presenter needs Android and `LegacyAccount` | Validator and reply-target selection yes |
-| Reply-to / reply-all recipient selection | `ReplyToParser` (core) via `RecipientPresenter.initFromReplyToMessage` | Pure logic over `Message` | Yes, once `Message` is available in commonMain |
-| Identity selection | `MessageCompose.setIdentityFromMessage`, `IdentityHeaderParser.java`, `core.android.account.Identity` | Pure logic over `Identity` | Yes |
-| MIME building | `core/.../message/MessageBuilder.java` (`SimpleMessageBuilder`, `PgpMessageBuilder`) | Pure except attachments, PGP, Android `Context`/URIs | Plain-text path yes; PGP and attachments later |
-| Signature insertion, `MessageCompose` UI, `RecipientView`/`RecipientSelectView`, `MessageContentView`, attachment views, `OpenPgpApiManager` | `ui/legacy` | Android UI | No: replaced by Compose UI |
+|                                                                    Piece                                                                     |                                          Location (legacy/)                                           |                            Kind                             |                     Move?                      |
+|----------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|-------------------------------------------------------------|------------------------------------------------|
+| Reply/forward subject rules                                                                                                                  | `ui/legacy/.../activity/MessageCompose.java` (`processMessageToReplyTo`, `processMessageToForward`)   | Pure logic, inline in an Activity                           | Done: `ResponseSubject`                        |
+| Subject stripping (`Re:`, `Fwd:`, list tags)                                                                                                 | `core/.../helper/Utility.java` `stripSubject`                                                         | Pure logic, Java                                            | Yes, next candidate                            |
+| Quote prefix, quote header, reply style                                                                                                      | `ui/legacy/.../ui/compose/QuotedMessagePresenter.java`, `core/.../message/quote/*`                    | Mixed: quoting is pure, presenter is View-bound             | Quote helpers yes, presenter no                |
+| Recipient parsing and validation                                                                                                             | `core/.../EmailAddressValidator.kt`, `Address` (mail:common), `RecipientPresenter.kt`                 | Validator pure; presenter needs Android and `LegacyAccount` | Validator and reply-target selection yes       |
+| Reply-to / reply-all recipient selection                                                                                                     | `ReplyToParser` (core) via `RecipientPresenter.initFromReplyToMessage`                                | Pure logic over `Message`                                   | Yes, once `Message` is available in commonMain |
+| Identity selection                                                                                                                           | `MessageCompose.setIdentityFromMessage`, `IdentityHeaderParser.java`, `core.android.account.Identity` | Pure logic over `Identity`                                  | Yes                                            |
+| MIME building                                                                                                                                | `core/.../message/MessageBuilder.java` (`SimpleMessageBuilder`, `PgpMessageBuilder`)                  | Pure except attachments, PGP, Android `Context`/URIs        | Plain-text path yes; PGP and attachments later |
+| Signature insertion, `MessageCompose` UI, `RecipientView`/`RecipientSelectView`, `MessageContentView`, attachment views, `OpenPgpApiManager` | `ui/legacy`                                                                                           | Android UI                                                  | No: replaced by Compose UI                     |
 
 ## What moved
 
@@ -61,3 +61,4 @@ Compose Desktop app reuses it instead of keeping local copies.
 4. Split `MessageBuilder` into a pure plain-text builder and the Android-only attachment/PGP parts.
 5. Shared Compose components for recipient chips, quoted-text toggle and identity picker.
 6. HTML compose, attachments and PGP.
+

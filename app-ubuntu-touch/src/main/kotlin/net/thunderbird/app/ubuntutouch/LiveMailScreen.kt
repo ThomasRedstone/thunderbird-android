@@ -35,8 +35,8 @@ import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
-import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPage
 import net.thunderbird.feature.mail.message.reader.api.domain.MessageReaderAction
+import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPage
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPageAction
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPageContent
 import net.thunderbird.feature.mail.message.reader.api.ui.adjacentMessage

@@ -22,7 +22,9 @@ class LegacyReplyActionStrategyTest {
 
     private val accountId = AccountIdFactory.create()
     private val account = createAccount()
-    private val replyActionStrategy = LegacyReplyActionStrategy(ReplyToParser(ListHeaders.listPostAddresses(TestLogger())))
+    private val replyActionStrategy = LegacyReplyActionStrategy(
+        ReplyToParser(ListHeaders.listPostAddresses(TestLogger())),
+    )
 
     @Test
     fun `message sent to only our identity`() {

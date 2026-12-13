@@ -8,18 +8,18 @@ adapters.
 
 All under `legacy/ui/legacy` (`com.fsck.k9.ui.messageview`, `com.fsck.k9.view`).
 
-| Piece | Today | Portable? |
-| --- | --- | --- |
-| `MessageViewFragment` (1300 lines), `MessageViewContainerFragment` | Android fragments: menus, intents, permissions, cursor/pager | No. UT has its own screen host and actions. |
-| `MessageTopView`, `MessageContainerView` | XML + Android `WebView` | No. UT keeps the Qt HTML viewer process for bodies. |
-| `MessageHeader.java`, `message_view_header.xml` | XML views | Layout no; its text decisions yes (see below). |
-| `RecipientNamesView`, `RecipientLayoutCreator` | custom Views | Layout no; name selection yes. |
-| `MessageViewRecipientFormatter` | Android: contact lookup, `Spannable` colour | Name rules moved (below); contact lookup stays Android. |
-| `DisplayRecipientsExtractor` | Android types (`Message`, `LegacyAccount`) | Selection rule moved (below). |
-| `AttachmentView.java`, `message_view_attachment.xml` | XML | No. |
-| `AttachmentListModalBottomSheet` | Compose, Android | Candidate once it drops Android types. |
-| `feature/mail/message/reader/api` | KMP Compose: `MessageReaderPage`, `AttachmentUiItem`, `AttachmentCard` (androidMain) | Already shared; UT uses `MessageReaderPage`. |
-| `feature/mail/message/reader/impl` | KMP: view model, bottom sheet, CSS providers | Partly shared; not yet used by UT. |
+|                               Piece                                |                                        Today                                         |                        Portable?                        |
+|--------------------------------------------------------------------|--------------------------------------------------------------------------------------|---------------------------------------------------------|
+| `MessageViewFragment` (1300 lines), `MessageViewContainerFragment` | Android fragments: menus, intents, permissions, cursor/pager                         | No. UT has its own screen host and actions.             |
+| `MessageTopView`, `MessageContainerView`                           | XML + Android `WebView`                                                              | No. UT keeps the Qt HTML viewer process for bodies.     |
+| `MessageHeader.java`, `message_view_header.xml`                    | XML views                                                                            | Layout no; its text decisions yes (see below).          |
+| `RecipientNamesView`, `RecipientLayoutCreator`                     | custom Views                                                                         | Layout no; name selection yes.                          |
+| `MessageViewRecipientFormatter`                                    | Android: contact lookup, `Spannable` colour                                          | Name rules moved (below); contact lookup stays Android. |
+| `DisplayRecipientsExtractor`                                       | Android types (`Message`, `LegacyAccount`)                                           | Selection rule moved (below).                           |
+| `AttachmentView.java`, `message_view_attachment.xml`               | XML                                                                                  | No.                                                     |
+| `AttachmentListModalBottomSheet`                                   | Compose, Android                                                                     | Candidate once it drops Android types.                  |
+| `feature/mail/message/reader/api`                                  | KMP Compose: `MessageReaderPage`, `AttachmentUiItem`, `AttachmentCard` (androidMain) | Already shared; UT uses `MessageReaderPage`.            |
+| `feature/mail/message/reader/impl`                                 | KMP: view model, bottom sheet, CSS providers                                         | Partly shared; not yet used by UT.                      |
 
 No reader layout is Compose today except the attachment bottom sheet and the `reader/api` module.
 
@@ -69,7 +69,6 @@ Tests: `ReaderRecipientsTest` (commonTest, run by `:feature:mail:message:reader:
 - `MessageReaderViewModel` from `reader/impl` is hosted in `MailReaderHost`. It owns the attachment list and the Reply / Reply all effects. UT supplies `UtAttachmentViewInfoMapper` and the effect wiring. Server search still maps attachments directly, with no hosted model.
 - The bottom sheet and Forward, flags and paging stay in the UT page; the shared model has no such actions.
 
-
 ## Not done
 
 - UT attachment sizes show nothing: `MailAttachmentInfo` has no size yet (`UNKNOWN_ATTACHMENT_SIZE`).
@@ -82,3 +81,4 @@ Tests: `ReaderRecipientsTest` (commonTest, run by `:feature:mail:message:reader:
 2. Add Forward, flag and paging to the shared action model, then show `MessageReaderBottomSheet` in UT.
 3. Crypto/status chips and the "show images" prompt: move the status model; UT's HTML viewer decides blocking.
 4. Multi-identity names and contact lookup behind an interface.
+

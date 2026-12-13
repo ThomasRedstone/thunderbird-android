@@ -167,7 +167,6 @@ The complete controlled TLS/protected-account receive/send and fresh-JVM reopen 
 under `app-ubuntu-touch/build/evidence/cancel-ui/native/`. Physical UI, successful STARTTLS, provider and broader
 interruption/lifecycle gates remain open.
 
-
 ## Successful required STARTTLS
 
 The host fixture now supports `-PutProtocolSecurity=starttls` on `:app-ubuntu-touch:phoneProtocolServer`. Supply
@@ -188,7 +187,6 @@ with the printed private fixture directory. Verify credential/account/directory 
 teardown. Evidence is in `build/evidence/starttls/native-run-2/`. It uses installed production code without overlays;
 the phone remains 0.1.11. Physical UI/provider acceptance and broader interruption coverage remain open.
 
-
 ## Native offline read/star reconciliation
 
 On installed 0.1.13, start the host fixture with `-PutProtocolSecurity=starttls -PutProtocolFlags=flags` and a new output
@@ -201,7 +199,6 @@ connection and requires both SEEN and FLAGGED, alongside the existing independen
 before the two-argument fresh-JVM recovery probe. That probe also verifies cached flags and removes its protected account
 and private fixture; check absence over SSH. The complete flow passes on 0.1.13, with evidence in
 `build/evidence/flags/native-run-1/`. Physical UI/provider and broader authenticated interruption gates remain open.
-
 
 ## Native reply threading
 

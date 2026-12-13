@@ -48,7 +48,9 @@ fun readerDateStyle(
             else -> ReaderDateStyle.NumericDate
         }
     }
+
     MessageListDateTimeFormat.Full -> ReaderDateStyle.NumericDateTime
+
     MessageListDateTimeFormat.ISO -> ReaderDateStyle.Iso
 }
 

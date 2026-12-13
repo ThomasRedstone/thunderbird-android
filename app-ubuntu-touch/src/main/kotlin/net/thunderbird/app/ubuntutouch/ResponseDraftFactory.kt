@@ -1,9 +1,9 @@
 package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.mail.Message
+import net.thunderbird.core.android.account.QuoteStyle
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
-import net.thunderbird.core.android.account.QuoteStyle
 import net.thunderbird.feature.mail.message.composer.response.QuoteDateFormatter
 import net.thunderbird.feature.mail.message.composer.response.ReplyThreading
 import net.thunderbird.feature.mail.message.composer.response.ReplyToParser

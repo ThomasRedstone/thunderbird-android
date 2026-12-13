@@ -14,10 +14,10 @@ import app.k9mail.feature.account.server.validation.ui.ServerValidationScreen
 import net.thunderbird.feature.account.server.settings.resources.Res
 import net.thunderbird.feature.account.server.settings.resources.account_server_settings_outgoing_top_bar_title
 import net.thunderbird.feature.account.server.settings.ui.outgoing.OutgoingServerSettingsScreen
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import org.jetbrains.compose.resources.stringResource
 
 private const val NESTED_NAVIGATION_ROUTE_MODIFY = "modify"
 private const val NESTED_NAVIGATION_ROUTE_VALIDATE = "validate"

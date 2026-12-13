@@ -1,9 +1,9 @@
 package net.thunderbird.app.ubuntutouch
 
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import java.util.Locale
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderAddress

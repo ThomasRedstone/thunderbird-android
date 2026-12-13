@@ -286,7 +286,6 @@ account/secret path, persistence and identity access across this upgrade. It doe
 typing or every daemon failure/prompt condition. The phone's screen remained off; the unlock request is still pending.
 Those gaps remain open alongside live-mail implementation, not blockers to independent protocol/composer work.
 
-
 ## Work package 2.3: foreground protocol engine foundation
 
 Brief: connect the existing JVM IMAP backend and SMTP transport to protected account settings and persistent
@@ -328,7 +327,6 @@ Next acceptance work: cached mailbox UI and explicit sync/error states, persiste
 active cancellation and interrupted-operation recovery, successful STARTTLS against a supporting server, then the
 complete confined FP4 journey. A direct SMTP transport test is not evidence of an outbox or a usable mail app.
 
-
 ## Work package 2.3: cached mailbox UI
 
 Brief: connect the protected account manager, persistent backend and tested foreground protocol engine to usable
@@ -361,7 +359,6 @@ STARTTLS interoperability, active cancellation, subject filtering/search and eff
 Current lists parse cached MIME and are suitable for the bounded preview window, not a measured large-mailbox solution.
 Message reading does not yet mark mail seen. Composition/drafts/outbox, sending UI and all later roadmap features stay open.
 
-
 ### 0.1.8 package and installation
 
 Built clean from `6958418eaca1a98c07f47694ba482a15e6ce3a63` using the pinned packager image recorded above.
@@ -380,7 +377,6 @@ convergence was run. Source commits are pushed to `feat/ubuntu-touch-demo`.
 Next: verify actual confined protocol operations on FP4 with controlled fixtures, complete the phone mailbox journey,
 and implement persistent composition/drafts/outbox. Physical secure-field input, rotation and lifecycle checks remain
 open. Existing installed 0.1.7 credential proofs are historical evidence, not a substitute for new 0.1.8 device checks.
-
 
 ## Work package 2.4: persistent drafts and guarded SMTP attempts
 
@@ -418,7 +414,6 @@ Version 0.1.9 is development only. FP4 and fleet remain at 0.1.8/source `6958418
 Still required: composer/outbox UI, autosave and recovery, send/retry/uncertain-decision journeys, recipients/Cc/Bcc and
 identities, attachments, Sent-folder filing/reconciliation, cancellation, wire-level interruptions and full confined
 phone verification. These are continuing roadmap requirements, not exclusions from the final application.
-
 
 ## Work package 2.4: composer and outbox UI
 
@@ -465,7 +460,6 @@ identity/signature controls, typed error guidance, Sent-folder filing/reconcilia
 later requirements. Large drafts/outboxes still require measured layout/performance work. Version 0.1.9 has not yet
 been installed; FP4 remains on 0.1.8 until the next verified deployment.
 
-
 ### 0.1.9 deployment and confined runtime proof
 
 Built clean from `131b9b801200410095c5267e0a8aa9c2568d826c`, including dispatcher fix `e19062da14`.
@@ -498,7 +492,6 @@ Next gate: controlled real IMAP/SMTP through this installed enforcing profile, t
 read/draft/send/offline-reopen journey. The physical unlock/input question remains unanswered; independent engine,
 recovery and later roadmap work can continue. No claim is made that milestone 2 or the full mail application is complete.
 
-
 ## Work package 2.5: confined controlled receiving/sending and fresh-process recovery
 
 The installed 0.1.9 production engine now passes actual controlled TLS IMAP/SMTP networking under
@@ -529,7 +522,6 @@ This proves the headless controlled receive/send/restart chain on FP4, not the c
 journey. Physical setup/input, an explicitly configured real test account, successful STARTTLS interoperability,
 active cancellation/interruption recovery and startup/memory measurement remain open. Later roadmap features remain
 required; the tested engine path does not establish daily-use or release completion.
-
 
 ## Milestone 2 cancellation: session-owned sockets
 
@@ -659,7 +651,6 @@ not a physical Compose/Maliit journey or a suspend/background-delivery proof. Na
 IMAP body fetch or SMTP DATA/blocked writes is not claimed; the DATA response-wait cancellation proof above is a host
 JVM test. Successful STARTTLS/provider interoperability and the physical journey remain open.
 
-
 ## Draft recovery: graceful close and focus loss
 
 A focused follow-up fixes the 400 ms autosave gap for normal window close. `MailWindowLifecycle` registers the live
@@ -697,7 +688,6 @@ This change is source/desktop verified; the installed phone remains 0.1.10 witho
 packaged and deployed. Native focus-loss/suspend/rotation acceptance remains open. A 400 ms uncommitted window still
 exists for abrupt termination, and focus-loss saving cannot guarantee completion before OS suspension.
 
-
 ### 0.1.11 package and confined lifecycle verification
 
 The draft-recovery fix (`db5a48eb71`) and release/probe preparation are committed and pushed as clean production
@@ -730,7 +720,6 @@ test-only JAR are retained under `app-ubuntu-touch/build/evidence/draft-lifecycl
 pins only this app's version/path/hash; unrelated dirty fleet work was preserved and no whole-fleet converge was run.
 Physical secure-input/foreground provider journey, suspend/rotation, successful STARTTLS and broader authenticated
 interruption checks remain open. The full daily-use/background/parity/release roadmap remains required.
-
 
 ## Required STARTTLS: positive host and confined phone interoperability
 
@@ -775,7 +764,6 @@ with JDK21 and configured Android SDK. Final focused integration/spotlessCheck a
 application has no Android lint/connected-test task, so no Android assembly/device suite was rerun for test-only work.
 No new phone package is required.
 
-
 ## Daily-use composition: To/Cc/Bcc
 
 Bounded work item: expose To/Cc/Bcc in the Bolt editor, preserve all fields through autosave/close/reopen and freeze them
@@ -799,7 +787,6 @@ two added editor fields. Logs: `/tmp/thunderbird-recipients-final.log`; final sp
 
 The candidate version is 0.1.12. Packaging/deployment/native schema6 acceptance is pending at this checkpoint; the phone
 still has 0.1.11/schema5 production. Existing schema6 test probes must not be run against the older installed package.
-
 
 ### 0.1.12 package and native recipient persistence
 
@@ -830,7 +817,6 @@ Evidence (including 88-test XML) is under `app-ubuntu-touch/build/evidence/recip
 Fleet commit `6482bb5` changes only this app's pin; unrelated dirty fleet work is preserved, with no full-fleet converge.
 Reply/forward, Sent filing, message actions, attachments, HTML/privacy, account/search/provider and background/security/
 release requirements remain on the full roadmap, alongside outstanding physical/provider and interruption checks.
-
 
 ## Daily-use message actions: offline read/unread and star
 
@@ -868,7 +854,6 @@ JVM application has no Android lint/device task.
 0.1.13 is the candidate version; packaging/native acceptance is pending at this source checkpoint. The phone still has
 0.1.12/schema6. Do not run schema7 probes against the older installed production JARs.
 
-
 Before deployment, the mailbox close path was tightened to await any just-started local action write, using the same
 window lifecycle registry as composer drafts. A failed local write holds the first close open to expose the error;
 a subsequent explicit close may leave the unchanged cache. Local write identity is rechecked after waiting, so a
@@ -877,7 +862,6 @@ The model regression fails with immediate-close behaviour substituted (assertion
 `build/evidence/flags/immediate-close-before.xml`), then passes with the wait restored. This is a model close-contract
 regression; no claim is made that it drove the phone window. Candidate14 was built but not deployed and is superseded
 by the forthcoming clean candidate containing this close fix.
-
 
 ### 0.1.13 deployment and independent native flag verification
 
@@ -916,7 +900,6 @@ window close still persists the exact typed subject. Logs: `/tmp/thunderbird-fla
 `:app-ubuntu-touch:desktopDraftCloseProbe` with the isolated synthetic/Xvfb environment to the command above.
 No shared Android changes were introduced; prior shared-mail verification remains unchanged.
 
-
 ## Daily-use response drafts: reply, reply-all and text forwarding
 
 Bounded work item: create a saved, account-scoped draft from a complete cached plain-text message; open it directly in
@@ -949,7 +932,6 @@ old first-match selector and pass restored, with retained before XML at
 all response mode events/busy/partial controls, recipient/list/self/Bcc rules, threading bounds, composer Resume/edit
 persistence, schema7→8 preserving pending flags, and a real TLS SMTP reply after DB reopen. A separate Jakarta IMAP
 oracle verifies delivered In-Reply-To/References and quoted UTF-8 body. Final checks/native packaging follow below.
-
 
 ### 0.1.14 package, native reply delivery and recovery
 
@@ -993,7 +975,6 @@ Exact full command: `./gradlew :app-ubuntu-touch:spotlessApply :app-ubuntu-touch
 -Dorg.gradle.unsafe.isolated-projects=false --max-workers=4`, JDK21/Android SDK; the window probe uses the existing
 isolated synthetic Xvfb command. No shared Android source or dependencies changed; the JVM app has no Android lint/device
 task, and Android assembly/device suites were not rerun. Final documentation formatting is checked separately.
-
 
 ## Daily-use Sent copies: independent SMTP and IMAP recovery
 
@@ -1358,7 +1339,6 @@ shared backend/SMTP transport ownership, cache retention/limits and long-session
 fix does not complete storage or attachment acceptance. Attachment export/open/save through Content Hub and the full
 HTML/background/provider/security roadmap remain open.
 
-
 ## Cached attachment preparation (source only)
 
 CachedAttachmentStore lists MIME attachments from a complete cached message, scoped by account/folder/UID.
@@ -1396,7 +1376,6 @@ Upstream Content Hub 2.2.3 [exporter source](https://gitlab.com/ubports/developm
 shows its send CLI rejects file URLs; it cannot be assumed to export arbitrary private attachments.
 A broker adapter still needs live API/confinement and terminal-transfer lifetime verification. No guard was bypassed.
 
-
 ## OAuth readiness audit
 
 Ubuntu Touch OAuth remains unimplemented. The shared core/common OAuthConfiguration is platform-neutral, but
@@ -1418,7 +1397,6 @@ port or its current registration. Microsoft requires a [registered matching redi
 Thus a loopback receiver is only a candidate pending registration, confinement, browser and suspend/resume tests.
 OAuth can proceed independently of HTML and attachment UI; neither provider is accepted until actual login,
 refresh and authenticated receive/send succeed on the phone.
-
 
 ### OAuth platform probe on installed 0.1.17
 
@@ -1447,7 +1425,6 @@ fails when capability resolution is unavailable; do not weaken confinement or mi
 Next: implement/test one-use PKCE/state and bounded callback handling, then test DispatchURL/browser return and
 lifecycle under the same profile before connecting any real provider account.
 
-
 ### OAuth authorization-attempt implementation (source only)
 
 OAuthAuthorizationAttempt now generates independent 32-byte SecureRandom state and verifier values, URL-safe
@@ -1471,14 +1448,12 @@ oversized input and invalid configuration. Native browser delivery remains unver
 bind to an account-setup owner, listen for HTTP, dispatch a browser, exchange/refresh/store tokens or authenticate
 IMAP/SMTP. Those remain required OAuth acceptance steps; no Gmail or Outlook sign-in is claimed.
 
-
 All 156 app tests pass with zero failures/errors/skips, plus detekt/installDist/spotlessCheck
 (/tmp/thunderbird-oauth-attempt-full.log); XML retained in build/evidence/oauth-attempt/.
 Commands use the existing JDK 21/Android SDK environment and app-scoped tasks with
 --no-configuration-cache -Dorg.gradle.unsafe.isolated-projects=false --max-workers=4.
 No dependencies, permissions or shared Android code changed. Android assembly/device suites were not rerun;
 this JVM module has no Android lint/device task. This authorization component is not in installed 0.1.17.
-
 
 ### Bounded OAuth loopback HTTP receiver (source only)
 
@@ -1501,13 +1476,11 @@ Required follow-ups remain browser dispatch/return on the phone, foreground/susp
 and UI, token exchange/refresh/persistence and real-provider registration/login/receive/send. This HTTP component alone
 does not establish Gmail or Outlook OAuth acceptance and is not yet included in installed 0.1.17.
 
-
 Receiver socket tests cover success and listener closure, token-free responses, valid denial, malformed HTTP,
 wrong/duplicate Host, body framing, folded/oversized headers, wrong state/path, absolute slow-client timeout,
 cancellation during a partial request, total expiry, expiry before await, configuration-failure cleanup,
 repeated close and rejecting a second waiter while preserving the first. These are host loopback tests,
 not substitutes for the upcoming confined phone/browser and real-provider journeys.
-
 
 All 166 app tests pass (zero failures/errors/skips), plus detekt/installDist/spotlessCheck:
 /tmp/thunderbird-oauth-receiver-full.log; XML in build/evidence/oauth-receiver/.
@@ -1515,7 +1488,6 @@ The app-scoped Gradle command used JDK 21/Android SDK and the standard
 --no-configuration-cache -Dorg.gradle.unsafe.isolated-projects=false --max-workers=4 options.
 No new dependencies, permissions or shared Android changes. Android assembly/device suites were not rerun;
 the JVM app has no Android lint/device task. Installed 0.1.17 remains unchanged.
-
 
 ### 0.1.18 browser handoff candidate
 
@@ -1546,17 +1518,14 @@ A headless probe cannot prove actual account-setup foreground restoration or sur
 Version 0.1.18 is reserved in Gradle, manifest and packager for these changes, attachment preparation and the MIME
 resource fix. Installed phone/fleet still remain 0.1.17 until a new artifact is built and independently verified.
 
-
 The browser adapter's host tests do not prove real dispatcher delivery or connection cancellation. The matching
 native callback probe is prepared for 0.1.18; results must be recorded after deployment, without treating a successful
 headless/browser callback as normal app UI lifecycle acceptance. No real OAuth provider has been contacted.
-
 
 Candidate host verification: all 169 app tests pass (zero failures/errors/skips), plus detekt/installDist/spotlessCheck
 (/tmp/thunderbird-018-checks.log; XML build/evidence/oauth-browser/). JDK 21/SDK, app-scoped Gradle tasks with the
 standard no-configuration-cache/isolated-projects=false/max-workers=4 options. No dependencies, permissions or shared
 Android changes. Android assembly/device suites were not rerun; the JVM module has no Android lint/device task.
-
 
 ### 0.1.18 artifact built; deployment pending
 
@@ -1572,7 +1541,6 @@ attachment checks, protocol/composer drivers and ConfinedOAuthCallbackProbe, wit
 Do not execute it against installed 0.1.17. At this checkpoint the Click transfer is still running; no installation,
 native 0.1.18 test, browser callback result or fleet update is claimed. A prepared upgrade script checks the exact
 artifact hash, stops only the old app service and makes a private SQLite quick_check backup before Phone Manager install.
-
 
 ### Protected OAuth token persistence (later source, not candidate 0.1.18)
 
@@ -1597,7 +1565,6 @@ Setup ownership, account deletion/credential cleanup integration, migration, tok
 IMAP/SMTP token-provider wiring remain required. This component is not yet called by the app UI and is not in the
 already built f18314918d 0.1.18 artifact; any later package containing it must use a new version.
 
-
 All 177 host app tests pass (zero failures/errors/skips), plus detekt/installDist/spotlessCheck:
 /tmp/thunderbird-oauth-storage-full.log; XML build/evidence/oauth-storage/.
 JDK 21/SDK with the standard app-scoped Gradle tasks and no-configuration-cache/isolated-projects=false/max-workers=4.
@@ -1611,7 +1578,6 @@ uses the full mail.google.com scope and describes public-app verification requir
 requires an app registration and Outlook-resource delegated scopes for IMAP and SMTP, with offline_access for
 refresh tokens. A Graph-only token must not be assumed suitable for IMAP/SMTP. These constraints are recorded for
 implementation; no production registration, tenant policy or upstream OAuth configuration has been changed.
-
 
 ### OAuth token exchange/refresh client (later source, not candidate 0.1.18)
 
@@ -1643,13 +1609,11 @@ deadline; an integration test exchanges a synthetic code through the real client
 or production credentials are used. Granted-scope handling, provider-specific registration/client requirements,
 validated Microsoft account identity, serialized refresh/persistence and account/transport/UI wiring remain open.
 
-
 All 191 host app tests pass with zero failures/errors/skips, plus detekt/installDist/spotlessCheck
 (/tmp/thunderbird-oauth-http-full.log; XML build/evidence/oauth-http/). JDK 21/SDK, app-scoped Gradle tasks with
 no-configuration-cache/isolated-projects=false/max-workers=4. Shared Android code is unchanged; Android assembly/
 device suites were not rerun and this JVM module has no Android lint/device task. This token HTTP code and its
 new direct dependency are not included in the frozen 0.1.18 candidate and need a later version for native acceptance.
-
 
 ### 0.1.18 deployment and synthetic browser callback verified
 
@@ -1677,7 +1641,6 @@ Current remaining delivery work: repeat the controlled TLS receive/reply/Sent an
 then refresh only the owned fleet entry (currently still pins 0.1.17). Native token storage/HTTPS acceptance needs a
 later package version; do not rebuild changed source as another 0.1.18 or replace its frozen matching driver JAR.
 
-
 ### 0.1.18 controlled live-mail/restart and fleet pin verified
 
 A new controlled server fixture ran at build/evidence/oauth-browser/native-mail-018 with STARTTLS, flags, reply and
@@ -1699,7 +1662,6 @@ Fleet commit 9333240 now pins 0.1.18/candidate-20/source f18314918d and SHA-256
 check passed. Only the owned mail entry was staged/committed; unrelated manifest/payload/artifact changes were
 preserved. The fleet-wide hook was bypassed for this scoped commit; no whole-fleet converge or fleet remote push ran.
 This closes the local fleet-pin gap, not physical UI/provider acceptance or the later token-client deployment gap.
-
 
 ### Serialized OAuth token coordination (later source, not installed 0.1.18)
 
@@ -1734,14 +1696,12 @@ invalidation write and returning an already-expired replacement; XML retained in
 build/evidence/oauth-coordinator/{invalidation-before,expiry-before}.xml. The protected fake is thread-safe and uses
 synthetic tokens only. These host tests do not establish native SignOn round trips or account/IMAP/SMTP/UI integration.
 
-
 All 204 host app tests pass (zero failures/errors/skips), plus detekt/installDist/spotlessCheck:
 /tmp/thunderbird-oauth-coordinator-full.log, XML build/evidence/oauth-coordinator/.
 The app-scoped tasks used JDK 21/SDK and standard no-configuration-cache/isolated-projects=false/max-workers=4 options.
 No new dependencies/permissions/shared Android code; Android assembly/device suites were not rerun and this JVM module
 has no Android lint/device task. This coordinator is not included in installed 0.1.18/f18314918d; native acceptance
 requires a later version together with token store/HTTP client, without rebuilding changed source as another 0.1.18.
-
 
 ### Engine OAuth token-provider bridge (later source, not installed 0.1.18)
 
@@ -1777,7 +1737,6 @@ account setup/removal generation/journal integration, native acceptance and real
 The combined alias-plus-rejected-token retry scenario subsequently exposed a shared SMTP bug; see the regression and fix below.
 No upstream OAuth factory/configuration, dependency or permission was changed in this slice.
 
-
 All 215 host app tests pass with zero failures/errors/skips, plus detekt/installDist/spotlessCheck
 (/tmp/thunderbird-oauth-provider-full.log; XML build/evidence/oauth-provider/). The app-scoped Gradle tasks used
 JDK 21/SDK and the standard no-configuration-cache/isolated-projects=false/max-workers=4 options.
@@ -1785,14 +1744,12 @@ No shared Android/engine code changed; Android assembly/device suites were not r
 Android lint/device task. The bridge and later OAuth client/store/coordinator remain outside installed 0.1.18;
 any candidate containing them must bump all three version locations before packaging.
 
-
 A dedicated two-thread regression failed before correcting the shared-provider correlation: an older authentication
 thread invalidated the newer thread's token, causing a second refresh (access-2 instead of access-1).
 The source audit confirmed RealImapStore passes the same provider to its RealImapConnection instances. Weak-keyed
 per-thread issued references fix that failure without leaving ThreadLocal tokens on shared executor threads;
 provider close clears every reference. Before XML: build/evidence/oauth-provider/shared-thread-before.xml;
 log /tmp/thunderbird-oauth-provider-before.log. The later shared SMTP regression below closes the stale-token alias-retry gap, while real-provider identity and login acceptance remain open.
-
 
 ### SMTP verified-identity retry after refresh
 
@@ -1823,7 +1780,6 @@ The change is source-only: installed 0.1.18 and its pinned f18314918d artifact d
 OAuth wiring, native later-version acceptance, validated provider identity claims, configuration/registration and
 actual Gmail/Outlook login remain required. This resolves the measured alias-retry defect, not full Outlook acceptance.
 
-
 Shared-fix verification used JDK 21/Android SDK and these scoped tasks, all with
 --no-configuration-cache -Dorg.gradle.unsafe.isolated-projects=false --max-workers=4:
 
@@ -1837,7 +1793,6 @@ Shared-fix verification used JDK 21/Android SDK and these scoped tasks, all with
 
 The raw check/Android/before-fix logs are retained under build/evidence/smtp-alias/ as well as the /tmp paths above.
 Both Android consumer builds completed before finalizing this change; no background build/server/probe remains running.
-
 
 ### OAuth grant generations before account-manager wiring
 
@@ -1865,13 +1820,11 @@ same lock as replacement/deletion, so deleted/retired keys cannot be recreated. 
 provider-host allowlisting, session cancellation and setup-generation validation remain required before UI enablement.
 No provider registration, configuration factory, dependency or permission changed in this slice.
 
-
 All 221 host app tests pass with zero failures/errors/skips, plus detekt/installDist/spotlessCheck
 (/tmp/thunderbird-oauth-grant-full.log; XML build/evidence/oauth-grant/). App-scoped tasks used JDK 21/SDK and the
 standard no-configuration-cache/isolated-projects=false/max-workers=4 options. No shared engine/Android code changed;
 the prior SMTP/Android consumer checks remain applicable. Android instrumentation was not run for this JVM change.
 Installed phone/fleet remain verified 0.1.18/f18314918d; a later package must use a new version for these grant APIs.
-
 
 ### OAuth account ownership and schema 10 (source only)
 
@@ -1897,7 +1850,6 @@ Command: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ANDROID_HOME=/home/tom/An
 Log: /tmp/thunderbird-oauth-ownership-full.log; test XML: build/evidence/oauth-ownership/.
 No shared engine or Android source changed; prior SMTP and Android consumer checks remain applicable.
 Android instrumentation was not run for this JVM-only slice, and native deployment acceptance remains open.
-
 
 ### Foreground OAuth session routing (source only)
 
@@ -1929,7 +1881,6 @@ Full log: /tmp/thunderbird-oauth-session-full.log; XML: build/evidence/oauth-ses
 Focused tests and checks also pass (/tmp/thunderbird-oauth-session-focused.log). No shared engine/Android changes;
 prior shared SMTP and Android assemblies remain applicable. No Android instrumentation or phone deployment was run
 for this JVM slice. Installed phone/fleet remain 0.1.18; the next package must use 0.1.19.
-
 
 ### Account-scoped session retirement (source only)
 
@@ -1966,7 +1917,6 @@ No shared engine or Android changes; prior shared SMTP and Android consumer chec
 Android instrumentation was not run for this JVM slice. Phone/fleet remain 0.1.18; no native or real-provider
 acceptance is claimed. Next package must bump to 0.1.19 in all three version locations.
 
-
 ### OAuth account authorization orchestration (source only)
 
 OAuthAccountAuthorization connects approved provider configuration, an allocated loopback receiver, browser
@@ -2002,7 +1952,6 @@ remains empty. Real Gmail/Microsoft registrations, required scopes, verified Mic
 and native focus/suspend/keyring acceptance remain open. No OAuth configuration factory, client registration,
 dependency or permission was changed. Installed phone/fleet remain 0.1.18; next package must bump all three version
 locations to 0.1.19, and schema-10 probes must not overwrite the frozen schema-9 installed-package driver.
-
 
 ### OAuth account setup integration (source only)
 
@@ -2056,7 +2005,6 @@ immediate-cancel regressions. Initial virtual-clock timeouts in socket tests wer
 waits; they were not treated as application evidence. No shared engine/Android changes; prior SMTP/Android consumer
 checks remain applicable. Android instrumentation and native deployment were not run for this JVM-only slice.
 
-
 ### Provider registration proposal (2026-10-27; not enabled)
 
 The existing Thunderbird debug OAuth factory supplies Android custom-scheme redirects (including an Android
@@ -2068,11 +2016,11 @@ explicit test accounts and no client secret bundled into the app. Enable entries
 callback behaviour and grants have been verified. Separate Microsoft 365 and Outlook.com mail-server pairs can
 share an approved registration while keeping their account-specific server allowlists distinct.
 
-| Provider | Proposed registration and grant | Candidate mail-server pair from the existing factory | Open acceptance gate |
-| --- | --- | --- | --- |
-| Gmail | Google Desktop client, code + S256 PKCE, `https://mail.google.com/` | `imap.gmail.com:993` direct TLS; `smtp.gmail.com:587` required STARTTLS | Owner-approved client ID; consent/test-user setup; actual loopback exchange/refresh; public-distribution verification |
-| Microsoft 365 | Entra mobile/desktop public client; Outlook IMAP/SMTP delegated scopes plus `offline_access`; audience chosen by owner | `outlook.office365.com:993` direct TLS; `smtp.office365.com:587` required STARTTLS | Registered redirect and port policy; tenant/user consent; protocol availability; granted scopes and validated identity strategy |
-| Outlook.com | Approved public-client registration supporting personal accounts; same Outlook resource permissions | `outlook.office365.com:993` direct TLS; `smtp-mail.outlook.com:587` required STARTTLS | Personal-account login, matching SMTP identity and actual receive/send/refresh acceptance |
+|   Provider    |                                            Proposed registration and grant                                             |                 Candidate mail-server pair from the existing factory                  |                                                      Open acceptance gate                                                       |
+|---------------|------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| Gmail         | Google Desktop client, code + S256 PKCE, `https://mail.google.com/`                                                    | `imap.gmail.com:993` direct TLS; `smtp.gmail.com:587` required STARTTLS               | Owner-approved client ID; consent/test-user setup; actual loopback exchange/refresh; public-distribution verification           |
+| Microsoft 365 | Entra mobile/desktop public client; Outlook IMAP/SMTP delegated scopes plus `offline_access`; audience chosen by owner | `outlook.office365.com:993` direct TLS; `smtp.office365.com:587` required STARTTLS    | Registered redirect and port policy; tenant/user consent; protocol availability; granted scopes and validated identity strategy |
+| Outlook.com   | Approved public-client registration supporting personal accounts; same Outlook resource permissions                    | `outlook.office365.com:993` direct TLS; `smtp-mail.outlook.com:587` required STARTTLS | Personal-account login, matching SMTP identity and actual receive/send/refresh acceptance                                       |
 
 Google documents loopback support for Desktop client types, while Android/iOS client loopback support was removed.
 Its native-app guide lists a client secret as optional for code exchange/refresh. The current secretless PKCE client
@@ -2103,7 +2051,6 @@ ones and identify their owning Google project/Entra tenant. No passwords or clie
 chat. Repository AGENTS.md prohibits OAuth configuration changes without explicit instruction. This is a bounded
 provider-enablement decision, not a blocker on remaining UI/platform/roadmap work.
 
-
 ### Pending credential cleanup retry UI (source only)
 
 Accounts now displays pending credential cleanup from the durable journal and offers an explicit Retry credential
@@ -2132,7 +2079,6 @@ run for this JVM-only slice. The phone's last verified package remains 0.1.18; n
 
 Provider registration direction is parked in Desk q-ar74, with halted=false. No provider configuration is enabled
 while that decision is pending. Native controlled acceptance and independent later roadmap requirements can proceed.
-
 
 ### 0.1.19 built from clean source; transfer in progress
 
@@ -2181,7 +2127,6 @@ immutable production lib/app JARs, not a later rebuilt installDist. Start a fres
 the old endpoint is stopped and stale. The matching public certificate is already on the phone as
 probes/candidate-019-certificate.der. Preserve both frozen 0.1.18 and 0.1.19 test drivers as source advances.
 
-
 ## Cached message sorting (0.1.20 development source, 2026-10-27)
 
 Folder lists and account/unified cached search now offer newest, oldest, subject, sender, unread-first and
@@ -2215,7 +2160,6 @@ This JVM application has no Android lint/instrumentation target; shared Android 
 shared-engine Android assembly evidence still applies. Native checks were not run because the FP4 remains unreachable
 (blocker b-nnxn). Provider registration decision q-ar74 remains pending.
 
-
 ### Durable sort selection (0.1.20 development source)
 
 The selected sort order now survives mailbox recreation and app restart. Production Koin injects
@@ -2242,7 +2186,6 @@ same full app command recorded above. Log `/tmp/thunderbird-sort-preferences-ful
 source is unchanged; Android instrumentation and native preference acceptance were not run. Packaging follows from
 this clean committed source; the current source remains 0.1.20 and no earlier artifact is overwritten.
 
-
 ### Verified 0.1.20 ARM64 package
 
 Candidate22 built successfully from clean `aea2d6affa2f013abd27f89b1c02967607800fa6`; embedded
@@ -2262,7 +2205,6 @@ The package is not transferred or installed; latest verified phone version remai
 is retained and has not been overwritten. Choosing the next phone candidate must explicitly distinguish versions,
 back up the production database, verify the complete artifact hash and then use Phone Manager. Native 0.1.20 UI,
 preference persistence and provider authentication remain unverified.
-
 
 ## Reader attachment metadata (0.1.21 development source)
 
@@ -2296,7 +2238,6 @@ Scoped docs formatting/checks pass. No Android device/instrumentation target exi
 changed and previous Android assembly evidence is unchanged. Phone/native checks were not run. Frozen 0.1.20 probe
 SHA-256 was independently rechecked unchanged before source delivery.
 
-
 ### Verified 0.1.21 ARM64 package
 
 Candidate23 built from clean `5dc68ccddbc51f11c08478856cd65cdab6bcadd4`; embedded SOURCE-CHANGES is empty.
@@ -2315,7 +2256,6 @@ The bounded phone SSH reachability check again timed out. No transfer, Phone Man
 verification was attempted. Latest verified installed version remains 0.1.18. The existing upgrade script is specific
 to 0.1.19 and must be updated and reviewed for an explicitly chosen newer version/hash before use. Phone b-nnxn and
 provider decision q-ar74 remain partial gaps; neither blocks independent later roadmap requirements.
-
 
 ## Multi-select and offline bulk flags (0.1.22 development source)
 
@@ -2351,7 +2291,6 @@ Log `/tmp/thunderbird-bulk-full-final.log`; XML `app-ubuntu-touch/build/evidence
 Scoped docs checks pass. This JVM app has no Android lint or instrumentation task; shared Android sources were
 unchanged, so prior shared-engine Android assembly evidence remains applicable. Native 0.1.22 checks have not run.
 
-
 ### Verified 0.1.22 ARM64 package
 
 Candidate24 built from clean `d9eea90a34e144a4a5b588769c6ba9931fcaa6f0`; embedded SOURCE-CHANGES is empty.
@@ -2369,7 +2308,6 @@ pairs. These existing native fixtures do not prove physical bulk-selection UI ac
 No 0.1.22 transfer or installation has started. Latest verified phone version remains 0.1.18; partial 0.1.19 is
 preserved. Do not run the old hardcoded 0.1.19 upgrade script against a newer package. Phone blocker b-nnxn and provider
 decision q-ar74 remain partial gaps. The full roadmap remains active with independent later work still available.
-
 
 ## Foreground queued-flag synchronization (0.1.23 development source)
 
@@ -2404,7 +2342,6 @@ Focused log `/tmp/thunderbird-flag-sync-focused.log`; full log `/tmp/thunderbird
 Scoped documentation checks pass. No Android lint or device target exists in this JVM app; Android/shared source was
 unchanged and prior shared-engine Android assembly evidence is unchanged. No native queued-sync test was run.
 
-
 ### Verified 0.1.23 ARM64 package
 
 Candidate25 built from clean `7373dbe8bb9a27fd9920f3b1d1cfa7e91cce5d16`; embedded SOURCE-CHANGES is empty.
@@ -2423,7 +2360,6 @@ No transfer or installation of 0.1.23 was attempted. Latest verified phone versi
 is retained. The old upgrade script is hardcoded to 0.1.19; adapt and validate the selected newer version, source/hash
 and database backup before using Phone Manager. Phone b-nnxn and OAuth registration decision q-ar74 remain partial
 gaps. Provider scope/identity validation code gates also remain required independently of registration approval.
-
 
 ## OAuth granted scopes and permission gates (0.1.24 development source)
 
@@ -2468,7 +2404,6 @@ Scoped documentation checks pass. No Android lint/instrumentation target exists 
 source is unchanged and prior shared-engine Android assembly evidence remains applicable. Native protected-format
 migration, real provider flows and physical permission/error handling were not tested.
 
-
 ### Verified 0.1.24 ARM64 package
 
 Candidate26 built from clean `a5e21f5529354ac1f3fcd4882bd18041039919b9`; embedded SOURCE-CHANGES is empty.
@@ -2487,7 +2422,6 @@ No 0.1.24 transfer or installation was attempted. Latest verified phone version 
 preserved. The old upgrade script still targets 0.1.19; adapt and verify the selected version/source/hash and database
 backup before Phone Manager. Phone b-nnxn and registration decision q-ar74 remain partial gaps. Identity verification
 and real provider policy selection remain open independently of scope metadata support. No real registration is enabled.
-
 
 ## Verified-email profile identity binding (0.1.25 development source)
 
@@ -2543,7 +2477,6 @@ and prior shared-engine Android assembly evidence remains applicable. Native/phy
 A bounded SSH recheck succeeded and reports installed 0.1.18; delivery recovery is being investigated before claiming
 any transfer or installation. No 0.1.25 phone installation has run at this checkpoint.
 
-
 ### Verified 0.1.25 ARM64 package and recovered delivery
 
 Candidate27 built from clean `a1948b0768d12899c18ae8ff04852e29e769ab44`; embedded SOURCE-CHANGES is empty.
@@ -2565,7 +2498,6 @@ separate 0.1.25 rsync upload is running, with partial/resume verification and ke
 transfer is live. Connectivity blocker b-nnxn is resolved; transfer, full remote hash, private SQLite backup, installation
 and native acceptance remain pending. Main0.1.18 is still running; a normal close will be requested after staging,
 without force-killing or bypassing its draft/save close handler. No OS/modem/network or whole-fleet changes were made.
-
 
 ### Installed 0.1.25 and newly exposed protected-storage gap
 
@@ -2599,7 +2531,6 @@ The pinned prebuilt builder and shared Gradle cache remain in use; independent e
 Comparison: `app-ubuntu-touch/build/evidence/oauth-native-025/cold-rebuild-comparison.json`;
 log `/tmp/thunderbird-025-cold-build.log`.
 
-
 Independent GLib/GIO D-Bus comparison on the FP4 also read a1024-byte synthetic payload, but timed out at8192 and39997
 bytes (`g-io-error-quark`, code24). Each synthetic identity was removed in finally; output contained only sizes,
 readability, error domain/code and cleanup confirmation. This comparison ran outside app confinement to distinguish
@@ -2608,7 +2539,6 @@ without dbus-java/junixsocket, so a Java-only transport fix is not justified by 
 The matching installed SignOn package family reports8.61+git20231015.c8ad982 with UBports patches. Upstream source
 was obtained read-only at `/tmp/thunderbird-signond-source` to inspect plugin IPC framing; exact installed-patch
 comparison and a verified root cause remain pending. No system service or phone package was changed.
-
 
 ### SignOn multi-page IPC regression isolated
 
@@ -2632,7 +2562,6 @@ No system packages/services were altered. Next verify the full service with the 
 then assess an app-contained remedy versus a separately approved platform fix. The existing preview remains0.1.25,
 large protected reads remain failing, and no provider is enabled.
 
-
 ### Full-service check does not yet establish a fix
 
 A disposable `ut-accounts-contract:noble` container installed Ubuntu Noble SignOn8.61-1ubuntu5, its password plugin,
@@ -2651,7 +2580,6 @@ The older container daemon and default backend differ from the phone's exact pat
 full plugin IPC path with matching service sources and sequential pipe behaviour. No app or system fix is accepted yet.
 Artifacts: `app-ubuntu-touch/build/evidence/signon-full-service/{probe.py,before-after.log,extended-timeout.log}`;
 full build/run log `/tmp/thunderbird-signon-full-result.log`, refined run `/tmp/thunderbird-signon-full-result-4.log`.
-
 
 ### Full-service failure traced to disabled daemon-side notifier
 
@@ -2686,7 +2614,6 @@ acceptance. The FP4 remains on unchanged0.1.25 with failing large reads. No plat
 was changed on the phone. Next native verification needs an explicitly scoped platform-test approach; no systemwide
 credential service replacement is assumed authorized by app deployment permission.
 
-
 ### ARM64 phone private-service comparison passes with combined fix
 
 The existing Clickable cross-build image `ae156e669bf4` compiled the combined library with Qt5.15.13 and
@@ -2712,7 +2639,6 @@ Artifacts: `app-ubuntu-touch/build/evidence/signon-native-private/`; logs
 `/tmp/thunderbird-signon-arm64-build{,-final}.log` (the first compilation needed an include-path correction for the
 combined file; the final build succeeds). The fix now has a concrete ARM64 artifact and reviewable minimal source
 patch, but integration into the real credential service still needs its own bounded deployment/recovery plan.
-
 
 ### Confined identity flow exposes and verifies repeated-read repair
 
@@ -2753,7 +2679,6 @@ source, ARM64 library and `notifier-and-completed-read.patch` on top of current 
 `/tmp/thunderbird-signon-arm64-repeat-build.log`. No app source/version bump was needed because only isolated service
 fixtures changed. Normal0.1.25 keyring reads remain failing until a separately reviewed integration path is implemented.
 
-
 ### 0.1.26 independent folder and search sort preferences
 
 Source `ebeffb1854` changes sort selection from one shared session/global choice to separate account/folder,
@@ -2780,7 +2705,6 @@ Embedded clean source `ebeffb1854`; SOURCE-CHANGES empty. Click review and ARM64
 (`/tmp/thunderbird-026-click.log`). Same pinned builder and verified candidate5 runtime reused, not a new cold build.
 Phone remains0.1.25; no26 transfer/installation or scoped-sort native acceptance yet. The experimental SignOn service
 repair is **not part of this package**. Production large protected reads and real provider/physical journeys remain open.
-
 
 ### Installed 0.1.26 and confined scoped-sort recovery
 
@@ -2813,7 +2737,6 @@ used a relative path and warned missing artifact; it was corrected and rerun wit
 Unrelated fleet edits/index state were preserved; a temporary Git index scoped the commit, and the whole-fleet
 sync/prune hook was skipped for that invocation. No fleet push/converge or system credential repair was performed.
 Production SignOn integration, physical journeys and real provider gates remain open.
-
 
 ### 0.1.27 cached message-source inspection
 
@@ -2851,7 +2774,6 @@ Embedded clean source84f80558a8/empty changes verified. Click review and ARM64 l
 cold/CI proof. Phone remains26; no27 upload, installation or native source-reader acceptance yet. Experimental
 SignOn repair is not bundled; production large-credential reads and real provider/physical journeys remain open.
 
-
 ### Installed 0.1.27 and confined source paging/recovery
 
 The single rsync transfer completed terminal0 and full remote package SHA matched
@@ -2882,7 +2804,6 @@ control, selection, paging or keyboard acceptance. Local fleet commit `e1adc10` 
 path manifest lint and local artifact hash pass. Temporary-index commit preserved unrelated work/index state and
 skipped whole-fleet sync/prune hook for that invocation; no fleet push/converge. Exact-byte export, large-MIME/native
 memory measurements, production SignOn repair and real OAuth/provider/physical journeys remain open.
-
 
 ### 0.1.28 exact-byte export core, not a completed user Save flow
 
@@ -2944,7 +2865,6 @@ Permission review: prepare the concrete adapter/UI/tests before requesting the o
 for native transfer acceptance. AGENTS.md says “Add permissions without explicit request and justification” under
 “MUST NOT”. The proposed minimal policy is `content_exchange_source`; no source registration/hook or manifest grant
 is approved by this evidence. Continue authorized implementation/testing without assuming that approval.
-
 
 ### Export ownership/recovery core and current delivery boundary
 
@@ -3825,7 +3745,6 @@ Click review and ARM64 launcher/JVM/AWT/Skiko/SQLite verification pass, build105
 not cold-build or CI reproducibility proof. The package is not installed yet. Preserve
 it unchanged; subsequent production changes require a new version.
 
-
 ### Copy native-driver preparation and unavailable phone (2026-10-28)
 
 Matching 0.1.35 drivers now cover COPY success and lost acknowledgement, source UID/body/flag
@@ -3846,7 +3765,6 @@ ran, and none of these new drivers has run on the phone. Last verified installat
 pin remains34/schema15. Desk blocker b-omq6 records phone availability; q-ar74 and q-jk4j
 remain unanswered. Native15→16 migration, Copy and physical acceptance stay open.
 
-
 ### Durable filing message identity (development36/schema17, 2026-10-28)
 
 New Move/Copy intents snapshot decoded subject and cached effective date in the same
@@ -3866,7 +3784,6 @@ schema16 assertion in the signature fixture; current probe schema assertions now
 Production36 is not packaged or installed; frozen35 and its matching native-driver JAR stay
 unchanged. New native migration/history and physical acceptance remain open. Provider
 registration, Content Hub permission and offline phone gates remain unchanged.
-
 
 Immutable36 candidate38 is built from clean `199977597fe5c76a09f19b906d5e496187436aff`,
 with an empty SOURCE-CHANGES patch. Artifact:
@@ -3928,7 +3845,6 @@ OAuth registrations, fleet-wide changes, protocol/shared-module changes and rele
 This brief records intended implementation and gates, not a completed workaround or security
 review. Continue other roadmap requirements if the native gate remains unavailable.
 
-
 ### Protected payload manifest and ownership journal foundation (development37/schema18)
 
 ProtectedPayloadManifest defines a fixed92-byte protected-only envelope: version/magic,
@@ -3962,7 +3878,6 @@ reads capped1024, partial writes, lost pointer acknowledgements before/after com
 missing/corrupt chunks and interrupted deletion; then native production-keyring round trips.
 No37 package or phone changes. Frozen36 remains unchanged. No new permissions, provider
 registration, system-service/library replacement or plaintext fallback.
-
 
 ### Integrated protected chunk owner (development37/schema19)
 
@@ -4013,7 +3928,6 @@ may still time out; explicit reauthentication/overwrite is needed, not a fictiti
 migration. Lost first-pointer outcomes remain retained until explicit deletion/replacement.
 No system SignOn replacement, new permission, OAuth registry entry or plaintext fallback.
 
-
 ### Matching37 native chunk driver preparation
 
 ConfinedChunkedCredentialProbe requires the exact37 enforcing profile and normal production
@@ -4034,7 +3948,6 @@ Frozen driver: `build/evidence/native-037/candidate-037-native-probes.jar`, 6 cl
 SHA256 `3295a548eee77dac4c7a782b72f4b3e90cdff5b99e2b2594cf2341de3078cd87`. Older frozen35 drivers remain unchanged. This is prepared host evidence,
 not a native pass. SSH ConnectTimeout10 still timed out; no37 deployment occurred.
 
-
 Immutable37 candidate39 is built from clean `4c44c58c996f2dabb4545ea28496a76fb33f2032`, empty SOURCE-CHANGES patch.
 Artifact: `app-ubuntu-touch/build/ut-candidate-39/build/aarch64-linux-gnu/app/mail-demo.thomasredstone_0.1.37_arm64.click`.
 148182292 bytes; SHA256 `9210ccb96dc2a9ec8d47fbbe634c9db64fadfa440116a81773213cdc9e917453`.
@@ -4049,7 +3962,6 @@ candidate-037 driver names. Scripts need current phone state revalidation before
 The fresh SSH check timed out; no37 transfer/install/backup/native execution occurred. Last
 verified phone remains34/schema15 and its local fleet pin unchanged. Native15→19 migration,
 Copy/history acceptance and production protected-chunk fresh-JVM/performance gates remain open.
-
 
 ### Folder server-search transport (development38, not a completed UI feature)
 
@@ -4101,7 +4013,6 @@ and actual TLS result-open/cancellation/stale-account/generation tests before ac
 Account/unified server scope, pagination, server-specific syntax/Unicode, blocked-wire
 cancellation, mailbox-change races, native/provider/physical UI and large-mailbox behaviour
 remain required. This transport alone is not user-facing server search.
-
 
 ### Guarded server-result opening (development38)
 

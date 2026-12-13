@@ -17,6 +17,7 @@ import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
  * such as updating user preferences. By defining these transitions on the parent
  * [MessageListState], we avoid duplicating the logic in every single sub-state.
  */
+@Suppress("LongMethod")
 internal fun StateMachineBuilder<MessageListState, MessageListEvent>.globalState() {
     state<MessageListState> {
         transition<MessageListEvent.UpdatePreferences> { state, event ->

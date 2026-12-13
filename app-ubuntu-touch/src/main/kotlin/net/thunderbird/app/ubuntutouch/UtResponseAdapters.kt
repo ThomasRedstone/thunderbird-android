@@ -19,10 +19,8 @@ import net.thunderbird.feature.account.storage.profile.ProfileDto
 import net.thunderbird.feature.mail.message.composer.response.ListPostAddresses
 import net.thunderbird.feature.mail.message.composer.response.QuoteResources
 
-/**
- * UT adapters for the shared response code. Thunderbird's logic lives in
- * `:feature:mail:message:composer:response`; these only supply what Android provides there.
- */
+// UT adapters for the shared response code. Thunderbird's logic lives in
+// `:feature:mail:message:composer:response`; these only supply what Android provides there.
 
 /** The shared code reads identities from a [LegacyAccount]; every UT account address is one of its identities. */
 internal fun UtMailAccount.toLegacyAccount(all: List<UtMailAccount>): LegacyAccount = LegacyAccount(

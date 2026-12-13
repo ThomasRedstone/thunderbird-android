@@ -20,14 +20,31 @@ fun <TPart> AttachmentViewInfoMapper.AttachmentMetadata<TPart>.toAttachmentUiIte
         isSupportedImage && isContentAvailable -> AttachmentUiItem.RemoteImage(
             id, uri, filename, formattedSize, size, getMimeType(), getPart(), isContentAvailable, encrypted,
         )
+
         isSupportedImage && isInlineAttachment() -> AttachmentUiItem.InlinedImage(
             id, uri, filename, formattedSize, size, getMimeType(), getPart(), isContentAvailable, encrypted,
         )
+
         isInlineAttachment() -> AttachmentUiItem.InlinedFile(
-            id, filename, formattedSize, size, getMimeType(), getPart(), isContentAvailable, encrypted,
+            id,
+            filename,
+            formattedSize,
+            size,
+            getMimeType(),
+            getPart(),
+            isContentAvailable,
+            encrypted,
         )
+
         else -> AttachmentUiItem.File(
-            id, filename, formattedSize, size, getMimeType(), getPart(), isContentAvailable, encrypted,
+            id,
+            filename,
+            formattedSize,
+            size,
+            getMimeType(),
+            getPart(),
+            isContentAvailable,
+            encrypted,
         )
     }
 }

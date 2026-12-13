@@ -23,13 +23,13 @@ counts and rough percentage/time estimates are not a validated completion or del
 
 ## Current position and completion target
 
-| Area | Verified position | Remaining work |
-| --- | --- | --- |
-| Platform | 0.1.34 installed on FP4; 0.1.4 sizing/typing confirmed; enforcing-profile dispatcher/schema/cancellation/recovery probes pass | Physical secure-input UI, rotation and lifecycle checks |
-| Mail | Protected accounts, cached mailbox and composer/outbox UI; confined TLS IMAP/SMTP, model-driven cancellation and fresh-JVM recovery pass | Physical/provider journeys, authenticated interruption coverage and daily-use features |
-| Engineering | 485 full app tests, 102 SMTP tests; prior 863 shared mail tests; 108 Bolt JVM tests and prior Bolt Android compile; ARM64 package/Click review pass | Provider/physical-UI suites, CI and existing Bolt static-analysis baseline gap |
-| Source delivery | Installed 0.1.34 embeds clean `1f248250f6`; OAuth setup and mail-session integration verified on host; large protected-payload native read fails | Further roadmap implementation and reproducible CI |
-| Phone delivery | Phone Manager 0.1.34 install verified; local fleet `c1a763f` pins its exact artifact/hash | Physical foreground, intermittent launch-wrapper registry errors, broader cancellation and lifecycle verification |
+|      Area       |                                                                  Verified position                                                                  |                                                  Remaining work                                                   |
+|-----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| Platform        | 0.1.34 installed on FP4; 0.1.4 sizing/typing confirmed; enforcing-profile dispatcher/schema/cancellation/recovery probes pass                       | Physical secure-input UI, rotation and lifecycle checks                                                           |
+| Mail            | Protected accounts, cached mailbox and composer/outbox UI; confined TLS IMAP/SMTP, model-driven cancellation and fresh-JVM recovery pass            | Physical/provider journeys, authenticated interruption coverage and daily-use features                            |
+| Engineering     | 485 full app tests, 102 SMTP tests; prior 863 shared mail tests; 108 Bolt JVM tests and prior Bolt Android compile; ARM64 package/Click review pass | Provider/physical-UI suites, CI and existing Bolt static-analysis baseline gap                                    |
+| Source delivery | Installed 0.1.34 embeds clean `1f248250f6`; OAuth setup and mail-session integration verified on host; large protected-payload native read fails    | Further roadmap implementation and reproducible CI                                                                |
+| Phone delivery  | Phone Manager 0.1.34 install verified; local fleet `c1a763f` pins its exact artifact/hash                                                           | Physical foreground, intermittent launch-wrapper registry errors, broader cancellation and lifecycle verification |
 
 The completion target includes account setup and secure credentials, IMAP/SMTP and agreed additional protocols,
 multiple accounts and unified views, offline storage, folders and message operations, search and threading,
@@ -153,13 +153,13 @@ compose a plain-text message and send it while the application is active.
 
 Deliver this milestone as bounded work packages:
 
-| Package | Deliverable | Acceptance evidence |
-| --- | --- | --- |
-| 2.1 Mail contracts and storage | Reuse shared account/mail repository APIs and JVM database drivers; add only necessary Linux adapters | Persistent account-scoped folders/messages; schema and restart tests; no Android runtime dependencies |
-| 2.2 Account setup and secrets | Editable server settings, TLS configuration, protected credential storage and account removal | Controlled account can be configured, reopened and removed; unavailable secret storage fails clearly without a plaintext fallback |
-| 2.3 Foreground receiving | Folder discovery, initial/incremental IMAP sync, body fetch, cancellation and error state | Controlled-server assertions compare actual server state with cached state across reconnect and app restart |
-| 2.4 Composition and sending | Recipient/subject/body editor, persistent draft/outbox and SMTP delivery | Server receives intended message; offline queue survives restart; ambiguous SMTP outcomes do not trigger blind duplicate sends |
-| 2.5 Phone vertical slice | Package and deploy the complete single-account journey | On FP4: configure account, sync, read, draft, send, restart and read cached mail offline |
+|            Package             |                                              Deliverable                                              |                                                        Acceptance evidence                                                        |
+|--------------------------------|-------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| 2.1 Mail contracts and storage | Reuse shared account/mail repository APIs and JVM database drivers; add only necessary Linux adapters | Persistent account-scoped folders/messages; schema and restart tests; no Android runtime dependencies                             |
+| 2.2 Account setup and secrets  | Editable server settings, TLS configuration, protected credential storage and account removal         | Controlled account can be configured, reopened and removed; unavailable secret storage fails clearly without a plaintext fallback |
+| 2.3 Foreground receiving       | Folder discovery, initial/incremental IMAP sync, body fetch, cancellation and error state             | Controlled-server assertions compare actual server state with cached state across reconnect and app restart                       |
+| 2.4 Composition and sending    | Recipient/subject/body editor, persistent draft/outbox and SMTP delivery                              | Server receives intended message; offline queue survives restart; ambiguous SMTP outcomes do not trigger blind duplicate sends    |
+| 2.5 Phone vertical slice       | Package and deploy the complete single-account journey                                                | On FP4: configure account, sync, read, draft, send, restart and read cached mail offline                                          |
 
 Acceptance: the complete flow works against a controlled test server on the device, then an explicitly configured real
 test account. Verify rejected credentials, invalid certificates, interrupted sync and send failure recovery. Do not
@@ -317,20 +317,20 @@ capabilities have coverage. Continue the source-backed feature inventory against
 to a reusable implementation, an Ubuntu Touch adapter and its tests. Mark each row implemented, failing, not started,
 experimental upstream or platform-specific, with evidence. Unresolved rows remain open work, not implicit exclusions.
 
-| Capability | Required completion gate |
-| --- | --- |
-| Accounts and protocols | IMAP/SMTP complete; assess and implement POP3 parity, and explicitly classify the baseline's JMAP/experimental capabilities |
-| Provider authentication | Supported provider matrix; password/app-password and applicable OAuth flows, refresh, expiry, revocation and cancellation verified |
-| Message reading | Plain text, sanitised HTML, remote-content controls, inline images, MIME/charset handling, safe link handling and raw-message inspection/export |
-| Composition | Reply/reply-all/forward, recipients, identities/signatures, attachments, drafts/outbox, send errors and supported HTML/plain-text modes |
-| Organisation | Unified inbox, folders, flags, bulk actions, sorting, threads/conversations and offline operation reconciliation |
-| Search | Cached search, folder/account/unified scope and supported server search with cancellation and large-mailbox behaviour |
-| Security and privacy | TLS validation, protected secrets, safe rendering, notification privacy and no secret/message-content logging |
-| Encryption and signing | Replace Android-only OpenPGP integration with a reviewed Linux-capable implementation; verify key management, signing/verification and encrypt/decrypt journeys |
-| Storage and migration | Retention, attachment/cache limits, corruption/error handling, backup/export/import and versioned migrations; never silently delete mail on an error |
-| Mobile usability | Maliit composition/deletion/selection, secure-field hints, blur/refocus, keyboard insets, touch/scroll/back, orientation, accessibility and supported external-display/input behaviour |
-| Background delivery | Agreed supported mechanism, reconnect/reboot recovery, outbox processing, notification actions and measured battery/latency |
-| Platform-specific integrations | Inventory Android widgets, shortcuts, sharing/contacts and any other baseline integrations; implement the UT equivalent or obtain an explicit scope decision |
+|           Capability           |                                                                                Required completion gate                                                                                |
+|--------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Accounts and protocols         | IMAP/SMTP complete; assess and implement POP3 parity, and explicitly classify the baseline's JMAP/experimental capabilities                                                            |
+| Provider authentication        | Supported provider matrix; password/app-password and applicable OAuth flows, refresh, expiry, revocation and cancellation verified                                                     |
+| Message reading                | Plain text, sanitised HTML, remote-content controls, inline images, MIME/charset handling, safe link handling and raw-message inspection/export                                        |
+| Composition                    | Reply/reply-all/forward, recipients, identities/signatures, attachments, drafts/outbox, send errors and supported HTML/plain-text modes                                                |
+| Organisation                   | Unified inbox, folders, flags, bulk actions, sorting, threads/conversations and offline operation reconciliation                                                                       |
+| Search                         | Cached search, folder/account/unified scope and supported server search with cancellation and large-mailbox behaviour                                                                  |
+| Security and privacy           | TLS validation, protected secrets, safe rendering, notification privacy and no secret/message-content logging                                                                          |
+| Encryption and signing         | Replace Android-only OpenPGP integration with a reviewed Linux-capable implementation; verify key management, signing/verification and encrypt/decrypt journeys                        |
+| Storage and migration          | Retention, attachment/cache limits, corruption/error handling, backup/export/import and versioned migrations; never silently delete mail on an error                                   |
+| Mobile usability               | Maliit composition/deletion/selection, secure-field hints, blur/refocus, keyboard insets, touch/scroll/back, orientation, accessibility and supported external-display/input behaviour |
+| Background delivery            | Agreed supported mechanism, reconnect/reboot recovery, outbox processing, notification actions and measured battery/latency                                                            |
+| Platform-specific integrations | Inventory Android widgets, shortcuts, sharing/contacts and any other baseline integrations; implement the UT equivalent or obtain an explicit scope decision                           |
 
 For OpenPGP, establish the key-provider and crypto-engine boundary before implementation. Android intents/services do
 not carry across to Linux, and the port must not substitute unreviewed cryptography. Use known test vectors and test
@@ -387,7 +387,6 @@ The immediate work is milestone 2: verify the cached mailbox and composer/outbox
 cancellation and recovery gaps, and verify receiving/sending on the phone. Keep outstanding source/package
 alignment and physical checks visible as candidates advance; record concrete blockers and continue independent work.
 
-
 The 0.1.18 enforcing-profile cache/resource/attachment, composer and synthetic socket/browser OAuth callback probes
 pass. Browser callback delivery is established for the headless fixture; actual setup UI restoration/suspension and
 real-provider OAuth remain open. Later host-tested token storage/exchange/refresh code is not part of this installed
@@ -419,7 +418,6 @@ save/discard and lifecycle persistence/retry. Full391 host tests and quality che
 pass. Native schema11 migration, keyboard/editor/composition/restart and physical
 acceptance remain open. HTML signatures, configurable quote placement and multiple
 sender identities are still required; this does not complete the full identity gate.
-
 
 Installed0.1.31 native checkpoint: production schema10→11 and quick_check pass
 under31(enforce), with a verified private pre-upgrade backup. A synthetic private
@@ -596,13 +594,11 @@ identity and cancellation are checked before persistence; mismatched cache conte
 The online-search UI/model/navigation/lifecycle slice is still required.38 remains unpackaged;
 phone SSH still times out and native/provider/large-mailbox gates remain open.
 
-
 Shared mobile-list portability prototype: the existing BaseStateMachineViewModel implementation is now in the KMP
 UI-contract module, with an Android compatibility subclass. Shared JVM18 tests and Android host17 tests pass, including
 the same8 behavioural cases on each path; the unchanged Android message-list API compiles. No new dependency edge or
 replacement app controller. This is one prerequisite: the actual mobile list/page, resources and platform side effects
 still need extraction and JVM/UT verification. Checkpointed custom search UI work remains unchanged and separate.
-
 
 Canonical mobile-list API is now KMP (`2e0595420f`), preserving the Android resource labels and actual mobile row sources.
 JVM15 and Android host15 tests pass, including canonical row rendering/open, star changes and selection; the legacy

@@ -11,6 +11,6 @@ import net.thunderbird.feature.notification.api.content.InAppNotification
 @Composable
 internal expect fun MessageListNotificationScaffold(
     eventFilter: (InAppNotification) -> Boolean,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     content: @Composable (PaddingValues) -> Unit,
 )

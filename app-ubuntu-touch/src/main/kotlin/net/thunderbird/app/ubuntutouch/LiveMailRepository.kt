@@ -1,9 +1,9 @@
 package net.thunderbird.app.ubuntutouch
 
-import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
 import com.fsck.k9.mail.Message
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
 
 internal data class MailFolder(val id: String, val name: String)
 internal data class MailSummary(

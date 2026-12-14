@@ -18,22 +18,27 @@ internal fun interface DrawerFolderCounts {
 internal class StoreDrawerFolderCounts(private val stores: UtMessageStoreProvider) : DrawerFolderCounts {
     override fun folders(account: AccountId): List<DrawerFolderCount> {
         val store = stores.get(account)
-        val fromStore = store.getFolders(excludeLocalOnly = true) {
-            DrawerFolder(it.id, it.serverIdOrThrow(), it.name, it.type.toDisplayType(), it.isInTopGroup)
-        }
-        val order = displayFolderOrder<DrawerFolder>({ it.type }, { it.topGroup }, { it.name })
-        return fromStore.sortedWith(order).map {
-            DrawerFolderCount(MailFolder(it.serverId, it.name), store.getUnreadMessageCount(it.id))
+        return stores.foldersInDisplayOrder(account).map { (id, folder) ->
+            DrawerFolderCount(folder, store.getUnreadMessageCount(id))
         }
     }
-
-    private class DrawerFolder(
-        val id: Long,
-        val serverId: String,
-        val name: String,
-        val type: FolderType,
-        val topGroup: Boolean,
-    )
-
-    private fun RemoteFolderType.toDisplayType(): FolderType = with(RemoteFolderTypeMapper) { toFolderType() }
 }
+
+/** The account's stored folders with their store ids, in Thunderbird's display order: Inbox, specials, the rest. */
+internal fun UtMessageStoreProvider.foldersInDisplayOrder(account: AccountId): List<Pair<Long, MailFolder>> {
+    val fromStore = get(account).getFolders(excludeLocalOnly = true) {
+        DisplayOrderFolder(it.id, it.serverIdOrThrow(), it.name, it.type.toDisplayType(), it.isInTopGroup)
+    }
+    val order = displayFolderOrder<DisplayOrderFolder>({ it.type }, { it.topGroup }, { it.name })
+    return fromStore.sortedWith(order).map { it.id to MailFolder(it.serverId, it.name) }
+}
+
+private class DisplayOrderFolder(
+    val id: Long,
+    val serverId: String,
+    val name: String,
+    val type: FolderType,
+    val topGroup: Boolean,
+)
+
+private fun RemoteFolderType.toDisplayType(): FolderType = with(RemoteFolderTypeMapper) { toFolderType() }

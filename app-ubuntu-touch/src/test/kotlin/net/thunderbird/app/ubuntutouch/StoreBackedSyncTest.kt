@@ -47,7 +47,13 @@ class StoreBackedSyncTest {
                 val (account, manager) = createAccount(database)
                 val testSubject = stores.backendStorage(account)
                 testSubject.createFolderUpdater().use {
-                    it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
+                    it.createFolders(
+                        listOf(
+                            FolderInfo("INBOX", "Inbox", FolderType.INBOX),
+                            FolderInfo("Alpha", "Alpha", FolderType.REGULAR),
+                            FolderInfo("Sent", "Sent", FolderType.SENT),
+                        ),
+                    )
                 }
                 val folder = testSubject.getFolder("INBOX")
                 assertThat(folder.visibleLimit).isEqualTo(UT_FOLDER_VISIBLE_LIMIT)
@@ -71,7 +77,9 @@ class StoreBackedSyncTest {
                     ),
                     stores = stores,
                 )
-                assertThat(repository.folders(account).map { it.id to it.name }).containsExactly("INBOX" to "Inbox")
+                // Thunderbird's display order, as the drawer shows it: Inbox, special folders, then the rest.
+                assertThat(repository.folders(account).map { it.id to it.name })
+                    .containsExactly("INBOX" to "Inbox", "Sent" to "Sent", "Alpha" to "Alpha")
                 assertThat(repository.neverChecked(account, "INBOX")).isFalse()
                 val listed = repository.messages(account, "INBOX")
                 assertThat(listed.map { it.id }).containsExactly("2", "1")

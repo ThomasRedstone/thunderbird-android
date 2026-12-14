@@ -94,10 +94,8 @@ internal class PersistentLiveMailRepository(
     override fun pendingFlags(account: AccountId): Int = actions.list(account).size
 
     override fun folders(account: AccountId): List<MailFolder> {
-        val store = stores.get(account)
-        // With the store open, an empty store means nothing has been fetched yet; the older cache never stands in.
-        return store.getFolders(excludeLocalOnly = true) { MailFolder(it.serverIdOrThrow(), it.name) }
-            .sortedBy { it.name }
+        // An empty store means nothing has been fetched yet; the older cache never stands in.
+        return stores.foldersInDisplayOrder(account).map { it.second }
     }
 
     override fun neverChecked(account: AccountId, folder: String): Boolean {

@@ -1,9 +1,10 @@
 package net.thunderbird.app.ubuntutouch
 
+import assertk.assertThat
+import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import java.util.Locale
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderAddress
@@ -17,12 +18,12 @@ class MailRecipientsTest {
     fun `sender uses the parsed From display name`() {
         val content = content(MailRecipients(from = listOf(ReaderAddress("alice@example.org", "Alice"))))
 
-        assertEquals("Alice", content.readerSender())
+        assertThat(content.readerSender()).isEqualTo("Alice")
     }
 
     @Test
     fun `sender falls back to the list text without a parsed From`() {
-        assertEquals("Raw Sender <raw@example.org>", content(MailRecipients()).readerSender())
+        assertThat(content(MailRecipients()).readerSender()).isEqualTo("Raw Sender <raw@example.org>")
     }
 
     @Test
@@ -34,17 +35,17 @@ class MailRecipientsTest {
             ),
         )
 
-        assertEquals("me, Bob, carol@example.org", content.readerRecipients("me@example.org"))
+        assertThat(content.readerRecipients("me@example.org")).isEqualTo("me, Bob, carol@example.org")
     }
 
     @Test
     fun `recipient line is absent without recipients`() {
-        assertNull(content(MailRecipients()).readerRecipients("me@example.org"))
+        assertThat(content(MailRecipients()).readerRecipients("me@example.org")).isNull()
     }
 
     @Test
     fun `date is absent without a sent date`() {
-        assertNull(content(MailRecipients()).readerDate())
+        assertThat(content(MailRecipients()).readerDate()).isNull()
     }
 
     @Test
@@ -54,7 +55,7 @@ class MailRecipientsTest {
 
         val text = dated.readerDate(Instant.parse("2026-12-13T12:00:00Z"), TimeZone.UTC, Locale.ENGLISH)
 
-        assertEquals("Sat", text)
+        assertThat(text).isEqualTo("Sat")
     }
 
     @Test
@@ -63,6 +64,6 @@ class MailRecipientsTest {
             MailRecipients(to = listOf(ReaderAddress("me@example.org")), cc = listOf(ReaderAddress("a@example.org"))),
         ).readerRecipientGroups("me@example.org")
 
-        assertEquals(listOf(listOf("me"), listOf("a@example.org")), groups.map { it.names })
+        assertThat(groups.map { it.names }).isEqualTo(listOf(listOf("me"), listOf("a@example.org")))
     }
 }

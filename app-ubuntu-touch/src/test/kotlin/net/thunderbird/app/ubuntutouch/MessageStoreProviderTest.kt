@@ -5,11 +5,15 @@ import app.k9mail.legacy.mailstore.CreateFolderInfo
 import app.k9mail.legacy.mailstore.FolderSettings
 import app.k9mail.legacy.mailstore.SaveMessageData
 import app.k9mail.legacy.message.extractors.PreviewResult
+import assertk.all
+import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.isTrue
+import assertk.assertions.prop
 import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.MessageDownloadState
 import com.fsck.k9.mail.testing.message.buildMessage
@@ -18,7 +22,6 @@ import java.nio.file.Files
 import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.legacy.sqlite.ConnectionSQLiteDatabase
-import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -112,9 +115,10 @@ class MessageStoreProviderTest {
         connection.close()
 
         provider().use {
-            val error = assertThrows(MessageStoreVersionException::class.java) { it.get(account) }
-            assertThat(error.found).isEqualTo(StoreSchema.DB_VERSION - 1)
-            assertThat(error.expected).isEqualTo(StoreSchema.DB_VERSION)
+            assertFailure { it.get(account) }.isInstanceOf<MessageStoreVersionException>().all {
+                prop(MessageStoreVersionException::found).isEqualTo(StoreSchema.DB_VERSION - 1)
+                prop(MessageStoreVersionException::expected).isEqualTo(StoreSchema.DB_VERSION)
+            }
         }
         val check = BundledSQLiteDriver().open(file.toString())
         assertThat(ConnectionSQLiteDatabase(check).version).isEqualTo(StoreSchema.DB_VERSION - 1)

@@ -14,7 +14,7 @@ internal class PersistentServerSearchOperations(
     private val database: MailDatabase,
     private val accounts: UtAccountManager,
     private val sessions: ForegroundMailSessionFactory,
-    private val stores: UtMessageStoreProvider? = null,
+    private val stores: UtMessageStoreProvider,
 ) : ServerSearchOperations {
     override fun search(
         account: AccountId,
@@ -32,20 +32,25 @@ internal class PersistentServerSearchOperations(
                 // One writer at a time: the check of the cached mailbox and the save are not interleaved.
                 synchronized(database) {
                     operation.ensureActive()
-                    // The store write Thunderbird makes for a complete download, mirrored to the old cache.
-                    val cache = sessions.syncStorage(owner.id, results.binding).getFolder(results.folder)
-                    val generation = cache.getFolderExtraNumber("imapUidValidity")
-                    val binding = cache.getFolderExtraString(CACHE_BINDING_KEY)
-                    val untouched = generation == null && binding == null && cache.getMessageServerIds().isEmpty()
+                    // The store write Thunderbird makes for a complete download; generation and binding come
+                    // from the store.
+                    val stored = sessions.syncStorage(owner.id, results.binding).getFolder(results.folder)
+                    val generation = stored.getFolderExtraNumber("imapUidValidity")
+                    val binding = stored.getFolderExtraString(CACHE_BINDING_KEY)
+                    val untouched = generation == null && binding == null && stored.getMessageServerIds().isEmpty()
                     if (!untouched) {
                         check(generation == results.generation && binding == results.binding) {
                             "Cached mailbox changed; refresh and search again"
                         }
                     }
-                    runBlocking { cache.saveMessage(message, MessageDownloadState.FULL) }
+                    val saved = runCatching { runBlocking { stored.saveMessage(message, MessageDownloadState.FULL) } }
+                    saved.onFailure {
+                        // A message saved without its generation would make every later open of this mailbox fail.
+                        if (untouched) runCatching { stored.destroyMessages(listOf(uid)) }
+                    }.getOrThrow()
                     if (untouched) {
-                        cache.setFolderExtraNumber("imapUidValidity", results.generation)
-                        cache.setFolderExtraString(CACHE_BINDING_KEY, results.binding)
+                        stored.setFolderExtraNumber("imapUidValidity", results.generation)
+                        stored.setFolderExtraString(CACHE_BINDING_KEY, results.binding)
                     }
                 }
             }
@@ -54,7 +59,7 @@ internal class PersistentServerSearchOperations(
         accounts.withCurrentAccount(owner) {
             operation.ensureActive()
             content =
-                PersistentLiveMailRepository(database, sessions, stores = stores).content(owner.id, results.folder, uid)
+                PersistentLiveMailRepository(database, sessions, stores).content(owner.id, results.folder, uid)
         }
         return content
     }

@@ -17,6 +17,7 @@ import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
 import net.thunderbird.components.core.logging.LogSink
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
 import org.junit.Test
@@ -62,6 +63,7 @@ class StartTlsIntegrationTest {
     private fun checkMail(server: GreenMail, tls: StartTlsMaterial, imap: StartTlsGateway, smtp: StartTlsGateway) {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val manager = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
+            val stores = UtMessageStoreProvider(directory.root.toPath(), TestLogger())
             val settings = ServerSettings(
                 "imap",
                 "localhost",
@@ -91,6 +93,7 @@ class StartTlsIntegrationTest {
                 JvmTrustedSocketFactory(systemTrustManager(tls.trust)),
                 logger,
                 directory.root.toPath().resolve("mime"),
+                stores = stores,
             )
             testSubject.open(account.id).use { session ->
                 session.checkSettings()
@@ -99,11 +102,12 @@ class StartTlsIntegrationTest {
                 session.refreshFolders()
                 session.sync("INBOX")
             }
-            val cached = PersistentBackendStorage(database, account.id.toString()).getFolder("INBOX")
-            val received = checkNotNull(cached.readMessage(cached.getMessageServerIds().single()))
-            assertThat(received.subject).isEqualTo("Received over STARTTLS")
-            val body = MimeUtility.findFirstPartByMimeType(received, "text/plain")
-            assertThat(engineMessageExtractor.getTextFromPart(body).trim()).isEqualTo("Incoming body λ")
+            val uid = stores.backendStorage(account.id).getFolder("INBOX").getMessageServerIds().single()
+            stores.withStoredMessage(account.id, "INBOX", uid) { received ->
+                assertThat(received.subject).isEqualTo("Received over STARTTLS")
+                val body = MimeUtility.findFirstPartByMimeType(received, "text/plain")
+                assertThat(engineMessageExtractor.getTextFromPart(body).trim()).isEqualTo("Incoming body λ")
+            }
             val sent = server.receivedMessages.single { it.subject == "STARTTLS fixture" }
             assertThat(sent.subject).isEqualTo("STARTTLS fixture")
             assertThat(sent.content.toString().trim()).isEqualTo("Controlled body")
@@ -111,6 +115,7 @@ class StartTlsIntegrationTest {
                 .isEqualTo("recipient@example.invalid")
             assertThat(imap.upgrades.get() >= 2).isTrue()
             assertThat(smtp.upgrades.get() >= 2).isTrue()
+            stores.close()
         }
     }
 

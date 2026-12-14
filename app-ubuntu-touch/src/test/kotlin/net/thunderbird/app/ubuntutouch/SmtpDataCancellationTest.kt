@@ -29,6 +29,7 @@ import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
 import net.thunderbird.components.core.logging.LogSink
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
 import org.junit.Test
@@ -84,6 +85,7 @@ class SmtpDataCancellationTest {
             JvmTrustedSocketFactory(systemTrustManager(server.trust)),
             privacyLogger(),
             directory.root.toPath().resolve("mime"),
+            stores = UtMessageStoreProvider(directory.root.toPath(), TestLogger()),
         )
         val store = OutgoingMailStore(database)
         val draft = store.create(account.id)

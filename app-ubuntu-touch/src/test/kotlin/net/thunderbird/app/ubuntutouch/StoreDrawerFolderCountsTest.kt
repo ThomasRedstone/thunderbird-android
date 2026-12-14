@@ -12,57 +12,20 @@ import kotlinx.coroutines.test.runTest
 import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountIdFactory
-import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-class CachedDrawerFolderCountsTest {
+class StoreDrawerFolderCountsTest {
     @get:Rule val directory = TemporaryFolder()
-    private val database by lazy { MailDatabase(directory.root.toPath().resolve("mail.sqlite")) }
-
-    @After fun close() = database.close()
 
     @Test
-    fun `counts cached messages that are neither seen nor deleted, per folder`() {
-        val account = AccountIdFactory.create()
-        val storage = PersistentBackendStorage(database, account.toString())
-        storage.createFolderUpdater().use {
-            it.createFolders(
-                listOf(
-                    FolderInfo("INBOX", "Inbox", FolderType.INBOX),
-                    FolderInfo("Archive", "Archive", FolderType.ARCHIVE),
-                ),
-            )
-        }
-        val inbox = storage.getFolder("INBOX").id
-        listOf("1", "2", "3", "4").forEach {
-            database.execute("INSERT INTO messages(folder,uid,mime) VALUES(?,?,?)", inbox, it, ByteArray(0))
-        }
-        database.execute("INSERT INTO flags(folder,uid,flag) VALUES(?,'2','SEEN')", inbox)
-        database.execute("INSERT INTO flags(folder,uid,flag) VALUES(?,'3','DELETED')", inbox)
-        database.execute("INSERT INTO flags(folder,uid,flag) VALUES(?,'4','FLAGGED')", inbox)
-
-        val counts = CachedDrawerFolderCounts(database)
-
-        assertThat(counts.folders(account)).containsExactly(
-            DrawerFolderCount(MailFolder("Archive", "Archive"), 0),
-            DrawerFolderCount(MailFolder("INBOX", "Inbox"), 2),
-        )
-        assertThat(counts.folders(AccountIdFactory.create())).isEmpty()
-    }
-
-    @Test
-    fun `the store counts unread per folder and an empty store falls back to the older cache`() = runTest {
+    fun `the store counts unread per folder and an empty store lists nothing`() = runTest {
         BinaryTempFileBody.setTempDirectory(directory.root)
         val account = AccountIdFactory.create()
-        val older = CachedDrawerFolderCounts(database)
         UtMessageStoreProvider(directory.root.toPath(), TestLogger()).use { stores ->
-            val testSubject = StoreDrawerFolderCounts(stores, older)
-            PersistentBackendStorage(database, account.toString()).createFolderUpdater().use {
-                it.createFolders(listOf(FolderInfo("OLD", "Older", FolderType.INBOX)))
-            }
-            assertThat(testSubject.folders(account)).containsExactly(DrawerFolderCount(MailFolder("OLD", "Older"), 0))
+            val testSubject = StoreDrawerFolderCounts(stores)
+            assertThat(testSubject.folders(account)).isEmpty()
 
             val storage = stores.backendStorage(account)
             storage.createFolderUpdater().use {

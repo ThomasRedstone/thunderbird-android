@@ -279,8 +279,8 @@ class CachedAttachmentStoreTest {
         })
         val testSubject = PersistentLiveMailRepository(
             database,
-            ForegroundMailSessionFactory(manager, database, JvmTrustedSocketFactory(), logger),
-            stores = stores,
+            ForegroundMailSessionFactory(manager, database, JvmTrustedSocketFactory(), logger, stores = stores),
+            stores,
         )
         val content = testSubject.content(account, "INBOX", "1")
         assertThat(content.body.trim()).isEqualTo("Body")

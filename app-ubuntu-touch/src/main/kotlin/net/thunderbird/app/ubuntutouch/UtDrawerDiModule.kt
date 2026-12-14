@@ -8,9 +8,7 @@ import org.koin.dsl.module
 /** Binds [UtDrawerSource] as the host side of Thunderbird's drawer (`featureNavigationDrawerDropdownDiModule`). */
 internal val utDrawerDiModule = module {
     single {
-        val older = getOrNull<MailDatabase>()?.let(::CachedDrawerFolderCounts)
-        val stores = getOrNull<UtMessageStoreProvider>()
-        UtDrawerSource(if (older != null && stores != null) StoreDrawerFolderCounts(stores, older) else older)
+        UtDrawerSource(getOrNull<UtMessageStoreProvider>()?.let(::StoreDrawerFolderCounts))
     }
     single<UseCase.GetDisplayAccounts> { get<UtDrawerSource>() }
     single<UseCase.GetDisplayFoldersForAccount> { get<UtDrawerSource>() }

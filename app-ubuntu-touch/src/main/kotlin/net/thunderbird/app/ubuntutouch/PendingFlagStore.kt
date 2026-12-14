@@ -19,11 +19,8 @@ internal data class PendingFlag(
 @Suppress("MagicNumber") // Fixed SQL projection indices.
 internal class PendingFlagStore(
     private val database: MailDatabase,
-    private val optionalStores: UtMessageStoreProvider?,
+    private val stores: UtMessageStoreProvider,
 ) {
-    /** Listing and overlaying queued changes needs only the database; queueing and applying need the mail store. */
-    private val stores: UtMessageStoreProvider
-        get() = checkNotNull(optionalStores) { "Pending changes need the mail store" }
     private val reads get() = StoreMailReads(stores)
 
     fun enqueue(account: AccountId, folder: String, uid: String, flag: Flag, enabled: Boolean) =
@@ -71,33 +68,8 @@ internal class PendingFlagStore(
         ) {
             stores.backendStorage(account).getFolder(action.folder)
                 .setMessageFlag(action.uid, action.flag, action.enabled)
-            applyToOlderCache(account, action)
         }
         database.execute("DELETE FROM pending_flags WHERE account=? AND id=?", account.toString(), action.id)
-    }
-
-    /** The older cache still serves some readers; keep its flags in step with the store until they move. */
-    private fun applyToOlderCache(account: AccountId, action: PendingFlag) {
-        if (action.enabled) {
-            database.execute(
-                """INSERT OR IGNORE INTO flags(folder,uid,flag)
-                    SELECT f.id,m.uid,? FROM folders f JOIN messages m ON m.folder=f.id
-                    WHERE f.account=? AND f.server_id=? AND m.uid=?""",
-                action.flag.name,
-                account.toString(),
-                action.folder,
-                action.uid,
-            )
-        } else {
-            database.execute(
-                """DELETE FROM flags WHERE flag=? AND uid=?
-                    AND folder IN (SELECT id FROM folders WHERE account=? AND server_id=?)""",
-                action.flag.name,
-                action.uid,
-                account.toString(),
-                action.folder,
-            )
-        }
     }
 
     fun discard(account: AccountId) =

@@ -36,12 +36,6 @@ internal fun <T> UtMessageStoreProvider.withStoredMessage(
 internal fun isStoredMessageComplete(message: Message): Boolean =
     message.isSet(Flag.X_DOWNLOADED_FULL) && !engineMessageExtractor.hasMissingParts(message)
 
-/** The callback must return detached data, never the parsed Message/Part/Body or an open body stream. */
-internal fun <T> PersistentBackendFolder.withCachedMessage(uid: String, read: (Message) -> T): T {
-    val message = checkNotNull(readMessage(uid)) { "Message absent from cache" }
-    return OwnedMimeResources(message).use { read(it.message) }
-}
-
 /** Owns a fresh parse or fetched envelope; callers must retain sole ownership. */
 private class OwnedMimeResources(val message: Message) : AutoCloseable {
     override fun close() {

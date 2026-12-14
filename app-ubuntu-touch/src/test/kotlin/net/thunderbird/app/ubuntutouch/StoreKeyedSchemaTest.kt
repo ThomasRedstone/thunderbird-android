@@ -33,31 +33,16 @@ class StoreKeyedSchemaTest {
             val seeds = registry.of(database)
             moveId =
                 MailMoveStore(database, seeds.stores).enqueue(MailMessageKey(account.id, "INBOX", "1"), "Archive").id
-            val inbox = database.query(
-                "SELECT id FROM folders WHERE account=? AND server_id='INBOX'",
-                account.id.toString(),
-            ) { getLong(0) }.single()
-            // Version nineteen kept a role as a folder extra and queued flags by the older cache's folder id.
-            PersistentBackendStorage(database, account.id.toString()).getFolder("Archive")
-                .setFolderExtraString("ut-mail-role-ARCHIVE", mailCacheBinding(account))
-            database.execute("DROP TABLE pending_flags")
+            // Version nineteen kept folders and roles in the older cache tables, which this version no longer writes.
+            val inbox = legacyFolders(database, account.id.toString(), mailCacheBinding(account))
             database.execute(
-                """CREATE TABLE pending_flags (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-                    folder INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE, uid TEXT NOT NULL,
-                    flag TEXT NOT NULL, enabled INTEGER NOT NULL, uid_validity INTEGER NOT NULL,
-                    UNIQUE(account,folder,uid,flag))""",
-            )
-            database.execute(
-                "INSERT INTO pending_flags(account,folder,uid,flag,enabled,uid_validity) VALUES(?,?,?,?,?,?)",
+                """INSERT INTO metadata(account,folder,name,text_value)
+                    SELECT account,id,'extra:ut-mail-role-ARCHIVE',? FROM folders
+                    WHERE account=? AND server_id='Archive'""",
+                mailCacheBinding(account),
                 account.id.toString(),
-                inbox,
-                "1",
-                "FLAGGED",
-                1,
-                1,
             )
+            legacyPendingFlag(database, account.id.toString(), inbox)
             database.execute("DROP TABLE message_origins")
             database.execute("DROP TABLE folder_roles")
             database.execute("PRAGMA user_version=19")
@@ -83,6 +68,43 @@ class StoreKeyedSchemaTest {
             assertThat(PendingFlagStore(database, stores).overlay(account.id, "INBOX", "1", emptySet()))
                 .isEqualTo(setOf(Flag.FLAGGED))
         }
+    }
+
+    /** Inserts the folders an earlier version kept in the older cache; returns the INBOX row id. */
+    private fun legacyFolders(database: MailDatabase, account: String, binding: String): Long {
+        database.execute(
+            "INSERT INTO folders(account,server_id,name,type) " +
+                "VALUES(?,'INBOX','Inbox','INBOX'),(?,'Archive','Archive','REGULAR')",
+            account,
+            account,
+        )
+        val inbox = database.query("SELECT id FROM folders WHERE account=? AND server_id='INBOX'", account) {
+            getLong(0)
+        }.single()
+        database.execute("INSERT INTO messages(folder,uid,mime,origin_binding) VALUES(?,'1',x'00',?)", inbox, binding)
+        return inbox
+    }
+
+    /** A queued flag as version nineteen kept it: by the older cache's folder id. */
+    private fun legacyPendingFlag(database: MailDatabase, account: String, inbox: Long) {
+        database.execute("DROP TABLE pending_flags")
+        database.execute(
+            """CREATE TABLE pending_flags (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+                folder INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE, uid TEXT NOT NULL,
+                flag TEXT NOT NULL, enabled INTEGER NOT NULL, uid_validity INTEGER NOT NULL,
+                UNIQUE(account,folder,uid,flag))""",
+        )
+        database.execute(
+            "INSERT INTO pending_flags(account,folder,uid,flag,enabled,uid_validity) VALUES(?,?,?,?,?,?)",
+            account,
+            inbox,
+            "1",
+            "FLAGGED",
+            1,
+            1,
+        )
     }
 
     @Test

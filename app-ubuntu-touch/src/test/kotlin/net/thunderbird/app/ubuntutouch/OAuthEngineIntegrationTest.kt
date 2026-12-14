@@ -18,7 +18,9 @@ import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
 import net.thunderbird.components.core.logging.LogSink
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.common.oauth.OAuthConfiguration
+import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
 import org.junit.Test
@@ -129,6 +131,18 @@ class OAuthEngineIntegrationTest {
         }
     }
 
+    private fun onlyStoredSubject(stores: UtMessageStoreProvider, id: AccountId): String? {
+        val uid = stores.backendStorage(id).getFolder("INBOX").getMessageServerIds().single()
+        return stores.withStoredMessage(id, "INBOX", uid) { it.subject }
+    }
+
+    private fun deliver(user: com.icegreen.greenmail.user.GreenMailUser, raw: String) = user.deliver(
+        jakarta.mail.internet.MimeMessage(
+            jakarta.mail.Session.getInstance(java.util.Properties()),
+            raw.byteInputStream(),
+        ),
+    )
+
     @Test
     fun `foreground session routes OAuth through managed credentials and receives and sends over TLS`() {
         fixture { server, sockets, imapPort, smtpPort ->
@@ -138,6 +152,7 @@ class OAuthEngineIntegrationTest {
             val registry = registry(incoming, outgoing)
             MailDatabase(directory.root.toPath().resolve("session.sqlite")).use { database ->
                 val accounts = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore(), registry)
+                val stores = UtMessageStoreProvider(directory.root.toPath(), TestLogger())
                 val metadata = UtMailAccount(
                     account.accountId,
                     "Controlled",
@@ -157,14 +172,10 @@ class OAuthEngineIntegrationTest {
                     silentLogger(),
                     directory.root.toPath().resolve("session-mime"),
                     OAuthMailAuthentication(registry, coordinator),
+                    stores,
                 )
                 val raw = "From: $PRIMARY\r\nTo: $PRIMARY\r\nSubject: OAuth session\r\n\r\nControlled body"
-                user.deliver(
-                    jakarta.mail.internet.MimeMessage(
-                        jakarta.mail.Session.getInstance(java.util.Properties()),
-                        raw.byteInputStream(),
-                    ),
-                )
+                deliver(user, raw)
                 testSubject.open(metadata.id).use { session ->
                     session.checkSettings()
                     session.refreshFolders()
@@ -178,15 +189,15 @@ class OAuthEngineIntegrationTest {
                     )
                 }
                 assertThat(calls.get()).isEqualTo(1)
-                val inbox = PersistentBackendStorage(database, metadata.id.toString()).getFolder("INBOX")
-                assertThat(inbox.getMessageServerIds().size).isEqualTo(1)
-                assertThat(inbox.readMessage(inbox.getMessageServerIds().single())!!.subject).isEqualTo("OAuth session")
+                assertThat(onlyStoredSubject(stores, metadata.id)).isEqualTo("OAuth session")
                 assertThat(server.waitForIncomingEmail(5000, 2)).isTrue()
                 assertThat(
                     OAuthTokenStore(ManagedOAuthCredentialStore(accounts)).read(account, configuration)!!.refreshToken,
                 ).isEqualTo("rotated")
-                val unavailable = ForegroundMailSessionFactory(accounts, database, sockets, silentLogger())
+                val unavailable =
+                    ForegroundMailSessionFactory(accounts, database, sockets, silentLogger(), stores = stores)
                 assertThat(runCatching { unavailable.open(metadata.id) }.isFailure).isTrue()
+                stores.close()
             }
         }
     }

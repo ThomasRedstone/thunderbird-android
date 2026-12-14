@@ -19,6 +19,7 @@ import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
 import net.thunderbird.components.core.logging.LogSink
 import net.thunderbird.components.core.logging.Logger
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
@@ -84,6 +85,7 @@ class ForegroundCancellationTest(private val incoming: Boolean, private val secu
             JvmTrustedSocketFactory(),
             logger,
             directory.root.toPath().resolve("mime"),
+            stores = UtMessageStoreProvider(directory.root.toPath(), TestLogger()),
         )
         factory.open(account.id).use { testSubject ->
             val operation = executor.submit<Throwable?> {

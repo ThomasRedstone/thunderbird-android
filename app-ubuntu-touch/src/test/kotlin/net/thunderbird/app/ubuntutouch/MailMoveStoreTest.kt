@@ -299,6 +299,8 @@ class MailMoveStoreTest {
                 if (changedGeneration) {
                     seeds(database).folder(account, "INBOX").setFolderExtraNumber("imapUidValidity", 99)
                 }
+                // The upgrade reads the older cache tables, which this version no longer writes.
+                legacyInboxMessage(database, account, if (changedGeneration) 99 else 1)
                 database.execute("DROP TABLE move_payload_flags")
                 database.execute("DROP TABLE move_payloads")
                 database.execute("PRAGMA user_version=14")
@@ -324,13 +326,20 @@ class MailMoveStoreTest {
         lateinit var account: AccountId
         MailDatabase(path).use { database ->
             account = populate(database)
+            legacyInboxMessage(database, account, 1)
+            database.execute("UPDATE messages SET origin_binding=''")
             database.execute("ALTER TABLE messages DROP COLUMN origin_binding")
             database.execute("DROP TABLE message_origins")
             database.execute("PRAGMA user_version=13")
         }
         MailDatabase(path).use { database ->
-            val cache = PersistentBackendStorage(database, account.toString())
-            assertThat(cache.getFolder("INBOX").messageBinding("1")).isEqualTo("")
+            assertThat(
+                database.query(
+                    """SELECT m.origin_binding FROM messages m JOIN folders f ON f.id=m.folder
+                        WHERE f.account=? AND f.server_id='INBOX' AND m.uid='1'""",
+                    account.toString(),
+                ) { getText(0) }.single(),
+            ).isEqualTo("")
             assertThat(
                 database.query("SELECT mime FROM messages") {
                     getBlob(0).decodeToString()
@@ -541,6 +550,28 @@ class MailMoveStoreTest {
 
     private fun rawSize(database: MailDatabase, account: AccountId): Long =
         checkNotNull(StoreMailReads(seeds(database).stores).raw(account, "INBOX", "1")).size.toLong()
+
+    /** Writes INBOX message 1 into the older cache tables as an earlier version did, for the upgrade tests. */
+    private fun legacyInboxMessage(database: MailDatabase, account: AccountId, validity: Long) {
+        val raw = checkNotNull(StoreMailReads(seeds(database).stores).raw(account, "INBOX", "1"))
+        val binding = checkNotNull(MessageOriginStore(database).binding(account, "INBOX", "1"))
+        database.execute(
+            "INSERT INTO folders(account,server_id,name,type) VALUES(?,'INBOX','Inbox','INBOX')",
+            account.toString(),
+        )
+        database.execute(
+            "INSERT INTO messages(folder,uid,mime,origin_binding) SELECT id,'1',?,? FROM folders WHERE account=?",
+            raw,
+            binding,
+            account.toString(),
+        )
+        database.execute(
+            "INSERT INTO metadata(account,folder,name,number_value) " +
+                "SELECT account,id,'extra:imapUidValidity',? FROM folders WHERE account=?",
+            validity,
+            account.toString(),
+        )
+    }
 
     private fun populate(database: MailDatabase): AccountId {
         val id = AccountIdFactory.create()

@@ -1,7 +1,5 @@
 package net.thunderbird.app.ubuntutouch
 
-import com.fsck.k9.backend.api.FolderInfo
-import com.fsck.k9.mail.FolderType
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -14,16 +12,20 @@ object PhoneStorageProbe {
         try {
             val path = directory.resolve("mail.sqlite")
             MailDatabase(path).use { database ->
-                val storage = PersistentBackendStorage(database, "probe-account")
-                storage.createFolderUpdater().use {
-                    it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
-                }
-                storage.getFolder("INBOX").setFolderExtraNumber("uidValidity", 42)
+                database.execute(
+                    "INSERT INTO folders(account,server_id,name,type) VALUES('probe-account','INBOX','Inbox','INBOX')",
+                )
             }
             MailDatabase(path).use { database ->
-                val storage = PersistentBackendStorage(database, "probe-account")
-                check(storage.getFolder("INBOX").getFolderExtraNumber("uidValidity") == 42L)
-                check(PersistentBackendStorage(database, "other-account").getFolderServerIds().isEmpty())
+                check(
+                    database.query("SELECT server_id FROM folders WHERE account='probe-account'") { getText(0) } ==
+                        listOf("INBOX"),
+                )
+                check(
+                    database.query("SELECT server_id FROM folders WHERE account='other-account'") {
+                        getText(0)
+                    }.isEmpty(),
+                )
             }
             println("SQLite native load, persistent reopen and account isolation passed")
         } finally {

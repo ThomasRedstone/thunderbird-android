@@ -100,7 +100,7 @@ object ConfinedProtocolProbe {
                     directory.resolve("mime"),
                     stores = stores,
                 )
-                val repository = PersistentLiveMailRepository(database, sessions, stores = stores)
+                val repository = PersistentLiveMailRepository(database, sessions, stores)
                 checkCachedSearch(repository, id)
                 val message = repository.messages(id, "INBOX").single()
                 if (Files.exists(directory.resolve("flags.fixture"))) {
@@ -135,6 +135,15 @@ object ConfinedProtocolProbe {
         check(directory.toFile().deleteRecursively())
     }
 
+    private fun factory(
+        manager: UtAccountManager,
+        database: MailDatabase,
+        sockets: JvmTrustedSocketFactory,
+        logger: DefaultLogger,
+        mime: Path,
+        stores: UtMessageStoreProvider,
+    ) = ForegroundMailSessionFactory(manager, database, sockets, logger, mime, stores = stores)
+
     private fun checkNetwork(
         directory: Path,
         account: UtMailAccount,
@@ -157,23 +166,17 @@ object ConfinedProtocolProbe {
         MailDatabase(path).use { database ->
             val manager = manager(database)
             manager.createWithPasswords(account, AccountPasswords(PASSWORD, PASSWORD))
-            val untrusted = ForegroundMailSessionFactory(manager, database, JvmTrustedSocketFactory(), logger, mime)
+            val untrusted = factory(manager, database, JvmTrustedSocketFactory(), logger, mime, stores)
             val rejection = runCatching { untrusted.open(account.id).use { it.checkSettings() } }.exceptionOrNull()
             check(rejection is CertificateValidationException) { "Unknown fixture certificate must be rejected" }
-            val sessions = ForegroundMailSessionFactory(
-                manager,
-                database,
-                JvmTrustedSocketFactory(systemTrustManager(trust)),
-                logger,
-                mime,
-                stores = stores,
-            )
+            val sessions =
+                factory(manager, database, JvmTrustedSocketFactory(systemTrustManager(trust)), logger, mime, stores)
             sessions.open(account.id).use {
                 it.checkSettings()
                 it.refreshFolders()
                 it.sync("INBOX")
             }
-            val repository = PersistentLiveMailRepository(database, sessions, stores = stores)
+            val repository = PersistentLiveMailRepository(database, sessions, stores)
             checkCachedSearch(repository, account.id)
             if (flags) checkFlagActions(repository, account.id)
             val message = repository.messages(account.id, "INBOX").single()
@@ -184,16 +187,8 @@ object ConfinedProtocolProbe {
         MailDatabase(path).use { database ->
             val manager = manager(database)
             check(manager.passwords(account.id).incoming == PASSWORD)
-            val sessions =
-                ForegroundMailSessionFactory(
-                    manager,
-                    database,
-                    JvmTrustedSocketFactory(),
-                    logger,
-                    mime,
-                    stores = stores,
-                )
-            val repository = PersistentLiveMailRepository(database, sessions, stores = stores)
+            val sessions = factory(manager, database, JvmTrustedSocketFactory(), logger, mime, stores)
+            val repository = PersistentLiveMailRepository(database, sessions, stores)
             val message = repository.messages(account.id, "INBOX").single()
             check(repository.content(account.id, "INBOX", message.id).body.trim() == "Controlled incoming body")
             check(OutgoingMailStore(database).list(account.id).single().state == OutgoingState.SENT)
@@ -212,7 +207,7 @@ object ConfinedProtocolProbe {
     ) {
         val outgoing = OutgoingMailStore(database)
         val draft = if (reply) {
-            val repository = PersistentLiveMailRepository(database, sessions)
+            val repository = PersistentLiveMailRepository(database, sessions, stores)
             val uid = repository.messages(account.id, "INBOX").single().id
             val id = repository.respond(account.id, "INBOX", uid, ResponseMode.REPLY)
             outgoing.get(account.id, id).also {

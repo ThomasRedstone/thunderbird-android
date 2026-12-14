@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
-import net.thunderbird.app.ubuntutouch.ui.LiveMailViewModel
 import net.thunderbird.app.ubuntutouch.ui.handleCanonicalMessageListEvent
 import net.thunderbird.core.common.state.StateMachine
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
@@ -104,11 +103,12 @@ private fun MessageListEvent.reduces(state: MessageListState): Boolean = when (t
 
 @Composable
 internal fun rememberCanonicalMessageListController(
-    mailbox: LiveMailViewModel,
+    mailboxState: StateFlow<LiveMailState>,
+    onMailboxEvent: (LiveMailEvent) -> Unit,
     factory: MessageListContract.StateMachineFactory?,
 ): CanonicalMessageListController? {
-    val controller = remember(mailbox, factory) {
-        factory?.let { CanonicalMessageListController(mailbox.state, mailbox::event, it) }
+    val controller = remember(mailboxState, factory) {
+        factory?.let { CanonicalMessageListController(mailboxState, onMailboxEvent, it) }
     }
     DisposableEffect(controller) { onDispose { controller?.close() } }
     return controller

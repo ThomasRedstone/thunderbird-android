@@ -9,9 +9,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -28,6 +25,7 @@ import net.thunderbird.app.ubuntutouch.ResponseSeed
 import net.thunderbird.app.ubuntutouch.SentCopyFiler
 import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.applyMaliitEdit
+import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 
 @Suppress("TooManyFunctions") // Composer events, serialized IO and lifecycle orchestration.
 internal class ComposerViewModel(
@@ -37,16 +35,18 @@ internal class ComposerViewModel(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
     private val filing: SentCopyFiler? = null,
     private val signatures: MailSignatureStore? = null,
-) : AutoCloseable {
-    private val mutableState = MutableStateFlow(ComposerState(manager.findAll()))
-    val state = mutableState.asStateFlow()
+) : BaseViewModel<ComposerState, ComposerEvent, Nothing>(initialState = ComposerState(manager.findAll())),
+    AutoCloseable {
+    private var uiState: ComposerState
+        get() = state.value
+        set(value) = updateState { value }
     private val writes = Mutex()
     private var autosave: Job? = null
     private var activeOperation: MailOperation? = null
     private var localWork: Job? = null
     private var localWorkFailed = false
 
-    fun event(event: ComposerEvent) {
+    override fun event(event: ComposerEvent) {
         val current = state.value
         if (event == ComposerEvent.Cancel) {
             cancel(current)
@@ -78,7 +78,7 @@ internal class ComposerViewModel(
 
             ComposerEvent.ConfirmRetry -> if (current.confirmRetry) send(retry = true, acknowledge = true)
 
-            ComposerEvent.CancelRetry -> mutableState.value = current.copy(confirmRetry = false)
+            ComposerEvent.CancelRetry -> uiState = current.copy(confirmRetry = false)
 
             else -> navigate(event, current)
         }
@@ -86,7 +86,7 @@ internal class ComposerViewModel(
 
     private fun reviewRetry(current: ComposerState) {
         if (current.selected?.state == OutgoingState.UNCERTAIN || current.selected?.hasUncertainAttempt == true) {
-            mutableState.value = current.copy(confirmRetry = true)
+            uiState = current.copy(confirmRetry = true)
         } else {
             send(retry = true, acknowledge = false)
         }
@@ -95,7 +95,7 @@ internal class ComposerViewModel(
     private fun handleFiling(event: ComposerEvent, current: ComposerState): Boolean {
         when (event) {
             ComposerEvent.SentSettings ->
-                mutableState.value =
+                uiState =
                     current.copy(showSentSettings = !current.showSentSettings)
 
             is ComposerEvent.SentFolder -> if (!current.dirty) {
@@ -107,9 +107,9 @@ internal class ComposerViewModel(
 
             ComposerEvent.FileSent -> fileSent(acknowledge = false)
 
-            ComposerEvent.ReviewCopy -> mutableState.value = current.copy(confirmCopy = true)
+            ComposerEvent.ReviewCopy -> uiState = current.copy(confirmCopy = true)
 
-            ComposerEvent.CancelCopy -> mutableState.value = current.copy(confirmCopy = false)
+            ComposerEvent.CancelCopy -> uiState = current.copy(confirmCopy = false)
 
             ComposerEvent.ConfirmCopy -> if (current.confirmCopy) fileSent(acknowledge = true)
 
@@ -131,7 +131,7 @@ internal class ComposerViewModel(
     private fun cancel(current: ComposerState) {
         if (current.busy && current.canCancel) {
             activeOperation?.cancelIn(scope)
-            mutableState.value = current.copy(cancelling = true, notice = "Cancelling… Waiting for the saved outcome.")
+            uiState = current.copy(cancelling = true, notice = "Cancelling… Waiting for the saved outcome.")
         }
     }
 
@@ -166,7 +166,7 @@ internal class ComposerViewModel(
             ComposerEvent.Back -> if (current.selected != null) {
                 operate { reload(saveDraft(it), null) }
             } else if (!current.dirty) {
-                mutableState.value = ComposerState(manager.findAll())
+                uiState = ComposerState(manager.findAll())
             }
 
             else -> Unit
@@ -176,7 +176,7 @@ internal class ComposerViewModel(
     private fun change(field: ComposeField, value: TextFieldValue) {
         val current = state.value
         if (current.selected?.state != OutgoingState.DRAFT) return
-        mutableState.value = current.copy(fields = current.fields + (field to value), dirty = true, notice = null)
+        uiState = current.copy(fields = current.fields + (field to value), dirty = true, notice = null)
         autosave?.cancel()
         autosave = scope.launch {
             delay(AUTOSAVE_DELAY_MS)
@@ -185,7 +185,7 @@ internal class ComposerViewModel(
                 val saved = withContext(Dispatchers.IO) { writes.withLock { saveDraft(snapshot) } }
                 val latest = state.value
                 if (latest.selected?.id == snapshot.selected?.id) {
-                    mutableState.value = latest.copy(
+                    uiState = latest.copy(
                         selected = saved.selected,
                         items = saved.items,
                         dirty = latest.fields != snapshot.fields,
@@ -195,7 +195,7 @@ internal class ComposerViewModel(
             } catch (exception: CancellationException) {
                 throw exception
             } catch (_: Exception) {
-                mutableState.value =
+                uiState =
                     state.value.copy(notice = "Draft could not be saved. Keep this screen open and retry.")
             }
         }
@@ -208,7 +208,7 @@ internal class ComposerViewModel(
             val id = checkNotNull(current.selected).id
             if (retry) store.retry(account, id, acknowledge)
             sender.send(account, id, operation, acknowledgeDuplicateRisk = acknowledge) {
-                mutableState.update { latest ->
+                updateState { latest ->
                     val selected = latest.selected
                     if (selected?.id ==
                         id
@@ -269,13 +269,13 @@ internal class ComposerViewModel(
         autosave?.cancel()
         val snapshot = state.value
         activeOperation = operation
-        mutableState.value =
+        uiState =
             snapshot.copy(busy = true, canCancel = operation != null, cancelling = false, notice = null)
         localWorkFailed = false
         val work = scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) { writes.withLock { block(snapshot) } }
-                mutableState.value = result.copy(
+                uiState = result.copy(
                     busy = false,
                     canCancel = false,
                     cancelling = false,
@@ -289,7 +289,7 @@ internal class ComposerViewModel(
                 throw exception
             } catch (_: Exception) {
                 if (operation == null) localWorkFailed = true
-                mutableState.value = snapshot.copy(
+                uiState = snapshot.copy(
                     busy = false,
                     canCancel = false,
                     cancelling = false,
@@ -326,14 +326,14 @@ internal class ComposerViewModel(
             val unchanged = latest.selected?.id == snapshot.selected?.id && latest.fields == snapshot.fields
             if (unchanged) {
                 localWorkFailed = false
-                mutableState.value =
+                uiState =
                     latest.copy(selected = saved.selected, items = saved.items, dirty = false)
             }
             unchanged
         } catch (exception: CancellationException) {
             throw exception
         } catch (_: Exception) {
-            mutableState.value = state.value.copy(notice = "Draft could not be saved. Keep this screen open and retry.")
+            uiState = state.value.copy(notice = "Draft could not be saved. Keep this screen open and retry.")
             false
         }
     }

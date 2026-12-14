@@ -6,8 +6,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.thunderbird.app.ubuntutouch.CachedMailHit
@@ -47,6 +45,7 @@ import net.thunderbird.app.ubuntutouch.sortedForDisplay
 import net.thunderbird.app.ubuntutouch.syncQueuedFlags
 import net.thunderbird.app.ubuntutouch.withFlagSyncResult
 import net.thunderbird.core.common.mail.Flag
+import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.account.AccountId
 
 internal data class ComposeRequest(val account: AccountId, val id: String, val notice: String? = null)
@@ -113,28 +112,35 @@ internal class LiveMailViewModel(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
     private val sortPreferences: MailSortPreferences? = null,
     private val htmlViewer: MessageHtmlViewer = UnavailableMessageHtmlViewer,
-) : AutoCloseable {
+) : BaseViewModel<LiveMailState, LiveMailEvent, Nothing>(initialState = LiveMailState(emptyList())),
+    AutoCloseable {
     private val selectedSort = sortPreferences?.read() ?: MailSort.NEWEST
     private val scopedSorts = java.util.concurrent.ConcurrentHashMap<MailSortContext, MailSort>()
-    private val mutableState = MutableStateFlow(LiveMailState(manager.findAll(), sort = selectedSort))
-    val state = mutableState.asStateFlow()
+    private var uiState: LiveMailState
+        get() = state.value
+        set(value) = updateState { value }
+
+    init {
+        uiState = LiveMailState(manager.findAll(), sort = selectedSort)
+    }
+
     private var activeOperation: MailOperation? = null
     private var localWrite: Job? = null
     private var localWriteFailed = false
     private val formattedViewFailed: (MailContent) -> Unit = { content ->
         if (state.value.content?.summary?.id == content.summary.id) {
-            mutableState.value = state.value.copy(notice = FORMATTED_VIEW_UNAVAILABLE)
+            uiState = state.value.copy(notice = FORMATTED_VIEW_UNAVAILABLE)
         }
     }
 
-    fun event(event: LiveMailEvent) {
+    override fun event(event: LiveMailEvent) {
         val current = state.value.forMailEvent(event)
         if (event == LiveMailEvent.Cancel) {
             cancel(current)
             return
         }
         if (current.busy ||
-            handleLocalMailAction(event, current, { mutableState.value = it }, { load(current, action = event) }) ||
+            handleLocalMailAction(event, current, { uiState = it }, { load(current, action = event) }) ||
             handleActions(event, current)
         ) {
             return
@@ -201,9 +207,9 @@ internal class LiveMailViewModel(
         when {
             current.content != null && restored.account != current.account -> load(restored)
 
-            current.content != null -> mutableState.value = restored
+            current.content != null -> uiState = restored
 
-            current.folder != null -> mutableState.value = current.copy(
+            current.folder != null -> uiState = current.copy(
                 folder = null,
                 messages = emptyList(),
                 notice = null,
@@ -212,14 +218,14 @@ internal class LiveMailViewModel(
                 searchHits = emptyList(),
             )
 
-            else -> mutableState.value = LiveMailState(manager.findAll(), sort = selectedSort)
+            else -> uiState = LiveMailState(manager.findAll(), sort = selectedSort)
         }
     }
 
     private fun cancel(current: LiveMailState) {
         if (current.busy && current.canCancel) {
             activeOperation?.cancelIn(scope)
-            mutableState.value =
+            uiState =
                 current.copy(cancelling = true, notice = "Cancelling… Waiting for the operation to stop.")
         }
     }
@@ -244,9 +250,9 @@ internal class LiveMailViewModel(
 
             LiveMailEvent.ShowFormatted -> showFormattedView(scope, htmlViewer, current.content, formattedViewFailed)
 
-            LiveMailEvent.DiscardPending -> mutableState.value = current.copy(confirmDiscard = true)
+            LiveMailEvent.DiscardPending -> uiState = current.copy(confirmDiscard = true)
 
-            LiveMailEvent.CancelDiscard -> mutableState.value = current.copy(confirmDiscard = false)
+            LiveMailEvent.CancelDiscard -> uiState = current.copy(confirmDiscard = false)
 
             LiveMailEvent.ConfirmDiscard -> if (current.canDiscardAccountChanges()) {
                 load(current.copy(confirmDiscard = false), uid = current.content?.summary?.id, action = event)
@@ -260,7 +266,7 @@ internal class LiveMailViewModel(
     private fun search(current: LiveMailState, query: String) {
         if (current.folder == null || current.content != null) return
         if (query.length > MAX_SEARCH_LENGTH) {
-            mutableState.value = current.copy(notice = "Search must be at most $MAX_SEARCH_LENGTH characters.")
+            uiState = current.copy(notice = "Search must be at most $MAX_SEARCH_LENGTH characters.")
         } else {
             load(current.copy(query = query, messages = emptyList(), searchHits = emptyList()))
         }
@@ -293,7 +299,7 @@ internal class LiveMailViewModel(
         val transport = network || download || action == LiveMailEvent.SyncQueuedFlags
         val operation = if (transport || searching) MailOperation() else null
         activeOperation = operation
-        mutableState.value = initial.copy(busy = true, canCancel = operation != null, cancelling = false, notice = null)
+        uiState = initial.copy(busy = true, canCancel = operation != null, cancelling = false, notice = null)
         if (action.isLocalMailWrite()) localWriteFailed = false
         val work = scope.launch {
             try {
@@ -304,7 +310,7 @@ internal class LiveMailViewModel(
                         perform(initial, uid, network, download, action, operation)
                     }
                 }
-                mutableState.value = loaded.copy(
+                uiState = loaded.copy(
                     canCancel = false,
                     cancelling = false,
                     notice = foregroundMailNotice(operation, loaded, action),
@@ -321,7 +327,7 @@ internal class LiveMailViewModel(
                             runCatching { readCache(initial, uid) }.getOrDefault(initial)
                         }
                     }
-                mutableState.value = retained.copy(
+                uiState = retained.copy(
                     busy = false,
                     canCancel = false,
                     cancelling = false,

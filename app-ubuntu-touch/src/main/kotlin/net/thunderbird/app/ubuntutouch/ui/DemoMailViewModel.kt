@@ -1,9 +1,8 @@
 package net.thunderbird.app.ubuntutouch.ui
 
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import net.thunderbird.app.ubuntutouch.DemoFolder
 import net.thunderbird.app.ubuntutouch.DemoMessage
+import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 
 internal data class DemoMailState(
     val folders: List<DemoFolder>,
@@ -19,13 +18,16 @@ internal sealed interface DemoMailEvent {
     data object Back : DemoMailEvent
 }
 
-internal class DemoMailViewModel(folders: List<DemoFolder>) {
-    private val mutableState = MutableStateFlow(DemoMailState(folders))
-    val state = mutableState.asStateFlow()
+internal class DemoMailViewModel(folders: List<DemoFolder>) : BaseViewModel<DemoMailState, DemoMailEvent, Nothing>(
+    initialState = DemoMailState(folders),
+) {
+    private var uiState: DemoMailState
+        get() = state.value
+        set(value) = updateState { value }
 
-    fun event(event: DemoMailEvent) {
-        val current = mutableState.value
-        mutableState.value = when (event) {
+    override fun event(event: DemoMailEvent) {
+        val current = uiState
+        uiState = when (event) {
             is DemoMailEvent.OpenFolder -> current.copy(folder = event.folder, message = null, query = "")
 
             is DemoMailEvent.OpenMessage -> {

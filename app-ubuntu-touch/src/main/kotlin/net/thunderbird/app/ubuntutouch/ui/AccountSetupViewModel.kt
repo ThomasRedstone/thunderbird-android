@@ -8,8 +8,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,6 +26,7 @@ import net.thunderbird.app.ubuntutouch.SecretStoreException
 import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.UtMailAccount
 import net.thunderbird.app.ubuntutouch.applyMaliitEdit
+import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.account.AccountId
 
 @Suppress("TooManyFunctions") // Password, OAuth and pending-credential cleanup share one account setup owner.
@@ -36,37 +35,43 @@ internal class AccountSetupViewModel(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
     private val authorization: OAuthAccountAuthorization? = null,
     private val providers: OAuthProviderRegistry = OAuthProviderRegistry(),
-) : AutoCloseable {
+) : BaseViewModel<AccountSetupState, AccountSetupEvent, Nothing>(initialState = AccountSetupState(emptyList())),
+    AutoCloseable {
     private var work: Job? = null
     private var closed = false
     private var editingSnapshot: UtMailAccount? = null
     private var activeAuthorization: OAuthAccountAuthorizationAttempt? = null
     private var cleanupPending = manager.hasPendingCredentialCleanup()
-    private val mutableState = MutableStateFlow(initial())
-    val state = mutableState.asStateFlow()
+    private var uiState: AccountSetupState
+        get() = state.value
+        set(value) = updateState { value }
 
-    fun event(event: AccountSetupEvent) {
+    init {
+        uiState = initial()
+    }
+
+    override fun event(event: AccountSetupEvent) {
         val current = state.value
         if (!acceptEvent(event, current)) return
         when (event) {
             AccountSetupEvent.New -> {
                 editingSnapshot = null
-                mutableState.value = initial().copy(editing = true)
+                uiState = initial().copy(editing = true)
             }
 
             is AccountSetupEvent.SelectProvider, is AccountSetupEvent.ApplyPreset ->
-                mutableState.value = current.chooseSetup(event)
+                uiState = current.chooseSetup(event)
 
             is AccountSetupEvent.Edit -> edit(event.id)
 
-            is AccountSetupEvent.KeyboardEdit -> mutableState.value = current.changeField(
+            is AccountSetupEvent.KeyboardEdit -> uiState = current.changeField(
                 event.field,
                 applyMaliitEdit(current.fields.getValue(event.field), event.edit),
             )
 
-            is AccountSetupEvent.Change -> mutableState.value = current.changeField(event.field, event.value)
+            is AccountSetupEvent.Change -> uiState = current.changeField(event.field, event.value)
 
-            is AccountSetupEvent.StartTls -> mutableState.value = if (event.incoming) {
+            is AccountSetupEvent.StartTls -> uiState = if (event.incoming) {
                 current.copy(imapStartTls = event.enabled)
             } else {
                 current.copy(smtpStartTls = event.enabled)
@@ -74,14 +79,14 @@ internal class AccountSetupViewModel(
 
             AccountSetupEvent.Cancel -> {
                 editingSnapshot = null
-                mutableState.value = initial()
+                uiState = initial()
             }
 
             AccountSetupEvent.Save -> save(current)
 
-            is AccountSetupEvent.RequestRemoval -> mutableState.value = current.copy(pendingRemoval = event.id)
+            is AccountSetupEvent.RequestRemoval -> uiState = current.copy(pendingRemoval = event.id)
 
-            AccountSetupEvent.CancelRemoval -> mutableState.value = current.copy(pendingRemoval = null)
+            AccountSetupEvent.CancelRemoval -> uiState = current.copy(pendingRemoval = null)
 
             AccountSetupEvent.ConfirmRemoval -> remove(current)
 
@@ -104,7 +109,7 @@ internal class AccountSetupViewModel(
 
     private fun cancelAuthorization() {
         val cancelled = activeAuthorization?.cancel() == true
-        mutableState.value = state.value.copy(
+        uiState = state.value.copy(
             cancelling = true,
             message = if (cancelled) "Cancelling sign-in…" else "Completing the protected account save…",
         )
@@ -121,12 +126,12 @@ internal class AccountSetupViewModel(
             )
             checkNotNull(authorization).prepare(candidate, existing)
         }.getOrElse {
-            mutableState.value =
+            uiState =
                 current.copy(message = "Check the account name, address and available sign-in provider.")
             return
         }
         activeAuthorization = attempt
-        mutableState.value = current.copy(busy = true, signingIn = true, message = "Continue sign-in in your browser.")
+        uiState = current.copy(busy = true, signingIn = true, message = "Continue sign-in in your browser.")
         work = scope.launch {
             val result = runCatching { attempt.authorize() }
             if (closed || !scope.isActive || activeAuthorization !== attempt) return@launch
@@ -136,7 +141,7 @@ internal class AccountSetupViewModel(
             if (closed || !scope.isActive || activeAuthorization !== attempt) return@launch
             activeAuthorization = null
             result.onSuccess {
-                mutableState.value = initial(
+                uiState = initial(
                     if (it.cleanupPending) {
                         "Account saved. Unlock the keyring, then use Retry credential cleanup in Accounts."
                     } else {
@@ -144,7 +149,7 @@ internal class AccountSetupViewModel(
                     },
                 )
             }.onFailure {
-                mutableState.value = if (it is CancellationException) {
+                uiState = if (it is CancellationException) {
                     initial("Sign-in cancelled.")
                 } else {
                     current.copy(
@@ -169,7 +174,7 @@ internal class AccountSetupViewModel(
             AccountField.SMTP_HOST to account.outgoing.host, AccountField.SMTP_PORT to account.outgoing.port.toString(),
             AccountField.SMTP_USER to account.outgoing.username, AccountField.SMTP_PASSWORD to "",
         ).mapValues { TextFieldValue(it.value) }
-        mutableState.value = AccountSetupState(
+        uiState = AccountSetupState(
             manager.findAll(),
             editing = true,
             editingId = id,
@@ -226,7 +231,7 @@ internal class AccountSetupViewModel(
     }
 
     private fun perform(current: AccountSetupState, operation: () -> String) {
-        mutableState.value = current.copy(busy = true, message = null)
+        uiState = current.copy(busy = true, message = null)
         work = scope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -240,7 +245,7 @@ internal class AccountSetupViewModel(
             }.onSuccess { (message, pending) ->
                 if (!closed) {
                     cleanupPending = pending
-                    mutableState.value = initial(message)
+                    uiState = initial(message)
                 }
             }
                 .onFailure { failure ->
@@ -249,7 +254,7 @@ internal class AccountSetupViewModel(
                     val fields = current.fields.mapValues { (field, value) ->
                         if (field.secret) TextFieldValue() else value
                     }
-                    mutableState.value = current.copy(
+                    uiState = current.copy(
                         busy = false,
                         fields = fields,
                         cleanupPending = cleanupPending,
@@ -271,7 +276,7 @@ internal class AccountSetupViewModel(
         activeAuthorization?.cancel()
         activeAuthorization = null
         scope.cancel()
-        mutableState.value = AccountSetupState(emptyList())
+        uiState = AccountSetupState(emptyList())
     }
 }
 

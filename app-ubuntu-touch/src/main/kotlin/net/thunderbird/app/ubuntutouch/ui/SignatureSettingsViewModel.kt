@@ -6,8 +6,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -17,6 +15,7 @@ import net.thunderbird.app.ubuntutouch.MaliitTextEdit
 import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.UtMailAccount
 import net.thunderbird.app.ubuntutouch.applyMaliitEdit
+import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.account.AccountId
 
 internal data class SignatureSettingsState(
@@ -54,12 +53,16 @@ internal class SignatureSettingsViewModel(
     private val accounts: UtAccountManager,
     private val store: MailSignatureStore,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
-) : AutoCloseable {
-    private val mutableState = MutableStateFlow(SignatureSettingsState(accounts.findAll()))
-    val state = mutableState.asStateFlow()
+) : BaseViewModel<SignatureSettingsState, SignatureSettingsEvent, Nothing>(
+    initialState = SignatureSettingsState(accounts.findAll()),
+),
+    AutoCloseable {
+    private var uiState: SignatureSettingsState
+        get() = state.value
+        set(value) = updateState { value }
     private var snapshot: UtMailAccount? = null
 
-    fun event(event: SignatureSettingsEvent) {
+    override fun event(event: SignatureSettingsEvent) {
         val current = state.value
         if (current.busy) return
         when (event) {
@@ -95,19 +98,19 @@ internal class SignatureSettingsViewModel(
     private fun navigate(event: SignatureSettingsEvent, current: SignatureSettingsState) {
         when (event) {
             SignatureSettingsEvent.Back -> if (current.dirty) {
-                mutableState.value = current.copy(notice = "Save or explicitly discard these signature edits first.")
+                uiState = current.copy(notice = "Save or explicitly discard these signature edits first.")
             } else {
                 snapshot = null
-                mutableState.value = SignatureSettingsState(accounts.findAll())
+                uiState = SignatureSettingsState(accounts.findAll())
             }
 
-            SignatureSettingsEvent.ReviewDiscard -> mutableState.value = current.copy(confirmDiscard = current.dirty)
+            SignatureSettingsEvent.ReviewDiscard -> uiState = current.copy(confirmDiscard = current.dirty)
 
-            SignatureSettingsEvent.Keep -> mutableState.value = current.copy(confirmDiscard = false)
+            SignatureSettingsEvent.Keep -> uiState = current.copy(confirmDiscard = false)
 
             SignatureSettingsEvent.ConfirmDiscard -> if (current.confirmDiscard) {
                 snapshot = null
-                mutableState.value = SignatureSettingsState(accounts.findAll())
+                uiState = SignatureSettingsState(accounts.findAll())
             }
 
             else -> Unit
@@ -118,9 +121,9 @@ internal class SignatureSettingsViewModel(
         if (state.value.account == null) return
         try {
             val signature = state.value.signature.copy(text = value.text)
-            mutableState.value = state.value.copy(signature = signature, input = value, dirty = true, notice = null)
+            uiState = state.value.copy(signature = signature, input = value, dirty = true, notice = null)
         } catch (_: IllegalArgumentException) {
-            mutableState.value =
+            uiState =
                 state.value.copy(
                     notice = "Signature must be at most 16384 characters and contain no unsupported controls.",
                 )
@@ -131,12 +134,12 @@ internal class SignatureSettingsViewModel(
         if (state.value.account !=
             null
         ) {
-            mutableState.value = state.value.copy(signature = signature, dirty = true, notice = null)
+            uiState = state.value.copy(signature = signature, dirty = true, notice = null)
         }
     }
 
     private fun load(id: AccountId) {
-        mutableState.value = state.value.copy(busy = true)
+        uiState = state.value.copy(busy = true)
         scope.launch {
             try {
                 val loaded = withContext(Dispatchers.IO) {
@@ -144,7 +147,7 @@ internal class SignatureSettingsViewModel(
                     account to store.read(id)
                 }
                 snapshot = loaded.first
-                mutableState.value = SignatureSettingsState(
+                uiState = SignatureSettingsState(
                     accounts.findAll(),
                     id,
                     loaded.second,
@@ -153,7 +156,7 @@ internal class SignatureSettingsViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                mutableState.value = state.value.copy(busy = false, notice = "Unable to open signature settings.")
+                uiState = state.value.copy(busy = false, notice = "Unable to open signature settings.")
             }
         }
     }
@@ -162,7 +165,7 @@ internal class SignatureSettingsViewModel(
         state.first { !it.busy }
         val current = state.value
         if (!current.dirty) return true
-        mutableState.value = current.copy(busy = true)
+        uiState = current.copy(busy = true)
         return try {
             withContext(Dispatchers.IO) {
                 synchronized(accounts) {
@@ -170,13 +173,13 @@ internal class SignatureSettingsViewModel(
                     store.save(checkNotNull(current.account), current.signature)
                 }
             }
-            mutableState.value =
+            uiState =
                 current.copy(dirty = false, busy = false, confirmDiscard = false, notice = "Signature saved.")
             true
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            mutableState.value =
+            uiState =
                 current.copy(
                     busy = false,
                     notice = "Unable to save signature. Edits are retained; retry or discard explicitly.",

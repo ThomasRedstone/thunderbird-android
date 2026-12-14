@@ -6,8 +6,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -22,6 +20,7 @@ import net.thunderbird.app.ubuntutouch.ExportLeaseRecord
 import net.thunderbird.app.ubuntutouch.ExportReconcileResult
 import net.thunderbird.app.ubuntutouch.MailMessageKey
 import net.thunderbird.app.ubuntutouch.UtAccountManager
+import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.account.AccountId
 
 internal data class MessageSaveState(
@@ -69,9 +68,11 @@ internal class MessageSaveViewModel(
     private val accounts: UtAccountManager,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
     changes: Flow<ContentHubChange> = emptyFlow(),
-) : AutoCloseable {
-    private val mutableState = MutableStateFlow(MessageSaveState(busy = true))
-    val state = mutableState.asStateFlow()
+) : BaseViewModel<MessageSaveState, MessageSaveEvent, Nothing>(initialState = MessageSaveState(busy = true)),
+    AutoCloseable {
+    private var uiState: MessageSaveState
+        get() = state.value
+        set(value) = updateState { value }
 
     init {
         scope.launch { perform { recover() } }
@@ -83,16 +84,16 @@ internal class MessageSaveViewModel(
         }
     }
 
-    fun event(event: MessageSaveEvent) {
+    override fun event(event: MessageSaveEvent) {
         if (state.value.busy) return
         when (event) {
-            MessageSaveEvent.ReviewDiscard -> mutableState.value = state.value.copy(confirmDiscard = true)
+            MessageSaveEvent.ReviewDiscard -> uiState = state.value.copy(confirmDiscard = true)
 
-            MessageSaveEvent.Keep -> mutableState.value = state.value.copy(confirmDiscard = false)
+            MessageSaveEvent.Keep -> uiState = state.value.copy(confirmDiscard = false)
 
             else -> {
                 val initial = state.value
-                mutableState.value = initial.copy(busy = true)
+                uiState = initial.copy(busy = true)
                 scope.launch { perform { act(event, initial) } }
             }
         }
@@ -179,12 +180,12 @@ internal class MessageSaveViewModel(
 
     private suspend fun perform(action: () -> MessageSaveState) {
         try {
-            mutableState.value = withContext(Dispatchers.IO) { action() }
+            uiState = withContext(Dispatchers.IO) { action() }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             val recovered = withContext(Dispatchers.IO) { runCatching { recover() }.getOrNull() }
-            mutableState.value = (recovered ?: state.value).copy(
+            uiState = (recovered ?: state.value).copy(
                 busy = false,
                 destinations = emptyList(),
                 confirmDiscard = false,

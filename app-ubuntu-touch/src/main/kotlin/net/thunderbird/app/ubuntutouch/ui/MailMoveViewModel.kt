@@ -5,8 +5,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -21,6 +19,7 @@ import net.thunderbird.app.ubuntutouch.MailSourcePage
 import net.thunderbird.app.ubuntutouch.MoveOverview
 import net.thunderbird.app.ubuntutouch.forCopyReview
 import net.thunderbird.app.ubuntutouch.needsCopyReview
+import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 
 internal data class MailMoveUiState(
     val overview: MoveOverview = MoveOverview(),
@@ -77,12 +76,14 @@ internal sealed interface MailMoveEvent {
 internal class MailMoveViewModel(
     private val operations: MailMoveOperations,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
-) : AutoCloseable {
-    private val mutableState = MutableStateFlow(MailMoveUiState())
-    val state = mutableState.asStateFlow()
+) : BaseViewModel<MailMoveUiState, MailMoveEvent, Nothing>(initialState = MailMoveUiState()),
+    AutoCloseable {
+    private var uiState: MailMoveUiState
+        get() = state.value
+        set(value) = updateState { value }
     private var active: MailOperation? = null
 
-    fun event(event: MailMoveEvent) {
+    override fun event(event: MailMoveEvent) {
         val current = state.value
         if (event == MailMoveEvent.Cancel) {
             background()
@@ -91,12 +92,12 @@ internal class MailMoveViewModel(
         if (current.busy) return
         val reviewed = current.forCopyReview(event)
         if (reviewed != null) {
-            mutableState.value = reviewed
+            uiState = reviewed
         } else {
             when (event) {
                 is MailMoveEvent.Target -> {
                     require(current.overview.destinations.any { it.folder.id == event.folder })
-                    mutableState.value = current.copy(
+                    uiState = current.copy(
                         target = event.folder,
                         confirmRetry = false,
                         confirmCopyAgain = false,
@@ -104,12 +105,12 @@ internal class MailMoveViewModel(
                 }
 
                 MailMoveEvent.ReviewRetry -> if (current.selected?.state == MailMoveState.UNKNOWN) {
-                    mutableState.value = current.copy(confirmRetry = true)
+                    uiState = current.copy(confirmRetry = true)
                 }
 
-                MailMoveEvent.Keep -> mutableState.value = current.copy(confirmRetry = false)
+                MailMoveEvent.Keep -> uiState = current.copy(confirmRetry = false)
 
-                MailMoveEvent.Back -> mutableState.value = current.copy(
+                MailMoveEvent.Back -> uiState = current.copy(
                     page = null,
                     selected = current.page?.let { current.selected },
                     confirmRetry = false,
@@ -125,7 +126,7 @@ internal class MailMoveViewModel(
         val network = event in NETWORK_EVENTS
         val operation = if (network) MailOperation() else null
         active = operation
-        mutableState.value =
+        uiState =
             initial.copy(
                 busy = true,
                 canCancel = network,
@@ -135,12 +136,12 @@ internal class MailMoveViewModel(
             )
         scope.launch {
             try {
-                mutableState.value = withContext(Dispatchers.IO) { execute(event, initial, operation) }
+                uiState = withContext(Dispatchers.IO) { execute(event, initial, operation) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 val recovered = withContext(Dispatchers.IO) { runCatching { refresh(initial) }.getOrDefault(initial) }
-                mutableState.value =
+                uiState =
                     recovered.copy(
                         busy = false,
                         canCancel = false,
@@ -271,7 +272,7 @@ internal class MailMoveViewModel(
 
     fun background() {
         active?.cancelIn(scope)
-        if (active != null) mutableState.value = state.value.copy(cancelling = true)
+        if (active != null) uiState = state.value.copy(cancelling = true)
     }
     suspend fun flushForClose(): Boolean {
         background()

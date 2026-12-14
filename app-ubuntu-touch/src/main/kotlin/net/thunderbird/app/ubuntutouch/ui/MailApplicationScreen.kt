@@ -26,8 +26,10 @@ import app.k9mail.feature.onboarding.main.navigation.OnboardingNavHost
 import app.k9mail.feature.onboarding.main.navigation.OnboardingRoute
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import net.thunderbird.app.ubuntutouch.AccountSetupEvent
+import net.thunderbird.app.ubuntutouch.AccountSetupState
 import net.thunderbird.app.ubuntutouch.ComposerEvent
 import net.thunderbird.app.ubuntutouch.ComposerState
 import net.thunderbird.app.ubuntutouch.MailNavigationDrawer
@@ -69,7 +71,7 @@ internal fun MailApplicationScreen(
     if (serverSearch != null) {
         RegisterMailClose(serverSearch, lifecycle, serverSearch::flushForClose, serverSearch::background)
     }
-    val transfers = collectMailboxTransfers(save, moves)
+    val transfers = collectMailboxTransfers(save?.state, { save?.event(it) }, moves?.state, { moves?.event(it) })
     var destination by remember {
         mutableStateOf(if (hasAccounts()) MailDestination.MAILBOX else MailDestination.ONBOARDING)
     }
@@ -89,11 +91,22 @@ internal fun MailApplicationScreen(
             onFinish = { if (it is AccountSetupRoute.AccountSetup) destination = MailDestination.MAILBOX },
         )
 
-        MailDestination.ACCOUNTS -> AccountsDestination({ createAccounts() }, keyboard, lifecycle) { destination = it }
+        MailDestination.ACCOUNTS -> {
+            val accounts = loadOwnedMailModel { createAccounts() }
+            if (accounts != null) {
+                RegisterMailClose(accounts, lifecycle, accounts::flushForClose, {})
+                val state by accounts.state.collectAsState()
+                AccountsDestination(state, accounts::event, keyboard) { destination = it }
+            }
+        }
 
-        MailDestination.SIGNATURES -> SignatureSettingsDestination(createSignatures, keyboard, lifecycle) {
-            destination =
-                it
+        MailDestination.SIGNATURES -> {
+            val signatures = createSignatures?.let { loadOwnedMailModel(it) }
+            if (signatures != null) {
+                RegisterMailClose(signatures, lifecycle, signatures::flushForClose, signatures::flushOnBackground)
+                val state by signatures.state.collectAsState()
+                SignatureSettingsDestination(state, signatures::event, keyboard) { destination = it }
+            }
         }
 
         MailDestination.COMPOSE -> {
@@ -113,10 +126,21 @@ internal fun MailApplicationScreen(
             val mailbox = loadOwnedMailModel(createMailbox)
             if (mailbox != null) {
                 RegisterMailClose(mailbox, lifecycle, mailbox::flushForClose, {})
-                val controller = rememberCanonicalMessageListController(mailbox, messageListStateMachineFactory)
+                val controller = rememberCanonicalMessageListController(
+                    mailbox.state,
+                    mailbox::event,
+                    messageListStateMachineFactory,
+                )
                 val state by mailbox.state.collectAsState()
                 val canonicalState = controller?.state?.collectAsState()?.value
-                ServerSearchPanel(state, serverSearch, keyboard, { mailbox.event(LiveMailEvent.ReloadCached) }) {
+                val searchState = serverSearch?.state?.collectAsState()?.value
+                ServerSearchPanel(
+                    state,
+                    searchState,
+                    { serverSearch?.event(it) },
+                    keyboard,
+                    { mailbox.event(LiveMailEvent.ReloadCached) },
+                ) {
                     MailboxDestination(
                         state,
                         mailbox::event,
@@ -138,52 +162,44 @@ internal fun MailApplicationScreen(
 
 @Composable
 private fun AccountsDestination(
-    create: () -> AccountSetupViewModel,
+    state: AccountSetupState,
+    onEvent: (AccountSetupEvent) -> Unit,
     keyboard: MaliitKeyboard?,
-    lifecycle: MailWindowLifecycle,
     navigate: (MailDestination) -> Unit,
 ) {
-    val accounts = loadOwnedMailModel(create)
-    if (accounts != null) {
-        RegisterMailClose(accounts, lifecycle, accounts::flushForClose, {})
-        val state by accounts.state.collectAsState()
-        Column(
-            Modifier.fillMaxSize().mailBack(!state.busy) {
-                if (state.editing) {
-                    accounts.event(AccountSetupEvent.Cancel)
-                } else {
-                    navigate(MailDestination.MAILBOX)
-                }
-                keyboard?.focus(false)
-            },
-        ) {
-            NavigationButtons(state.busy, navigate, keyboard)
-            AccountSetupScreen(state, accounts::event, keyboard)
-        }
+    Column(
+        Modifier.fillMaxSize().mailBack(!state.busy) {
+            if (state.editing) {
+                onEvent(AccountSetupEvent.Cancel)
+            } else {
+                navigate(MailDestination.MAILBOX)
+            }
+            keyboard?.focus(false)
+        },
+    ) {
+        NavigationButtons(state.busy, navigate, keyboard)
+        AccountSetupScreen(state, onEvent, keyboard)
     }
 }
 
 @Composable
 private fun SignatureSettingsDestination(
-    create: (() -> SignatureSettingsViewModel)?,
+    state: SignatureSettingsState,
+    onEvent: (SignatureSettingsEvent) -> Unit,
     keyboard: MaliitKeyboard?,
-    lifecycle: MailWindowLifecycle,
     navigate: (MailDestination) -> Unit,
 ) {
-    val signatures = create?.let { loadOwnedMailModel(it) } ?: return
-    RegisterMailClose(signatures, lifecycle, signatures::flushForClose, signatures::flushOnBackground)
-    val state by signatures.state.collectAsState()
     Column(
         Modifier.fillMaxSize().mailBack(!state.busy) {
             if (state.account == null) {
                 navigate(MailDestination.MAILBOX)
             } else {
-                signatures.event(SignatureSettingsEvent.Back)
+                onEvent(SignatureSettingsEvent.Back)
             }
         },
     ) {
         NavigationButtons(state.busy || state.dirty, navigate, keyboard)
-        SignatureSettingsScreen(state, signatures::event, keyboard)
+        SignatureSettingsScreen(state, onEvent, keyboard)
     }
 }
 
@@ -196,13 +212,17 @@ private class MailboxTransfers(
 )
 
 @Composable
-private fun collectMailboxTransfers(save: MessageSaveViewModel?, moves: MailMoveViewModel?): MailboxTransfers =
-    MailboxTransfers(
-        save?.state?.collectAsState()?.value,
-        { save?.event(it) },
-        moves?.state?.collectAsState()?.value,
-        { moves?.event(it) },
-    )
+private fun collectMailboxTransfers(
+    saveState: StateFlow<MessageSaveState>?,
+    onSave: (MessageSaveEvent) -> Unit,
+    moveState: StateFlow<MailMoveUiState>?,
+    onMove: (MailMoveEvent) -> Unit,
+): MailboxTransfers = MailboxTransfers(
+    saveState?.collectAsState()?.value,
+    onSave,
+    moveState?.collectAsState()?.value,
+    onMove,
+)
 
 @Composable
 private fun MailboxDestination(

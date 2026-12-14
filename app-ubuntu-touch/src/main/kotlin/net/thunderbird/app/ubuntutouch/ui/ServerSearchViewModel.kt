@@ -6,8 +6,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -23,6 +21,7 @@ import net.thunderbird.app.ubuntutouch.UtMailAccount
 import net.thunderbird.app.ubuntutouch.applyMaliitEdit
 import net.thunderbird.app.ubuntutouch.mailCacheBinding
 import net.thunderbird.app.ubuntutouch.search
+import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.account.AccountId
 
 internal data class ServerSearchState(
@@ -59,9 +58,11 @@ internal class ServerSearchViewModel(
     private val operations: ServerSearchOperations,
     private val accounts: UtAccountManager,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
-) : AutoCloseable {
-    private val mutableState = MutableStateFlow(ServerSearchState())
-    val state = mutableState.asStateFlow()
+) : BaseViewModel<ServerSearchState, ServerSearchEvent, Nothing>(initialState = ServerSearchState()),
+    AutoCloseable {
+    private var uiState: ServerSearchState
+        get() = state.value
+        set(value) = updateState { value }
     private var owner: UtMailAccount? = null
     private var active: MailOperation? = null
     private var closed = false
@@ -73,7 +74,7 @@ internal class ServerSearchViewModel(
                 if (expected != null && current.none { it == expected }) {
                     active?.cancelIn(scope)
                     owner = null
-                    mutableState.value = ServerSearchState(
+                    uiState = ServerSearchState(
                         busy = state.value.busy,
                         cancelling = state.value.busy,
                         notice = "Account changed or removed. Return to mailboxes and search again.",
@@ -83,7 +84,7 @@ internal class ServerSearchViewModel(
         }
     }
 
-    fun event(event: ServerSearchEvent) {
+    override fun event(event: ServerSearchEvent) {
         if (closed) return
         if (event == ServerSearchEvent.Cancel) {
             background()
@@ -104,7 +105,7 @@ internal class ServerSearchViewModel(
                 edit(applyMaliitEdit(current.input, event.edit))
             }
 
-            ServerSearchEvent.FullText -> mutableState.value = current.copy(
+            ServerSearchEvent.FullText -> uiState = current.copy(
                 fullText = !current.fullText,
                 results = null,
                 content = null,
@@ -117,7 +118,7 @@ internal class ServerSearchViewModel(
                 execute(current, event.uid)
             }
 
-            ServerSearchEvent.Back -> mutableState.value = current.copy(content = null, notice = null)
+            ServerSearchEvent.Back -> uiState = current.copy(content = null, notice = null)
 
             ServerSearchEvent.Cancel -> Unit
         }
@@ -127,26 +128,26 @@ internal class ServerSearchViewModel(
         val account = accounts.findById(request.account)
         if (account == null) {
             owner = null
-            mutableState.value = ServerSearchState(notice = "Account unavailable. Return to mailboxes.")
+            uiState = ServerSearchState(notice = "Account unavailable. Return to mailboxes.")
         } else {
             val current = state.value
             if (owner == account && current.folder == request.folder) {
-                mutableState.value = current.copy(content = null)
+                uiState = current.copy(content = null)
             } else {
-                mutableState.value = ServerSearchState(account.id, account.displayName, request.folder)
+                uiState = ServerSearchState(account.id, account.displayName, request.folder)
             }
             owner = account
         }
     }
 
     private fun edit(value: TextFieldValue) {
-        mutableState.value = state.value.copy(input = value, results = null, content = null, notice = null)
+        uiState = state.value.copy(input = value, results = null, content = null, notice = null)
     }
 
     private fun search(current: ServerSearchState) {
         val query = runCatching { ServerMailQuery(current.input.text, current.fullText) }.getOrNull()
         if (query == null) {
-            mutableState.value = current.copy(
+            uiState = current.copy(
                 notice = "Enter 1–512 characters without line breaks or control characters.",
             )
         } else {
@@ -159,7 +160,7 @@ internal class ServerSearchViewModel(
         val folder = initial.folder ?: return
         val operation = MailOperation()
         active = operation
-        mutableState.value = initial.copy(busy = true, cancelling = false, notice = null)
+        uiState = initial.copy(busy = true, cancelling = false, notice = null)
         scope.launch {
             try {
                 check(accounts.findById(snapshot.id) == snapshot)
@@ -178,11 +179,11 @@ internal class ServerSearchViewModel(
                 }
                 operation.ensureActive()
                 check(owner == snapshot && accounts.findById(snapshot.id) == snapshot)
-                mutableState.value = loaded.copy(busy = false, cancelling = false, notice = null)
+                uiState = loaded.copy(busy = false, cancelling = false, notice = null)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (_: Exception) {
-                mutableState.value = if (owner != snapshot) {
+                uiState = if (owner != snapshot) {
                     ServerSearchState(notice = "Account changed or removed. Return to mailboxes and search again.")
                 } else {
                     initial.copy(
@@ -203,7 +204,7 @@ internal class ServerSearchViewModel(
 
     fun background() {
         active?.cancelIn(scope)
-        if (active != null) mutableState.value = state.value.copy(cancelling = true)
+        if (active != null) uiState = state.value.copy(cancelling = true)
     }
     suspend fun flushForClose(): Boolean {
         background()

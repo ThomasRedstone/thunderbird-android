@@ -11,6 +11,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import net.thunderbird.app.ubuntutouch.ui.ComposerViewModel
+import net.thunderbird.app.ubuntutouch.ui.SignatureSettingsEvent
+import net.thunderbird.app.ubuntutouch.ui.SignatureSettingsViewModel
 import net.thunderbird.feature.account.AccountIdFactory
 
 /** Synthetic private SQLite only; no real credentials, recipient, server or production settings are read. */

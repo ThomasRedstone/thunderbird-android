@@ -1,5 +1,8 @@
 package net.thunderbird.app.ubuntutouch
 
+import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
+import net.thunderbird.app.ubuntutouch.ui.LiveMailState
+
 internal fun handleSourceEvent(
     event: LiveMailEvent,
     current: LiveMailState,

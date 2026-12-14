@@ -38,15 +38,14 @@ class MessageBodyHtmlTest {
     fun setUp() {
         previousMime = BinaryTempFileBody.getTempDirectory()
         BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
-        val koin = startKoin {
-            modules(
-                appCompositionDiModule,
-                messageHtmlModule,
-                module {
-                    single<Logger> { DefaultLogger(sink = ConsoleLogSink()) }
-                },
-            )
-        }.koin
+        val graph = listOf(
+            appCompositionDiModule,
+            messageHtmlDiModule,
+            module {
+                single<Logger> { DefaultLogger(sink = ConsoleLogSink()) }
+            },
+        )
+        val koin = startKoin { modules(graph) }.koin
         runBlocking { initializeBundledFeatureFlags(koin) }
         flags = koin.get()
         testSubject = koin.get()

@@ -19,6 +19,13 @@ import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import kotlinx.coroutines.runBlocking
 import net.thunderbird.app.composition.appCompositionDiModule
+import net.thunderbird.app.ubuntutouch.ui.AccountSetupViewModel
+import net.thunderbird.app.ubuntutouch.ui.ComposerViewModel
+import net.thunderbird.app.ubuntutouch.ui.LiveMailViewModel
+import net.thunderbird.app.ubuntutouch.ui.MailApplicationScreen
+import net.thunderbird.app.ubuntutouch.ui.MailMoveViewModel
+import net.thunderbird.app.ubuntutouch.ui.ServerSearchViewModel
+import net.thunderbird.app.ubuntutouch.ui.SignatureSettingsViewModel
 import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.components.core.logging.console.ConsoleLogSink
@@ -90,7 +97,7 @@ fun main() {
 private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
     modules(
         appCompositionDiModule,
-        messageHtmlModule,
+        messageHtmlDiModule,
         module {
             single { MailDatabase(mailDatabasePath()) }
             single { AccountSettingsStorage(get()) }
@@ -148,8 +155,8 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single<Logger> { DefaultLogger(sink = ConsoleLogSink()) }
             single { MaliitKeyboard(get()) }
         },
-        utDrawerModule,
-        utAccountSetupModule,
+        utDrawerDiModule,
+        utAccountSetupDiModule,
         featureNavigationDrawerDropdownDiModule,
     )
 }.koin

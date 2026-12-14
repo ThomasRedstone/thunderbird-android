@@ -3,6 +3,8 @@ package net.thunderbird.app.ubuntutouch
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
+import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
+import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Test
 

@@ -1,0 +1,131 @@
+package net.thunderbird.app.ubuntutouch
+
+import app.k9mail.feature.account.common.domain.entity.Account
+import app.k9mail.feature.account.common.domain.entity.AccountOptions
+import app.k9mail.feature.account.setup.AccountSetupExternalContract.AccountCreator
+import app.k9mail.feature.account.setup.AccountSetupExternalContract.AccountCreator.AccountCreatorResult
+import app.k9mail.feature.onboarding.migration.api.OnboardingMigrationManager
+import assertk.assertThat
+import assertk.assertions.isEqualTo
+import assertk.assertions.isInstanceOf
+import assertk.assertions.isNull
+import com.fsck.k9.mail.AuthType
+import com.fsck.k9.mail.ConnectionSecurity
+import com.fsck.k9.mail.ServerSettings
+import kotlinx.coroutines.runBlocking
+import net.thunderbird.components.core.logging.Logger
+import net.thunderbird.core.common.provider.AppNameProvider
+import net.thunderbird.feature.account.AccountIdFactory
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.koin.core.Koin
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
+
+class UtAccountSetupDiModuleTest {
+    @get:Rule val directory = TemporaryFolder()
+
+    private var database: MailDatabase? = null
+
+    @After
+    fun tearDown() {
+        stopKoin()
+        database?.close()
+    }
+
+    private fun koin(): Koin {
+        val db = MailDatabase(directory.root.toPath().resolve("mail.sqlite")).also { database = it }
+        return startKoin {
+            modules(
+                module {
+                    single<Logger> { silentEngineLogger }
+                    single { UtAccountManager(AccountSettingsStorage(db), FakeCredentialStore()) }
+                },
+                utAccountSetupDiModule,
+            )
+        }.koin
+    }
+
+    @Test
+    fun `every wizard and onboarding view model resolves`() {
+        val koin = koin()
+        WIZARD_VIEW_MODELS.forEach { name -> koin.get<Any>(Class.forName(name).kotlin) }
+        koin.get<OnboardingMigrationManager>()
+        koin.get<AppNameProvider>()
+    }
+
+    @Test
+    fun `a wizard password account is saved with its passwords in the credential store`() = runBlocking {
+        val koin = koin()
+        val id = AccountIdFactory.create()
+        val result = koin.get<AccountCreator>().createAccount(
+            Account(
+                id = id,
+                emailAddress = "user@example.invalid",
+                incomingServerSettings = server("imap", 993, "incoming-secret"),
+                outgoingServerSettings = server("smtp", 465, "outgoing-secret"),
+                authorizationState = null,
+                specialFolderSettings = null,
+                options = AccountOptions("Work", "User", null, 15, 25, false),
+            ),
+        )
+
+        assertThat(result).isEqualTo(AccountCreatorResult.Success(id))
+        val manager = koin.get<UtAccountManager>()
+        val saved = checkNotNull(manager.findById(id))
+        assertThat(saved.displayName).isEqualTo("User")
+        assertThat(saved.incoming.password).isNull()
+        assertThat(saved.outgoing.password).isNull()
+        assertThat(manager.passwords(id).incoming).isEqualTo("incoming-secret")
+        assertThat(manager.passwords(id).outgoing).isEqualTo("outgoing-secret")
+    }
+
+    @Test
+    fun `an OAuth account is refused rather than saved half-configured`() = runBlocking {
+        val koin = koin()
+        val result = koin.get<AccountCreator>().createAccount(
+            Account(
+                id = AccountIdFactory.create(),
+                emailAddress = "user@example.invalid",
+                incomingServerSettings = server("imap", 993, null).copy(authenticationType = AuthType.XOAUTH2),
+                outgoingServerSettings = server("smtp", 465, null).copy(authenticationType = AuthType.XOAUTH2),
+                authorizationState = null,
+                specialFolderSettings = null,
+                options = AccountOptions("Work", "User", null, 15, 25, false),
+            ),
+        )
+
+        assertThat(result).isInstanceOf(AccountCreatorResult.Error::class)
+        assertThat(koin.get<UtAccountManager>().findAll().size).isEqualTo(0)
+    }
+
+    private fun server(type: String, port: Int, password: String?) = ServerSettings(
+        type,
+        "mail.example.invalid",
+        port,
+        ConnectionSecurity.SSL_TLS_REQUIRED,
+        AuthType.PLAIN,
+        "user@example.invalid",
+        password,
+        null,
+    )
+
+    private companion object {
+        val WIZARD_VIEW_MODELS = listOf(
+            "app.k9mail.feature.account.setup.ui.autodiscovery.AccountAutoDiscoveryViewModel",
+            "app.k9mail.feature.account.setup.ui.specialfolders.SpecialFoldersViewModel",
+            "app.k9mail.feature.account.setup.ui.options.display.DisplayOptionsViewModel",
+            "app.k9mail.feature.account.setup.ui.options.sync.SyncOptionsViewModel",
+            "app.k9mail.feature.account.setup.ui.createaccount.CreateAccountViewModel",
+            "app.k9mail.feature.account.server.validation.ui.IncomingServerValidationViewModel",
+            "app.k9mail.feature.account.server.validation.ui.OutgoingServerValidationViewModel",
+            "app.k9mail.feature.account.server.certificate.ui.ServerCertificateErrorViewModel",
+            "net.thunderbird.feature.account.server.settings.ui.incoming.IncomingServerSettingsViewModel",
+            "net.thunderbird.feature.account.server.settings.ui.outgoing.OutgoingServerSettingsViewModel",
+            "app.k9mail.feature.onboarding.permissions.ui.PermissionsViewModel",
+        )
+    }
+}

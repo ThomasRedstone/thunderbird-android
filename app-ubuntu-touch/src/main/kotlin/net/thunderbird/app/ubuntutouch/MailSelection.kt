@@ -1,5 +1,7 @@
 package net.thunderbird.app.ubuntutouch
 
+import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
+import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
 

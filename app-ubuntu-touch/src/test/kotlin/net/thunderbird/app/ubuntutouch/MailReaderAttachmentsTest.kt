@@ -1,6 +1,8 @@
 package net.thunderbird.app.ubuntutouch
 
 import androidx.compose.ui.test.assertIsDisplayed
+import net.thunderbird.app.ubuntutouch.ui.LiveMailScreen
+import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.components.ui.bolt.atom.Surface
 import net.thunderbird.components.ui.bolt.theme.thunderbird.ThunderbirdBoltTheme
 import net.thunderbird.components.ui.testing.ComposeUiTestHarness

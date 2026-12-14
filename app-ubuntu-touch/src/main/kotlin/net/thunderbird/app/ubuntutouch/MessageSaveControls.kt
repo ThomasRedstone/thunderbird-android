@@ -8,6 +8,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import net.thunderbird.app.ubuntutouch.ui.LiveMailState
+import net.thunderbird.app.ubuntutouch.ui.MessageSaveEvent
+import net.thunderbird.app.ubuntutouch.ui.MessageSaveState
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 

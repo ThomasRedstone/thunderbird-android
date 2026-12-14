@@ -7,6 +7,7 @@ import java.nio.file.attribute.PosixFilePermissions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import net.thunderbird.app.ubuntutouch.ui.MessageSaveViewModel
 
 /** One application-owned transfer model and connection, independent of mailbox navigation. Construct on IO. */
 internal class MessageSaveRuntime(

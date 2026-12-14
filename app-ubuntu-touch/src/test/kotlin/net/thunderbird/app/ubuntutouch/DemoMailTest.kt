@@ -5,6 +5,8 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEmpty
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import net.thunderbird.app.ubuntutouch.ui.DemoMailEvent
+import net.thunderbird.app.ubuntutouch.ui.DemoMailViewModel
 import org.junit.Test
 
 class DemoMailTest {

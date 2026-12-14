@@ -34,7 +34,7 @@ internal class ForegroundMailSessionFactory(
     logger: Logger,
     mimeDirectory: Path = Path.of(System.getProperty("java.io.tmpdir"), "mail-mime"),
     private val oauth: OAuthMailAuthentication? = null,
-    private val stores: UtMessageStoreProvider? = null,
+    private val stores: UtMessageStoreProvider,
 ) {
     private val engineLogger: Logger = initializeMailRuntime(logger, mimeDirectory)
 
@@ -104,19 +104,11 @@ internal class ForegroundMailSessionFactory(
     }
 
     /**
-     * Where sync, search results and the connection stamp are written: Thunderbird's store when one is configured,
-     * mirrored into the older cache, with each message's connection recorded.
+     * Where sync, search results and the connection stamp are written: Thunderbird's store, with each message's
+     * connection recorded.
      */
-    fun syncStorage(id: AccountId, binding: String): BackendStorage {
-        val legacy = PersistentBackendStorage(database, id.toString(), binding)
-        return stores?.let {
-            MirroredBackendStorage(
-                it.backendStorage(id),
-                legacy,
-                MirrorOrigins(MessageOriginStore(database), id, binding),
-            )
-        } ?: legacy
-    }
+    fun syncStorage(id: AccountId, binding: String): BackendStorage =
+        OriginRecordingBackendStorage(stores.backendStorage(id), MessageOriginStore(database), id, binding)
 
     private fun moveHandoff(
         account: UtMailAccount,

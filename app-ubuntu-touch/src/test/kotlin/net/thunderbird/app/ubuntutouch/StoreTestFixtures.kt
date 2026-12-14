@@ -12,9 +12,9 @@ import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountId
 
 /**
- * Test fixtures that seed mail the way sync does: through the mirrored storage onto Thunderbird's own store (and the
- * older cache it still mirrors into), with each message's connection recorded. Tests that move, flag, file or search
- * messages read the result back from the store, so they must not write the older cache tables directly.
+ * Test fixtures that seed mail the way sync does: through the origin-recording storage onto Thunderbird's own
+ * store, with each message's connection recorded. Tests that move, flag, file or search messages read the result
+ * back from the store.
  */
 internal class StoreTestFixtures(val database: MailDatabase, directory: File) : AutoCloseable {
     val stores = UtMessageStoreProvider(directory.toPath(), TestLogger())
@@ -24,14 +24,8 @@ internal class StoreTestFixtures(val database: MailDatabase, directory: File) : 
     }
 
     /** The storage sync writes through, bound to [binding] (the connection's [mailCacheBinding] by default). */
-    fun storage(account: AccountId, binding: String = currentBinding(account)): MirroredBackendStorage {
-        val older = PersistentBackendStorage(database, account.toString(), binding)
-        return MirroredBackendStorage(
-            stores.backendStorage(account),
-            older,
-            MirrorOrigins(MessageOriginStore(database), account, binding),
-        )
-    }
+    fun storage(account: AccountId, binding: String = currentBinding(account)): OriginRecordingBackendStorage =
+        OriginRecordingBackendStorage(stores.backendStorage(account), MessageOriginStore(database), account, binding)
 
     fun createFolders(account: AccountId, vararg folders: FolderInfo) {
         storage(account).createFolderUpdater().use { it.createFolders(folders.toList()) }

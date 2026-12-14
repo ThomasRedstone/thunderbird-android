@@ -1,7 +1,6 @@
 package net.thunderbird.app.ubuntutouch
 
 import app.k9mail.legacy.mailstore.FolderDetailsAccessor
-import com.fsck.k9.mail.Message
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
@@ -69,22 +68,20 @@ internal interface LiveMailRepository {
     ) = download(account, folder, uid)
 }
 
-@Suppress("TooManyFunctions") // Repository contract plus cache projections.
+@Suppress("TooManyFunctions") // Repository contract plus store projections.
 internal class PersistentLiveMailRepository(
     private val database: MailDatabase,
     private val sessions: ForegroundMailSessionFactory,
+    private val stores: UtMessageStoreProvider,
     private val bodyHtml: MessageBodyHtml? = null,
-    private val stores: UtMessageStoreProvider? = null,
 ) : LiveMailRepository {
     private val actions by lazy { PendingFlagStore(database, stores) }
 
     override fun source(account: AccountId, folder: String, uid: String, offset: Long): MailSourcePage =
-        storedMessageSource(requireStores("Source inspection"), account, folder, uid, offset)
+        storedMessageSource(stores, account, folder, uid, offset)
 
     override fun respond(account: AccountId, folder: String, uid: String, mode: ResponseMode): String =
-        ResponseDraftFactory(database, requireStores("Responses")).create(account, folder, uid, mode)
-
-    private fun requireStores(use: String) = checkNotNull(stores) { "$use is unavailable without the message store" }
+        ResponseDraftFactory(database, stores).create(account, folder, uid, mode)
 
     override fun changeFlag(account: AccountId, folder: String, uid: String, flag: Flag, value: Boolean) =
         actions.enqueue(account, folder, uid, flag, value)
@@ -97,39 +94,28 @@ internal class PersistentLiveMailRepository(
     override fun pendingFlags(account: AccountId): Int = actions.list(account).size
 
     override fun folders(account: AccountId): List<MailFolder> {
-        val store = stores?.get(account)
-            ?: return database.query(
-                "SELECT server_id,name FROM folders WHERE account=? ORDER BY name",
-                account.toString(),
-            ) { MailFolder(getText(0), getText(1)) }
+        val store = stores.get(account)
         // With the store open, an empty store means nothing has been fetched yet; the older cache never stands in.
         return store.getFolders(excludeLocalOnly = true) { MailFolder(it.serverIdOrThrow(), it.name) }
             .sortedBy { it.name }
     }
 
     override fun neverChecked(account: AccountId, folder: String): Boolean {
-        val store = stores?.get(account) ?: return neverCheckedInOlderCache(account, folder)
+        val store = stores.get(account)
         // The store alone decides: a folder it lacks, has never synced or holds nothing for counts as never checked.
         val stored = storedFolder(account, folder) { it.id to it.lastChecked }
         return stored == null || stored.value.second == null || store.getMessageCount(stored.value.first) == 0
     }
 
-    private fun neverCheckedInOlderCache(account: AccountId, folder: String): Boolean {
-        val checked = storedFolder(account, folder) { it.lastChecked }
-        if (checked != null) return checked.value == null
-        return folder in storage(account).getFolderServerIds() &&
-            storage(account).getFolder(folder).lastChecked() == null
-    }
-
     override fun messages(account: AccountId, folder: String): List<MailSummary> {
-        val store = stores?.get(account) ?: return messagesInOlderCache(account, folder)
+        val store = stores.get(account)
         // With the store open, a folder it lacks has no messages yet; the older cache never stands in.
         val folderId = store.getFolderId(folder)
         return if (folderId == null) emptyList() else storedSummaries(account, folder, folderId, uid = null)
     }
 
     private fun storedSummaries(account: AccountId, folder: String, folderId: Long, uid: String?): List<MailSummary> =
-        checkNotNull(stores).get(account).getMessages(
+        stores.get(account).getMessages(
             selection = if (uid == null) "folder_id = ?" else "folder_id = ? AND messages.uid = ?",
             selectionArgs = listOfNotNull(folderId.toString(), uid).toTypedArray(),
             sortOrder = "date DESC, messages.id DESC",
@@ -150,25 +136,14 @@ internal class PersistentLiveMailRepository(
             )
         }
 
-    private fun messagesInOlderCache(account: AccountId, folder: String): List<MailSummary> {
-        val cached = storage(account).getFolder(folder)
-        return cached.getAllMessagesAndEffectiveDates().entries.sortedByDescending {
-            it.value ?: 0L
-        }.map { (uid, date) ->
-            cached.withCachedMessage(uid) { message -> summary(account, folder, cached, uid, message, date) }
-        }
-    }
-
     /** Wraps a value so a missing store folder is distinguishable from a null value read inside it. */
     private class Found<T>(val value: T)
 
     private fun <T> storedFolder(account: AccountId, folder: String, read: (FolderDetailsAccessor) -> T): Found<T>? =
-        stores?.get(account)?.getFolder(folder) { Found(read(it)) }
+        stores.get(account).getFolder(folder) { Found(read(it)) }
 
     override fun content(account: AccountId, folder: String, uid: String): MailContent {
-        // Only a repository built without the store (server-search results, which sync does not yet write to it)
-        // still reads the older cache.
-        val readers = stores ?: return contentInOlderCache(account, folder, uid)
+        val readers = stores
         val folderId = checkNotNull(readers.get(account).getFolderId(folder)) { "Folder absent from store" }
         val summary =
             storedSummaries(account, folder, folderId, uid).singleOrNull() ?: error("Message absent from store")
@@ -177,24 +152,6 @@ internal class PersistentLiveMailRepository(
             val complete = isStoredMessageComplete(message)
             MailContent(
                 summary,
-                text ?: htmlTextBody(message) ?: "No cached readable body.",
-                complete,
-                text != null,
-                if (complete) attachmentParts(message).map(::attachmentInfoWithSize) else emptyList(),
-                bodyHtml?.let { renderer -> runCatching { renderer.render(message) }.getOrNull() },
-                mailRecipients(message),
-                replyActions(message, AccountSettingsStorage(database).all().find { it.id == account }?.address),
-            )
-        }
-    }
-
-    private fun contentInOlderCache(account: AccountId, folder: String, uid: String): MailContent {
-        val cached = storage(account).getFolder(folder)
-        return cached.withCachedMessage(uid) { message ->
-            val text = plainTextBody(message)
-            val complete = Flag.X_DOWNLOADED_FULL in cached.getMessageFlags(uid)
-            MailContent(
-                summary(account, folder, cached, uid, message, cached.getAllMessagesAndEffectiveDates()[uid]),
                 text ?: htmlTextBody(message) ?: "No cached readable body.",
                 complete,
                 text != null,
@@ -243,12 +200,11 @@ internal class PersistentLiveMailRepository(
     }
 
     private fun folderServerIds(account: AccountId): List<String> =
-        stores?.get(account)?.getFolders(excludeLocalOnly = true) { it.serverIdOrThrow() }
-            ?: storage(account).getFolderServerIds()
+        stores.get(account).getFolders(excludeLocalOnly = true) { it.serverIdOrThrow() }
 
     private fun inboxServerId(account: AccountId): String? =
-        stores?.get(account)?.getFolders(excludeLocalOnly = true) { it.serverIdOrThrow() to it.type }
-            ?.firstOrNull { it.second == com.fsck.k9.mail.FolderType.INBOX }?.first
+        stores.get(account).getFolders(excludeLocalOnly = true) { it.serverIdOrThrow() to it.type }
+            .firstOrNull { it.second == com.fsck.k9.mail.FolderType.INBOX }?.first
 
     override fun refreshStartup(account: AccountId, operation: MailOperation) {
         sessions.open(account, operation).use {
@@ -259,26 +215,5 @@ internal class PersistentLiveMailRepository(
                 operation.ensureActive()
             }
         }
-    }
-
-    private fun storage(account: AccountId) = PersistentBackendStorage(database, account.toString())
-
-    private fun summary(
-        account: AccountId,
-        name: String,
-        folder: PersistentBackendFolder,
-        uid: String,
-        message: Message,
-        effectiveDate: Long?,
-    ): MailSummary {
-        val flags = actions.overlay(account, name, uid, folder.getMessageFlags(uid))
-        return MailSummary(
-            uid,
-            message.subject ?: "(No subject)",
-            message.from?.joinToString { it.toString() }.orEmpty(),
-            Flag.SEEN !in flags,
-            Flag.FLAGGED in flags,
-            effectiveDate,
-        )
     }
 }

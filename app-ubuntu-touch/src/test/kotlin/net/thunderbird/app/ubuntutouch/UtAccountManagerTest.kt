@@ -13,6 +13,7 @@ import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.ServerSettings
 import java.nio.charset.StandardCharsets
 import java.util.UUID
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
 import org.junit.Test
@@ -77,12 +78,14 @@ class UtAccountManagerTest {
     fun `removal refuses locked storage then removes only selected account and its mail`() {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val secrets = FakeCredentialStore()
-            val testSubject = UtAccountManager(AccountSettingsStorage(database), secrets)
+            val stores = UtMessageStoreProvider(directory.root.toPath(), TestLogger())
+            val testSubject =
+                UtAccountManager(AccountSettingsStorage(database), secrets, onDeleted = { stores.delete(it) })
             val first = account()
             val other = account()
             listOf(first, other).forEach { account ->
                 testSubject.createWithPasswords(account, passwords)
-                PersistentBackendStorage(database, account.id.toString()).createFolderUpdater().use {
+                stores.backendStorage(account.id).createFolderUpdater().use {
                     it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
                 }
             }
@@ -92,11 +95,10 @@ class UtAccountManagerTest {
             secrets.locked = false
             testSubject.delete(first.id)
             assertThat(testSubject.findAll()).isEqualTo(listOf(other))
-            assertThat(PersistentBackendStorage(database, first.id.toString()).getFolderServerIds()).isEmpty()
-            assertThat(
-                PersistentBackendStorage(database, other.id.toString()).getFolderServerIds(),
-            ).isEqualTo(listOf("INBOX"))
+            assertThat(stores.backendStorage(first.id).getFolderServerIds()).isEmpty()
+            assertThat(stores.backendStorage(other.id).getFolderServerIds()).isEqualTo(listOf("INBOX"))
             assertThat(secrets.values.size).isEqualTo(1)
+            stores.close()
         }
     }
 
@@ -139,11 +141,13 @@ class UtAccountManagerTest {
     fun `schema one upgrades without losing cached folders or sync checkpoints`() {
         val path = directory.root.toPath().resolve("mail.sqlite")
         MailDatabase(path).use { database ->
-            val backend = PersistentBackendStorage(database, "existing-account")
-            backend.createFolderUpdater().use {
-                it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
-            }
-            backend.setExtraNumber("checkpoint", 42)
+            // Rows the previous app versions wrote to the older cache tables, which upgrades must leave untouched.
+            database.execute(
+                "INSERT INTO folders(account,server_id,name,type) VALUES('existing-account','INBOX','Inbox','INBOX')",
+            )
+            database.execute(
+                "INSERT INTO metadata(account,folder,name,number_value) VALUES('existing-account',-1,'checkpoint',42)",
+            )
             // Reconstruct the previously committed schema boundary, retaining the real mail tables.
             database.execute("DROP TABLE sent_copies")
             database.execute("DROP TABLE sent_settings")
@@ -162,9 +166,15 @@ class UtAccountManagerTest {
         MailDatabase(path).use { database ->
             val testSubject = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
             assertThat(testSubject.findAll()).isEmpty()
-            val backend = PersistentBackendStorage(database, "existing-account")
-            assertThat(backend.getFolderServerIds()).isEqualTo(listOf("INBOX"))
-            assertThat(backend.getExtraNumber("checkpoint")).isEqualTo(42L)
+            assertThat(database.query("SELECT server_id FROM folders WHERE account='existing-account'") { getText(0) })
+                .isEqualTo(listOf("INBOX"))
+            assertThat(
+                database.query(
+                    "SELECT number_value FROM metadata WHERE account='existing-account' AND name='checkpoint'",
+                ) {
+                    getLong(0)
+                },
+            ).isEqualTo(listOf(42L))
             assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(20L)
         }
     }

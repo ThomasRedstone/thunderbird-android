@@ -69,7 +69,7 @@ internal object SearchRuntimeFixture {
                     directory.resolve("mime"),
                     stores = stores,
                 )
-            val repository = PersistentLiveMailRepository(database, sessions, stores = stores)
+            val repository = PersistentLiveMailRepository(database, sessions, stores)
             val model = withContext(Dispatchers.Main) { LiveMailViewModel(manager, repository) }
             try {
                 withContext(Dispatchers.Main) { navigate(model, primary, secondary) }

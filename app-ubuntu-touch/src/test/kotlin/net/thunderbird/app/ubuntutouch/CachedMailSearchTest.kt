@@ -13,6 +13,7 @@ import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
 import net.thunderbird.components.core.logging.LogSink
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
@@ -67,9 +68,8 @@ class CachedMailSearchTest {
         BinaryTempFileBody.setTempDirectory(directory.root)
         try {
             val path = directory.root.toPath().resolve("search.sqlite")
-            MailDatabase(path).use { database ->
-                seedSearchCache(database)
-            }
+            UtMessageStoreProvider(directory.root.toPath(), TestLogger()).use { seeding -> seedSearchCache(seeding) }
+            val stores = UtMessageStoreProvider(directory.root.toPath(), TestLogger())
             MailDatabase(path).use { database ->
                 val logger = DefaultLogger(object : LogSink {
                     override val level = LogLevel.VERBOSE
@@ -81,8 +81,9 @@ class CachedMailSearchTest {
                     JvmTrustedSocketFactory(),
                     logger,
                     directory.root.toPath(),
+                    stores = stores,
                 )
-                val testSubject = PersistentLiveMailRepository(database, sessions)
+                val testSubject = PersistentLiveMailRepository(database, sessions, stores)
                 assertThat(
                     testSubject.search(account, "INBOX", "alice café λ", {
                     }).map { it.id },
@@ -101,13 +102,14 @@ class CachedMailSearchTest {
                 assertThat(unified.map { it.account }).isEqualTo(listOf(account, account, otherAccount))
                 assertThat(testSubject.searchAccounts(listOf(otherAccount), "Otherneedle", {})).isEqualTo(emptyList())
             }
+            stores.close()
         } finally {
             BinaryTempFileBody.setTempDirectory(previous)
         }
     }
 
-    private suspend fun seedSearchCache(database: MailDatabase) {
-        val local = PersistentBackendStorage(database, account.toString())
+    private suspend fun seedSearchCache(stores: UtMessageStoreProvider) {
+        val local = stores.backendStorage(account)
         local.createFolderUpdater().use {
             it.createFolders(
                 listOf(
@@ -133,7 +135,7 @@ class CachedMailSearchTest {
                 .apply { uid = "1" },
             MessageDownloadState.FULL,
         )
-        val other = PersistentBackendStorage(database, otherAccount.toString())
+        val other = stores.backendStorage(otherAccount)
         other.createFolderUpdater().use {
             it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
         }

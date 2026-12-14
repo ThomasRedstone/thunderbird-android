@@ -45,8 +45,7 @@ class StoreBackedSyncTest {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             UtMessageStoreProvider(directory.root.toPath(), TestLogger()).use { stores ->
                 val (account, manager) = createAccount(database)
-                val legacy = PersistentBackendStorage(database, account.toString())
-                val testSubject = MirroredBackendStorage(stores.backendStorage(account), legacy)
+                val testSubject = stores.backendStorage(account)
                 testSubject.createFolderUpdater().use {
                     it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
                 }
@@ -59,7 +58,6 @@ class StoreBackedSyncTest {
                 folder.setLastChecked(5L)
 
                 assertThat(stores.get(account).getMessageServerIds(1L)).isEqualTo(setOf("1", "2"))
-                assertThat(legacy.getFolder("INBOX").getMessageServerIds()).isEqualTo(setOf("1", "2"))
 
                 val repository = PersistentLiveMailRepository(
                     database,
@@ -79,35 +77,7 @@ class StoreBackedSyncTest {
                 assertThat(listed.map { it.id }).containsExactly("2", "1")
                 assertThat(listed.map { it.subject }).containsExactly("Newer", "Older")
                 assertThat(listed.map { it.unread }).containsExactly(false, true)
-                // The list came from the store: removing the mirror's copy changes nothing.
-                legacy.getFolder("INBOX").clearAllMessages()
-                assertThat(repository.messages(account, "INBOX").size).isEqualTo(2)
                 assertThat(stores.get(account).getMessageFlags(1L, "2").contains(Flag.SEEN)).isTrue()
-            }
-        }
-    }
-
-    @Test
-    fun `folders already in the older cache do not break the first sync into the store`() = runTest {
-        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
-            UtMessageStoreProvider(directory.root.toPath(), TestLogger()).use { stores ->
-                val account = AccountIdFactory.create()
-                val legacy = PersistentBackendStorage(database, account.toString())
-                legacy.createFolderUpdater().use {
-                    it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
-                }
-                legacy.getFolder(
-                    "INBOX",
-                ).saveMessage(message("1", "Cached", "Mon, 26 Oct 2026 01:00:00 +0000"), MessageDownloadState.FULL)
-                val testSubject = MirroredBackendStorage(stores.backendStorage(account), legacy)
-                assertThat(testSubject.getFolderServerIds()).isEqualTo(emptyList())
-                testSubject.createFolderUpdater().use {
-                    it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
-                }
-                testSubject.getFolder("INBOX")
-                    .saveMessage(message("1", "Cached", "Mon, 26 Oct 2026 01:00:00 +0000"), MessageDownloadState.FULL)
-                assertThat(testSubject.getFolder("INBOX").getMessageServerIds()).isEqualTo(setOf("1"))
-                assertThat(legacy.getFolder("INBOX").getMessageServerIds()).isEqualTo(setOf("1"))
             }
         }
     }
@@ -117,13 +87,15 @@ class StoreBackedSyncTest {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             UtMessageStoreProvider(directory.root.toPath(), TestLogger()).use { stores ->
                 val (account, manager) = createAccount(database)
-                val legacy = PersistentBackendStorage(database, account.toString())
-                legacy.createFolderUpdater().use {
-                    it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
-                }
-                legacy.getFolder("INBOX").setLastChecked(9L)
-                legacy.getFolder("INBOX")
-                    .saveMessage(message("1", "Cached", "Mon, 26 Oct 2026 01:00:00 +0000"), MessageDownloadState.FULL)
+                // Rows an earlier version wrote to the older cache tables; they must never stand in for the store.
+                database.execute(
+                    "INSERT INTO folders(account,server_id,name,type) VALUES(?,'INBOX','Inbox','INBOX')",
+                    account.toString(),
+                )
+                database.execute(
+                    "INSERT INTO messages(folder,uid,mime) SELECT id,'1',x'00' FROM folders WHERE account=?",
+                    account.toString(),
+                )
                 val repository = PersistentLiveMailRepository(
                     database,
                     ForegroundMailSessionFactory(
@@ -185,8 +157,7 @@ class StoreBackedSyncTest {
                     ),
                     stores = stores,
                 )
-                assertThat(PersistentBackendStorage(database, account.toString()).getFolderServerIds())
-                    .isEqualTo(emptyList())
+                assertThat(database.query("SELECT count(*) FROM folders") { getLong(0) }.single()).isEqualTo(0L)
                 assertThat(repository.messages(account, "INBOX").map { it.subject }.toSet())
                     .isEqualTo(setOf("Stored only", "Header only"))
                 val full = repository.content(account, "INBOX", "7")

@@ -118,7 +118,7 @@ object ConfinedMoveProtocolProbe {
             it.sync("INBOX")
             it.sync("Archive")
         }
-        val repository = PersistentLiveMailRepository(database, sessions)
+        val repository = PersistentLiveMailRepository(database, sessions, stores)
         val original = repository.messages(account.id, "INBOX").single()
         val uid = original.id
         val operations = PersistentMailMoveOperations(database, accounts, sessions, stores)

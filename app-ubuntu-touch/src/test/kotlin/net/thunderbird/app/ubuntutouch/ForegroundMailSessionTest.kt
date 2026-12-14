@@ -94,8 +94,8 @@ class ForegroundMailSessionTest {
         assertThat(content.complete).isTrue()
         assertThat(content.body.trim()).isEqualTo("Controlled selected body")
         assertThat(content.summary.unread).isTrue()
-        assertThat(database.query("SELECT count(*) FROM messages") { getLong(0) }.single()).isEqualTo(1L)
         val cache = stores.backendStorage(account.id).getFolder("INBOX")
+        assertThat(cache.getMessageServerIds()).isEqualTo(setOf(selected.id))
         assertThat(cache.getFolderExtraNumber("imapUidValidity")).isEqualTo(results.generation)
         assertThat(MessageOriginStore(database).binding(account.id, "INBOX", selected.id)).isEqualTo(results.binding)
         withOracleInbox(expungeOnClose = false) { inbox ->
@@ -140,7 +140,8 @@ class ForegroundMailSessionTest {
                 testSubject.open(results, results.messages.single().id, MailOperation())
             }.isFailure,
         ).isTrue()
-        assertThat(database.query("SELECT count(*) FROM messages") { getLong(0) }.single()).isEqualTo(0L)
+        assertThat(stores.backendStorage(account.id).getFolder("INBOX").getMessageServerIds())
+            .isEqualTo(emptySet())
     }
 
     @Test
@@ -149,7 +150,8 @@ class ForegroundMailSessionTest {
         val testSubject = serverSearchOperations()
         val results = testSubject.search(account.id, "INBOX", ServerMailQuery("Needle"), MailOperation())
         database.execute(
-            "CREATE TRIGGER fail_search_cache BEFORE INSERT ON messages BEGIN SELECT RAISE(ABORT,'fixture'); END",
+            "CREATE TRIGGER fail_search_cache BEFORE INSERT ON message_origins " +
+                "BEGIN SELECT RAISE(ABORT,'fixture'); END",
         )
         assertThat(
             runCatching {
@@ -174,7 +176,8 @@ class ForegroundMailSessionTest {
                 testSubject.open(results, results.messages.single().id, MailOperation())
             }.isFailure,
         ).isTrue()
-        assertThat(database.query("SELECT count(*) FROM messages") { getLong(0) }.single()).isEqualTo(0L)
+        assertThat(stores.backendStorage(account.id).getFolder("INBOX").getMessageServerIds())
+            .isEqualTo(emptySet())
     }
 
     @Test
@@ -189,7 +192,8 @@ class ForegroundMailSessionTest {
             }.isFailure,
         ).isTrue()
         assertThat(runCatching { testSubject.open(results, "4294967295", MailOperation()) }.isFailure).isTrue()
-        assertThat(database.query("SELECT count(*) FROM messages") { getLong(0) }.single()).isEqualTo(0L)
+        assertThat(stores.backendStorage(account.id).getFolder("INBOX").getMessageServerIds())
+            .isEqualTo(emptySet())
     }
 
     private fun serverSearchOperations(): PersistentServerSearchOperations {
@@ -361,7 +365,7 @@ class ForegroundMailSessionTest {
             it.sync("INBOX")
             it.sync("Move fixture target")
         }
-        val storage = PersistentBackendStorage(database, account.id.toString())
+        val storage = stores.backendStorage(account.id)
         assertThat(storage.getFolder("INBOX").isMessagePresent(key.uid)).isFalse()
         assertThat(storage.getFolder("Move fixture target").getMessageServerIds().size).isEqualTo(1)
         assertThat(logEvents).isEqualTo(0)
@@ -401,7 +405,7 @@ class ForegroundMailSessionTest {
             assertThat(runCatching { testSubject.run(outcome, MailOperation()) }.isFailure).isTrue()
             withOracleMoveTarget { assertThat(it.messageCount).isEqualTo(1) }
             assertThat(
-                PersistentBackendStorage(database, account.id.toString()).getFolder("INBOX").isMessagePresent(key.uid),
+                stores.backendStorage(account.id).getFolder("INBOX").isMessagePresent(key.uid),
             ).isTrue()
             val operations = PersistentMailMoveOperations(database, accounts, sessions, stores)
             assertThat(operations.overview(null).history.single().move.state).isEqualTo(MailMoveState.UNKNOWN)
@@ -463,11 +467,9 @@ class ForegroundMailSessionTest {
     @Test
     fun `failed source verification retains old cache and cannot authorize a move for the new connection`() {
         val key = prepareMoveSource()
-        val folder = PersistentBackendStorage(database, account.id.toString()).getFolder("INBOX")
-        val original = database.query("SELECT mime FROM messages WHERE folder=? AND uid=?", folder.id, key.uid) {
-            getBlob(0)
-        }.single()
-        val origin = folder.messageBinding(key.uid)
+        val folder = stores.backendStorage(account.id).getFolder("INBOX")
+        val original = checkNotNull(StoreMailReads(stores).raw(account.id, "INBOX", key.uid))
+        val origin = MessageOriginStore(database).binding(account.id, "INBOX", key.uid)
         val material = StartTlsMaterial(directory.root.toPath())
         StartTlsGateway(true, server.imap.port, material.context, dropFetchBody = true).use { gateway ->
             accounts.updateSync(account.id) {
@@ -492,11 +494,9 @@ class ForegroundMailSessionTest {
                 }.isFailure,
             ).isTrue()
             sessions.open(account.id).use { it.sync("Move fixture target") }
-            val retained = database.query("SELECT mime FROM messages WHERE folder=? AND uid=?", folder.id, key.uid) {
-                getBlob(0)
-            }.single()
+            val retained = checkNotNull(StoreMailReads(stores).raw(account.id, "INBOX", key.uid))
             assertThat(retained.contentEquals(original)).isTrue()
-            assertThat(folder.messageBinding(key.uid)).isEqualTo(origin)
+            assertThat(MessageOriginStore(database).binding(account.id, "INBOX", key.uid)).isEqualTo(origin)
             assertThat(
                 runCatching {
                     MailMoveStore(database, stores).enqueue(key, "Move fixture target")
@@ -511,10 +511,8 @@ class ForegroundMailSessionTest {
     @Test
     fun `retained source survives failed destination sync and releases only after verified cached recovery`() {
         val key = prepareMoveSource()
-        val source = PersistentBackendStorage(database, account.id.toString()).getFolder("INBOX")
-        val raw = database.query("SELECT mime FROM messages WHERE folder=? AND uid=?", source.id, key.uid) {
-            getBlob(0)
-        }.single()
+        val source = stores.backendStorage(account.id).getFolder("INBOX")
+        val raw = checkNotNull(StoreMailReads(stores).raw(account.id, "INBOX", key.uid))
         val store = MailMoveStore(database, stores)
         val queued = store.enqueue(key, "Move fixture target")
         val complete = MailMoveRunner(store, SessionMailMoveTransport(factory())).run(queued, MailOperation())
@@ -534,7 +532,7 @@ class ForegroundMailSessionTest {
         assertThat(retained.info(account.id, complete.id)?.complete).isEqualTo(true)
         assertThat(runCatching { retained.releaseAfterDestinationCache(complete, "missing") }.isFailure).isTrue()
         factory().open(account.id).use { it.sync("Move fixture target") }
-        val target = PersistentBackendStorage(database, account.id.toString()).getFolder("Move fixture target")
+        val target = stores.backendStorage(account.id).getFolder("Move fixture target")
         retained.releaseAfterDestinationCache(complete, target.getMessageServerIds().single())
         assertThat(retained.info(account.id, complete.id)).isEqualTo(null)
         assertThat(target.getMessageServerIds().size).isEqualTo(1)
@@ -561,6 +559,15 @@ class ForegroundMailSessionTest {
         withOracleMoveTarget { assertThat(it.messageCount).isEqualTo(1) }
     }
 
+    private fun storedSubject(uid: String, folder: String = "INBOX"): String? =
+        stores.withStoredMessage(account.id, folder, uid) { it.subject }
+
+    /** The decoded text/plain body of a stored message. */
+    private fun storedPlainPart(uid: String, folder: String = "INBOX"): String =
+        stores.withStoredMessage(account.id, folder, uid) {
+            engineMessageExtractor.getTextFromPart(MimeUtility.findFirstPartByMimeType(it, "text/plain"))
+        }.orEmpty()
+
     private fun prepareMoveSource(): MailMessageKey {
         deliver("Move fixture", "Move controlled body λ")
         withOracleInbox { inbox ->
@@ -572,7 +579,7 @@ class ForegroundMailSessionTest {
             it.sync("INBOX")
             it.sync("Move fixture target")
         }
-        val messages = PersistentLiveMailRepository(database, factory(), stores = stores).messages(account.id, "INBOX")
+        val messages = PersistentLiveMailRepository(database, factory(), stores).messages(account.id, "INBOX")
         return MailMessageKey(account.id, "INBOX", messages.single { it.subject == "Move fixture" }.id)
     }
 
@@ -593,12 +600,12 @@ class ForegroundMailSessionTest {
             session.refreshFolders()
             session.sync("INBOX")
         }
-        val storage = PersistentBackendStorage(database, account.id.toString())
+        val storage = stores.backendStorage(account.id)
         val inbox = storage.getFolder("INBOX")
         val firstUid = inbox.getMessageServerIds().single()
-        assertThat(inbox.readMessage(firstUid)?.subject).isEqualTo("First")
-        val firstBody = MimeUtility.findFirstPartByMimeType(inbox.readMessage(firstUid)!!, "text/plain")
-        assertThat(engineMessageExtractor.getTextFromPart(firstBody).trim()).isEqualTo("First controlled body")
+        assertThat(storedSubject(firstUid)).isEqualTo("First")
+        val firstBody = storedPlainPart(firstUid)
+        assertThat(firstBody.trim()).isEqualTo("First controlled body")
         assertThat(Flag.X_DOWNLOADED_FULL in inbox.getMessageFlags(firstUid)).isTrue()
         deliver("Second", "Second controlled body")
         testSubject.open(account.id).use { it.sync("INBOX") }
@@ -614,9 +621,9 @@ class ForegroundMailSessionTest {
         assertThat(Flag.SEEN in inbox.getMessageFlags(firstUid)).isTrue()
         database.close()
         database = MailDatabase(directory.root.toPath().resolve("mail.sqlite"))
-        val reopened = PersistentBackendStorage(database, account.id.toString()).getFolder("INBOX")
-        assertThat(reopened.readMessage(firstUid)?.subject).isEqualTo("First")
-        val repository = PersistentLiveMailRepository(database, factory(), stores = stores)
+        val reopened = stores.backendStorage(account.id).getFolder("INBOX")
+        assertThat(storedSubject(firstUid)).isEqualTo("First")
+        val repository = PersistentLiveMailRepository(database, factory(), stores)
         assertThat(repository.folders(account.id).any { it.id == "INBOX" }).isTrue()
         assertThat(repository.messages(account.id, "INBOX").single().unread).isFalse()
         val content = repository.content(account.id, "INBOX", firstUid)
@@ -696,7 +703,7 @@ class ForegroundMailSessionTest {
             authenticated.open(account.id).use { it.checkSettings() }
         }.exceptionOrNull()
         assertThat(authenticationFailure).isNotNull().isInstanceOf(AuthenticationFailedException::class.java)
-        assertThat(PersistentBackendStorage(database, account.id.toString()).getFolderServerIds().isEmpty()).isTrue()
+        assertThat(stores.backendStorage(account.id).getFolderServerIds().isEmpty()).isTrue()
         assertThat(logEvents).isEqualTo(0)
     }
 
@@ -708,13 +715,13 @@ class ForegroundMailSessionTest {
             it.refreshFolders()
             it.sync("INBOX")
         }
-        val folder = PersistentBackendStorage(database, account.id.toString()).getFolder("INBOX")
+        val folder = stores.backendStorage(account.id).getFolder("INBOX")
         val uid = folder.getMessageServerIds().single()
         val unavailablePort = java.net.ServerSocket(0).use { it.localPort }
         accounts.updateSync(account.id) { it.copy(incoming = it.incoming.copy(port = unavailablePort)) }
         assertThat(runCatching { testSubject.open(account.id).use { it.sync("INBOX") } }.isFailure).isTrue()
         assertThat(folder.getMessageServerIds()).isEqualTo(setOf(uid))
-        assertThat(folder.readMessage(uid)?.subject).isEqualTo("Cached")
+        assertThat(storedSubject(uid)).isEqualTo("Cached")
         assertThat(logEvents).isEqualTo(0)
     }
 
@@ -727,13 +734,13 @@ class ForegroundMailSessionTest {
             it.refreshFolders()
             it.sync("INBOX")
         }
-        val folder = PersistentBackendStorage(database, account.id.toString()).getFolder("INBOX")
+        val folder = stores.backendStorage(account.id).getFolder("INBOX")
         val uid = folder.getMessageServerIds().single()
         assertThat(Flag.X_DOWNLOADED_PARTIAL in folder.getMessageFlags(uid)).isTrue()
         testSubject.open(account.id).use { it.downloadMessage("INBOX", uid) }
         assertThat(Flag.X_DOWNLOADED_FULL in folder.getMessageFlags(uid)).isTrue()
-        val part = MimeUtility.findFirstPartByMimeType(folder.readMessage(uid)!!, "text/plain")
-        assertThat(engineMessageExtractor.getTextFromPart(part).replace("\r\n", "\n").trim())
+        val part = storedPlainPart(uid)
+        assertThat(part.replace("\r\n", "\n").trim())
             .isEqualTo(body.replace("\r\n", "\n").trim())
     }
 
@@ -773,7 +780,7 @@ class ForegroundMailSessionTest {
         labels.forEach { hosts.createMailbox(user, it) }
         try {
             repeat(INBOX_FIXTURE_COUNT) { deliver("Inbox fixture $it", "Body $it") }
-            val repository = PersistentLiveMailRepository(database, factory(), stores = stores)
+            val repository = PersistentLiveMailRepository(database, factory(), stores)
             val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob())
             LiveMailViewModel(accounts, repository, scope).use { testSubject ->
                 kotlinx.coroutines.runBlocking {
@@ -791,7 +798,7 @@ class ForegroundMailSessionTest {
                 }
             }
             scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
-            val stored = PersistentBackendStorage(database, account.id.toString()).getFolder("INBOX")
+            val stored = stores.backendStorage(account.id).getFolder("INBOX")
             assertThat(stored.getMessageServerIds().size).isEqualTo(INBOX_FIXTURE_COUNT)
         } finally {
             labels.reversed().forEach { name -> runCatching { hosts.deleteMailbox(user, name) } }
@@ -805,7 +812,7 @@ class ForegroundMailSessionTest {
             val message = JakartaMessage(JakartaSession.getInstance(Properties()), HTML_FIXTURE.byteInputStream())
             server.userManager.getUser("fixture").deliver(message)
             val viewer = RecordingViewer()
-            val repository = PersistentLiveMailRepository(database, factory(), koin.get(), stores)
+            val repository = PersistentLiveMailRepository(database, factory(), stores, koin.get())
             val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob())
             LiveMailViewModel(accounts, repository, scope, htmlViewer = viewer).use { testSubject ->
                 kotlinx.coroutines.runBlocking {
@@ -918,7 +925,7 @@ class ForegroundMailSessionTest {
     @Test
     fun `offline read and star changes survive restart and reconcile with actual IMAP flags`() {
         deliver("Actions", "Controlled action body")
-        var repository = PersistentLiveMailRepository(database, factory(), stores = stores)
+        var repository = PersistentLiveMailRepository(database, factory(), stores)
         repository.refresh(account.id, "INBOX")
         val uid = repository.messages(account.id, "INBOX").single().id
         repository.changeFlag(account.id, "INBOX", uid, Flag.SEEN, true)
@@ -931,7 +938,7 @@ class ForegroundMailSessionTest {
         }
         database.close()
         database = MailDatabase(directory.root.toPath().resolve("mail.sqlite"))
-        repository = PersistentLiveMailRepository(database, factory(), stores = stores)
+        repository = PersistentLiveMailRepository(database, factory(), stores)
         assertThat(repository.pendingFlags(account.id)).isEqualTo(2)
         assertThat(repository.content(account.id, "INBOX", uid).summary.starred).isTrue()
         repository.refresh(account.id, "INBOX")
@@ -954,7 +961,7 @@ class ForegroundMailSessionTest {
     @Test
     fun `mailbox identity mismatch never applies queued flags to a reused UID and allows local discard`() {
         deliver("UID safety", "Controlled body")
-        val testSubject = PersistentLiveMailRepository(database, factory(), stores = stores)
+        val testSubject = PersistentLiveMailRepository(database, factory(), stores)
         testSubject.refresh(account.id, "INBOX")
         val uid = testSubject.messages(account.id, "INBOX").single().id
         val folder = stores.backendStorage(account.id).getFolder("INBOX")
@@ -975,7 +982,7 @@ class ForegroundMailSessionTest {
     fun `bulk assignments persist offline and reconcile each selected message after restart`() {
         deliver("Bulk one", "Controlled body")
         deliver("Bulk two", "Controlled body")
-        var testSubject = PersistentLiveMailRepository(database, factory(), stores = stores)
+        var testSubject = PersistentLiveMailRepository(database, factory(), stores)
         testSubject.refresh(account.id, "INBOX")
         val keys = testSubject.messages(account.id, "INBOX").map { MailMessageKey(account.id, "INBOX", it.id) }
         testSubject.changeFlags(keys, Flag.SEEN, true)
@@ -987,7 +994,7 @@ class ForegroundMailSessionTest {
         }
         database.close()
         database = MailDatabase(directory.root.toPath().resolve("mail.sqlite"))
-        testSubject = PersistentLiveMailRepository(database, factory(), stores = stores)
+        testSubject = PersistentLiveMailRepository(database, factory(), stores)
         assertThat(testSubject.pendingFlags(account.id)).isEqualTo(4)
         val result = testSubject.syncQueuedFlags(listOf(account.id), MailOperation())
         assertThat(result).isEqualTo(FlagSyncResult(1, 0))
@@ -1005,7 +1012,7 @@ class ForegroundMailSessionTest {
     @Test
     fun `invalid final bulk target rolls back all replacements and retains earlier queued decisions`() {
         deliver("Atomic batch", "Controlled body")
-        val testSubject = PersistentLiveMailRepository(database, factory(), stores = stores)
+        val testSubject = PersistentLiveMailRepository(database, factory(), stores)
         testSubject.refresh(account.id, "INBOX")
         val uid = testSubject.messages(account.id, "INBOX").single().id
         val key = MailMessageKey(account.id, "INBOX", uid)
@@ -1023,7 +1030,7 @@ class ForegroundMailSessionTest {
     @Test
     fun `acknowledging an older flag assignment cannot remove a newer local decision`() {
         deliver("Coalescing", "Controlled body")
-        val repository = PersistentLiveMailRepository(database, factory(), stores = stores)
+        val repository = PersistentLiveMailRepository(database, factory(), stores)
         repository.refresh(account.id, "INBOX")
         val uid = repository.messages(account.id, "INBOX").single().id
         val testSubject = PendingFlagStore(database, stores)
@@ -1042,7 +1049,7 @@ class ForegroundMailSessionTest {
     @Test
     fun `acknowledged flag is durable locally even before another network sync`() {
         deliver("Ack durability", "Controlled body")
-        var repository = PersistentLiveMailRepository(database, factory(), stores = stores)
+        var repository = PersistentLiveMailRepository(database, factory(), stores)
         repository.refresh(account.id, "INBOX")
         val uid = repository.messages(account.id, "INBOX").single().id
         val actions = PendingFlagStore(database, stores)
@@ -1050,7 +1057,7 @@ class ForegroundMailSessionTest {
         actions.acknowledge(account.id, actions.list(account.id).single())
         database.close()
         database = MailDatabase(directory.root.toPath().resolve("mail.sqlite"))
-        repository = PersistentLiveMailRepository(database, factory(), stores = stores)
+        repository = PersistentLiveMailRepository(database, factory(), stores)
         assertThat(repository.pendingFlags(account.id)).isEqualTo(0)
         assertThat(repository.content(account.id, "INBOX", uid).summary.starred).isTrue()
     }
@@ -1058,7 +1065,7 @@ class ForegroundMailSessionTest {
     @Test
     fun `pending flags are account isolated and account removal cascades them`() {
         deliver("Isolation", "Controlled body")
-        val repository = PersistentLiveMailRepository(database, factory(), stores = stores)
+        val repository = PersistentLiveMailRepository(database, factory(), stores)
         repository.refresh(account.id, "INBOX")
         val uid = repository.messages(account.id, "INBOX").single().id
         val testSubject = PendingFlagStore(database, stores)
@@ -1082,7 +1089,7 @@ class ForegroundMailSessionTest {
         server.userManager.getUser("fixture").deliver(
             JakartaMessage(JakartaSession.getInstance(Properties()), raw.byteInputStream()),
         )
-        var repository = PersistentLiveMailRepository(database, factory(), stores = stores)
+        var repository = PersistentLiveMailRepository(database, factory(), stores)
         repository.refresh(account.id, "INBOX")
         val uid = repository.messages(account.id, "INBOX").single().id
         val draft = repository.respond(account.id, "INBOX", uid, ResponseMode.REPLY)
@@ -1101,7 +1108,7 @@ class ForegroundMailSessionTest {
                 .isEqualTo("<response-root@example.invalid> <response-parent@example.invalid>")
             assertThat(received.content.toString().contains("> Body λ")).isTrue()
         }
-        repository = PersistentLiveMailRepository(database, factory(), stores = stores)
+        repository = PersistentLiveMailRepository(database, factory(), stores)
         stores.backendStorage(account.id).getFolder("INBOX").setMessageFlag(uid, Flag.X_DOWNLOADED_FULL, false)
         val before = store.list(account.id).size
         assertThat(
@@ -1238,7 +1245,7 @@ class ForegroundMailSessionTest {
             it.refreshFolders()
             it.sync("INBOX")
         }
-        val original = PersistentBackendStorage(database, account.id.toString()).getFolder("INBOX")
+        val original = stores.backendStorage(account.id).getFolder("INBOX")
         val originalUid = original.getMessageServerIds().single()
         deliver("Interrupted new mail", "New body λ ".repeat(100))
         val material = StartTlsMaterial(directory.root.toPath())
@@ -1262,10 +1269,10 @@ class ForegroundMailSessionTest {
             val failure = runCatching { sessions.open(account.id).use { it.sync("INBOX") } }.exceptionOrNull()
             assertThat(failure).isNotNull()
             assertThat(gateway.truncatedFetchBodies.get()).isEqualTo(1)
-            assertThat(original.readMessage(originalUid)?.subject).isEqualTo("Existing cache")
+            assertThat(storedSubject(originalUid)).isEqualTo("Existing cache")
             assertThat(Flag.X_DOWNLOADED_FULL in original.getMessageFlags(originalUid)).isTrue()
-            val oldBody = MimeUtility.findFirstPartByMimeType(original.readMessage(originalUid)!!, "text/plain")
-            assertThat(engineMessageExtractor.getTextFromPart(oldBody).trim()).isEqualTo("Previously complete body")
+            val oldBody = storedPlainPart(originalUid)
+            assertThat(oldBody.trim()).isEqualTo("Previously complete body")
             original.getMessageServerIds().filter { it != originalUid }.forEach {
                 assertThat(Flag.X_DOWNLOADED_FULL in original.getMessageFlags(it)).isFalse()
             }
@@ -1274,12 +1281,12 @@ class ForegroundMailSessionTest {
         database.close()
         database = MailDatabase(directory.root.toPath().resolve("mail.sqlite"))
         factory().open(account.id).use { it.sync("INBOX") }
-        val recovered = PersistentBackendStorage(database, account.id.toString()).getFolder("INBOX")
+        val recovered = stores.backendStorage(account.id).getFolder("INBOX")
         assertThat(recovered.getMessageServerIds().size).isEqualTo(2)
         val newUid = recovered.getMessageServerIds().single { it != originalUid }
         assertThat(Flag.X_DOWNLOADED_FULL in recovered.getMessageFlags(newUid)).isTrue()
-        val body = MimeUtility.findFirstPartByMimeType(recovered.readMessage(newUid)!!, "text/plain")
-        assertThat(engineMessageExtractor.getTextFromPart(body).trim()).isEqualTo("New body λ ".repeat(100).trim())
+        val body = storedPlainPart(newUid)
+        assertThat(body.trim()).isEqualTo("New body λ ".repeat(100).trim())
         assertThat(logEvents).isEqualTo(0)
     }
 
@@ -1297,7 +1304,7 @@ class ForegroundMailSessionTest {
             it.refreshFolders()
             it.sync("INBOX")
         }
-        val cached = PersistentBackendStorage(database, account.id.toString()).getFolder("INBOX")
+        val cached = stores.backendStorage(account.id).getFolder("INBOX")
         val uid = cached.getMessageServerIds().single()
         deliver("Stalled new mail", "Body λ ".repeat(100))
         val material = StartTlsMaterial(directory.root.toPath())
@@ -1329,10 +1336,10 @@ class ForegroundMailSessionTest {
                 interrupt(operation)
                 assertThat(result.get(3, TimeUnit.SECONDS)).isNotNull()
                 check(gateway.clientConnectionClosed.await(3, TimeUnit.SECONDS))
-                assertThat(cached.readMessage(uid)?.subject).isEqualTo("Cached before cancel")
+                assertThat(storedSubject(uid)).isEqualTo("Cached before cancel")
                 assertThat(Flag.X_DOWNLOADED_FULL in cached.getMessageFlags(uid)).isTrue()
-                val body = MimeUtility.findFirstPartByMimeType(cached.readMessage(uid)!!, "text/plain")
-                assertThat(engineMessageExtractor.getTextFromPart(body).trim()).isEqualTo("Retained complete body")
+                val body = storedPlainPart(uid)
+                assertThat(body.trim()).isEqualTo("Retained complete body")
                 assertThat(logEvents).isEqualTo(0)
             } finally {
                 operation.close()
@@ -1377,7 +1384,7 @@ class ForegroundMailSessionTest {
             val sent = inbox.store.getFolder("Sent")
             if (!sent.exists()) check(sent.create(jakarta.mail.Folder.HOLDS_MESSAGES))
         }
-        PersistentLiveMailRepository(database, factory(), stores = stores).refresh(account.id, null)
+        PersistentLiveMailRepository(database, factory(), stores).refresh(account.id, null)
         SentCopyStore(database, stores).configure(account.id, "Sent")
     }
 

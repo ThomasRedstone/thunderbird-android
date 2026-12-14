@@ -38,6 +38,7 @@ import org.junit.rules.TemporaryFolder
 class MailOperationViewModelTest {
     @get:Rule val directory = TemporaryFolder()
     private var previousMime: java.io.File? = null
+    private val registry = StoreFixtureRegistry { directory.root }
     private val logger = DefaultLogger(object : LogSink {
         override val level = LogLevel.VERBOSE
         override fun log(event: LogEvent) = error("Mail engine must not log fixture content")
@@ -50,6 +51,7 @@ class MailOperationViewModelTest {
 
     @After
     fun restore() {
+        registry.close()
         BinaryTempFileBody.setTempDirectory(previousMime)
     }
 
@@ -60,7 +62,11 @@ class MailOperationViewModelTest {
                 val manager = manager(database, server)
                 val factory = factory(manager, database)
                 val testSubject =
-                    LiveMailViewModel(manager, PersistentLiveMailRepository(database, factory), backgroundScope)
+                    LiveMailViewModel(
+                        manager,
+                        PersistentLiveMailRepository(database, factory, registry.of(database).stores),
+                        backgroundScope,
+                    )
                 val account = manager.findAll().single().id
                 testSubject.event(LiveMailEvent.OpenAccount(account))
                 testSubject.state.first { !it.busy }
@@ -131,7 +137,7 @@ class MailOperationViewModelTest {
                 val manager = manager(database, server, secrets)
                 val testSubject = LiveMailViewModel(
                     manager,
-                    PersistentLiveMailRepository(database, factory(manager, database)),
+                    PersistentLiveMailRepository(database, factory(manager, database), registry.of(database).stores),
                     backgroundScope,
                 )
                 testSubject.event(LiveMailEvent.OpenAccount(manager.findAll().single().id))
@@ -199,6 +205,7 @@ class MailOperationViewModelTest {
         JvmTrustedSocketFactory(),
         logger,
         directory.root.toPath().resolve("mime"),
+        stores = registry.of(database).stores,
     )
 
     private fun manager(
@@ -229,8 +236,6 @@ class MailOperationViewModelTest {
             createWithPasswords(account, AccountPasswords("fixture", "fixture"))
             // A folder list from an earlier sync keeps opening the account offline,
             // so each test controls its own connection.
-            PersistentBackendStorage(database, account.id.toString()).createFolderUpdater().use {
-                it.createFolders(listOf(FolderInfo("INBOX", "Inbox", FolderType.INBOX)))
-            }
+            registry.of(database).createFolders(account.id, FolderInfo("INBOX", "Inbox", FolderType.INBOX))
         }
 }

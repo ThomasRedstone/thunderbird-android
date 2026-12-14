@@ -84,8 +84,10 @@ object ConfinedCancellationProbe {
             UUID.randomUUID().toString(),
         )
         withContext(Dispatchers.IO) { manager.createWithPasswords(account, AccountPasswords("fixture", "fixture")) }
-        val sessions = ForegroundMailSessionFactory(manager, database, sockets, logger, directory.resolve("mime"))
-        val model = LiveMailViewModel(manager, PersistentLiveMailRepository(database, sessions))
+        val stores = UtMessageStoreProvider(directory, logger)
+        val sessions =
+            ForegroundMailSessionFactory(manager, database, sockets, logger, directory.resolve("mime"), stores = stores)
+        val model = LiveMailViewModel(manager, PersistentLiveMailRepository(database, sessions, stores))
         try {
             withContext(Dispatchers.Main) { model.event(LiveMailEvent.OpenAccount(account.id)) }
             withTimeout(10000) { model.state.first { !it.busy } }
@@ -102,6 +104,7 @@ object ConfinedCancellationProbe {
             check(logs == 0)
         } finally {
             withContext(NonCancellable + Dispatchers.Main) { model.close() }
+            stores.close()
         }
     }
 

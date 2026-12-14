@@ -5,6 +5,7 @@ import app.k9mail.core.android.permissions.Permission
 import app.k9mail.core.android.permissions.PermissionChecker
 import app.k9mail.core.android.permissions.PermissionState
 import app.k9mail.feature.account.common.domain.entity.Account
+import app.k9mail.feature.account.oauth.OAuthSignInHost
 import app.k9mail.feature.account.setup.AccountSetupExternalContract.AccountCreator
 import app.k9mail.feature.account.setup.AccountSetupExternalContract.AccountCreator.AccountCreatorResult
 import app.k9mail.feature.account.setup.AccountSetupExternalContract.AccountOwnerNameProvider
@@ -20,6 +21,7 @@ import com.fsck.k9.mail.ssl.TrustedSocketFactory
 import com.fsck.k9.mail.store.imap.DefaultImapStoreFactory
 import com.fsck.k9.mail.store.imap.ImapStoreFactory
 import java.util.UUID
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.thunderbird.app.ubuntutouch.ui.UtOnboardingMigrationManager
@@ -37,12 +39,17 @@ private const val APP_NAME = "Thunderbird"
  * The wizard carries passwords inside [ServerSettings]; the store keeps them in the system keyring,
  * so they are split out here and the saved settings hold no secrets.
  */
-internal class UtAccountCreator(private val manager: UtAccountManager) : AccountCreator {
+internal class UtAccountCreator(
+    private val manager: UtAccountManager,
+    private val providers: OAuthProviderRegistry = OAuthProviderRegistry(),
+    private val oauth: UtWizardOAuthHost? = null,
+    private val identity: OAuthIdentityVerifier = OAuthIdentityVerifier { _, _ -> throw OAuthIdentityException() },
+) : AccountCreator {
     override suspend fun createAccount(account: Account): AccountCreatorResult = withContext(Dispatchers.IO) {
         val incoming = account.incomingServerSettings
         val outgoing = account.outgoingServerSettings
         if (incoming.authenticationType == AuthType.XOAUTH2 || outgoing.authenticationType == AuthType.XOAUTH2) {
-            return@withContext AccountCreatorResult.Error("OAuth sign-in is not available here yet; use a password.")
+            return@withContext createWithOAuth(account)
         }
         runCatching {
             val passwords = AccountPasswords(
@@ -51,7 +58,7 @@ internal class UtAccountCreator(private val manager: UtAccountManager) : Account
             )
             val created = UtMailAccount(
                 id = account.id,
-                displayName = account.options.displayName.ifBlank { account.emailAddress },
+                displayName = account.displayNameOrAddress(),
                 address = account.emailAddress,
                 incoming = incoming.withoutSecrets(),
                 outgoing = outgoing.withoutSecrets(),
@@ -64,14 +71,65 @@ internal class UtAccountCreator(private val manager: UtAccountManager) : Account
             onFailure = { AccountCreatorResult.Error(it.message ?: "The account could not be saved.") },
         )
     }
+
+    /**
+     * Takes the wizard's pending grant by its opaque handle and stores it under the registry's provider. The
+     * provider must match both mail servers and the registration the grant came from; scopes and, where the
+     * provider has an identity policy, the signed-in identity are checked before anything is written.
+     */
+    @Suppress("ReturnCount") // Guard clauses, each a distinct message for the wizard.
+    private suspend fun createWithOAuth(account: Account): AccountCreatorResult {
+        val incoming = account.incomingServerSettings
+        val outgoing = account.outgoingServerSettings
+        if (incoming.authenticationType != AuthType.XOAUTH2 || outgoing.authenticationType != AuthType.XOAUTH2) {
+            return AccountCreatorResult.Error("Use OAuth for both incoming and outgoing mail, or a password for both.")
+        }
+        val grant = oauth?.take(account.authorizationState)
+            ?: return AccountCreatorResult.Error("The sign-in has expired. Go back and sign in again.")
+        if (!grant.emailAddress.equals(account.emailAddress, ignoreCase = true)) {
+            return AccountCreatorResult.Error("The sign-in was for a different email address. Sign in again.")
+        }
+        val providerId = providers.providerFor(incoming, outgoing, grant.configuration)
+            ?: return AccountCreatorResult.Error("OAuth sign-in isn't set up for these mail servers.")
+        return runCatching {
+            val candidate = providers.candidate(
+                providerId,
+                account.displayNameOrAddress(),
+                account.emailAddress,
+                existing = null,
+                newId = account.id,
+            )
+            grant.tokens.requireScopes(providers.requiredScopesFor(candidate))
+            val verified = providers.identityRequirementFor(candidate)?.let { requirement ->
+                identity.verify(requirement.policy, grant.tokens).apply { check(requirement, grant.tokens) }
+            }
+            manager.createWithOAuth(candidate, grant.tokens, verified)
+            manager.cleanupUnusedCredentials()
+            candidate.id
+        }.fold(
+            onSuccess = { AccountCreatorResult.Success(it) },
+            onFailure = { error ->
+                if (error is CancellationException) throw error
+                AccountCreatorResult.Error(
+                    if (error is OAuthIdentityException) {
+                        "The signed-in account doesn't match ${account.emailAddress}."
+                    } else {
+                        error.message ?: "The account could not be saved."
+                    },
+                )
+            },
+        )
+    }
 }
+
+private fun Account.displayNameOrAddress(): String = options.displayName.ifBlank { emailAddress }
 
 private fun ServerSettings.withoutSecrets(): ServerSettings = copy(password = null, extra = emptyMap())
 
 /** Bindings Thunderbird's onboarding and account setup wizard expect from their host app. */
 internal val utAccountSetupDiModule = module {
     includes(featureAccountSetupDiModule, featureOnboardingMainDiModule)
-    single<AccountCreator> { UtAccountCreator(get()) }
+    single<AccountCreator> { UtAccountCreator(get(), get(), get(), identity = get()) }
     single<AccountOwnerNameProvider> { AccountOwnerNameProvider { null } }
     single<BrandNameProvider> {
         object : BrandNameProvider {
@@ -83,11 +141,14 @@ internal val utAccountSetupDiModule = module {
             override val appName = APP_NAME
         }
     }
-    // No OAuth configurations: the wizard offers password sign-in, which Gmail and Zoho accept as app passwords.
-    single<OAuthConfigurationFactory> { OAuthConfigurationFactory { emptyMap() } }
-    single<OAuth2TokenProviderFactory> {
-        OAuth2TokenProviderFactory { error("OAuth is not configured for the setup wizard") }
+    // OAuth sign-in is offered only for providers registered in OAuthProviderRegistry; others use passwords.
+    single { UtWizardOAuthHost(get(), get(), get()) }
+    single<OAuthSignInHost> { get<UtWizardOAuthHost>() }
+    single<OAuthConfigurationFactory> {
+        val providers = get<OAuthProviderRegistry>()
+        OAuthConfigurationFactory { providers.wizardConfigurations() }
     }
+    single<OAuth2TokenProviderFactory> { get<UtWizardOAuthHost>().tokenProviderFactory }
     single<TrustedSocketFactory> { JvmTrustedSocketFactory() }
     single {
         val directory = mailDatabasePath().resolveSibling("keystore").toFile().apply { mkdirs() }

@@ -1,11 +1,40 @@
 package app.k9mail.feature.account.oauth.domain.entity
 
-// OAuth is not supported on desktop JVM. These types exist only so common code compiles; they are never created.
+import app.k9mail.feature.account.common.domain.entity.AuthorizationState
+import net.thunderbird.core.common.oauth.OAuthConfiguration
 
-actual class OAuthIntent private constructor()
+/**
+ * A sign-in request for the bound [app.k9mail.feature.account.oauth.OAuthSignInHost], or, once the launcher has run
+ * it, the request together with its [outcome].
+ */
+actual class OAuthIntent internal constructor(
+    internal val configuration: OAuthConfiguration,
+    internal val emailAddress: String,
+    internal val signIn: suspend () -> OAuthSignInOutcome,
+    internal val outcome: OAuthSignInOutcome? = null,
+) {
+    internal fun withOutcome(outcome: OAuthSignInOutcome) = OAuthIntent(configuration, emailAddress, signIn, outcome)
 
-actual class OAuthAuthorizationResponse private constructor()
+    override fun toString(): String = "OAuthIntent(redacted)"
+}
 
-actual class OAuthAuthorizationException : Exception()
+/** The host's opaque handle to a completed grant; the wizard stores it as the account's authorization state. */
+actual class OAuthAuthorizationResponse internal constructor(internal val state: AuthorizationState)
 
-actual class OAuthLaunchException : RuntimeException()
+actual class OAuthAuthorizationException(message: String? = null, cause: Throwable? = null) : Exception(message, cause)
+
+actual class OAuthLaunchException(message: String? = null) : RuntimeException(message)
+
+/** What a host-run sign-in ended with. */
+sealed interface OAuthSignInOutcome {
+    /** [state] is an opaque handle the host resolves later; it must never carry a token. */
+    class Authorized(val state: AuthorizationState) : OAuthSignInOutcome {
+        override fun toString(): String = "Authorized(redacted)"
+    }
+
+    data object Canceled : OAuthSignInOutcome
+
+    data object BrowserNotAvailable : OAuthSignInOutcome
+
+    class Failed(val error: Exception) : OAuthSignInOutcome
+}

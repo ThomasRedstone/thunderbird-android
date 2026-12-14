@@ -42,7 +42,11 @@ class UtAccountSetupDiModuleTest {
             modules(
                 module {
                     single<Logger> { silentEngineLogger }
-                    single { UtAccountManager(AccountSettingsStorage(db), FakeCredentialStore()) }
+                    single { OAuthProviderRegistry() }
+                    single { UtAccountManager(AccountSettingsStorage(db), FakeCredentialStore(), get()) }
+                    single<OAuthBrowser> { OAuthBrowser { error("No browser in this test") } }
+                    single { OAuthTokenClient(OAuthTokenHttp { _, _ -> error("No token endpoint in this test") }) }
+                    single<OAuthIdentityVerifier> { OAuthIdentityVerifier { _, _ -> throw OAuthIdentityException() } }
                 },
                 utAccountSetupDiModule,
             )
@@ -84,7 +88,7 @@ class UtAccountSetupDiModuleTest {
     }
 
     @Test
-    fun `an OAuth account is refused rather than saved half-configured`() = runBlocking {
+    fun `an OAuth account without a completed sign-in is refused`() = runBlocking {
         val koin = koin()
         val result = koin.get<AccountCreator>().createAccount(
             Account(

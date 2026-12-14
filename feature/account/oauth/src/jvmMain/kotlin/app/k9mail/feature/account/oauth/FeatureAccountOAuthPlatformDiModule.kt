@@ -7,6 +7,10 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 internal actual val featureAccountOAuthPlatformDiModule: Module = module {
-    factory<AccountOAuthDomainContract.AuthorizationRepository> { UnsupportedAuthorizationRepository() }
-    factory<AccountOAuthDomainContract.AuthorizationStateRepository> { UnsupportedAuthorizationStateRepository() }
+    factory<AccountOAuthDomainContract.AuthorizationRepository> {
+        UnsupportedAuthorizationRepository(getOrNull<OAuthSignInHost>())
+    }
+    factory<AccountOAuthDomainContract.AuthorizationStateRepository> {
+        UnsupportedAuthorizationStateRepository(getOrNull<OAuthSignInHost>())
+    }
 }

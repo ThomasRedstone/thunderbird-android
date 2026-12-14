@@ -4053,3 +4053,32 @@ keyboard focus and close/background disposal. Fetch-disconnect/account replaceme
 BODY transfer, native/provider acceptance, paging and large-mailbox performance remain open.
 Frozen37 package/driver unchanged;38 is not packaged/deployed. A fresh SSH check still timed
 out, so34/schema15 remains the last verified phone state.
+
+### Setup-wizard OAuth wiring (2026-12-14; no provider registered yet)
+
+Owner decision (desk q-4mvi, 2026-12-14): use owner-controlled registrations, a Google “Desktop app” client and an
+Entra public client, with secretless PKCE. The client IDs have not been supplied yet, so `OAuthProviderRegistry` in
+`Main.kt` is still empty and no provider is offered; this slice only connects the wizard to the existing sign-in.
+
+- `feature/account/oauth` jvmMain: `OAuthSignInHost` is the host hook. With one bound in Koin,
+  `UnsupportedAuthorizationRepository` returns an `OAuthIntent` carrying the configuration and a host-bound suspend
+  sign-in. `rememberOAuthLauncher` runs it in the screen's scope (leaving the screen cancels it) and returns the
+  outcome. With no host bound, every server is still `NotSupported`.
+- `UtWizardOAuthHost` runs `OAuthLoopbackReceiver` → `OAuthBrowser` → `OAuthTokenClient.exchange` and holds the
+  tokens in memory as a pending grant. The wizard's authorization state is only an opaque random handle (at most
+  4 held, 30-minute lifetime, single use). Its `OAuth2TokenProviderFactory` serves the held access token to the
+  wizard's IMAP/SMTP validation without refreshing it.
+- `OAuthConfigurationFactory` is fed by `OAuthProviderRegistry.wizardConfigurations()` (redirect is a placeholder;
+  the receiver allocates the real loopback redirect).
+- `UtAccountCreator` takes the grant for XOAUTH2 accounts. It requires XOAUTH2 on both servers and the same email
+  address as the sign-in, and the provider whose registration *and* exact incoming/outgoing host, port and security
+  match (`providerFor`). It then applies the registry's required scopes and identity policy before
+  `UtAccountManager.createWithOAuth`. Any mismatch is reported in the wizard and nothing is stored.
+
+Evidence: `UtWizardOAuthHostTest` (fake loopback provider: PKCE callback, exchange, handle opacity, single use,
+expiry, denied consent, unregistered configuration, browser failure, address/server/mixed-auth refusal, identity
+policy), `HostAuthorizationRepositoryTest`, and the existing `UtAccountSetupModuleTest`.
+
+Open before enabling a provider: register the supplied client IDs as `OAuthProviderSpec` entries. Each spec's
+mail-server pair must match what autodiscovery offers in the wizard (for example, Gmail's SMTP 465/TLS against 587/STARTTLS),
+or `providerFor` will refuse the account. Then do one sign-in on the phone with the owner's test account.

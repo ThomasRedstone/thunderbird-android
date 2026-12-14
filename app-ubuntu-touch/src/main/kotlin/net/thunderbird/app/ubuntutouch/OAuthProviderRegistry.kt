@@ -7,6 +7,7 @@ import com.fsck.k9.mail.ServerSettings
 import java.net.URI
 import net.thunderbird.core.common.net.HostNameUtils
 import net.thunderbird.core.common.oauth.OAuthConfiguration
+import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
 
 internal data class OAuthMailServer(val host: String, val port: Int, val security: ConnectionSecurity) {
@@ -59,9 +60,16 @@ internal class OAuthProviderRegistry(specs: List<OAuthProviderSpec> = emptyList(
 
     fun choices(): List<OAuthProviderChoice> = providers.values.map { OAuthProviderChoice(it.id, it.displayName) }
 
-    fun candidate(providerId: String, name: String, address: String, existing: UtMailAccount?): UtMailAccount {
+    fun candidate(
+        providerId: String,
+        name: String,
+        address: String,
+        existing: UtMailAccount?,
+        newId: AccountId? = null,
+    ): UtMailAccount {
         val provider = providers[providerId] ?: unavailableProvider()
-        val grant = OAuthGrant(existing?.id ?: AccountIdFactory.create())
+        require(existing == null || newId == null)
+        val grant = OAuthGrant(existing?.id ?: newId ?: AccountIdFactory.create())
         return UtMailAccount(
             grant.accountId,
             name,
@@ -72,6 +80,24 @@ internal class OAuthProviderRegistry(specs: List<OAuthProviderSpec> = emptyList(
             provider.id,
         )
     }
+
+    /**
+     * Configurations for Thunderbird's setup wizard, keyed by each provider's mail hosts. The redirect URI is a
+     * placeholder: the loopback receiver allocates the real one per sign-in.
+     */
+    fun wizardConfigurations(): Map<List<String>, OAuthConfiguration> = providers.values.associate { spec ->
+        listOf(spec.incoming.host, spec.outgoing.host) to spec.configuration.copy(
+            scopes = spec.configuration.scopes.toList(),
+            redirectUri = WIZARD_REDIRECT_PLACEHOLDER,
+        )
+    }
+
+    /** The one provider whose registration and mail-server pair both match exactly, or null. */
+    fun providerFor(incoming: ServerSettings, outgoing: ServerSettings, configuration: OAuthConfiguration): String? =
+        providers.values.singleOrNull { spec ->
+            spec.incoming.matches(incoming) && spec.outgoing.matches(outgoing) &&
+                spec.configuration.sameRegistration(configuration)
+        }?.id
 
     fun identityRequirementFor(account: UtMailAccount): OAuthIdentityRequirement? {
         configurationFor(account)
@@ -127,3 +153,10 @@ private fun OAuthMailServer.settings(type: String, username: String) = ServerSet
 )
 
 private const val MAX_PROVIDER_NAME = 256
+
+internal const val WIZARD_REDIRECT_PLACEHOLDER = "http://127.0.0.1/oauth2/callback"
+
+/** Same client, endpoints and scopes; only the redirect differs between loopback sign-ins. */
+internal fun OAuthConfiguration.sameRegistration(other: OAuthConfiguration): Boolean =
+    clientId == other.clientId && scopes == other.scopes &&
+        authorizationEndpoint == other.authorizationEndpoint && tokenEndpoint == other.tokenEndpoint

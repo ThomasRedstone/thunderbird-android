@@ -30,7 +30,11 @@ class AccountEntryNavigationTest : ComposeUiTestHarness() {
     @get:Rule
     val koin = DrawerKoinRule(
         module {
-            single { UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore()) }
+            single { OAuthProviderRegistry() }
+            single { UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore(), get()) }
+            single<OAuthBrowser> { OAuthBrowser { error("No browser in this test") } }
+            single { OAuthTokenClient(OAuthTokenHttp { _, _ -> error("No token endpoint in this test") }) }
+            single<OAuthIdentityVerifier> { OAuthIdentityVerifier { _, _ -> throw OAuthIdentityException() } }
             single<FeatureFlagProvider> { UtFeatureFlagProvider { FeatureFlagResult.Enabled } }
         },
         utAccountSetupDiModule,

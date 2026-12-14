@@ -56,6 +56,7 @@ dependencies {
     implementation(projects.feature.account.avatar.api)
     implementation(projects.feature.account.avatar.impl)
     implementation(projects.feature.account.common)
+    implementation(projects.feature.account.oauth)
     implementation(projects.feature.account.setup)
     implementation(projects.feature.onboarding.main)
     implementation(projects.feature.onboarding.migration.api)

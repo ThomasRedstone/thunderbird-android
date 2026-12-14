@@ -42,6 +42,21 @@ class LiveMailViewModelTest {
     }
 
     @Test
+    fun `opening an account at a folder lists that folder's messages`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            val manager = manager(database)
+            val repository = FakeLiveMailRepository()
+            val testSubject = LiveMailViewModel(manager, repository, backgroundScope)
+
+            testSubject.event(LiveMailEvent.OpenAccount(manager.findAll().single().id, folder = repository.folder))
+            val opened = testSubject.state.first { !it.busy }
+
+            assertThat(opened.folder).isEqualTo(repository.folder)
+            assertThat(opened.messages.map { it.subject }).isEqualTo(listOf(repository.summary.subject))
+        }
+    }
+
+    @Test
     fun `opening a folder that was never checked syncs it from the server`() = runTest {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val manager = manager(database)

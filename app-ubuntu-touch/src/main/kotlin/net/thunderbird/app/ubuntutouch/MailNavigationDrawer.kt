@@ -62,8 +62,10 @@ internal fun MailNavigationDrawer(
                     },
                     openFolder = { accountId, folderId ->
                         val folder = source.folder(accountId, folderId)
-                        if (!current.busy && folder != null && accountId == current.account) {
-                            dispatch(LiveMailEvent.OpenFolder(folder))
+                        when {
+                            current.busy || folder == null -> Unit
+                            accountId == current.account -> dispatch(LiveMailEvent.OpenFolder(folder))
+                            else -> dispatch(LiveMailEvent.OpenAccount(accountId, folder = folder))
                         }
                     },
                     openUnifiedFolder = {},

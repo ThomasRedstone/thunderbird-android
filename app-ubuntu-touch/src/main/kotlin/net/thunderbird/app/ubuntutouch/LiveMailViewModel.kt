@@ -46,8 +46,12 @@ internal sealed interface LiveMailEvent {
     data class Selection(val action: MailSelectionAction) : LiveMailEvent
     data class Sort(val sort: MailSort) : LiveMailEvent
 
-    /** [startup] is the one-off open at app start: it always syncs the folder list and Inbox. */
-    data class OpenAccount(val id: AccountId, val startup: Boolean = false) : LiveMailEvent
+    /**
+     * [startup] is the one-off open at app start: it always syncs the folder list and Inbox.
+     * [folder] opens that folder of the account straight away, as a drawer pick from another account does.
+     */
+    data class OpenAccount(val id: AccountId, val startup: Boolean = false, val folder: MailFolder? = null) :
+        LiveMailEvent
     data class OpenFolder(val folder: MailFolder) : LiveMailEvent
     data class Search(val query: String) : LiveMailEvent {
         override fun toString(): String = "Search(redacted)"
@@ -147,7 +151,7 @@ internal class LiveMailViewModel(
     private fun openAccount(event: LiveMailEvent.OpenAccount) {
         require(manager.findById(event.id) != null)
         load(
-            LiveMailState(manager.findAll(), account = event.id, sort = selectedSort),
+            LiveMailState(manager.findAll(), account = event.id, folder = event.folder, sort = selectedSort),
             network = event.startup || repository.folders(event.id).isEmpty(),
             action = event.takeIf { it.startup },
         )

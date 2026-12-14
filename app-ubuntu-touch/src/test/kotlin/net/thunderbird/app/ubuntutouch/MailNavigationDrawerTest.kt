@@ -21,6 +21,8 @@ import net.thunderbird.components.ui.testing.ComposeUiTestHarness
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
 import org.junit.Test
+import org.koin.core.context.loadKoinModules
+import org.koin.dsl.module
 
 class MailNavigationDrawerTest : ComposeUiTestHarness() {
     @get:Rule
@@ -56,6 +58,38 @@ class MailNavigationDrawerTest : ComposeUiTestHarness() {
         waitForIdle()
 
         assertThat(selected).isEqualTo(LiveMailEvent.OpenFolder(folder))
+    }
+
+    @Test
+    fun `Thunderbird drawer opens a cached folder of an account that is not open`() = runComposeTest {
+        val account = fixtureAccount()
+        val folder = MailFolder("Archive", "Archive")
+        val counts = DrawerFolderCounts { id ->
+            if (id ==
+                account.id
+            ) {
+                listOf(DrawerFolderCount(MailFolder("INBOX", "Inbox"), 0), DrawerFolderCount(folder, 0))
+            } else {
+                emptyList()
+            }
+        }
+        loadKoinModules(module { single { UtDrawerSource(counts) } })
+        val events = mutableListOf<LiveMailEvent>()
+
+        setContent {
+            ThunderbirdBoltTheme {
+                MailNavigationDrawer(LiveMailState(accounts = listOf(account)), { events += it }, {}) { openDrawer ->
+                    ButtonText("Menu", openDrawer)
+                }
+            }
+        }
+
+        onNodeWithText("Menu").performClick()
+        waitForIdle()
+        onNodeWithText("Archive").performClick()
+        waitForIdle()
+
+        assertThat(events.last()).isEqualTo(LiveMailEvent.OpenAccount(account.id, folder = folder))
     }
 
     private fun fixtureAccount(): UtMailAccount {

@@ -857,7 +857,7 @@ class ForegroundMailSessionTest {
         val koin = org.koin.core.context.startKoin {
             modules(
                 net.thunderbird.app.composition.appCompositionDiModule,
-                messageHtmlModule,
+                messageHtmlDiModule,
                 org.koin.dsl.module {
                     single<net.thunderbird.components.core.logging.Logger> { testLogger }
                 },

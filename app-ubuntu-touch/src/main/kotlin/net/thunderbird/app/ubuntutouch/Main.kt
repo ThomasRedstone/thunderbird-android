@@ -97,7 +97,7 @@ fun main() {
 private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
     modules(
         appCompositionDiModule,
-        messageHtmlModule,
+        messageHtmlDiModule,
         module {
             single { MailDatabase(mailDatabasePath()) }
             single { AccountSettingsStorage(get()) }
@@ -155,8 +155,8 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single<Logger> { DefaultLogger(sink = ConsoleLogSink()) }
             single { MaliitKeyboard(get()) }
         },
-        utDrawerModule,
-        utAccountSetupModule,
+        utDrawerDiModule,
+        utAccountSetupDiModule,
         featureNavigationDrawerDropdownDiModule,
     )
 }.koin

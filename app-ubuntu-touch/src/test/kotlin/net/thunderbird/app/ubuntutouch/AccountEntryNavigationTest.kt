@@ -33,7 +33,7 @@ class AccountEntryNavigationTest : ComposeUiTestHarness() {
             single { UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore()) }
             single<FeatureFlagProvider> { UtFeatureFlagProvider { FeatureFlagResult.Enabled } }
         },
-        utAccountSetupModule,
+        utAccountSetupDiModule,
     )
 
     @Test

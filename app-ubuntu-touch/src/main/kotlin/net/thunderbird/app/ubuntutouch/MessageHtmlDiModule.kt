@@ -34,7 +34,7 @@ private val BUNDLED_ONLY = named("ubuntu-touch-bundled-feature-flags")
  * app makes no feature-flag network requests. Build-variant overrides are Android app specifics and are
  * ignored, which leaves the catalog defaults.
  */
-internal val messageHtmlModule = module {
+internal val messageHtmlDiModule = module {
     includes(coreFeatureFlagDiModule, htmlDiModule)
     factory {
         FlagRegistryOverrideSerializer(

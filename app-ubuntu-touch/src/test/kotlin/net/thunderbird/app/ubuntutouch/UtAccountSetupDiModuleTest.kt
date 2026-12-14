@@ -25,7 +25,7 @@ import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 
-class UtAccountSetupModuleTest {
+class UtAccountSetupDiModuleTest {
     @get:Rule val directory = TemporaryFolder()
 
     private var database: MailDatabase? = null
@@ -44,7 +44,7 @@ class UtAccountSetupModuleTest {
                     single<Logger> { silentEngineLogger }
                     single { UtAccountManager(AccountSettingsStorage(db), FakeCredentialStore()) }
                 },
-                utAccountSetupModule,
+                utAccountSetupDiModule,
             )
         }.koin
     }

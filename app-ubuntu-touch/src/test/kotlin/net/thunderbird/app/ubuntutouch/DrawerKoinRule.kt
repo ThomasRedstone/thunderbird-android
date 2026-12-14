@@ -11,14 +11,12 @@ import org.koin.dsl.module
 /** Starts the Koin graph Thunderbird's drawer needs, for UI tests that render the mailbox screen. */
 class DrawerKoinRule(private vararg val extra: Module) : ExternalResource() {
     override fun before() {
-        startKoin {
-            modules(
-                module { single<Logger> { silentEngineLogger } },
-                utDrawerModule,
-                featureNavigationDrawerDropdownDiModule,
-                *extra,
-            )
-        }
+        val graph = listOf(
+            module { single<Logger> { silentEngineLogger } },
+            utDrawerDiModule,
+            featureNavigationDrawerDropdownDiModule,
+        )
+        startKoin { modules(graph + extra) }
     }
 
     override fun after() {

@@ -69,7 +69,7 @@ internal class UtAccountCreator(private val manager: UtAccountManager) : Account
 private fun ServerSettings.withoutSecrets(): ServerSettings = copy(password = null, extra = emptyMap())
 
 /** Bindings Thunderbird's onboarding and account setup wizard expect from their host app. */
-internal val utAccountSetupModule = module {
+internal val utAccountSetupDiModule = module {
     includes(featureAccountSetupDiModule, featureOnboardingMainDiModule)
     single<AccountCreator> { UtAccountCreator(get()) }
     single<AccountOwnerNameProvider> { AccountOwnerNameProvider { null } }

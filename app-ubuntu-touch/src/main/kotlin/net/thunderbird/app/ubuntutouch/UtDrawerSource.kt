@@ -20,7 +20,6 @@ import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.DisplayA
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.DisplayFolder
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisplayAccount
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisplayFolder
-import org.koin.dsl.module
 
 /**
  * Feeds Thunderbird's drawer use cases from the mailbox projection the Ubuntu Touch app already holds.
@@ -136,19 +135,4 @@ internal class UtDrawerSource(private val counts: DrawerFolderCounts? = null) :
         fun accountColor(accountId: AccountId): Int =
             ACCOUNT_COLORS[Math.floorMod(accountId.toString().hashCode(), ACCOUNT_COLORS.size)]
     }
-}
-
-/** Binds [UtDrawerSource] as the host side of Thunderbird's drawer (`featureNavigationDrawerDropdownDiModule`). */
-internal val utDrawerModule = module {
-    single {
-        val older = getOrNull<MailDatabase>()?.let(::CachedDrawerFolderCounts)
-        val stores = getOrNull<UtMessageStoreProvider>()
-        UtDrawerSource(if (older != null && stores != null) StoreDrawerFolderCounts(stores, older) else older)
-    }
-    single<UseCase.GetDisplayAccounts> { get<UtDrawerSource>() }
-    single<UseCase.GetDisplayFoldersForAccount> { get<UtDrawerSource>() }
-    single<UseCase.SyncAllAccounts> { get<UtDrawerSource>() }
-    single<UseCase.SyncAccount> { UseCase.SyncAccount { get<UtDrawerSource>().syncAccount(it) } }
-    single<DrawerConfigLoader> { get<UtDrawerSource>() }
-    single<DrawerConfigWriter> { get<UtDrawerSource>() }
 }

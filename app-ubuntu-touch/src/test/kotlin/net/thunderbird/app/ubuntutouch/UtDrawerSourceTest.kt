@@ -97,6 +97,20 @@ class UtDrawerSourceTest {
     }
 
     @Test
+    fun `keeps the cached display order for the open account`() = runTest {
+        val drafts = MailFolder("[Gmail]/Drafts", "Drafts")
+        val tasks = MailFolder(".Tasks", ".Tasks")
+        val extra = MailFolder("New", "New")
+        val cache = listOf(DrawerFolderCount(inbox, 2), DrawerFolderCount(drafts, 0), DrawerFolderCount(tasks, 1))
+        val source = UtDrawerSource { cache }
+        source.publish(LiveMailState(listOf(account), account.id, listOf(tasks, extra, drafts, inbox)))
+
+        val open = source(account.id).first().map { it as MailDisplayFolder }
+        assertThat(open.map { it.folder.name to it.unreadMessageCount })
+            .containsExactly("Inbox" to 2, "Drafts" to 0, ".Tasks" to 1, "New" to 0)
+    }
+
+    @Test
     fun `turns drawer sync requests into refresh requests`() = runTest(UnconfinedTestDispatcher()) {
         val source = UtDrawerSource()
         val all = async { source.refreshRequests.first() }

@@ -51,8 +51,12 @@ internal class UtDrawerSource(private val counts: DrawerFolderCounts? = null) :
     fun publish(state: LiveMailState) {
         val cached = counts?.let { reader -> state.accounts.associate { it.id to reader.folders(it.id) } }.orEmpty()
         val open = state.account?.let { id ->
-            val unread = cached[id].orEmpty().associate { it.folder.id to it.unread }
-            mapOf(id to state.folders.map { DrawerFolderCount(it, unread[it.id] ?: 0) })
+            val stored = cached[id].orEmpty()
+            val unread = stored.associate { it.folder.id to it.unread }
+            // The store holds Thunderbird's display order (Inbox, then special folders); folders it lacks go last.
+            val rank = stored.withIndex().associate { (index, it) -> it.folder.id to index }
+            val ordered = state.folders.sortedBy { rank[it.id] ?: Int.MAX_VALUE }
+            mapOf(id to ordered.map { DrawerFolderCount(it, unread[it.id] ?: 0) })
         }.orEmpty()
         folders.value = folders.value + cached.filterValues { it.isNotEmpty() } + open.filterValues { it.isNotEmpty() }
         accounts.value = state.accounts

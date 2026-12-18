@@ -145,20 +145,20 @@ internal class DbusContentExportBroker(
     }
 }
 
-private fun contentHubBus(connection: DBusConnection): DBus = try {
+internal fun contentHubBus(connection: DBusConnection): DBus = try {
     connection.getRemoteObject("org.freedesktop.DBus", "/org/freedesktop/DBus", DBus::class.java)
 } catch (_: Exception) {
     runCatching { connection.close() }
     throw ContentHubUnavailable()
 }
 
-private fun contentHubConnection(): DBusConnection {
+internal fun contentHubConnection(): DBusConnection {
     val builder = DBusConnectionBuilder.forSessionBus().withShared(false)
     builder.transportConfig().configureSasl().withSaslUid(UnixSystem().uid)
     return builder.build()
 }
 
-private inline fun <T> hubCall(work: () -> T): T = try {
+internal inline fun <T> hubCall(work: () -> T): T = try {
     work()
 } catch (cancelled: CancellationException) {
     throw cancelled

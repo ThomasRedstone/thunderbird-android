@@ -58,7 +58,17 @@ internal sealed interface ComposerEvent {
     class Attach(val name: String, val mimeType: String, val data: ByteArray) : ComposerEvent {
         override fun toString(): String = "ComposerEvent.Attach(redacted)"
     }
+
+    /** Several files from one Content Hub transfer. */
+    data class AttachFiles(val files: List<ImportedFile>) : ComposerEvent {
+        override fun toString(): String = "ComposerEvent.AttachFiles(redacted)"
+    }
     data class RemoveAttachment(val id: String) : ComposerEvent
+
+    /** Files another app shared with us: a new draft is created with them attached. */
+    data class Share(val files: List<ImportedFile>) : ComposerEvent {
+        override fun toString(): String = "ComposerEvent.Share(redacted)"
+    }
     data object Save : ComposerEvent
     data object Queue : ComposerEvent
     data object Send : ComposerEvent

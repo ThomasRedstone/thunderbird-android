@@ -43,7 +43,7 @@ docker run --rm --network none --cpus "${UT_BUILD_JOBS:-4}" --memory 4g \
 cp "$STAGE/viewer/mail-html-viewer" "$STAGE/payload/viewer/"
 docker run --rm --network none "$UT_VIEWER_BUILDER_IMAGE" cat /BUILD-PACKAGES.txt > "$STAGE/payload/viewer/BUILDER-PACKAGES.txt"
 cp -a "$STAGE/image/mail-demo" "$STAGE/payload/"
-for name in manifest.json mail-demo.apparmor mail-demo.desktop mail-demo.svg launch.sh clickable.yaml; do
+for name in manifest.json mail-demo.apparmor mail-demo.desktop mail-demo.content-hub.json mail-demo.svg launch.sh clickable.yaml; do
     cp "$HERE/$name" "$STAGE/payload/"
 done
 cp "$ROOT/LICENSE" "$STAGE/payload/mail-demo/UPSTREAM-LICENSE"

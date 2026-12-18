@@ -36,7 +36,12 @@ import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
 
 @Composable
-internal fun ComposerScreen(state: ComposerState, onEvent: (ComposerEvent) -> Unit, keyboard: MaliitKeyboard?) {
+internal fun ComposerScreen(
+    state: ComposerState,
+    onEvent: (ComposerEvent) -> Unit,
+    keyboard: MaliitKeyboard?,
+    attach: (@Composable () -> Unit)? = null,
+) {
     val height = keyboard?.height?.collectAsState()?.value ?: 0
     val windowHeight = LocalWindowInfo.current.containerSize.height.coerceAtLeast(0)
     val inset = with(LocalDensity.current) { height.coerceIn(0, windowHeight).toDp() }
@@ -67,7 +72,7 @@ internal fun ComposerScreen(state: ComposerState, onEvent: (ComposerEvent) -> Un
         }
         state.notice?.let { TextBodyLarge(it) }
         when {
-            state.selected?.state == OutgoingState.DRAFT -> ComposerEditor(state, onEvent, keyboard)
+            state.selected?.state == OutgoingState.DRAFT -> ComposerEditor(state, onEvent, keyboard, attach)
 
             state.selected != null -> OutgoingDetails(state, onEvent)
 
@@ -96,7 +101,12 @@ internal fun ComposerScreen(state: ComposerState, onEvent: (ComposerEvent) -> Un
 }
 
 @Composable
-private fun ComposerEditor(state: ComposerState, onEvent: (ComposerEvent) -> Unit, keyboard: MaliitKeyboard?) {
+private fun ComposerEditor(
+    state: ComposerState,
+    onEvent: (ComposerEvent) -> Unit,
+    keyboard: MaliitKeyboard?,
+    attach: (@Composable () -> Unit)?,
+) {
     val focus = rememberComposerFocus(state, onEvent, keyboard)
     ComposeField.entries.forEach { field ->
         TextFieldOutlined(
@@ -109,6 +119,7 @@ private fun ComposerEditor(state: ComposerState, onEvent: (ComposerEvent) -> Uni
         )
     }
     AttachmentList(state, onEvent, removable = true)
+    attach?.invoke()
     TextBodyLarge(if (state.dirty) "Unsaved changes · Saving automatically…" else "Draft saved locally")
     ButtonText("Save draft", { onEvent(ComposerEvent.Save) }, enabled = !state.busy)
     ButtonText("Queue message", {

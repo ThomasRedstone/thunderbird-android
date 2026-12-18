@@ -16,6 +16,7 @@ import net.thunderbird.app.ubuntutouch.AccountSettingsStorage
 import net.thunderbird.app.ubuntutouch.ComposeField
 import net.thunderbird.app.ubuntutouch.ComposerEvent
 import net.thunderbird.app.ubuntutouch.FakeCredentialStore
+import net.thunderbird.app.ubuntutouch.ImportedFile
 import net.thunderbird.app.ubuntutouch.MailDatabase
 import net.thunderbird.app.ubuntutouch.OutgoingMailSender
 import net.thunderbird.app.ubuntutouch.OutgoingMailStore
@@ -93,6 +94,35 @@ class ComposerAttachmentTest {
             val queued = testSubject.state.first { !it.busy }
             assertThat(queued.selected?.state).isEqualTo(OutgoingState.QUEUED)
             assertThat(queued.attachments.size).isEqualTo(1)
+        }
+    }
+
+    @Test
+    fun `files shared into the app open a new draft with them attached and keep the open one`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            val manager = manager(database)
+            val store = OutgoingMailStore(database)
+            val testSubject = ComposerViewModel(manager, store, OutgoingMailSender(store) { _, _ -> }, backgroundScope)
+            val account = manager.findAll().single().id
+            testSubject.event(ComposerEvent.Account(account))
+            testSubject.state.first { !it.busy }
+            testSubject.event(ComposerEvent.New)
+            val first = testSubject.state.first { !it.busy && it.selected != null }.selected
+            testSubject.event(ComposerEvent.Change(ComposeField.SUBJECT, TextFieldValue("Kept")))
+
+            testSubject.event(
+                ComposerEvent.Share(
+                    listOf(
+                        ImportedFile("a.txt", "text/plain", byteArrayOf(1)),
+                        ImportedFile("empty.bin", "application/octet-stream", byteArrayOf()),
+                    ),
+                ),
+            )
+            val shared = testSubject.state.first { !it.busy && it.selected?.id != first?.id }
+            assertThat(shared.attachments.map { it.name }).isEqualTo(listOf("a.txt"))
+            assertThat(shared.notice).isNotNull()
+            assertThat(store.get(account, checkNotNull(first).id)?.subject).isEqualTo("Kept")
+            assertThat(store.list(account).size).isEqualTo(2)
         }
     }
 

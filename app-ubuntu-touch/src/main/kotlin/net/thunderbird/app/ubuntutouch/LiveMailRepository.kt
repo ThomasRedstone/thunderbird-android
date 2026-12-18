@@ -85,6 +85,8 @@ internal class PersistentLiveMailRepository(
     private val sessions: ForegroundMailSessionFactory,
     private val stores: UtMessageStoreProvider,
     private val bodyHtml: MessageBodyHtml? = null,
+    /** The shared Thunderbird sync engine; null (the default) keeps the UT session path. */
+    private val shared: UtSharedSync? = null,
 ) : LiveMailRepository {
     private val actions by lazy { PendingFlagStore(database, stores) }
 
@@ -179,6 +181,7 @@ internal class PersistentLiveMailRepository(
     override fun refresh(account: AccountId, folder: String?) = refresh(account, folder, MailOperation())
 
     override fun refresh(account: AccountId, folder: String?, operation: MailOperation) {
+        if (shared != null) return refreshShared(shared, account, folder, operation)
         sessions.open(account, operation).use {
             it.refreshFolders()
             operation.ensureActive()
@@ -212,6 +215,31 @@ internal class PersistentLiveMailRepository(
         sessions.open(account, operation).use { it.downloadMessage(folder, uid) }
     }
 
+    private fun refreshShared(engine: UtSharedSync, account: AccountId, folder: String?, operation: MailOperation) {
+        engine.begin(account)
+        engine.refreshFolders(account)
+        operation.ensureActive()
+        if (folder == null || folder !in folderServerIds(account)) return
+        engine.sync(account, folder)
+        // Queued flags go through the engine only while the mailbox generation they were taken against still holds.
+        for (action in actions.list(account).filter { it.folder == folder }) {
+            operation.ensureActive()
+            if (!actions.isCurrent(account, action)) continue
+            engine.applyFlag(account, folder, action.uid, action.flag, action.enabled)
+            actions.acknowledge(account, action)
+        }
+        operation.ensureActive()
+        engine.sync(account, folder)
+    }
+
+    private fun refreshStartupShared(engine: UtSharedSync, account: AccountId, operation: MailOperation) {
+        engine.begin(account)
+        engine.refreshFolders(account)
+        operation.ensureActive()
+        inboxServerId(account)?.let { engine.sync(account, it) }
+        operation.ensureActive()
+    }
+
     private fun folderServerIds(account: AccountId): List<String> =
         stores.get(account).getFolders(excludeLocalOnly = true) { it.serverIdOrThrow() }
 
@@ -220,6 +248,7 @@ internal class PersistentLiveMailRepository(
             .firstOrNull { it.second == com.fsck.k9.mail.FolderType.INBOX }?.first
 
     override fun refreshStartup(account: AccountId, operation: MailOperation) {
+        if (shared != null) return refreshStartupShared(shared, account, operation)
         sessions.open(account, operation).use {
             it.refreshFolders()
             operation.ensureActive()

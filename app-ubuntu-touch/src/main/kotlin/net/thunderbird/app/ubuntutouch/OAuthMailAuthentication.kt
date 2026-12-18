@@ -8,6 +8,15 @@ internal class OAuthMailAuthentication(
     private val providers: OAuthProviderRegistry,
     private val coordinator: OAuthTokenCoordinator,
 ) {
+    /** One token provider over the account's grant, for engines that ask for a provider per account. */
+    fun tokenProvider(account: UtMailAccount): CoordinatedOAuth2TokenProvider = CoordinatedOAuth2TokenProvider(
+        OAuthGrant(account.id, account.credentialKey),
+        providers.configurationFor(account),
+        coordinator,
+        requiredScopes = providers.requiredScopesFor(account),
+        identity = providers.identityRequirementFor(account),
+    )
+
     fun credentials(account: UtMailAccount, resources: MailSessionResources): MailSessionAuthentication {
         val configuration = providers.configurationFor(account)
         val identity = providers.identityRequirementFor(account)

@@ -186,6 +186,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
                     get(),
                     shared = if (sharedSync) get() else null,
                     accounts = get(),
+                    attachmentRoot = privateExportDirectory(mailDatabasePath().parent.resolve("forward-attachments")),
                 )
             }
             single<ServerSearchOperations> { PersistentServerSearchOperations(get(), get(), get(), get()) }

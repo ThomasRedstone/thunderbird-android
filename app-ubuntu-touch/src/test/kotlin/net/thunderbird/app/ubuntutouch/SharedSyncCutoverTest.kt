@@ -1,9 +1,11 @@
 package net.thunderbird.app.ubuntutouch
 
+import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isInstanceOf
 import assertk.assertions.isTrue
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
@@ -19,7 +21,6 @@ import java.security.KeyStore
 import java.util.Properties
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
-import kotlin.test.assertFailsWith
 import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
@@ -188,7 +189,7 @@ class SharedSyncCutoverTest {
             operation.close()
         }
         val testSubject = repository(engine(sockets))
-        assertFailsWith<Exception> { testSubject.refresh(account.id, "INBOX", operation) }
+        failsWith<Exception> { testSubject.refresh(account.id, "INBOX", operation) }
         assertThat(sockets.created.isNotEmpty()).isTrue()
         assertThat(sockets.created.all { it.isClosed }).isTrue()
         assertThat(testSubject.messages(account.id, "INBOX")).isEmpty()
@@ -199,7 +200,7 @@ class SharedSyncCutoverTest {
         val operation = MailOperation().apply { close() }
         val sockets = RecordingSockets(JvmTrustedSocketFactory(systemTrustManager(trustedCertificates)))
         val testSubject = repository(engine(sockets))
-        assertFailsWith<MailOperationCancelledException> { testSubject.refresh(account.id, "INBOX", operation) }
+        failsWith<MailOperationCancelledException> { testSubject.refresh(account.id, "INBOX", operation) }
         assertThat(sockets.created).isEmpty()
     }
 
@@ -210,7 +211,7 @@ class SharedSyncCutoverTest {
             if (account.id in accounts.findAll().map { it.id }) accounts.delete(account.id)
         }
         val testSubject = repository(engine(sockets))
-        assertFailsWith<Exception> { testSubject.refresh(account.id, "INBOX", MailOperation()) }
+        failsWith<Exception> { testSubject.refresh(account.id, "INBOX", MailOperation()) }
         assertThat(sockets.created.all { it.isClosed }).isTrue()
     }
 
@@ -219,9 +220,9 @@ class SharedSyncCutoverTest {
         val shared = engine()
         val operation = shared.begin(account.id)
         accounts.delete(account.id)
-        assertFailsWith<MailOperationCancelledException> { operation.ensureActive() }
+        failsWith<MailOperationCancelledException> { operation.ensureActive() }
         operation.close()
-        assertFailsWith<IllegalStateException> { shared.begin(account.id) }
+        failsWith<IllegalStateException> { shared.begin(account.id) }
     }
 
     @Test
@@ -231,8 +232,8 @@ class SharedSyncCutoverTest {
         val shared = engine(sockets)
         val operation = shared.begin(account.id)
         accounts.delete(account.id)
-        assertFailsWith<MailOperationCancelledException> { operation.sync("INBOX") }
-        assertFailsWith<MailOperationCancelledException> { operation.applyFlag("INBOX", "1", Flag.SEEN, true, 1L) }
+        failsWith<MailOperationCancelledException> { operation.sync("INBOX") }
+        failsWith<MailOperationCancelledException> { operation.applyFlag("INBOX", "1", Flag.SEEN, true, 1L) }
         operation.close()
         assertThat(sockets.created).isEmpty()
     }
@@ -243,7 +244,7 @@ class SharedSyncCutoverTest {
             throw java.io.IOException("unreachable fixture")
         }
         val testSubject = repository(engine(sockets))
-        val failure = assertFailsWith<Exception> { testSubject.refresh(account.id, "INBOX") }
+        val failure = failsWith<Exception> { testSubject.refresh(account.id, "INBOX") }
         val messages = generateSequence<Throwable>(failure) { it.cause }.mapNotNull { it.message }.toList()
         assertThat(messages.any { "unreachable fixture" in it }).isTrue()
     }
@@ -258,7 +259,7 @@ class SharedSyncCutoverTest {
         testSubject.changeFlag(account.id, "INBOX", uid, Flag.SEEN, true)
         val queued = PendingFlagStore(database, stores).list(account.id).single()
         shared.begin(account.id).use { operation ->
-            val failure = assertFailsWith<IllegalStateException> {
+            val failure = failsWith<IllegalStateException> {
                 operation.applyFlag("INBOX", uid, Flag.SEEN, true, queued.uidValidity + 1)
             }
             assertThat(failure.message).isEqualTo("Mailbox identity changed; action retained for review")
@@ -397,4 +398,10 @@ class SharedSyncCutoverTest {
             if (::server.isInitialized) server.stop()
         }
     }
+}
+
+private inline fun <reified T : Throwable> failsWith(block: () -> Any?): T {
+    val result = runCatching(block)
+    assertFailure { result.getOrThrow() }.isInstanceOf<T>()
+    return result.exceptionOrNull() as T
 }

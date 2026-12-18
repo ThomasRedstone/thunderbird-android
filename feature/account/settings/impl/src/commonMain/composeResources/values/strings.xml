@@ -206,4 +206,15 @@
     <string name="account_settings_fetching_and_data_limits">Fetching &amp; data limits</string>
     <string name="account_settings_fetching_and_data_limits_description">Frequency and sync limits</string>
 
+    <string name="account_settings_folder_role_archive">Archive folder</string>
+    <string name="account_settings_folder_role_drafts">Drafts folder</string>
+    <string name="account_settings_folder_role_sent">Sent folder</string>
+    <string name="account_settings_folder_role_spam">Spam folder</string>
+    <string name="account_settings_folder_role_trash">Trash folder</string>
+    <string name="account_settings_folder_role_none">None</string>
+    <string name="account_settings_folder_role_automatic">Automatic (%1$s)</string>
+    <string name="account_settings_folder_in_top_group_label">Show in top group</string>
+    <string name="account_settings_folder_visible_label">Show folder</string>
+    <string name="account_settings_folder_sync_label">Enable sync</string>
+
 </resources>

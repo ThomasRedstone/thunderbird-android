@@ -116,7 +116,7 @@ class ComposerScreenTest : ComposeUiTestHarness() {
     fun `recipient chips mark invalid entries and tapping one removes it from the field`() = runComposeTest {
         var event: ComposerEvent? = null
         val fields = ComposeField.entries.associateWith { TextFieldValue("") } +
-            (ComposeField.TO to TextFieldValue("one@example.invalid, nobody"))
+            (ComposeField.TO to TextFieldValue("one@example.invalid, nobody, "))
         val state = ComposerState(
             emptyList(),
             account = AccountIdFactory.create(),
@@ -128,7 +128,7 @@ class ComposerScreenTest : ComposeUiTestHarness() {
         onNodeWithText("one@example.invalid · Remove").performClick()
         val change = event as ComposerEvent.Change
         assertThat(change.field).isEqualTo(ComposeField.TO)
-        assertThat(change.value.text).isEqualTo("nobody")
+        assertThat(change.value.text).isEqualTo("nobody, ")
     }
 
     @Test

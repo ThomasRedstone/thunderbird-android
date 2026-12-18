@@ -12,7 +12,11 @@ import java.io.ByteArrayOutputStream
 import java.util.Base64
 import java.util.Date
 import java.util.UUID
+import net.thunderbird.core.android.account.Identity
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.message.composer.response.IdentitySignature
+import net.thunderbird.feature.mail.message.composer.response.fromAddress
+import net.thunderbird.feature.mail.message.composer.response.replyToAddresses
 
 internal enum class OutgoingState { DRAFT, QUEUED, SENDING, SENT, FAILED, UNCERTAIN }
 
@@ -101,15 +105,21 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
             get(account, id)
         }
 
-    fun queue(account: UtMailAccount, id: String): OutgoingMail = database.transaction {
+    /**
+     * Freezes the draft into its MIME. With an [identity] the message is from that identity, carries its Reply-To,
+     * and ends with its signature, as Thunderbird's message builder does; the stored draft body stays signature-free.
+     */
+    fun queue(account: UtMailAccount, id: String, identity: Identity? = null): OutgoingMail = database.transaction {
         val draft = get(account.id, id)
         check(draft.state == OutgoingState.DRAFT)
         val recipients = mapOf("To" to draft.recipients, "Cc" to draft.cc, "Bcc" to draft.bcc)
             .mapValues { (_, text) -> parseRecipientField(text) }
         require(recipients.values.any { it.isNotEmpty() }) { "At least one recipient is required" }
         val files = attachmentData(account.id, id)
+        val sentBody = identity?.let { IdentitySignature.appendTo(draft.body, it) } ?: draft.body
         val message = MimeMessage().apply {
-            setFrom(Address(account.address))
+            setFrom(identity?.fromAddress() ?: Address(account.address))
+            identity?.replyToAddresses()?.takeIf { it.isNotEmpty() }?.let { setReplyTo(it) }
             recipients.forEach { (header, addresses) ->
                 if (addresses.isNotEmpty()) setHeader(header, addresses.joinToString(", ") { it.toEncodedString() })
             }
@@ -121,10 +131,10 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
             setHeader("MIME-Version", "1.0")
             setHeader("Content-Type", "text/plain; charset=utf-8")
             if (files.isEmpty()) {
-                body = TextBody(draft.body)
+                body = TextBody(sentBody)
                 setEncoding("quoted-printable")
             } else {
-                MimeMessageHelper.setBody(this, multipartWith(draft.body, files))
+                MimeMessageHelper.setBody(this, multipartWith(sentBody, files))
             }
         }
         val raw = ByteArrayOutputStream().also { message.writeTo(it) }.toByteArray()

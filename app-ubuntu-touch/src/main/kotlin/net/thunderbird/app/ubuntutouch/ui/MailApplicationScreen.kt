@@ -49,7 +49,7 @@ import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
 
-private enum class MailDestination { ONBOARDING, SETUP, ACCOUNTS, MAILBOX, COMPOSE, SIGNATURES, SETTINGS }
+private enum class MailDestination { ONBOARDING, SETUP, ACCOUNTS, MAILBOX, COMPOSE, SETTINGS }
 
 @Composable
 @Suppress("LongMethod", "CyclomaticComplexMethod") // Routes the app destinations.
@@ -60,14 +60,13 @@ internal fun MailApplicationScreen(
     createComposer: () -> ComposerViewModel,
     lifecycle: MailWindowLifecycle,
     createSave: (() -> MessageSaveRuntime)? = null,
-    createSignatures: (() -> SignatureSettingsViewModel)? = null,
     createMoves: (() -> MailMoveViewModel)? = null,
     messageListRenderer: MessageListContract.MessageListScreenRenderer? = null,
     messageListStateMachineFactory: MessageListContract.StateMachineFactory? = null,
     createServerSearch: (() -> ServerSearchViewModel)? = null,
     importRuntime: ContentImportRuntime? = null,
     hasAccounts: () -> Boolean = { true },
-    settings: (@Composable (onClose: () -> Unit, openSignatures: () -> Unit) -> Unit)? = null,
+    settings: (@Composable (onClose: () -> Unit) -> Unit)? = null,
     messageListOptions: StateFlow<UtMessageListSettings> = DefaultMessageListOptions,
 ) {
     val save = createSave?.let { loadOwnedMailModel(it)?.model }
@@ -115,19 +114,8 @@ internal fun MailApplicationScreen(
             }
         }
 
-        MailDestination.SIGNATURES -> {
-            val signatures = createSignatures?.let { loadOwnedMailModel(it) }
-            if (signatures != null) {
-                RegisterMailClose(signatures, lifecycle, signatures::flushForClose, signatures::flushOnBackground)
-                val state by signatures.state.collectAsState()
-                SignatureSettingsDestination(state, signatures::event, keyboard) { destination = it }
-            }
-        }
-
-        MailDestination.SETTINGS -> settings?.invoke(
-            { destination = MailDestination.MAILBOX },
-            { destination = MailDestination.SIGNATURES },
-        ) ?: run { destination = MailDestination.MAILBOX }
+        MailDestination.SETTINGS -> settings?.invoke { destination = MailDestination.MAILBOX }
+            ?: run { destination = MailDestination.MAILBOX }
 
         MailDestination.COMPOSE -> {
             val composer = loadOwnedMailModel(createComposer)
@@ -205,27 +193,6 @@ private fun AccountsDestination(
     ) {
         NavigationButtons(state.busy, navigate, keyboard)
         AccountSetupScreen(state, onEvent, keyboard)
-    }
-}
-
-@Composable
-private fun SignatureSettingsDestination(
-    state: SignatureSettingsState,
-    onEvent: (SignatureSettingsEvent) -> Unit,
-    keyboard: MaliitKeyboard?,
-    navigate: (MailDestination) -> Unit,
-) {
-    Column(
-        Modifier.fillMaxSize().mailBack(!state.busy) {
-            if (state.account == null) {
-                navigate(MailDestination.MAILBOX)
-            } else {
-                onEvent(SignatureSettingsEvent.Back)
-            }
-        },
-    ) {
-        NavigationButtons(state.busy || state.dirty, navigate, keyboard)
-        SignatureSettingsScreen(state, onEvent, keyboard)
     }
 }
 
@@ -383,7 +350,6 @@ private val NAVIGATION_BUTTONS = listOf(
     MailDestination.ACCOUNTS to "Accounts",
     MailDestination.MAILBOX to "Mailboxes",
     MailDestination.COMPOSE to "Write",
-    MailDestination.SIGNATURES to "Signatures",
     MailDestination.SETTINGS to "Settings",
 )
 

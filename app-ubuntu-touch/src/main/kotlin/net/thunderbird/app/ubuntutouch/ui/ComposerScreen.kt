@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.fsck.k9.message.QuotedTextMode
 import net.thunderbird.app.ubuntutouch.ComposeField
@@ -33,6 +32,7 @@ import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.MaliitTextEdit
 import net.thunderbird.app.ubuntutouch.OutgoingState
 import net.thunderbird.app.ubuntutouch.SentCopyState
+import net.thunderbird.app.ubuntutouch.UtQuoteResources
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_action_back
 import net.thunderbird.app.ubuntutouch.silentEngineLogger
@@ -44,10 +44,10 @@ import net.thunderbird.feature.mail.message.composer.response.UserInputEmailAddr
 import net.thunderbird.feature.mail.message.composer.ui.CcBccExpander
 import net.thunderbird.feature.mail.message.composer.ui.IdentityPicker
 import net.thunderbird.feature.mail.message.composer.ui.QuotedTextToggle
-import net.thunderbird.feature.mail.message.composer.ui.RecipientChips
+import net.thunderbird.feature.mail.message.composer.ui.RecipientField
 import net.thunderbird.feature.mail.message.composer.ui.RecipientTokenizer
 import net.thunderbird.feature.mail.message.composer.ui.UserInputRecipientTokenizer
-import net.thunderbird.feature.mail.message.composer.ui.removeChip
+import net.thunderbird.feature.mail.message.composer.ui.splitRecipientText
 import net.thunderbird.feature.mail.message.composer.ui.visibleBody
 import net.thunderbird.feature.mail.message.composer.ui.withEditedBody
 import org.jetbrains.compose.resources.stringResource
@@ -167,14 +167,20 @@ private fun ComposerField(
     val value = state.fields.getValue(field)
     val isRecipient = field in RECIPIENT_FIELDS
     if (isRecipient) {
-        val chips = tokenizer.tokenize(value.text)
-        RecipientChips(chips, {
-            onEvent(ComposerEvent.Change(field, TextFieldValue(removeChip(chips, it))))
-        }, !state.busy)
+        RecipientField(
+            value,
+            { onEvent(ComposerEvent.Change(field, it)) },
+            tokenizer,
+            field.label,
+            Modifier.onFocusChanged { focus(field, it.isFocused) },
+            enabled = !state.busy,
+        )
+        RecipientSuggestions(value, !state.busy) { onEvent(ComposerEvent.Change(field, it)) }
+        return
     }
     val hidden = field == ComposeField.BODY && state.quoteMode == QuotedTextMode.HIDE
     val shown = if (hidden) {
-        val text = visibleBody(value.text, QuotedTextMode.HIDE)
+        val text = visibleBody(value.text, QuotedTextMode.HIDE, QUOTE_SEPARATOR)
         value.copy(
             text = text,
             selection = TextRange(
@@ -188,7 +194,13 @@ private fun ComposerField(
     TextFieldOutlined(
         shown,
         {
-            val edited = if (hidden) it.copy(text = withEditedBody(value.text, QuotedTextMode.HIDE, it.text)) else it
+            val edited = if (hidden) {
+                it.copy(
+                    text = withEditedBody(value.text, QuotedTextMode.HIDE, it.text, QUOTE_SEPARATOR),
+                )
+            } else {
+                it
+            }
             onEvent(ComposerEvent.Change(field, edited))
         },
         Modifier.fillMaxWidth().onFocusChanged { focus(field, it.isFocused) },
@@ -196,7 +208,7 @@ private fun ComposerField(
         isSingleLine = field != ComposeField.BODY,
         isEnabled = !state.busy,
     )
-    if (isRecipient) RecipientSuggestions(value, !state.busy) { onEvent(ComposerEvent.Change(field, it)) }
+    if (field == ComposeField.BODY) state.signature?.let { TextBodyLarge("Signature added when queued:\n$it") }
 }
 
 @Composable
@@ -339,7 +351,11 @@ private fun rememberComposerFocus(
         keyboard?.events?.collect { edit ->
             val field = focused
             if (field != null && keyboard.focused && !latest.busy) {
-                if (edit == MaliitTextEdit.Enter && field != ComposeField.BODY) {
+                val pending = field in RECIPIENT_FIELDS &&
+                    splitRecipientText(latest.fields[field]?.text.orEmpty()).pending.isNotBlank()
+                if (edit == MaliitTextEdit.Enter && pending) {
+                    onEvent(ComposerEvent.Keyboard(field, MaliitTextEdit.Commit(", ")))
+                } else if (edit == MaliitTextEdit.Enter && field != ComposeField.BODY) {
                     focusManager.clearFocus()
                     keyboard.focus(false)
                 } else {
@@ -359,4 +375,5 @@ private fun rememberComposerFocus(
     }
 }
 
+private val QUOTE_SEPARATOR = UtQuoteResources.messageHeaderSeparator()
 private val RECIPIENT_FIELDS = setOf(ComposeField.TO, ComposeField.CC, ComposeField.BCC)

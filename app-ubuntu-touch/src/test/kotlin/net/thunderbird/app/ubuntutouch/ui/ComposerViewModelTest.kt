@@ -10,6 +10,8 @@ import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.ServerSettings
+import com.fsck.k9.mail.internet.BinaryTempFileBody
+import com.fsck.k9.mail.internet.MimeMessage
 import java.util.UUID
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -21,8 +23,6 @@ import net.thunderbird.app.ubuntutouch.ComposeField
 import net.thunderbird.app.ubuntutouch.ComposerEvent
 import net.thunderbird.app.ubuntutouch.FakeCredentialStore
 import net.thunderbird.app.ubuntutouch.MailDatabase
-import net.thunderbird.app.ubuntutouch.MailSignature
-import net.thunderbird.app.ubuntutouch.MailSignatureStore
 import net.thunderbird.app.ubuntutouch.MaliitTextEdit
 import net.thunderbird.app.ubuntutouch.OutgoingMailSender
 import net.thunderbird.app.ubuntutouch.OutgoingMailStore
@@ -33,8 +33,13 @@ import net.thunderbird.app.ubuntutouch.SentCopyResult
 import net.thunderbird.app.ubuntutouch.SentCopyState
 import net.thunderbird.app.ubuntutouch.SentCopyStore
 import net.thunderbird.app.ubuntutouch.StoreTestFixtures
+import net.thunderbird.app.ubuntutouch.StoredIdentity
 import net.thunderbird.app.ubuntutouch.UtAccountManager
+import net.thunderbird.app.ubuntutouch.UtIdentityStore
 import net.thunderbird.app.ubuntutouch.UtMailAccount
+import net.thunderbird.app.ubuntutouch.plainTextBody
+import net.thunderbird.app.ubuntutouch.silentEngineLogger
+import net.thunderbird.core.android.account.Identity
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
 import org.junit.Test
@@ -45,32 +50,61 @@ class ComposerViewModelTest {
     @get:Rule val directory = TemporaryFolder()
 
     @Test
-    fun `new draft snapshots enabled account signature and reopen never adds another copy`() = runTest {
+    fun `picked identity persists with the draft and the queued message is from it with its signature`() = runTest {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val manager = manager(database)
-            val account = manager.findAll().single().id
+            val account = manager.findAll().single()
             val store = OutgoingMailStore(database)
-            val signatures = MailSignatureStore(database)
-            signatures.save(account, MailSignature("Fixture signature", enabled = true))
+            val identities = UtIdentityStore(database)
+            val default = identities.list(account).single()
+            val work = StoredIdentity(
+                "work",
+                Identity("Work", "Work Name", "work@example.invalid", "Work sig", true, false, "reply@example.invalid"),
+            )
+            identities.save(account, listOf(default, work))
             val testSubject = ComposerViewModel(
                 manager,
                 store,
                 OutgoingMailSender(store) { _, _ -> },
                 backgroundScope,
-                signatures = signatures,
+                identityStore = identities,
             )
-            testSubject.event(ComposerEvent.Account(account))
+            testSubject.event(ComposerEvent.Account(account.id))
             testSubject.state.first { !it.busy }
             testSubject.event(ComposerEvent.New)
             val created = testSubject.state.first { !it.busy }
             val id = checkNotNull(created.selected).id
-            assertThat(created.fields.getValue(ComposeField.BODY).text).isEqualTo("\n\n-- \nFixture signature")
-            signatures.save(account, MailSignature("Replacement", enabled = true))
+            assertThat(created.fields.getValue(ComposeField.BODY).text).isEqualTo("")
+            assertThat(created.identities.map { it.email })
+                .isEqualTo(listOf("fixture@example.invalid", "work@example.invalid"))
+            assertThat(created.identity).isEqualTo(0)
+
+            testSubject.event(ComposerEvent.Identity(1))
+            assertThat(testSubject.state.value.signature).isEqualTo("-- \nWork sig")
+            testSubject.event(ComposerEvent.Change(ComposeField.TO, TextFieldValue("to@example.invalid")))
+            testSubject.event(ComposerEvent.Keyboard(ComposeField.BODY, MaliitTextEdit.Commit("Hello")))
             testSubject.event(ComposerEvent.Back)
             testSubject.state.first { !it.busy }
             testSubject.event(ComposerEvent.Open(id))
             val reopened = testSubject.state.first { !it.busy }
-            assertThat(reopened.fields.getValue(ComposeField.BODY).text).isEqualTo("\n\n-- \nFixture signature")
+            assertThat(reopened.identity).isEqualTo(1)
+            assertThat(reopened.fields.getValue(ComposeField.BODY).text).isEqualTo("Hello")
+
+            testSubject.event(ComposerEvent.Queue)
+            testSubject.state.first { !it.busy }
+            val raw = database.query("SELECT mime FROM outgoing WHERE id=?", id) { getBlob(0) }.single()
+            val previous = BinaryTempFileBody.getTempDirectory()
+            BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
+            try {
+                val sent = MimeMessage.parseMimeMessage(raw.inputStream(), false, silentEngineLogger)
+                assertThat(sent.from.single().toString()).isEqualTo("Work Name <work@example.invalid>")
+                assertThat(sent.replyTo.single().address).isEqualTo("reply@example.invalid")
+                assertThat(plainTextBody(sent).orEmpty().lines().joinToString("\n") { it.trimEnd() })
+                    .isEqualTo("Hello\n\n--\nWork sig")
+            } finally {
+                BinaryTempFileBody.setTempDirectory(previous)
+            }
+            assertThat(store.get(account.id, id).body).isEqualTo("Hello")
         }
     }
 

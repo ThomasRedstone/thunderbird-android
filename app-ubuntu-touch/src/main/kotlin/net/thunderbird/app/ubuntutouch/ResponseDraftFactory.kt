@@ -1,8 +1,10 @@
 package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.mail.Message
+import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.android.account.QuoteStyle
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.message.composer.response.IdentityHelper
 import net.thunderbird.feature.mail.message.composer.response.QuoteDateFormatter
 import net.thunderbird.feature.mail.message.composer.response.ReplyThreading
 import net.thunderbird.feature.mail.message.composer.response.ReplyToParser
@@ -24,17 +26,35 @@ internal data class ResponseSeed(
 
 /** Creates a saved local draft only, using the shared Thunderbird response code. */
 internal class ResponseDraftFactory(private val database: MailDatabase, private val stores: UtMessageStoreProvider) {
+    /**
+     * Replies and forwards go out from the identity the original was sent to (Thunderbird's
+     * `setIdentityFromMessage`), otherwise from the default one.
+     */
     fun create(account: AccountId, folder: String, uid: String, mode: ResponseMode): String {
         val accounts = AccountSettingsStorage(database).all()
-        check(accounts.any { it.id == account }) { "Account absent" }
-        val seed = stores.withStoredMessage(account, folder, uid) { message ->
+        val owner = accounts.firstOrNull { it.id == account } ?: error("Account absent")
+        val store = UtIdentityStore(database)
+        val identities = store.list(owner)
+        val (seed, picked) = stores.withStoredMessage(account, folder, uid) { message ->
             check(isStoredMessageComplete(message)) { "Download the complete message first" }
             val text = checkNotNull(plainTextBody(message)) { "A plain-text body is required" }
-            seed(message, text, accounts, account, mode)
+            seed(message, text, accounts, account, mode, identities.map { it.identity }) to
+                identityFor(message, owner, accounts, identities)
         }
-        return OutgoingMailStore(
-            database,
-        ).create(account, MailSignatureStore(database).read(account).apply(seed, mode)).id
+        val draft = OutgoingMailStore(database).create(account, seed)
+        picked?.let { store.pick(draft.id, it) }
+        return draft.id
+    }
+
+    internal fun identityFor(
+        message: Message,
+        owner: UtMailAccount,
+        accounts: List<UtMailAccount>,
+        identities: List<StoredIdentity>,
+    ): StoredIdentity? {
+        val legacy = owner.toLegacyAccount(accounts, identities.map { it.identity })
+        val target = IdentityHelper.getIdentityToSwitchTo(legacy, message) ?: return null
+        return identities.firstOrNull { it.identity == target }
     }
 
     internal fun seed(
@@ -43,8 +63,9 @@ internal class ResponseDraftFactory(private val database: MailDatabase, private 
         accounts: List<UtMailAccount>,
         account: AccountId,
         mode: ResponseMode,
+        identities: List<Identity>? = null,
     ): ResponseSeed {
-        val legacy = accounts.first { it.id == account }.toLegacyAccount(accounts)
+        val legacy = accounts.first { it.id == account }.toLegacyAccount(accounts, identities)
         val subject = message.subject.orEmpty().replace(Regex("[\\r\\n]+"), " ")
         val quote = TextQuoteCreator(QuoteDateFormatter(UtGeneralSettingsManager()), UtQuoteResources)
         fun quoted(style: QuoteStyle) = quote.quoteOriginalTextMessage(message, text, style, legacy.quotePrefix ?: "> ")

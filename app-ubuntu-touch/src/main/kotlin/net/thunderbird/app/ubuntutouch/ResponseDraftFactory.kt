@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.mail.Message
+import java.nio.file.Files
 import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.android.account.QuoteStyle
 import net.thunderbird.feature.account.AccountId
@@ -25,7 +26,12 @@ internal data class ResponseSeed(
 }
 
 /** Creates a saved local draft only, using the shared Thunderbird response code. */
-internal class ResponseDraftFactory(private val database: MailDatabase, private val stores: UtMessageStoreProvider) {
+internal class ResponseDraftFactory(
+    private val database: MailDatabase,
+    private val stores: UtMessageStoreProvider,
+    /** When set, a forward carries the original's attachments (Thunderbird's inline forward), read from the cache. */
+    private val attachments: CachedAttachmentStore? = null,
+) {
     /**
      * Replies and forwards go out from the identity the original was sent to (Thunderbird's
      * `setIdentityFromMessage`), otherwise from the default one.
@@ -41,9 +47,50 @@ internal class ResponseDraftFactory(private val database: MailDatabase, private 
             seed(message, text, accounts, account, mode, identities.map { it.identity }) to
                 identityFor(message, owner, accounts, identities)
         }
-        val draft = OutgoingMailStore(database).create(account, seed)
+        val outgoing = OutgoingMailStore(database)
+        val draft = outgoing.create(account, seed)
         picked?.let { store.pick(draft.id, it) }
+        if (mode ==
+            ResponseMode.FORWARD
+        ) {
+            attachments?.let { forwardAttachments(it, outgoing, account, folder, uid, draft.id) }
+        }
         return draft.id
+    }
+
+    /**
+     * Copies each cached attachment of the original onto the forward draft. One that cannot be read, is empty or does
+     * not fit the draft's limits is left out, as Thunderbird leaves out attachments it has not downloaded.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun forwardAttachments(
+        cache: CachedAttachmentStore,
+        outgoing: OutgoingMailStore,
+        account: AccountId,
+        folder: String,
+        uid: String,
+        draft: String,
+    ) {
+        val listed = try {
+            cache.list(account, folder, uid)
+        } catch (_: Exception) {
+            return
+        }
+        listed.forEach { item ->
+            try {
+                cache.prepare(account, folder, uid, item.reference).use { prepared ->
+                    outgoing.attach(
+                        account,
+                        draft,
+                        prepared.displayName,
+                        prepared.mimeType,
+                        Files.readAllBytes(prepared.file),
+                    )
+                }
+            } catch (_: Exception) {
+                // Left out; the user can attach it again.
+            }
+        }
     }
 
     internal fun identityFor(

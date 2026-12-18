@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch
 
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
@@ -957,6 +958,38 @@ class ForegroundMailSessionTest {
                 assertThat(message.getHeader("Cc").single()).isEqualTo("Copy <copy@example.invalid>")
                 assertThat(message.allHeaders.toList().any { "blind@example.invalid" in it.value }).isFalse()
             }
+        }
+    }
+
+    @Test
+    fun `a queued attachment survives restart and arrives with its name type and bytes`() {
+        val store = OutgoingMailStore(database)
+        val draft = store.create(account.id)
+        store.save(account.id, draft.id, RECIPIENT, "With attachment", "See the file")
+        val bytes = ByteArray(5000) { (it * 31).toByte() }
+        store.attach(account.id, draft.id, "report.pdf", "application/pdf", bytes)
+        store.attach(account.id, draft.id, "notes.txt", "text/plain", "hello".toByteArray())
+        store.queue(account, draft.id)
+
+        // A second connection to the same file stands in for the app restarting: nothing is kept in memory.
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { reopened ->
+            val sender = OutgoingMailSender(OutgoingMailStore(reopened), SessionOutgoingTransport(factory()))
+            assertThat(sender.send(account.id, draft.id)).isEqualTo(OutgoingState.SENT)
+        }
+        assertThat(server.waitForIncomingEmail(5000, 1)).isTrue()
+        withOracleInbox("recipient") { folder ->
+            val message = folder.messages.single()
+            val content = message.content as jakarta.mail.Multipart
+            assertThat(content.count).isEqualTo(3)
+            assertThat(content.getBodyPart(0).contentType.lowercase()).contains("text/plain")
+            val pdf = content.getBodyPart(1)
+            assertThat(pdf.fileName).isEqualTo("report.pdf")
+            assertThat(pdf.contentType.lowercase()).contains("application/pdf")
+            assertThat(pdf.disposition).isEqualTo("attachment")
+            assertThat(pdf.inputStream.readBytes().toList()).isEqualTo(bytes.toList())
+            val notes = content.getBodyPart(2)
+            assertThat(notes.fileName).isEqualTo("notes.txt")
+            assertThat(String(notes.inputStream.readBytes())).isEqualTo("hello")
         }
     }
 

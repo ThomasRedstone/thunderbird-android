@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch
 
 import app.k9mail.legacy.mailstore.FolderDetailsAccessor
+import java.nio.file.Path
 import kotlinx.coroutines.CancellationException
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
@@ -100,6 +101,8 @@ internal class PersistentLiveMailRepository(
     private val shared: UtSharedSync? = null,
     /** Needed for the account's special folder roles; without it bulk delete and archive are unavailable. */
     private val accounts: UtAccountManager? = null,
+    /** A private directory for reading cached attachments when a forward copies them; null forwards without them. */
+    private val attachmentRoot: Path? = null,
 ) : LiveMailRepository {
     private val actions by lazy { PendingFlagStore(database, stores) }
 
@@ -107,7 +110,8 @@ internal class PersistentLiveMailRepository(
         storedMessageSource(stores, account, folder, uid, offset)
 
     override fun respond(account: AccountId, folder: String, uid: String, mode: ResponseMode): String =
-        ResponseDraftFactory(database, stores).create(account, folder, uid, mode)
+        ResponseDraftFactory(database, stores, attachmentRoot?.let { CachedAttachmentStore(stores, it) })
+            .create(account, folder, uid, mode)
 
     override fun changeFlag(account: AccountId, folder: String, uid: String, flag: Flag, value: Boolean) =
         actions.enqueue(account, folder, uid, flag, value)

@@ -1,6 +1,6 @@
 package com.fsck.k9.backends
 
-import com.fsck.k9.backend.BackendManager
+import com.fsck.k9.backend.syncBackendDiModule
 import com.fsck.k9.backend.imap.BackendIdleRefreshManager
 import com.fsck.k9.backend.imap.SystemAlarmManager
 import com.fsck.k9.mail.oauth.OAuth2TokenProviderFactory
@@ -10,15 +10,14 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 internal val backendsDiModule = module {
-    single {
+    includes(syncBackendDiModule)
+
+    single<Map<String, BackendFactory>>(named("backendFactories")) {
         val developmentBackends = get<Map<String, BackendFactory>>(named("developmentBackends"))
-        BackendManager(
-            backendFactories = mapOf(
-                "imap" to get<ImapBackendFactory>(),
-                "pop3" to get<Pop3BackendFactory>(),
-            ) + developmentBackends,
-            accountManager = get(),
-        )
+        mapOf(
+            "imap" to get<ImapBackendFactory>(),
+            "pop3" to get<Pop3BackendFactory>(),
+        ) + developmentBackends
     }
     single<ImapBackendFactory> {
         DefaultImapBackendFactory(

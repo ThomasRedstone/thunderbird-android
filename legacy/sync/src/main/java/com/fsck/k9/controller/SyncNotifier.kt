@@ -9,6 +9,7 @@ import net.thunderbird.feature.account.AccountId
  * The user-visible notifications the sync engine raises. Android implements this with `NotificationController`;
  * other hosts supply their own.
  */
+@Suppress("TooManyFunctions")
 interface SyncNotifier {
     fun showCertificateErrorNotification(accountId: AccountId, incoming: Boolean)
     fun clearCertificateErrorNotifications(accountId: AccountId, incoming: Boolean)

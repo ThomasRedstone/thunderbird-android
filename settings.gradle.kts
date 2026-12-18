@@ -274,6 +274,7 @@ include(
 include(
     ":legacy:common",
     ":legacy:core",
+    ":legacy:sync",
     ":legacy:sync-commands",
     ":legacy:sync-store",
     ":legacy:sync-push",

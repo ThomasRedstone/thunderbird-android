@@ -11,7 +11,7 @@ import net.thunderbird.feature.mail.folder.FolderRole
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
 
-internal class NotificationOperations(
+class NotificationOperations(
     private val syncNotifier: SyncNotifier,
     private val accountManager: LegacyAccountManager,
     private val outboxFolderManager: OutboxFolderManager,

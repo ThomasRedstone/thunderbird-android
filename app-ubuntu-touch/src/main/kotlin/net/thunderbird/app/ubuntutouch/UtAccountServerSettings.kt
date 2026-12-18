@@ -25,6 +25,7 @@ internal class UtAccountStateLoader(
     private val manager: UtAccountManager,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : AccountCommonExternalContract.AccountStateLoader {
+    @Suppress("TooGenericExceptionCaught")
     override suspend fun loadAccountState(accountId: AccountId): AccountState? = withContext(dispatcher) {
         try {
             val account = manager.findById(accountId)?.takeUnless { it.isOAuth } ?: return@withContext null
@@ -61,6 +62,7 @@ internal class UtAccountServerSettingsUpdater(
     private val manager: UtAccountManager,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : AccountEditExternalContract.AccountServerSettingsUpdater {
+    @Suppress("TooGenericExceptionCaught")
     override suspend fun updateServerSettings(
         accountId: AccountId,
         isIncoming: Boolean,

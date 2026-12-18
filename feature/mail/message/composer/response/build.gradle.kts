@@ -30,6 +30,10 @@ kotlin {
             api(projects.feature.mail.message.reader.html)
             implementation(projects.core.preference.api)
         }
+        getByName("commonJvmTest").dependencies {
+            implementation(libs.tb.mobile.components.core.logging.testing)
+            implementation(projects.core.common)
+        }
     }
 }
 

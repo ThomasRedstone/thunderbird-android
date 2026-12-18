@@ -592,6 +592,36 @@ class ForegroundMailSessionTest {
         }
 
     @Test
+    fun `first sync posts nothing and a later sync with one new message posts one`() {
+        deliver("Already there", "Old")
+        val counts = mutableListOf<Int>()
+        val testSubject = factory(newMail = NewMailNotifier { _, _, count -> counts += count })
+        testSubject.open(account.id).use {
+            it.refreshFolders()
+            it.sync("INBOX")
+        }
+        assertThat(counts).isEqualTo(emptyList<Int>())
+        testSubject.open(account.id).use { it.sync("INBOX") }
+        assertThat(counts).isEqualTo(emptyList<Int>())
+        deliver("Fresh", "New")
+        testSubject.open(account.id).use { it.sync("INBOX") }
+        assertThat(counts).isEqualTo(listOf(1))
+    }
+
+    @Test
+    fun `first sync of an empty inbox does not hide the next arrival`() {
+        val counts = mutableListOf<Int>()
+        val testSubject = factory(newMail = NewMailNotifier { _, _, count -> counts += count })
+        testSubject.open(account.id).use {
+            it.refreshFolders()
+            it.sync("INBOX")
+        }
+        deliver("First ever", "New")
+        testSubject.open(account.id).use { it.sync("INBOX") }
+        assertThat(counts).isEqualTo(listOf(1))
+    }
+
+    @Test
     fun `real IMAP discovers folders and persists initial incremental flags and deletion state`() {
         deliver("First", "First controlled body")
         val testSubject = factory()
@@ -882,14 +912,20 @@ class ForegroundMailSessionTest {
         }
     }
 
-    private fun factory(trusted: Boolean = true) = ForegroundMailSessionFactory(
-        accounts,
-        database,
-        if (trusted) JvmTrustedSocketFactory(systemTrustManager(trustedCertificates)) else JvmTrustedSocketFactory(),
-        logger,
-        directory.root.toPath().resolve("mime"),
-        stores = stores,
-    )
+    private fun factory(trusted: Boolean = true, newMail: NewMailNotifier = NewMailNotifier.None) =
+        ForegroundMailSessionFactory(
+            accounts,
+            database,
+            if (trusted) {
+                JvmTrustedSocketFactory(systemTrustManager(trustedCertificates))
+            } else {
+                JvmTrustedSocketFactory()
+            },
+            logger,
+            directory.root.toPath().resolve("mime"),
+            stores = stores,
+            newMail = newMail,
+        )
 
     @Test
     fun `queued To Cc Bcc deliver to each mailbox without exposing blind recipients`() {

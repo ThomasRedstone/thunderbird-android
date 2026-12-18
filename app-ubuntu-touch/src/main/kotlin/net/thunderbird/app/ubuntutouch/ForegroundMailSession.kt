@@ -83,6 +83,7 @@ internal class ForegroundMailSessionFactory(
                 resources,
                 operation,
                 moveHandoff(account, storage, binding),
+                baseline = StoredFolderBaseline(storage),
                 newMail = { folder, count ->
                     if (folder == inboxServerId(id)) newMail.newMail(id, account.displayName, count)
                 },
@@ -145,6 +146,7 @@ internal class ForegroundMailSession(
     private val operation: MailOperation?,
     private val handoff: AccountHandoff,
     private val newMail: (String, Int) -> Unit = { _, _ -> },
+    private val baseline: FolderBaseline = FolderBaseline.Established,
 ) : AutoCloseable {
     fun searchServer(folder: String, query: ServerMailQuery): ServerMailResults =
         ServerFolderSearch(imap, resources, operation, handoff).search(folder, query)
@@ -201,9 +203,15 @@ internal class ForegroundMailSession(
     fun sync(folder: String, onProgress: (Int, Int) -> Unit = { _, _ -> }) {
         resources.ensureActive()
         val listener = ForegroundSyncListener(onProgress)
+        // The first sync of a folder only learns what is already there; its mail is not "new".
+        val established = baseline.isEstablished(folder)
         backend.sync(folder, SYNC_CONFIG, listener)
         listener.throwIfFailed()
-        if (listener.newMessages > 0) newMail(folder, listener.newMessages)
+        if (!established) {
+            baseline.establish(folder)
+        } else if (listener.newMessages > 0) {
+            newMail(folder, listener.newMessages)
+        }
         handoff.authorize {
             resources.ensureActive()
             operation?.ensureActive()

@@ -16,6 +16,7 @@ import net.thunderbird.app.ubuntutouch.MailDatabase
 import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.UtMailAccount
 import net.thunderbird.core.preference.AppTheme
+import net.thunderbird.core.preference.LockScreenNotificationVisibility
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.avatar.Avatar
 import net.thunderbird.feature.account.avatar.DefaultAvatarMonogramCreator
@@ -34,6 +35,20 @@ class UtSettingsStorageTest {
         UtGeneralPreferences(path).setTheme(AppTheme.DARK)
 
         assertThat(UtGeneralPreferences(path).theme.value).isEqualTo(AppTheme.DARK)
+    }
+
+    @Test
+    fun `lock screen visibility defaults to message count and is stored beside the theme`() {
+        val path = directory.root.toPath().resolve("general-settings")
+        assertThat(UtGeneralPreferences(path).lockScreenNotificationVisibility.value)
+            .isEqualTo(LockScreenNotificationVisibility.MESSAGE_COUNT)
+
+        UtGeneralPreferences(path).setLockScreenNotificationVisibility(LockScreenNotificationVisibility.NOTHING)
+        UtGeneralPreferences(path).setTheme(AppTheme.DARK)
+
+        val reopened = UtGeneralPreferences(path)
+        assertThat(reopened.lockScreenNotificationVisibility.value).isEqualTo(LockScreenNotificationVisibility.NOTHING)
+        assertThat(reopened.theme.value).isEqualTo(AppTheme.DARK)
     }
 
     @Test

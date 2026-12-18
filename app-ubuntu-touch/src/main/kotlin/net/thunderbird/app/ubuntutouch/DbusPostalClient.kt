@@ -11,6 +11,13 @@ import org.freedesktop.dbus.interfaces.DBusInterface
 internal interface PostalWire : DBusInterface {
     @DBusMemberName("Post")
     fun post(appId: String, notification: String)
+
+    /** Postal takes each tag as its own string argument (signature s, s...), not a string array; one tag per call. */
+    @DBusMemberName("ClearPersistent")
+    fun clearPersistent(appId: String, tag: String)
+
+    @DBusMemberName("SetCounter")
+    fun setCounter(appId: String, count: Int, visible: Boolean)
 }
 
 /** Posts through Lomiri's postal service on the session bus. Connects lazily; every call is best effort. */
@@ -19,15 +26,27 @@ internal class DbusPostalClient(private val appId: String) : PostalClient, AutoC
 
     @Synchronized
     override fun post(card: PostalCard) {
-        val bus = connection ?: connect().also { connection = it }
-        val wire = bus.getRemoteObject(POSTAL_SERVICE, postalPath(appId), PostalWire::class.java)
-        wire.post(appId, postalPayload(card))
+        wire().post(appId, postalPayload(card))
     }
+
+    @Synchronized
+    override fun clear(tags: List<String>) {
+        val postal = wire()
+        tags.forEach { postal.clearPersistent(appId, it) }
+    }
+
+    @Synchronized
+    override fun setCounter(count: Int) = wire().setCounter(appId, count, count > 0)
 
     @Synchronized
     override fun close() {
         connection?.close()
         connection = null
+    }
+
+    private fun wire(): PostalWire {
+        val bus = connection ?: connect().also { connection = it }
+        return bus.getRemoteObject(POSTAL_SERVICE, postalPath(appId), PostalWire::class.java)
     }
 
     private fun connect(): DBusConnection {

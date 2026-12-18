@@ -15,7 +15,7 @@ class MessageListDateFormatterTest {
     private fun at(iso: String) = Instant.parse(iso).toEpochMilliseconds()
 
     private fun format(timestamp: Long, format: MessageListDateTimeFormat) =
-        
+
         formatMessageListDate(timestamp, format, now, zone, Locale.US).replace('\u202F', ' ')
 
     @Test

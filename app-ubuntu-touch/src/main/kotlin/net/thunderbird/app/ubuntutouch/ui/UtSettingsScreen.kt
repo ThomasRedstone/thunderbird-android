@@ -9,6 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.k9mail.feature.account.edit.ui.server.settings.EditIncomingServerSettingsNavHost
+import app.k9mail.feature.account.edit.ui.server.settings.EditOutgoingServerSettingsNavHost
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -64,6 +66,8 @@ private sealed interface SettingsPage {
     data class FetchingAdvanced(val id: AccountId) : SettingsPage
     data class Sending(val id: AccountId) : SettingsPage
     data class Search(val id: AccountId) : SettingsPage
+    data class IncomingServer(val id: AccountId) : SettingsPage
+    data class OutgoingServer(val id: AccountId) : SettingsPage
 }
 
 /**
@@ -129,24 +133,29 @@ internal fun UtSettingsScreen(
             modifier = modifier,
         )
 
-        is SettingsPage.Account -> AccountPage(
-            title = accountList.firstOrNull { it.id == current.id }?.displayName ?: "Account",
-            id = current.id,
-            provider = provider,
-            notificationSettings = notificationSettings,
-            modifier = modifier,
-            onBack = { page = SettingsPage.Root },
-            onProfile = { page = SettingsPage.Profile(current.id) },
-            onSignature = onOpenSignatures,
-            onFolders = { page = SettingsPage.Folders(current.id) },
-            onPushContentChange = onPushContentChange,
-            onOpen = AccountScreens(
-                reading = { page = SettingsPage.Reading(current.id) },
-                fetching = { page = SettingsPage.Fetching(current.id) },
-                sending = { page = SettingsPage.Sending(current.id) },
-                search = { page = SettingsPage.Search(current.id) },
-            ),
-        )
+        is SettingsPage.Account -> {
+            val editable = accountList.firstOrNull { it.id == current.id }?.isOAuth == false
+            AccountPage(
+                title = accountList.firstOrNull { it.id == current.id }?.displayName ?: "Account",
+                id = current.id,
+                provider = provider,
+                notificationSettings = notificationSettings,
+                modifier = modifier,
+                onBack = { page = SettingsPage.Root },
+                onProfile = { page = SettingsPage.Profile(current.id) },
+                onSignature = onOpenSignatures,
+                onFolders = { page = SettingsPage.Folders(current.id) },
+                onPushContentChange = onPushContentChange,
+                onOpen = AccountScreens(
+                    reading = { page = SettingsPage.Reading(current.id) },
+                    fetching = { page = SettingsPage.Fetching(current.id) },
+                    sending = { page = SettingsPage.Sending(current.id) },
+                    search = { page = SettingsPage.Search(current.id) },
+                    incomingServer = { page = SettingsPage.IncomingServer(current.id) }.takeIf { editable },
+                    outgoingServer = { page = SettingsPage.OutgoingServer(current.id) }.takeIf { editable },
+                ),
+            )
+        }
 
         is SettingsPage.Profile -> AccountGeneralSettingsHost(
             accountId = current.id,
@@ -192,6 +201,18 @@ internal fun UtSettingsScreen(
             onBack = { page = SettingsPage.Account(current.id) },
             onAccountRemove = removeAccount(current.id),
             modifier = modifier,
+        )
+
+        is SettingsPage.IncomingServer -> EditIncomingServerSettingsNavHost(
+            accountUuid = current.id.value.toString(),
+            onFinish = { page = SettingsPage.Account(current.id) },
+            onBack = { page = SettingsPage.Account(current.id) },
+        )
+
+        is SettingsPage.OutgoingServer -> EditOutgoingServerSettingsNavHost(
+            accountUuid = current.id.value.toString(),
+            onFinish = { page = SettingsPage.Account(current.id) },
+            onBack = { page = SettingsPage.Account(current.id) },
         )
 
         is SettingsPage.Search -> AccountSearchSettingsHost(
@@ -441,6 +462,8 @@ private class AccountScreens(
     val fetching: () -> Unit,
     val sending: () -> Unit,
     val search: () -> Unit,
+    val incomingServer: (() -> Unit)? = null,
+    val outgoingServer: (() -> Unit)? = null,
 )
 
 private fun accountSettings(
@@ -451,31 +474,52 @@ private fun accountSettings(
     onFolders: () -> Unit,
     titles: AccountSettingTitles,
     open: AccountScreens,
-): ImmutableList<Setting> = persistentListOf(
-    SettingValue.ActionText(
-        id = "profile",
-        title = { "Name, colour and avatar" },
-        value = "",
-        onClick = onProfile,
-    ),
-    SettingValue.ActionText(
-        id = "signature",
-        title = { "Signature" },
-        description = { "Plain text signature for new drafts" },
-        value = "",
-        onClick = onSignature,
-    ),
-    SettingValue.ActionText(
-        id = "folders",
-        title = { "Folders" },
-        description = { "Special folders, and which folders show and sync" },
-        value = "",
-        onClick = onFolders,
-    ),
-    SettingValue.ActionText(id = "reading_mail", title = { titles.reading }, value = "", onClick = open.reading),
-    SettingValue.ActionText(id = "fetching_mail", title = { titles.fetching }, value = "", onClick = open.fetching),
-    SettingValue.ActionText(id = "sending_mail", title = { titles.sending }, value = "", onClick = open.sending),
-    SettingValue.ActionText(id = "search", title = { titles.search }, value = "", onClick = open.search),
-    notify,
-    pushContent,
-)
+): ImmutableList<Setting> = (
+    persistentListOf<Setting>(
+        SettingValue.ActionText(
+            id = "profile",
+            title = { "Name, colour and avatar" },
+            value = "",
+            onClick = onProfile,
+        ),
+        SettingValue.ActionText(
+            id = "signature",
+            title = { "Signature" },
+            description = { "Plain text signature for new drafts" },
+            value = "",
+            onClick = onSignature,
+        ),
+        SettingValue.ActionText(
+            id = "folders",
+            title = { "Folders" },
+            description = { "Special folders, and which folders show and sync" },
+            value = "",
+            onClick = onFolders,
+        ),
+        SettingValue.ActionText(id = "reading_mail", title = { titles.reading }, value = "", onClick = open.reading),
+        SettingValue.ActionText(id = "fetching_mail", title = { titles.fetching }, value = "", onClick = open.fetching),
+        SettingValue.ActionText(id = "sending_mail", title = { titles.sending }, value = "", onClick = open.sending),
+        SettingValue.ActionText(id = "search", title = { titles.search }, value = "", onClick = open.search),
+    ) + listOfNotNull<Setting>(
+        open.incomingServer?.let {
+            SettingValue.ActionText(
+                id = "incoming_server",
+                title = { "Incoming server" },
+                description = { "Configure the incoming mail server" },
+                value = "",
+                onClick = it,
+            )
+        },
+        open.outgoingServer?.let {
+            SettingValue.ActionText(
+                id = "outgoing_server",
+                title = { "Outgoing server" },
+                description = { "Configure the outgoing mail (SMTP) server" },
+                value = "",
+                onClick = it,
+            )
+        },
+        notify,
+        pushContent,
+    )
+    ).toImmutableList()

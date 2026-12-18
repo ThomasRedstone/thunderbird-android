@@ -1,46 +1,65 @@
+import com.android.build.api.withAndroid
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+
 plugins {
-    id(ThunderbirdPlugins.Library.androidCompose)
+    id(ThunderbirdPlugins.Library.kmpCompose)
 }
 
-android {
-    namespace = "net.thunderbird.feature.account.settings"
-    resourcePrefix = "account_settings_"
+kotlin {
+    android {
+        namespace = "net.thunderbird.feature.account.settings"
+    }
 
-    testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("commonJvm") {
+                @Suppress("UnstableApiUsage")
+                withAndroid()
+                withJvm()
+            }
+        }
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            api(projects.feature.account.api)
+            implementation(projects.feature.account.core)
+            implementation(projects.feature.account.avatar.api)
+            implementation(projects.feature.account.avatar.impl)
+
+            implementation(projects.core.featureflag)
+            implementation(projects.core.android.account)
+            implementation(projects.feature.mail.account.api)
+            implementation(projects.core.file)
+            implementation(projects.core.validation)
+
+            implementation(projects.core.ui.setting.api)
+            implementation(projects.core.ui.setting.component)
+
+            implementation(projects.core.ui.contract)
+            implementation(projects.core.ui.navigation)
+            implementation(projects.core.common)
+
+            implementation(libs.uri)
+        }
+
+        androidMain.dependencies {
+            api(projects.feature.account.settings.api)
+            implementation(projects.feature.launcher)
+            implementation(projects.legacy.ui.legacy)
+            implementation(projects.core.ui.setting.implDialog)
+        }
+
+        androidHostTest.dependencies {
+            implementation(projects.core.ui.compose.testing)
         }
     }
 }
 
-dependencies {
-    api(projects.feature.account.api)
-    api(projects.feature.account.settings.api)
-    implementation(projects.feature.account.core)
-    implementation(projects.feature.account.avatar.api)
-    implementation(projects.feature.account.avatar.impl)
-    implementation(projects.legacy.ui.legacy)
-
-    implementation(projects.core.featureflag)
-    implementation(projects.core.android.account)
-    implementation(projects.feature.mail.account.api)
-    implementation(projects.core.file)
-    implementation(projects.core.validation)
-
-    implementation(projects.core.ui.setting.api)
-    implementation(projects.core.ui.setting.component)
-
-    implementation(projects.core.ui.contract)
-    implementation(projects.core.ui.navigation)
-    implementation(projects.core.common)
-
-    implementation(libs.uri)
-
-    implementation(projects.feature.launcher)
-
-    debugImplementation(projects.core.ui.setting.implDialog)
-
-    testImplementation(projects.core.ui.compose.testing)
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "net.thunderbird.feature.account.settings.resources"
 }
 
 codeCoverage {

@@ -12,8 +12,9 @@ internal interface PostalWire : DBusInterface {
     @DBusMemberName("Post")
     fun post(appId: String, notification: String)
 
+    /** Postal takes each tag as its own string argument (signature s, s...), not a string array; one tag per call. */
     @DBusMemberName("ClearPersistent")
-    fun clearPersistent(appId: String, tags: Array<String>)
+    fun clearPersistent(appId: String, tag: String)
 
     @DBusMemberName("SetCounter")
     fun setCounter(appId: String, count: Int, visible: Boolean)
@@ -29,7 +30,10 @@ internal class DbusPostalClient(private val appId: String) : PostalClient, AutoC
     }
 
     @Synchronized
-    override fun clear(tags: List<String>) = wire().clearPersistent(appId, tags.toTypedArray())
+    override fun clear(tags: List<String>) {
+        val postal = wire()
+        tags.forEach { postal.clearPersistent(appId, it) }
+    }
 
     @Synchronized
     override fun setCounter(count: Int) = wire().setCounter(appId, count, count > 0)

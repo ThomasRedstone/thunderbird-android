@@ -143,6 +143,7 @@ include(
     ":feature:mail:message:composer:api",
     ":feature:mail:message:composer:internal",
     ":feature:mail:message:composer:response",
+    ":feature:mail:message:composer:ui",
     ":feature:mail:message:list:api",
     ":feature:mail:message:list:internal",
     ":feature:mail:message:export:api",

@@ -19,6 +19,10 @@ check_arm64 "$TEMP/viewer/mail-html-viewer"
 dpkg-deb -I "$PACKAGE" manifest > "$TEMP/control-manifest.json"
 grep -q "\"framework\": \"ubuntu-touch-24.04-2.x\"" "$TEMP/control-manifest.json" ||
     { echo "Click manifest framework is not ubuntu-touch-24.04-2.x" >&2; exit 1; }
+# Every file a hook names must be in the package, or the click installs without that hook's feature.
+for hooked in $(node -e 'const m=require(process.argv[1]); for (const h of Object.values(m.hooks)) for (const v of Object.values(h)) console.log(v)' "$TEMP/control-manifest.json"); do
+    [[ -e "$TEMP/$hooked" ]] || { echo "Hook file missing from package: $hooked" >&2; exit 1; }
+done
 check_arm64 "$APP/lib/runtime/bin/java"
 check_arm64 "$APP/lib/runtime/lib/server/libjvm.so"
 for lib in "$APP"/lib/runtime/lib/libawt*.so; do check_arm64 "$lib"; done

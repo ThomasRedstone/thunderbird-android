@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import net.thunderbird.app.composition.appCompositionDiModule
 import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
+import net.thunderbird.app.ubuntutouch.ui.canonicalFilings
 import net.thunderbird.app.ubuntutouch.ui.handleCanonicalMessageListEvent
 import net.thunderbird.app.ubuntutouch.ui.resolveSwipe
 import net.thunderbird.components.core.logging.DefaultLogger
@@ -27,6 +28,7 @@ import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageItemEvent
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
+import net.thunderbird.feature.mail.message.list.ui.event.RefileEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageItemUi
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
 import org.junit.Test
@@ -200,5 +202,84 @@ class CanonicalMessageListSelectionTest {
             .isEqualTo(SwipeActions(SwipeAction.ToggleStar, SwipeAction.None))
         assertThat(checkNotNull(mailbox().canonicalMessageList()).metadata.swipeActions[account])
             .isEqualTo(SwipeActions(SwipeAction.ToggleRead, SwipeAction.ToggleSelection))
+    }
+
+    private fun filing(selection: MailSelection = MailSelection()) = mailbox(selection).copy(
+        folders = listOf(folder, MailFolder("Archive", "Archive"), MailFolder("Trash", "Trash")),
+        archiveFolder = "Archive",
+        trashFolder = "Trash",
+    )
+
+    @Test
+    fun `toolbar delete and archive file the selection and swipes select their row first`() {
+        val selected = MailSelection(true, setOf(one, two))
+        val all = checkNotNull(filing(selected).canonicalMessageList()).messages
+
+        assertThat(handle(RefileEvent.DeleteMessages(all), filing(selected))).isEqualTo(
+            listOf(LiveMailEvent.Selection(MailSelectionAction.Refile(RefileKind.DELETE))),
+        )
+        assertThat(handle(RefileEvent.ArchiveMessages(all), filing(selected))).isEqualTo(
+            listOf(LiveMailEvent.Selection(MailSelectionAction.Refile(RefileKind.ARCHIVE))),
+        )
+        val row = rows().first()
+        assertThat(handle(MessageItemEvent.OnSwipeMessage(row, SwipeAction.Archive), filing())).isEqualTo(
+            listOf(
+                LiveMailEvent.Selection(MailSelectionAction.Start),
+                LiveMailEvent.Selection(MailSelectionAction.Toggle(one)),
+                LiveMailEvent.Selection(MailSelectionAction.Refile(RefileKind.ARCHIVE)),
+            ),
+        )
+        assertThat(handle(MessageItemEvent.OnSwipeMessage(row, SwipeAction.Move), filing())).isEqualTo(
+            listOf(
+                LiveMailEvent.Selection(MailSelectionAction.Start),
+                LiveMailEvent.Selection(MailSelectionAction.Toggle(one)),
+                LiveMailEvent.Selection(MailSelectionAction.ChooseMove(true)),
+            ),
+        )
+        // Without a Trash or Archive folder nothing is selected or filed.
+        assertThat(handle(MessageItemEvent.OnSwipeMessage(row, SwipeAction.Delete), mailbox())).isEqualTo(emptyList())
+        assertThat(handle(RefileEvent.ArchiveMessages(all), mailbox(selected))).isEqualTo(emptyList())
+    }
+
+    @Test
+    fun `swipe filings follow the folder the account has`() {
+        val swipes = SwipeActions(SwipeAction.Archive, SwipeAction.Delete)
+        assertThat(utSwipeActions(account, swipes, UtSwipeFilings(archive = true, delete = true)))
+            .isEqualTo(swipes)
+        assertThat(utSwipeActions(account, swipes, UtSwipeFilings(delete = true)))
+            .isEqualTo(SwipeActions(SwipeAction.None, SwipeAction.Delete))
+        assertThat(
+            utSwipeActions(account, SwipeActions(SwipeAction.Move, SwipeAction.Spam), UtSwipeFilings(move = true)),
+        )
+            .isEqualTo(SwipeActions(SwipeAction.Move, SwipeAction.None))
+        val shown = checkNotNull(filing().canonicalMessageList()).metadata.swipeActions[account]
+        assertThat(shown).isEqualTo(SwipeActions(SwipeAction.ToggleRead, SwipeAction.ToggleSelection))
+        // Inside Trash, delete is not offered; Archive still is.
+        val inTrash = filing().copy(folder = MailFolder("Trash", "Trash"))
+        assertThat(inTrash.canonicalFilings().delete).isEqualTo(false)
+        assertThat(inTrash.canonicalFilings().archive).isEqualTo(true)
+    }
+
+    @Test
+    fun `refile needs a selection from one folder and a different target`() {
+        val selected = filing(MailSelection(true, setOf(one)))
+        assertThat(selected.canRefile(MailSelectionAction.Refile(RefileKind.DELETE))).isEqualTo(true)
+        assertThat(selected.canRefile(MailSelectionAction.Refile(RefileKind.MOVE, "Archive"))).isEqualTo(true)
+        assertThat(
+            selected.canRefile(MailSelectionAction.Refile(RefileKind.MOVE, "Inbox-not-a-folder")),
+        ).isEqualTo(false)
+        assertThat(selected.canRefile(MailSelectionAction.Refile(RefileKind.MOVE, "INBOX"))).isEqualTo(false)
+        assertThat(filing().canRefile(MailSelectionAction.Refile(RefileKind.DELETE))).isEqualTo(false)
+        assertThat(mailbox(MailSelection(true, setOf(one))).canRefile(MailSelectionAction.Refile(RefileKind.DELETE)))
+            .isEqualTo(false)
+        // The move picker only opens for a non-empty selection and closes with it.
+        assertThat(
+            filing(MailSelection(true, setOf(one))).updateSelection(MailSelectionAction.ChooseMove(true)).selection,
+        )
+            .isEqualTo(MailSelection(true, setOf(one), choosingMove = true))
+        assertThat(
+            filing(MailSelection(true)).updateSelection(MailSelectionAction.ChooseMove(true)).selection.choosingMove,
+        )
+            .isEqualTo(false)
     }
 }

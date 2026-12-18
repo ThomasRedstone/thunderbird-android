@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch
 
 import app.k9mail.legacy.mailstore.FolderDetailsAccessor
+import kotlinx.coroutines.CancellationException
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.folder.FolderRole
@@ -50,6 +51,14 @@ internal interface LiveMailRepository {
     }
     fun pendingFlags(account: AccountId): Int = 0
 
+    /** The folder a bulk delete or archive files into for [kind], or null when the account has none. */
+    fun refileTarget(account: AccountId, kind: RefileKind): String? = null
+
+    /** Files every key (one account and folder) into [target] through the move journal, then syncs both folders. */
+    fun refile(keys: List<MailMessageKey>, target: String, operation: MailOperation): RefileResult {
+        error("Bulk filing is unavailable")
+    }
+
     // A folder the server has never been checked for has an empty cache, so opening it must sync.
     fun neverChecked(account: AccountId, folder: String): Boolean = false
     fun folders(account: AccountId): List<MailFolder>
@@ -87,6 +96,8 @@ internal class PersistentLiveMailRepository(
     private val bodyHtml: MessageBodyHtml? = null,
     /** The shared Thunderbird sync engine; null (the default) keeps the UT session path. */
     private val shared: UtSharedSync? = null,
+    /** Needed for the account's special folder roles; without it bulk delete and archive are unavailable. */
+    private val accounts: UtAccountManager? = null,
 ) : LiveMailRepository {
     private val actions by lazy { PendingFlagStore(database, stores) }
 
@@ -105,6 +116,36 @@ internal class PersistentLiveMailRepository(
     override fun discardFlags(account: AccountId) = actions.discard(account)
 
     override fun pendingFlags(account: AccountId): Int = actions.list(account).size
+
+    override fun refileTarget(account: AccountId, kind: RefileKind): String? {
+        val role = kind.role
+        val owner = accounts?.findById(account)
+        return if (role == null || owner == null) null else MailFolderRoleStore(database, stores).read(owner)[role]
+    }
+
+    override fun refile(keys: List<MailMessageKey>, target: String, operation: MailOperation): RefileResult {
+        val first = keys.firstOrNull() ?: error("Nothing selected")
+        val result = sessions.open(first.account, operation).use { session ->
+            BulkRefile(MailMoveStore(database, stores)).refile(
+                keys,
+                target,
+                operation,
+                MailMoveTransport { move, _, beforeSubmit -> session.move(move, beforeSubmit) },
+            )
+        }
+        // The moves are journaled and confirmed; a failed read-back only leaves the cache stale until the next sync.
+        for (folder in listOf(first.folder, target)) {
+            operation.ensureActive()
+            try {
+                refresh(first.account, folder, operation)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
+                break
+            }
+        }
+        return result
+    }
 
     override fun folders(account: AccountId): List<MailFolder> {
         // An empty store means nothing has been fetched yet; the older cache never stands in.

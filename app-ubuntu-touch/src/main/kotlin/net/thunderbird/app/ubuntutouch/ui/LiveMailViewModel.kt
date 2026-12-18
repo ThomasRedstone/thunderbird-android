@@ -25,6 +25,7 @@ import net.thunderbird.app.ubuntutouch.MailSourcePage
 import net.thunderbird.app.ubuntutouch.MailSummary
 import net.thunderbird.app.ubuntutouch.MessageHtmlViewer
 import net.thunderbird.app.ubuntutouch.NewMailNotifier
+import net.thunderbird.app.ubuntutouch.RefileKind
 import net.thunderbird.app.ubuntutouch.ResponseMode
 import net.thunderbird.app.ubuntutouch.UnavailableMessageHtmlViewer
 import net.thunderbird.app.ubuntutouch.UtAccountManager
@@ -35,7 +36,9 @@ import net.thunderbird.app.ubuntutouch.foregroundMailNotice
 import net.thunderbird.app.ubuntutouch.handleLocalMailAction
 import net.thunderbird.app.ubuntutouch.isLocalMailWrite
 import net.thunderbird.app.ubuntutouch.isMessageList
+import net.thunderbird.app.ubuntutouch.isRefile
 import net.thunderbird.app.ubuntutouch.readSource
+import net.thunderbird.app.ubuntutouch.refileTarget
 import net.thunderbird.app.ubuntutouch.retainListedSelection
 import net.thunderbird.app.ubuntutouch.search
 import net.thunderbird.app.ubuntutouch.searchAccount
@@ -79,6 +82,9 @@ internal data class LiveMailState(
     val notice: String? = null,
     val sort: MailSort = MailSort.NEWEST,
     val selection: MailSelection = MailSelection(),
+    /** The open account's Archive and Trash folders, when it has them; bulk archive and delete file there. */
+    val archiveFolder: String? = null,
+    val trashFolder: String? = null,
 ) {
     val searchAllFolders: Boolean get() = searchScope != CachedSearchScope.FOLDER
     override fun toString(): String = "LiveMailState(redacted)"
@@ -336,6 +342,9 @@ internal class LiveMailViewModel(
         )
     }
 
+    private fun usesTransport(network: Boolean, download: Boolean, action: LiveMailEvent?) =
+        network || download || action == LiveMailEvent.SyncQueuedFlags || action.isRefile()
+
     private fun load(
         initial: LiveMailState,
         uid: String? = null,
@@ -345,7 +354,7 @@ internal class LiveMailViewModel(
     ) {
         if (initial.account == null) return
         val searching = initial.searchingFor(action)
-        val transport = network || download || action == LiveMailEvent.SyncQueuedFlags
+        val transport = usesTransport(network, download, action)
         val operation = if (transport || searching) MailOperation() else null
         activeOperation = operation
         uiState = initial.copy(busy = true, canCancel = operation != null, cancelling = false, notice = null)
@@ -435,6 +444,11 @@ internal class LiveMailViewModel(
         if (action is LiveMailEvent.Selection && action.action is MailSelectionAction.ApplyFlag) {
             repository.changeFlags(initial.selection.keys.toList(), action.action.flag, action.action.enabled)
         }
+        val refiled = (action as? LiveMailEvent.Selection)?.action as? MailSelectionAction.Refile
+        val refileNotice = refiled?.let {
+            val target = checkNotNull(initial.refileTarget(it)) { "No folder to file into" }
+            repository.refile(initial.selection.keys.toList(), target, checkNotNull(operation)).notice(it.kind)
+        }
         if (action is LiveMailEvent.Sort) sortPreferences?.save(action.sort, initial.sortContext())
         if (action == LiveMailEvent.ConfirmDiscard) repository.discardFlags(account)
         if (network) refreshFromServer(account, initial, action, checkNotNull(operation))
@@ -456,7 +470,11 @@ internal class LiveMailViewModel(
             initial
         }
         val loaded = readCache(prepared, uid, operation).withFlagSyncResult(replay)
-        val shown = if (action is LiveMailEvent.Selection) loaded.copy(selection = MailSelection()) else loaded
+        val shown = if (action is LiveMailEvent.Selection) {
+            loaded.copy(selection = MailSelection(), notice = refileNotice)
+        } else {
+            loaded
+        }
         clearOpenedInboxNotifications(shown)
         return shown
     }
@@ -506,6 +524,8 @@ internal class LiveMailViewModel(
                 scopedSorts.getOrPut(context) { sortPreferences?.read(context) ?: selectedSort }
             } ?: selectedSort,
             folders = folders,
+            archiveFolder = repository.refileTarget(account, RefileKind.ARCHIVE),
+            trashFolder = repository.refileTarget(account, RefileKind.DELETE),
             pendingActions = if (initial.searchScope.spansAccounts) {
                 manager.findAll().sumOf { repository.pendingFlags(it.id) }
             } else {

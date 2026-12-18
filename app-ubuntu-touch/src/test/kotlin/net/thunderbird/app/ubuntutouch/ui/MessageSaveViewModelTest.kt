@@ -103,6 +103,44 @@ class MessageSaveViewModelTest {
     }
 
     @Test
+    fun `open lists only peers for the attachment type and creates the transfer with that type`() = runTest {
+        com.fsck.k9.mail.internet.BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
+        fixture { stores, accounts, controller, broker ->
+            val account = accounts.findAll().single().id
+            val raw = "Content-Type: multipart/mixed; boundary=x\r\n\r\n" +
+                "--x\r\nContent-Type: text/plain\r\n\r\nBody\r\n" +
+                "--x\r\nContent-Type: image/png\r\n" +
+                "Content-Disposition: attachment; filename=pic.png\r\n" +
+                "Content-Transfer-Encoding: base64\r\n\r\nAAECAw==\r\n--x--\r\n"
+            stores.seedMessage(account, "1", raw)
+            val testSubject = MessageSaveViewModel(controller, accounts, backgroundScope)
+            testSubject.state.first { !it.busy }
+            val key = MailMessageKey(account, "INBOX", "1")
+            testSubject.event(MessageSaveEvent.Attachments(key, open = true))
+            assertThat(testSubject.state.first { !it.busy }.opening).isTrue()
+            testSubject.event(MessageSaveEvent.PrepareAttachment(key, 0, "pic.png", "image/png", open = true))
+            val ready = testSubject.state.first { !it.busy }
+            assertThat(ready.contentType).isEqualTo("pictures")
+            assertThat(broker.destinationTypes).isEqualTo(listOf("pictures"))
+            testSubject.event(MessageSaveEvent.Select(broker.destination))
+            testSubject.state.first { !it.busy }
+            assertThat(broker.createTypes).isEqualTo(listOf("pictures"))
+            assertThat(broker.charges).isEqualTo(1)
+        }
+    }
+
+    @Test
+    fun `save keeps listing every peer`() = runTest {
+        fixture { _, accounts, controller, broker ->
+            val testSubject = MessageSaveViewModel(controller, accounts, backgroundScope)
+            testSubject.state.first { !it.busy }
+            testSubject.event(MessageSaveEvent.Prepare(accounts.findAll().single().id, "INBOX", "1"))
+            testSubject.state.first { !it.busy }
+            assertThat(broker.destinationTypes).isEqualTo(listOf("all"))
+        }
+    }
+
+    @Test
     fun `receiver discovery failure keeps prepared export visible and refresh can retry selection`() = runTest {
         fixture { stores, accounts, controller, broker ->
             val testSubject = MessageSaveViewModel(controller, accounts, backgroundScope)
@@ -193,6 +231,16 @@ private class SaveBroker : ContentExportBroker {
     var discoveryFails = false
     var charges = 0
     var current = ExportBrokerState.IN_PROGRESS
+    val destinationTypes = mutableListOf<String>()
+    val createTypes = mutableListOf<String>()
+    override fun destinations(type: String): List<ExportDestination> {
+        destinationTypes += type
+        return destinations()
+    }
+    override fun create(destination: ExportDestination, type: String): ExportTransferReference {
+        createTypes += type
+        return create(destination)
+    }
     override fun destinations(): List<ExportDestination> {
         check(!discoveryFails) { "sensitive-receiver-details" }
         return listOf(destination)

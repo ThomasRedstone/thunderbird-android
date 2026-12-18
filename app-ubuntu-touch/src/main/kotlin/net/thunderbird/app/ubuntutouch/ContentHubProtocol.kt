@@ -93,3 +93,44 @@ private const val PEER_ICON_NAME = 3
 private const val PEER_DEFAULT = 4
 
 private const val ITEM_URI_POSITION = 3
+
+internal const val CONTENT_TYPE_ALL = "all"
+
+private val CONTENT_HUB_TYPES = setOf(
+    CONTENT_TYPE_ALL, "documents", "pictures", "music", "contacts", "videos", "links", "ebooks", "text", "events",
+    "unknown",
+)
+
+internal fun isContentHubType(type: String): Boolean = type in CONTENT_HUB_TYPES
+
+/** Content Hub's coarse type id for a MIME type, so the peer picker only offers apps that can handle the file. */
+internal fun contentHubTypeFor(mimeType: String): String {
+    val mime = mimeType.substringBefore(';').trim().lowercase(java.util.Locale.ROOT)
+    return when {
+        mime.startsWith("image/") -> "pictures"
+
+        mime.startsWith("audio/") -> "music"
+
+        mime.startsWith("video/") -> "videos"
+
+        mime == "text/vcard" || mime == "text/x-vcard" -> "contacts"
+
+        mime == "text/calendar" -> "events"
+
+        mime == "application/epub+zip" -> "ebooks"
+
+        mime == "text/plain" -> "text"
+
+        mime == "application/pdf" || mime.startsWith("text/") || mime in DOCUMENT_MIME_TYPES ||
+            DOCUMENT_MIME_PREFIXES.any { mime.startsWith(it) } -> "documents"
+
+        else -> CONTENT_TYPE_ALL
+    }
+}
+
+private val DOCUMENT_MIME_TYPES = setOf("application/rtf", "application/msword", "application/json", "application/xml")
+private val DOCUMENT_MIME_PREFIXES = listOf(
+    "application/vnd.oasis.opendocument.",
+    "application/vnd.openxmlformats-officedocument.",
+    "application/vnd.ms-",
+)

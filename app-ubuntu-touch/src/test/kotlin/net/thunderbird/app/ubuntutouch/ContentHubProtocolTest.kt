@@ -48,3 +48,25 @@ class ContentHubProtocolTest {
         assertThat(runCatching { contentHubDestination(Variant("not a peer")) }.isFailure).isTrue()
     }
 }
+
+class ContentHubTypeTest {
+    @Test
+    fun `mime types map to the coarse Content Hub type ids`() {
+        val expected = mapOf(
+            "image/png" to "pictures",
+            "audio/ogg" to "music",
+            "video/mp4; codecs=x" to "videos",
+            "text/vcard" to "contacts",
+            "text/calendar" to "events",
+            "application/epub+zip" to "ebooks",
+            "text/plain" to "text",
+            "application/pdf" to "documents",
+            "text/html" to "documents",
+            "application/vnd.oasis.opendocument.text" to "documents",
+            "application/octet-stream" to "all",
+        )
+        expected.forEach { (mime, type) -> org.junit.Assert.assertEquals(mime, type, contentHubTypeFor(mime)) }
+        expected.values.forEach { org.junit.Assert.assertTrue(isContentHubType(it)) }
+        org.junit.Assert.assertFalse(isContentHubType("../x"))
+    }
+}

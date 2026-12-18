@@ -19,6 +19,7 @@ internal class ContentHubUnavailable : Exception("File transfer is unavailable")
 internal data class ContentHubChange(val reference: ExportTransferReference, val state: ExportBrokerState)
 
 /** Dedicated connection. Blocking calls belong on IO; signal callbacks only enqueue bounded, authenticated events. */
+@Suppress("TooManyFunctions") // One owner for the Content Hub export wire.
 internal class DbusContentExportBroker(
     private val appId: String,
     private val exportRoot: Path,
@@ -30,6 +31,7 @@ internal class DbusContentExportBroker(
     private val bus = contentHubBus(connection)
     private val closed = AtomicBoolean(false)
     private var selectionOwner: String? = null
+    private var selectionType = CONTENT_TYPE_ALL
     private var peers = emptyList<ExportDestination>()
     private val subscriptions = mutableMapOf<ExportTransferReference, AutoCloseable>()
     private val mutableChanges = MutableSharedFlow<ContentHubChange>(
@@ -38,26 +40,33 @@ internal class DbusContentExportBroker(
     )
     val changes = mutableChanges.asSharedFlow()
 
+    override fun destinations(): List<ExportDestination> = destinations(CONTENT_TYPE_ALL)
+
     @Synchronized
-    override fun destinations(): List<ExportDestination> = hubCall {
+    override fun destinations(type: String): List<ExportDestination> = hubCall {
+        require(isContentHubType(type))
         val owner = owner()
         val service = connection.getRemoteObject(owner, "/", ContentHubServiceWire::class.java)
-        val reply = service.knownDestinationsForType("all")
+        val reply = service.knownDestinationsForType(type)
         require(reply.size <= MAX_PEERS)
         val received = reply.mapNotNull(::contentHubDestination)
         require(received.map { it.id }.distinct().size == received.size)
         check(owner() == owner)
         selectionOwner = owner
+        selectionType = type
         peers = received.toList()
         peers.toList()
     }
 
+    override fun create(destination: ExportDestination): ExportTransferReference =
+        create(destination, CONTENT_TYPE_ALL)
+
     @Synchronized
-    override fun create(destination: ExportDestination): ExportTransferReference = hubCall {
+    override fun create(destination: ExportDestination, type: String): ExportTransferReference = hubCall {
         val owner = checkNotNull(selectionOwner)
-        check(destination in peers && owner() == owner)
+        check(destination in peers && type == selectionType && owner() == owner)
         val service = connection.getRemoteObject(owner, "/", ContentHubServiceWire::class.java)
-        val path = service.createExportToPeer(destination.id, appId, "all").path
+        val path = service.createExportToPeer(destination.id, appId, type).path
         val reference = ExportTransferReference(owner, path)
         check(path.startsWith(prefix) && path.removePrefix(prefix).all { it.isDigit() })
         check(owner() == owner)

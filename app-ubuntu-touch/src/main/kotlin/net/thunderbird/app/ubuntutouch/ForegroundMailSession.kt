@@ -35,6 +35,7 @@ internal class ForegroundMailSessionFactory(
     mimeDirectory: Path = Path.of(System.getProperty("java.io.tmpdir"), "mail-mime"),
     private val oauth: OAuthMailAuthentication? = null,
     private val stores: UtMessageStoreProvider,
+    private val newMail: NewMailNotifier = NewMailNotifier.None,
 ) {
     private val engineLogger: Logger = initializeMailRuntime(logger, mimeDirectory)
 
@@ -90,6 +91,9 @@ internal class ForegroundMailSessionFactory(
                 resources,
                 operation,
                 moveHandoff(account, storage, binding),
+                newMail = { folder, count ->
+                    if (folder == inboxServerId(id)) newMail.newMail(id, account.displayName, count)
+                },
             )
         } catch (failure: Throwable) {
             try {
@@ -107,6 +111,11 @@ internal class ForegroundMailSessionFactory(
      * Where sync, search results and the connection stamp are written: Thunderbird's store, with each message's
      * connection recorded.
      */
+    // Like Thunderbird, only the inbox raises new-mail notifications.
+    private fun inboxServerId(id: AccountId): String? =
+        stores.get(id).getFolders(excludeLocalOnly = true) { it.serverIdOrThrow() to it.type }
+            .firstOrNull { it.second == com.fsck.k9.mail.FolderType.INBOX }?.first
+
     fun syncStorage(id: AccountId, binding: String): BackendStorage =
         OriginRecordingBackendStorage(stores.backendStorage(id), MessageOriginStore(database), id, binding)
 
@@ -129,6 +138,7 @@ internal class ForegroundMailSession(
     private val resources: MailSessionResources,
     private val operation: MailOperation?,
     private val handoff: AccountHandoff,
+    private val newMail: (String, Int) -> Unit = { _, _ -> },
 ) : AutoCloseable {
     fun searchServer(folder: String, query: ServerMailQuery): ServerMailResults =
         ServerFolderSearch(imap, resources, operation, handoff).search(folder, query)
@@ -187,6 +197,7 @@ internal class ForegroundMailSession(
         val listener = ForegroundSyncListener(onProgress)
         backend.sync(folder, SYNC_CONFIG, listener)
         listener.throwIfFailed()
+        if (listener.newMessages > 0) newMail(folder, listener.newMessages)
         handoff.authorize {
             resources.ensureActive()
             operation?.ensureActive()

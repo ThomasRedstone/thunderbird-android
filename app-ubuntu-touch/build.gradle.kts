@@ -38,6 +38,7 @@ dependencies {
     implementation(projects.core.android.account)
     implementation(projects.feature.account.storage.api)
     implementation(projects.feature.account.api)
+    implementation(projects.feature.notification.api)
     implementation(projects.feature.mail.account.api)
     implementation(projects.feature.mail.folder.api)
     implementation(projects.legacy.messageStore)

@@ -131,6 +131,11 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
                     get(),
                     oauth = get(),
                     stores = get(),
+                    newMail = if (isUbuntuTouch) {
+                        PostalNewMailNotifier(DbusPostalClient(currentAppId()))
+                    } else {
+                        NewMailNotifier.None
+                    },
                 )
             }
             single<LiveMailRepository> { PersistentLiveMailRepository(get(), get(), get(), get()) }

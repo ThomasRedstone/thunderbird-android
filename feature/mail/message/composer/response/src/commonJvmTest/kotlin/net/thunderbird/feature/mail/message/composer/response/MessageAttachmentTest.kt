@@ -3,7 +3,6 @@ package net.thunderbird.feature.mail.message.composer.response
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.isEqualTo
-import com.fsck.k9.mail.internet.MimeBodyPart
 import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeMessageHelper
 import com.fsck.k9.mail.internet.MimeMultipart
@@ -16,7 +15,9 @@ import net.thunderbird.components.core.logging.testing.TestLogger
 
 class MessageAttachmentTest {
     init {
-        com.fsck.k9.mail.internet.BinaryTempFileBody.setTempDirectory(java.nio.file.Files.createTempDirectory("attach-test").toFile())
+        com.fsck.k9.mail.internet.BinaryTempFileBody.setTempDirectory(
+            java.nio.file.Files.createTempDirectory("attach-test").toFile(),
+        )
     }
 
     private class Bytes(
@@ -37,7 +38,7 @@ class MessageAttachmentTest {
     }
 
     @Test
-    fun `attachment part carries name, type, disposition and bytes`() {
+    fun attachmentPartCarriesNameTypeDispositionAndBytes() {
         val data = ByteArray(300) { it.toByte() }
         val parsed = serialize(Bytes("data.bin", "application/x-test", data))
         val parts = (parsed.body as MimeMultipart).bodyParts
@@ -52,7 +53,7 @@ class MessageAttachmentTest {
     }
 
     @Test
-    fun `missing type falls back to octet-stream and inline carries the content id`() {
+    fun missingTypeFallsBackToOctetStreamAndInlineCarriesContentId() {
         val part = AttachmentParts.create(Bytes("a.txt", null, byteArrayOf(1)), AttachmentParts.INLINE, "<cid1>")
         assertThat(part.getHeader("Content-Type").single()).contains("application/octet-stream")
         assertThat(part.getHeader("Content-Disposition").single()).contains("inline")

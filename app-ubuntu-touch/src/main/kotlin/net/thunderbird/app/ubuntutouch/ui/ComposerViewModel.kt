@@ -19,16 +19,17 @@ import net.thunderbird.app.ubuntutouch.ComposerEvent
 import net.thunderbird.app.ubuntutouch.ComposerState
 import net.thunderbird.app.ubuntutouch.ImportedFile
 import net.thunderbird.app.ubuntutouch.MailOperation
-import net.thunderbird.app.ubuntutouch.MailSignatureStore
 import net.thunderbird.app.ubuntutouch.OutgoingMailSender
 import net.thunderbird.app.ubuntutouch.OutgoingMailStore
 import net.thunderbird.app.ubuntutouch.OutgoingState
-import net.thunderbird.app.ubuntutouch.ResponseSeed
 import net.thunderbird.app.ubuntutouch.SentCopyFiler
 import net.thunderbird.app.ubuntutouch.UtAccountManager
+import net.thunderbird.app.ubuntutouch.UtIdentityStore
+import net.thunderbird.app.ubuntutouch.UtQuoteResources
 import net.thunderbird.app.ubuntutouch.applyMaliitEdit
 import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.message.composer.response.IdentitySignature
 import net.thunderbird.feature.mail.message.composer.ui.CcBccVisibility
 import net.thunderbird.feature.mail.message.composer.ui.IdentityOption
 import net.thunderbird.feature.mail.message.composer.ui.initialQuotedTextMode
@@ -40,7 +41,7 @@ internal class ComposerViewModel(
     private val sender: OutgoingMailSender,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
     private val filing: SentCopyFiler? = null,
-    private val signatures: MailSignatureStore? = null,
+    private val identityStore: UtIdentityStore? = null,
 ) : BaseViewModel<ComposerState, ComposerEvent, Nothing>(initialState = ComposerState(manager.findAll())),
     AutoCloseable {
     private var uiState: ComposerState
@@ -71,10 +72,9 @@ internal class ComposerViewModel(
 
             ComposerEvent.Queue -> operate {
                 val saved = saveDraft(it)
-                store.queue(
-                    checkNotNull(manager.findById(checkNotNull(saved.account))),
-                    checkNotNull(saved.selected).id,
-                )
+                val account = checkNotNull(manager.findById(checkNotNull(saved.account)))
+                val id = checkNotNull(saved.selected).id
+                store.queue(account, id, identityStore?.list(account)?.getOrNull(saved.identity)?.identity)
                 reload(saved, checkNotNull(saved.selected).id)
             }
 
@@ -103,14 +103,9 @@ internal class ComposerViewModel(
 
     private fun handleHeader(event: ComposerEvent, current: ComposerState): Boolean {
         when (event) {
-            is ComposerEvent.Identity -> uiState = current.copy(
-                identity = event.index.coerceIn(0, (current.identities.size - 1).coerceAtLeast(0)),
-            )
-
+            is ComposerEvent.Identity -> chooseIdentity(current, event.index)
             ComposerEvent.ExpandCcBcc -> uiState = current.copy(ccBcc = current.ccBcc.expanded())
-
             is ComposerEvent.QuotedText -> uiState = current.copy(quoteMode = event.mode)
-
             else -> return false
         }
         return true
@@ -181,8 +176,7 @@ internal class ComposerViewModel(
             ComposerEvent.New -> if (!current.dirty) {
                 operate {
                     val account = checkNotNull(it.account)
-                    val seed = signatures?.read(account)?.apply(ResponseSeed()) ?: ResponseSeed()
-                    val draft = store.create(account, seed)
+                    val draft = store.create(account)
                     reload(it, draft.id)
                 }
             }
@@ -298,8 +292,7 @@ internal class ComposerViewModel(
         val saved = saveDraft(current)
         val account = saved.account ?: manager.findAll().firstOrNull()?.id
         if (account == null || files.isEmpty()) return saved
-        val seed = signatures?.read(account)?.apply(ResponseSeed()) ?: ResponseSeed()
-        val draft = store.create(account, seed)
+        val draft = store.create(account)
         val failed = files.count { file ->
             runCatching { store.attach(account, draft.id, file.name, file.mimeType, file.data) }.isFailure
         }
@@ -350,13 +343,14 @@ internal class ComposerViewModel(
             confirmRetry = false,
             confirmCopy = false,
             identities = identitiesOf(account),
-            identity = if (current.selected?.id == id) current.identity else 0,
+            identity = pickedIdentity(account, selected?.id),
+            signature = signatureOf(account, selected?.id),
             ccBcc = (if (current.selected?.id == id) current.ccBcc else CcBccVisibility())
                 .reconciled(selected?.cc.orEmpty(), selected?.bcc.orEmpty()),
             quoteMode = when {
                 selected == null -> QuotedTextMode.NONE
                 current.selected?.id == id && current.quoteMode != QuotedTextMode.NONE -> current.quoteMode
-                else -> initialQuotedTextMode(selected.body)
+                else -> initialQuotedTextMode(selected.body, UtQuoteResources.messageHeaderSeparator())
             },
             sentFolders = filing?.folders(account).orEmpty(),
             sentTarget = filing?.target(account),
@@ -365,8 +359,43 @@ internal class ComposerViewModel(
         )
     }
 
-    private fun identitiesOf(account: AccountId): List<IdentityOption> =
-        listOfNotNull(manager.findById(account)?.let { IdentityOption(it.displayName, it.address) })
+    private fun identitiesOf(account: AccountId): List<IdentityOption> {
+        val owner = manager.findById(account)
+        val stored = owner?.let { identityStore?.list(it) }
+        return when {
+            owner == null -> emptyList()
+
+            stored == null -> listOf(IdentityOption(owner.displayName, owner.address))
+
+            else -> stored.map {
+                IdentityOption(it.identity.name, it.identity.email.orEmpty(), it.identity.description)
+            }
+        }
+    }
+
+    /** The identity saved with the draft, as an index into [identitiesOf]; the default when none was saved. */
+    private fun pickedIdentity(account: AccountId, draft: String?): Int {
+        val owner = manager.findById(account)
+        val picked = if (owner != null && draft != null) identityStore?.forDraft(owner, draft) else null
+        if (owner == null || picked == null) return 0
+        return identityStore?.list(owner)?.indexOfFirst { it.id == picked.id }?.coerceAtLeast(0) ?: 0
+    }
+
+    private fun signatureOf(account: AccountId, draft: String?): String? =
+        draft?.let { id -> manager.findById(account)?.let { identityStore?.forDraft(it, id) } }
+            ?.identity?.let(IdentitySignature::block)
+
+    private fun chooseIdentity(current: ComposerState, index: Int) {
+        val bounded = index.coerceIn(0, (current.identities.size - 1).coerceAtLeast(0))
+        val account = current.account?.let(manager::findById)
+        val draft = current.selected?.takeIf { it.state == OutgoingState.DRAFT }
+        val stored = account?.let { identityStore?.list(it) }?.getOrNull(bounded)
+        if (draft != null && stored != null) identityStore?.pick(draft.id, stored)
+        uiState = current.copy(
+            identity = bounded,
+            signature = stored?.identity?.let(IdentitySignature::block),
+        )
+    }
 
     private fun operate(operation: MailOperation? = null, block: (ComposerState) -> ComposerState) {
         autosave?.cancel()

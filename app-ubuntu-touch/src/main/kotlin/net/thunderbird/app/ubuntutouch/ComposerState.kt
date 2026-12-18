@@ -37,6 +37,8 @@ internal data class ComposerState(
     val attachments: List<OutgoingAttachment> = emptyList(),
     val identities: List<IdentityOption> = emptyList(),
     val identity: Int = 0,
+    /** The signature the chosen identity appends when the message is queued, shown below the body. */
+    val signature: String? = null,
     val ccBcc: CcBccVisibility = CcBccVisibility(),
     val quoteMode: QuotedTextMode = QuotedTextMode.NONE,
 ) {

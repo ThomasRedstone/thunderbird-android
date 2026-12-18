@@ -17,6 +17,7 @@ import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeUtility
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetup
+import jakarta.mail.internet.InternetAddress
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.KeyStore
@@ -31,6 +32,7 @@ import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
 import net.thunderbird.components.core.logging.LogSink
+import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.After
@@ -1154,6 +1156,31 @@ class ForegroundMailSessionTest {
         ).isTrue()
         assertThat(store.list(account.id).size).isEqualTo(before)
         stores.close()
+    }
+
+    @Test
+    fun `message queued from the chosen identity carries its From Reply-To and signature through real SMTP`() {
+        val store = OutgoingMailStore(database)
+        val identities = UtIdentityStore(database)
+        val work = StoredIdentity(
+            "work",
+            Identity("Work", "Work Name", "work@example.invalid", "Work sig", true, false, "reply@example.invalid"),
+        )
+        identities.save(account, listOf(identities.list(account).single(), work))
+        val draft = store.create(account.id)
+        store.save(account.id, draft.id, RECIPIENT, "Identity fixture", "Hello λ")
+        identities.pick(draft.id, work)
+        store.queue(account, draft.id, identities.forDraft(account, draft.id).identity)
+        val testSubject = OutgoingMailSender(store, SessionOutgoingTransport(factory()))
+        assertThat(testSubject.send(account.id, draft.id)).isEqualTo(OutgoingState.SENT)
+        withOracleInbox("recipient") { folder ->
+            val received = folder.messages.single()
+            assertThat(received.from.single().toString()).isEqualTo("Work Name <work@example.invalid>")
+            assertThat((received.replyTo.single() as InternetAddress).address).isEqualTo("reply@example.invalid")
+            assertThat(received.content.toString().lines().joinToString("\n") { it.trimEnd() })
+                .isEqualTo("Hello λ\n\n--\nWork sig")
+        }
+        assertThat(store.get(account.id, draft.id).body).isEqualTo("Hello λ")
     }
 
     @Test

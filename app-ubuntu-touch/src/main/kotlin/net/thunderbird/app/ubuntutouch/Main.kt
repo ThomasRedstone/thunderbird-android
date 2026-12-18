@@ -32,7 +32,6 @@ import net.thunderbird.app.ubuntutouch.ui.LocalContactSuggestions
 import net.thunderbird.app.ubuntutouch.ui.MailApplicationScreen
 import net.thunderbird.app.ubuntutouch.ui.MailMoveViewModel
 import net.thunderbird.app.ubuntutouch.ui.ServerSearchViewModel
-import net.thunderbird.app.ubuntutouch.ui.SignatureSettingsViewModel
 import net.thunderbird.app.ubuntutouch.ui.UtSettingsScreen
 import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.Logger
@@ -96,7 +95,6 @@ fun main() {
                             createComposer = { koin.get<ComposerViewModel>() },
                             lifecycle = lifecycle,
                             createSave = { koin.get<MessageSaveRuntime>() },
-                            createSignatures = { koin.get<SignatureSettingsViewModel>() },
                             createMoves = { koin.get<MailMoveViewModel>() },
                             messageListRenderer = koin.get<MessageListContract.MessageListScreenRenderer>(),
                             messageListStateMachineFactory = koin.get<MessageListContract.StateMachineFactory>(),
@@ -104,14 +102,15 @@ fun main() {
                             createServerSearch = { koin.get<ServerSearchViewModel>() },
                             importRuntime = importRuntime,
                             hasAccounts = { koin.get<UtAccountManager>().findAll().isNotEmpty() },
-                            settings = { onClose, openSignatures ->
+                            settings = { onClose ->
                                 UtSettingsScreen(
                                     accounts = koin.get(),
                                     preferences = preferences,
                                     provider = koin.get(),
                                     notificationSettings = koin.get(),
                                     onClose = onClose,
-                                    onOpenSignatures = openSignatures,
+                                    identityStore = koin.get(),
+                                    keyboard = keyboard,
                                     folderSettings = FolderSettingsSources(koin.get(), koin.get(), koin.get()),
                                     onPushContentChange = {
                                         if (isUbuntuTouch) registerPushRelayInBackground(koin.get(), koin.get())
@@ -208,9 +207,8 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single<SentCopyTransport> { SessionSentCopyTransport(get()) }
             single { SentCopyFiler(get(), get()) }
             single { OutgoingMailSender(get(), get(), get()) }
-            single { MailSignatureStore(get()) }
-            factory { SignatureSettingsViewModel(get(), get()) }
-            factory { ComposerViewModel(get(), get(), get(), filing = get(), signatures = get()) }
+            single { UtIdentityStore(get()) }
+            factory { ComposerViewModel(get(), get(), get(), filing = get(), identityStore = get()) }
             single<Logger> { DefaultLogger(sink = ConsoleLogSink()) }
             single { MaliitKeyboard(get()) }
             single<ContactSuggestionSource> { DbusContactSource() }

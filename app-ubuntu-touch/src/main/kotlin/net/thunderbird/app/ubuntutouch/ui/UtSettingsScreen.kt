@@ -15,7 +15,9 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.UtAccountManager
+import net.thunderbird.app.ubuntutouch.UtIdentityStore
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_lock_screen_app_name
 import net.thunderbird.app.ubuntutouch.resources.ut_lock_screen_everything
@@ -63,6 +65,7 @@ private sealed interface SettingsPage {
     data class Fetching(val id: AccountId) : SettingsPage
     data class FetchingAdvanced(val id: AccountId) : SettingsPage
     data class Sending(val id: AccountId) : SettingsPage
+    data class Identities(val id: AccountId) : SettingsPage
     data class Search(val id: AccountId) : SettingsPage
 }
 
@@ -81,7 +84,8 @@ internal fun UtSettingsScreen(
     notificationSettings: UtAccountNotificationSettings,
     folderSettings: FolderSettingsSources,
     onClose: () -> Unit,
-    onOpenSignatures: () -> Unit,
+    identityStore: UtIdentityStore,
+    keyboard: MaliitKeyboard?,
     onPushContentChange: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -137,7 +141,6 @@ internal fun UtSettingsScreen(
             modifier = modifier,
             onBack = { page = SettingsPage.Root },
             onProfile = { page = SettingsPage.Profile(current.id) },
-            onSignature = onOpenSignatures,
             onFolders = { page = SettingsPage.Folders(current.id) },
             onPushContentChange = onPushContentChange,
             onOpen = AccountScreens(
@@ -191,8 +194,24 @@ internal fun UtSettingsScreen(
             accountId = current.id,
             onBack = { page = SettingsPage.Account(current.id) },
             onAccountRemove = removeAccount(current.id),
+            onManageIdentities = { page = SettingsPage.Identities(current.id) },
             modifier = modifier,
         )
+
+        is SettingsPage.Identities -> {
+            val owner = accounts.findById(current.id)
+            if (owner == null) {
+                page = SettingsPage.Root
+            } else {
+                IdentitySettingsScreen(
+                    identityStore,
+                    owner,
+                    keyboard,
+                    onBack = { page = SettingsPage.Sending(current.id) },
+                    modifier = modifier,
+                )
+            }
+        }
 
         is SettingsPage.Search -> AccountSearchSettingsHost(
             accountId = current.id,
@@ -380,7 +399,6 @@ private fun AccountPage(
     notificationSettings: UtAccountNotificationSettings,
     onBack: () -> Unit,
     onProfile: () -> Unit,
-    onSignature: () -> Unit,
     onFolders: () -> Unit,
     onOpen: AccountScreens,
     onPushContentChange: () -> Unit,
@@ -405,7 +423,6 @@ private fun AccountPage(
             notifyRow,
             pushContent.row,
             onProfile,
-            onSignature,
             onFolders,
             AccountSettingTitles(
                 stringResource(SettingsRes.string.account_settings_reading_mail),
@@ -447,7 +464,6 @@ private fun accountSettings(
     notify: SettingValue.Select,
     pushContent: SettingValue.Select,
     onProfile: () -> Unit,
-    onSignature: () -> Unit,
     onFolders: () -> Unit,
     titles: AccountSettingTitles,
     open: AccountScreens,
@@ -457,13 +473,6 @@ private fun accountSettings(
         title = { "Name, colour and avatar" },
         value = "",
         onClick = onProfile,
-    ),
-    SettingValue.ActionText(
-        id = "signature",
-        title = { "Signature" },
-        description = { "Plain text signature for new drafts" },
-        value = "",
-        onClick = onSignature,
     ),
     SettingValue.ActionText(
         id = "folders",

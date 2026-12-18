@@ -107,6 +107,28 @@ class ResponseDraftFactoryTest {
     }
 
     @Test
+    fun `a reply or forward goes out from the identity the original was sent to`() = withFactory { testSubject ->
+        val owner = account("self@example.invalid")
+        val default =
+            StoredIdentity("default", net.thunderbird.core.android.account.Identity(email = "self@example.invalid"))
+        val alias =
+            StoredIdentity("alias", net.thunderbird.core.android.account.Identity(email = "alias@example.invalid"))
+        val toAlias = MimeMessage.parseMimeMessage(
+            "From: a@example.invalid\r\nTo: Alias <alias@example.invalid>\r\nSubject: S\r\n\r\nBody".byteInputStream(),
+            true,
+            silentEngineLogger,
+        )
+        val toDefault = MimeMessage.parseMimeMessage(
+            "From: a@example.invalid\r\nTo: self@example.invalid\r\nSubject: S\r\n\r\nBody".byteInputStream(),
+            true,
+            silentEngineLogger,
+        )
+        val identities = listOf(default, alias)
+        assertThat(testSubject.identityFor(toAlias, owner, listOf(owner), identities)).isEqualTo(alias)
+        assertThat(testSubject.identityFor(toDefault, owner, listOf(owner), identities)).isEqualTo(null)
+    }
+
+    @Test
     fun `HTML plus text attachment never exposes the attachment as a reply body`() = withFactory {
         val source = MimeMessage.parseMimeMessage(
             (
@@ -194,4 +216,13 @@ private fun server(kind: String, port: Int) = com.fsck.k9.mail.ServerSettings(
     "fixture",
     null,
     null,
+)
+
+private fun account(address: String) = UtMailAccount(
+    net.thunderbird.feature.account.AccountIdFactory.create(),
+    "Account",
+    address,
+    server("imap", 993),
+    server("smtp", 465),
+    "key",
 )

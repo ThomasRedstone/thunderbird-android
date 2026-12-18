@@ -518,7 +518,14 @@ class MailMoveStoreTest {
         lateinit var account: AccountId
         MailDatabase(path).use { database ->
             account = populate(database)
-            MailSignatureStore(database).save(account, MailSignature("Fixture", enabled = true))
+            database.execute(
+                "INSERT INTO signatures(account,text,enabled,replies,forwards) VALUES(?,?,?,?,?)",
+                account.toString(),
+                "Fixture",
+                1,
+                1,
+                1,
+            )
             database.execute("DROP TABLE mail_moves")
             database.execute("PRAGMA user_version=11")
         }

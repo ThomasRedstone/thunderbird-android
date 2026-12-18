@@ -23,16 +23,22 @@ import net.thunderbird.feature.mail.message.composer.response.QuoteResources
 // `:feature:mail:message:composer:response`; these only supply what Android provides there.
 
 /** The shared code reads identities from a [LegacyAccount]; every UT account address is one of its identities. */
-internal fun UtMailAccount.toLegacyAccount(all: List<UtMailAccount>): LegacyAccount = LegacyAccount(
+internal fun UtMailAccount.toLegacyAccount(
+    all: List<UtMailAccount>,
+    own: List<Identity>? = null,
+): LegacyAccount = LegacyAccount(
     id = id,
     name = displayName,
     email = address,
     profile = ProfileDto(id, displayName, 0, AvatarDto(id, AvatarTypeDto.MONOGRAM, displayName.take(1), null, null)),
     incomingServerSettings = placeholderServer("imap", IMAP_PORT),
     outgoingServerSettings = placeholderServer("smtp", SMTP_PORT),
-    identities = (listOf(this) + all.filterNot { it.id == id })
-        .map { Identity(name = it.displayName, email = it.address) },
+    identities = own?.let { it + all.filterNot { other -> other.id == id }.map(::addressIdentity) }
+        ?: (listOf(this) + all.filterNot { it.id == id }).map(::addressIdentity),
 )
+
+private fun addressIdentity(account: UtMailAccount) =
+    Identity(name = account.displayName, email = account.address)
 
 /** Android parses `List-Post` with `Uri`; the desktop JVM uses `URI` and bounds what it accepts. */
 internal val utListPostAddresses = ListPostAddresses { message: Message ->

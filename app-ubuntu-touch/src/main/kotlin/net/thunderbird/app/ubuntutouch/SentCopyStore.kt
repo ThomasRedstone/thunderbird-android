@@ -35,10 +35,25 @@ internal class SentCopyStore(private val database: MailDatabase, private val sto
             if (isNull(0)) null else getText(0)
         }
         if (configured.isNotEmpty()) return configured.single()
-        // Thunderbird's own automatic choice: the first folder the store knows as Sent.
-        return selection.selectSpecialFolder(StoreMailReads(stores).remoteFolders(account), FolderType.SENT)?.serverId
+        return automatic(account)
     }
 
+    /** Thunderbird's own automatic choice: the first folder the store knows as Sent. */
+    fun automatic(account: AccountId): String? =
+        selection.selectSpecialFolder(StoreMailReads(stores).remoteFolders(account), FolderType.SENT)?.serverId
+
+    /** The user's choice: a folder, [NO_FOLDER] for no Sent copy, or null while Thunderbird's selection applies. */
+    fun choice(account: AccountId): String? =
+        database.query("SELECT folder FROM sent_settings WHERE account=?", account.toString()) {
+            if (isNull(0)) NO_FOLDER else getText(0)
+        }.singleOrNull()
+
+    /** Forgets the user's choice, so the automatic selection applies again. */
+    fun useAutomatic(account: AccountId) {
+        database.execute("DELETE FROM sent_settings WHERE account=?", account.toString())
+    }
+
+    /** A null [folder] keeps the Sent copy off; see [useAutomatic] to follow the automatic selection instead. */
     fun configure(account: AccountId, folder: String?) {
         require(folder == null || folders(account).any { it.id == folder }) { "Choose a cached folder" }
         database.execute("INSERT OR REPLACE INTO sent_settings(account,folder) VALUES(?,?)", account.toString(), folder)

@@ -41,6 +41,7 @@ import net.thunderbird.core.ui.setting.SettingValue
 import net.thunderbird.core.ui.setting.SettingViewProvider
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.settings.impl.ui.fetchingMail.AccountSyncIntervalSetting
+import net.thunderbird.feature.account.settings.impl.ui.folders.RoleFolder
 import net.thunderbird.feature.account.settings.impl.ui.general.AccountGeneralSettingsHost
 import org.jetbrains.compose.resources.stringResource
 
@@ -48,6 +49,8 @@ private sealed interface SettingsPage {
     data object Root : SettingsPage
     data class Account(val id: AccountId) : SettingsPage
     data class Profile(val id: AccountId) : SettingsPage
+    data class Folders(val id: AccountId) : SettingsPage
+    data class Folder(val id: AccountId, val folder: RoleFolder) : SettingsPage
 }
 
 /**
@@ -57,6 +60,7 @@ private sealed interface SettingsPage {
  * same setting framework so the whole tree looks and behaves like Thunderbird's.
  */
 @Composable
+@Suppress("LongMethod") // One navigation host over every settings page.
 internal fun UtSettingsScreen(
     accounts: UtAccountManager,
     preferences: UtGeneralPreferences,
@@ -64,9 +68,9 @@ internal fun UtSettingsScreen(
     syncSettings: UtAccountSyncSettings,
     notificationSettings: UtAccountNotificationSettings,
     syncInterval: AccountSyncIntervalSetting,
+    folderSettings: FolderSettingsSources,
     onClose: () -> Unit,
     onOpenSignatures: () -> Unit,
-    onOpenMailbox: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var page by remember { mutableStateOf<SettingsPage>(SettingsPage.Root) }
@@ -115,14 +119,33 @@ internal fun UtSettingsScreen(
             onBack = { page = SettingsPage.Root },
             onProfile = { page = SettingsPage.Profile(current.id) },
             onSignature = onOpenSignatures,
-            onFolders = onOpenMailbox,
+            onFolders = { page = SettingsPage.Folders(current.id) },
         )
 
         is SettingsPage.Profile -> AccountGeneralSettingsHost(
             accountId = current.id,
             onBack = { page = SettingsPage.Account(current.id) },
-            onManageFolders = onOpenMailbox,
+            onManageFolders = { page = SettingsPage.Folders(current.id) },
             onCopyAccountId = {},
+            modifier = modifier,
+        )
+
+        is SettingsPage.Folders -> UtFoldersPage(
+            title = "Folders",
+            account = current.id,
+            sources = folderSettings,
+            provider = provider,
+            onOpenFolder = { page = SettingsPage.Folder(current.id, it) },
+            onBack = { page = SettingsPage.Account(current.id) },
+            modifier = modifier,
+        )
+
+        is SettingsPage.Folder -> UtFolderPage(
+            account = current.id,
+            folder = current.folder,
+            sources = folderSettings,
+            provider = provider,
+            onBack = { page = SettingsPage.Folders(current.id) },
             modifier = modifier,
         )
     }
@@ -293,7 +316,7 @@ private fun accountSettings(
     SettingValue.ActionText(
         id = "folders",
         title = { "Folders" },
-        description = { "Folder roles are set from Move / copy history in the mailbox" },
+        description = { "Special folders, and which folders show and sync" },
         value = "",
         onClick = onFolders,
     ),

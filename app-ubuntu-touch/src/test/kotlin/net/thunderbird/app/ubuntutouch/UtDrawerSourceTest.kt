@@ -112,6 +112,17 @@ class UtDrawerSourceTest {
     }
 
     @Test
+    fun `leaves out folders the user hid`() = runTest {
+        val hidden = MailFolder("Notes", "Notes")
+        val cache = listOf(DrawerFolderCount(inbox, 2), DrawerFolderCount(hidden, 3, hidden = true))
+        val source = UtDrawerSource { cache }
+        source.publish(LiveMailState(listOf(account), account.id, listOf(hidden, inbox)))
+
+        val open = source(account.id).first().map { it as MailDisplayFolder }
+        assertThat(open.map { it.folder.name }).containsExactly("Inbox")
+    }
+
+    @Test
     fun `turns drawer sync requests into refresh requests`() = runTest(UnconfinedTestDispatcher()) {
         val source = UtDrawerSource()
         val all = async { source.refreshRequests.first() }

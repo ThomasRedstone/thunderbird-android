@@ -26,6 +26,7 @@ import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
 import net.thunderbird.app.ubuntutouch.settings.utSettingsDiModule
 import net.thunderbird.app.ubuntutouch.ui.AccountSetupViewModel
 import net.thunderbird.app.ubuntutouch.ui.ComposerViewModel
+import net.thunderbird.app.ubuntutouch.ui.FolderSettingsSources
 import net.thunderbird.app.ubuntutouch.ui.LiveMailViewModel
 import net.thunderbird.app.ubuntutouch.ui.LocalContactSuggestions
 import net.thunderbird.app.ubuntutouch.ui.MailApplicationScreen
@@ -113,7 +114,7 @@ fun main() {
                                     syncInterval = koin.get(),
                                     onClose = onClose,
                                     onOpenSignatures = openSignatures,
-                                    onOpenMailbox = onClose,
+                                    folderSettings = FolderSettingsSources(koin.get(), koin.get(), koin.get()),
                                 )
                             },
                         )

@@ -37,7 +37,7 @@ internal fun ReaderFolderRoleActions(
 ) {
     val key = state.moveRequest() ?: return
     if (onMove == null) return
-    MailFolderRole.entries.forEach { role ->
+    MailFolderRole.entries.filter { it.isMoveDestination }.forEach { role ->
         ButtonText(if (role == MailFolderRole.TRASH) "Move to Trash" else role.title, {
             onMove(MailMoveEvent.Open(key, role))
         }, enabled = !state.busy)

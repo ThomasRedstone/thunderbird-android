@@ -31,6 +31,7 @@ kotlin {
             implementation(projects.core.featureflag)
             implementation(projects.core.android.account)
             implementation(projects.feature.mail.account.api)
+            api(projects.feature.mail.folder.api)
             implementation(projects.core.file)
             implementation(projects.core.validation)
 

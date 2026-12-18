@@ -33,6 +33,7 @@ import net.thunderbird.app.ubuntutouch.AccountSetupState
 import net.thunderbird.app.ubuntutouch.ComposerEvent
 import net.thunderbird.app.ubuntutouch.ComposerState
 import net.thunderbird.app.ubuntutouch.ContentImportRuntime
+import net.thunderbird.app.ubuntutouch.DefaultMessageListOptions
 import net.thunderbird.app.ubuntutouch.ImportedFile
 import net.thunderbird.app.ubuntutouch.MailNavigationDrawer
 import net.thunderbird.app.ubuntutouch.MailWindowLifecycle
@@ -41,6 +42,7 @@ import net.thunderbird.app.ubuntutouch.MessageSaveControls
 import net.thunderbird.app.ubuntutouch.MessageSaveRuntime
 import net.thunderbird.app.ubuntutouch.eventHandlerFor
 import net.thunderbird.app.ubuntutouch.rememberCanonicalMessageListController
+import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
@@ -66,6 +68,7 @@ internal fun MailApplicationScreen(
     importRuntime: ContentImportRuntime? = null,
     hasAccounts: () -> Boolean = { true },
     settings: (@Composable (onClose: () -> Unit, openSignatures: () -> Unit) -> Unit)? = null,
+    messageListOptions: StateFlow<UtMessageListSettings> = DefaultMessageListOptions,
 ) {
     val save = createSave?.let { loadOwnedMailModel(it)?.model }
     if (save != null) RegisterMailClose(save, lifecycle, save::flushForClose, {})
@@ -152,6 +155,7 @@ internal fun MailApplicationScreen(
                     mailbox.state,
                     mailbox::event,
                     messageListStateMachineFactory,
+                    messageListOptions,
                 )
                 val state by mailbox.state.collectAsState()
                 val canonicalState = controller?.state?.collectAsState()?.value

@@ -16,6 +16,7 @@ import net.thunderbird.feature.account.settings.impl.domain.usecase.ValidateAcco
 import net.thunderbird.feature.account.settings.impl.domain.usecase.ValidateAvatarMonogram
 import net.thunderbird.feature.account.settings.impl.resources.ComposeSettingsStrings
 import net.thunderbird.feature.account.settings.impl.resources.SettingsStrings
+import net.thunderbird.feature.account.settings.impl.ui.fetchingMail.AccountSyncIntervalSetting
 import net.thunderbird.feature.account.settings.impl.ui.fetchingMail.FetchingMailSettingsBuilder
 import net.thunderbird.feature.account.settings.impl.ui.fetchingMail.FetchingMailSettingsContract
 import net.thunderbird.feature.account.settings.impl.ui.fetchingMail.FetchingMailSettingsOptionsMapper
@@ -131,6 +132,13 @@ val featureAccountSettingsCoreDiModule = module {
     factory<ReadingMailSettingsContract.SettingsBuilder> {
         ReadingMailSettingsBuilder(
             resources = get<SettingsStrings>(),
+        )
+    }
+
+    factory<AccountSyncIntervalSetting> {
+        AccountSyncIntervalSetting(
+            resources = get<SettingsStrings>(),
+            optionsMapper = get<FetchingMailSettingsOptionsMapper>(),
         )
     }
 

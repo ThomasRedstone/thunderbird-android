@@ -8,51 +8,81 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import net.thunderbird.core.preference.AppTheme
 import net.thunderbird.core.preference.LockScreenNotificationVisibility
+import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat
+import net.thunderbird.core.preference.display.visualSettings.message.list.UiDensity
 import net.thunderbird.core.preference.notification.NOTIFICATION_PREFERENCE_DEFAULT_LOCK_SCREEN_NOTIFICATION_VISIBILITY
 
 /**
- * App wide settings of the Ubuntu Touch client, kept in one small private file.
+ * App wide settings of the Ubuntu Touch client, kept in one small private `key=value` file.
  *
- * Only values the client really applies are stored. The theme uses Thunderbird's own [AppTheme] and the
- * notification privacy uses Thunderbird's own [LockScreenNotificationVisibility], with Thunderbird's default
- * (account name and count only).
+ * Only values the client really applies are stored, each as Thunderbird's own type: [AppTheme], the message list
+ * options [UiDensity] and [MessageListDateTimeFormat], and the notification privacy
+ * [LockScreenNotificationVisibility] with Thunderbird's default (account name and count only). Unknown or invalid
+ * lines read as defaults, and keys this version does not know are kept when writing.
  */
 internal class UtGeneralPreferences(private val path: Path) {
     private val values = readValues()
     private val mutableTheme = MutableStateFlow(
         AppTheme.entries.firstOrNull { it.name == values[THEME_KEY] } ?: AppTheme.FOLLOW_SYSTEM,
     )
+    private val mutableMessageList = MutableStateFlow(readMessageList())
     private val mutableLockScreen = MutableStateFlow(
         LockScreenNotificationVisibility.entries.firstOrNull { it.name == values[LOCK_SCREEN_KEY] }
             ?: NOTIFICATION_PREFERENCE_DEFAULT_LOCK_SCREEN_NOTIFICATION_VISIBILITY,
     )
     val theme: StateFlow<AppTheme> = mutableTheme
+    val messageList: StateFlow<UtMessageListSettings> = mutableMessageList
 
     /** What new-mail notifications may show on the lock screen. */
     val lockScreenNotificationVisibility: StateFlow<LockScreenNotificationVisibility> = mutableLockScreen
 
     @Synchronized
     fun setTheme(value: AppTheme) {
-        write(THEME_KEY, value.name)
+        write(mapOf(THEME_KEY to value.name))
         mutableTheme.value = value
     }
 
     @Synchronized
+    fun setMessageList(value: UtMessageListSettings) {
+        write(
+            mapOf(
+                DENSITY_KEY to value.density.name,
+                DATE_FORMAT_KEY to value.dateTimeFormat.name,
+                SENDER_ABOVE_SUBJECT_KEY to value.senderAboveSubject.toString(),
+                SHOW_STARS_KEY to value.showStars.toString(),
+            ),
+        )
+        mutableMessageList.value = value
+    }
+
+    @Synchronized
     fun setLockScreenNotificationVisibility(value: LockScreenNotificationVisibility) {
-        write(LOCK_SCREEN_KEY, value.name)
+        write(mapOf(LOCK_SCREEN_KEY to value.name))
         mutableLockScreen.value = value
     }
 
-    private fun write(key: String, value: String) {
-        val updated = values + (key to value)
+    private fun write(changes: Map<String, String>) {
+        val updated = values + changes
         val temporary = Files.createTempFile(path.toAbsolutePath().parent, ".general-", ".tmp")
         try {
             Files.writeString(temporary, updated.entries.joinToString("") { "${it.key}=${it.value}\n" })
             Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-            values[key] = value
+            values.putAll(changes)
         } finally {
             Files.deleteIfExists(temporary)
         }
+    }
+
+    private fun readMessageList(): UtMessageListSettings {
+        val defaults = UtMessageListSettings()
+        return UtMessageListSettings(
+            density = UiDensity.entries.firstOrNull { it.name == values[DENSITY_KEY] } ?: defaults.density,
+            dateTimeFormat = MessageListDateTimeFormat.entries.firstOrNull { it.name == values[DATE_FORMAT_KEY] }
+                ?: defaults.dateTimeFormat,
+            senderAboveSubject = values[SENDER_ABOVE_SUBJECT_KEY]?.toBooleanStrictOrNull()
+                ?: defaults.senderAboveSubject,
+            showStars = values[SHOW_STARS_KEY]?.toBooleanStrictOrNull() ?: defaults.showStars,
+        )
     }
 
     private fun readValues(): MutableMap<String, String> {
@@ -70,5 +100,9 @@ internal class UtGeneralPreferences(private val path: Path) {
     private companion object {
         const val THEME_KEY = "theme"
         const val LOCK_SCREEN_KEY = "lockScreenNotificationVisibility"
+        const val DENSITY_KEY = "density"
+        const val DATE_FORMAT_KEY = "dateFormat"
+        const val SENDER_ABOVE_SUBJECT_KEY = "senderAboveSubject"
+        const val SHOW_STARS_KEY = "showStars"
     }
 }

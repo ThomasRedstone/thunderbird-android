@@ -1,0 +1,38 @@
+package net.thunderbird.app.ubuntutouch.settings
+
+import net.thunderbird.app.ubuntutouch.MailDatabase
+import net.thunderbird.feature.account.AccountId
+
+/**
+ * Per account mail check interval in minutes, in the unit and with the values of Thunderbird's
+ * `automaticCheckIntervalMinutes` (`-1` means never). Kept in a small side table created on first use, so the
+ * versioned mail schema is untouched. [UtSyncScheduler][net.thunderbird.app.ubuntutouch.UtSyncScheduler] reads it.
+ */
+internal class UtAccountSyncSettings(private val database: MailDatabase) {
+    init {
+        database.execute(
+            "CREATE TABLE IF NOT EXISTS account_sync(" +
+                "account TEXT PRIMARY KEY NOT NULL, interval_minutes INTEGER NOT NULL)",
+        )
+    }
+
+    /** Blocking; IO callers only. Accounts never configured check manually. */
+    fun intervalMinutes(id: AccountId): Int = database.query(
+        "SELECT interval_minutes FROM account_sync WHERE account=?",
+        id.toString(),
+        read = { getLong(0).toInt() },
+    ).firstOrNull() ?: NEVER
+
+    fun setIntervalMinutes(id: AccountId, minutes: Int) {
+        database.execute(
+            """INSERT INTO account_sync(account,interval_minutes) VALUES(?,?)
+                ON CONFLICT(account) DO UPDATE SET interval_minutes=excluded.interval_minutes""",
+            id.toString(),
+            minutes,
+        )
+    }
+
+    companion object {
+        const val NEVER = -1
+    }
+}

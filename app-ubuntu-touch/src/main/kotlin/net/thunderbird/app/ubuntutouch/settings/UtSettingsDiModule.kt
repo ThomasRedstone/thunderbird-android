@@ -26,6 +26,7 @@ internal val utSettingsDiModule = module {
     includes(featureAccountSettingsCoreDiModule)
 
     single { UtGeneralPreferences(mailDatabasePath().resolveSibling("general-settings")) }
+    single { UtAccountSyncSettings(get()) }
     single<AccountProfileRepository> { UtAccountProfileRepository(get(), get(), get()) }
     single<AvatarMonogramCreator> { DefaultAvatarMonogramCreator() }
     single<AvatarIconCatalog<AvatarIcon<ImageVector>>> { DefaultAvatarIconCatalog() }

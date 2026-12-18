@@ -7,8 +7,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
 import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.app.ubuntutouch.ui.handleCanonicalMessageListEvent
@@ -21,12 +24,15 @@ import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.Folder
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
 
+internal val DefaultMessageListOptions: StateFlow<UtMessageListSettings> = MutableStateFlow(UtMessageListSettings())
+
 /** Connects the protected mailbox cache to the shared message-list reducer. */
 internal class CanonicalMessageListController(
     private val mailbox: StateFlow<LiveMailState>,
     private val dispatchMail: (LiveMailEvent) -> Unit,
     factory: MessageListContract.StateMachineFactory,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+    private val options: StateFlow<UtMessageListSettings> = DefaultMessageListOptions,
 ) : AutoCloseable {
     private val reducer: StateMachine<MessageListState, MessageListEvent> = factory.create(
         scope = scope,
@@ -44,8 +50,8 @@ internal class CanonicalMessageListController(
 
     init {
         scope.launch {
-            mailbox.collect { current ->
-                val snapshot = current.canonicalMessageList() ?: return@collect
+            mailbox.combine(options) { current, chosen -> current.canonicalMessageList(chosen) }.collect { projection ->
+                val snapshot = projection ?: return@collect
                 reducer.process(FolderEvent.FolderLoaded(checkNotNull(snapshot.metadata.folder)))
                 reducer.process(MessageListEvent.UpdatePreferences(snapshot.preferences))
                 reducer.process(MessageListEvent.SwipeActionsLoaded(snapshot.metadata.swipeActions))
@@ -66,7 +72,7 @@ internal class CanonicalMessageListController(
             val current = reducer.currentStateSnapshot
             val mailboxSnapshot = mailbox.value
             if (current.metadata.folder != sourceFolder ||
-                mailboxSnapshot.canonicalMessageList()?.metadata?.folder != sourceFolder
+                mailboxSnapshot.canonicalMessageList(options.value)?.metadata?.folder != sourceFolder
             ) {
                 return@launch
             }
@@ -106,9 +112,10 @@ internal fun rememberCanonicalMessageListController(
     mailboxState: StateFlow<LiveMailState>,
     onMailboxEvent: (LiveMailEvent) -> Unit,
     factory: MessageListContract.StateMachineFactory?,
+    options: StateFlow<UtMessageListSettings> = DefaultMessageListOptions,
 ): CanonicalMessageListController? {
-    val controller = remember(mailboxState, factory) {
-        factory?.let { CanonicalMessageListController(mailboxState, onMailboxEvent, it) }
+    val controller = remember(mailboxState, factory, options) {
+        factory?.let { CanonicalMessageListController(mailboxState, onMailboxEvent, it, options = options) }
     }
     DisposableEffect(controller) { onDispose { controller?.close() } }
     return controller

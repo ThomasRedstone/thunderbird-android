@@ -16,10 +16,10 @@ internal fun environmentLocale(variables: Map<String, String>): Locale? {
 private fun parsePosixLocale(value: String): Locale? {
     // "de_DE.UTF-8@euro" -> "de_DE"
     val name = value.trim().substringBefore('.').substringBefore('@')
-    if (name.isEmpty() || name == "C" || name == "POSIX") return null
     val parts = name.split('_')
     val language = parts[0]
-    if (!language.matches(Regex("[A-Za-z]{2,3}"))) return null
+    val usable = name != "C" && name != "POSIX" && language.matches(Regex("[A-Za-z]{2,3}"))
+    if (!usable) return null
     val region = parts.getOrNull(1)?.takeIf { it.matches(Regex("[A-Za-z]{2}")) }.orEmpty()
     return Locale.of(language.lowercase(), region.uppercase())
 }

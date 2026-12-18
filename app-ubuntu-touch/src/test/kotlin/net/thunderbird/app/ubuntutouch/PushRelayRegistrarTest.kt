@@ -39,8 +39,12 @@ class PushRelayRegistrarTest {
     private val config = """{"relay_url":"http://100.64.0.9:30487/","device_id":"fp4",""" +
         """"device_secret":"test-secret-0123456789","accounts":{"home":"Home mail"}}"""
 
-    private fun registrar(http: PushRelayHttp, credentials: CredentialStore, token: String? = "tok:1") =
-        PushRelayRegistrar(directory, credentials, { token }, http)
+    private fun registrar(
+        http: PushRelayHttp,
+        credentials: CredentialStore,
+        token: String? = "tok:1",
+        content: Map<String, Boolean> = emptyMap(),
+    ) = PushRelayRegistrar(directory, credentials, { token }, http, { content })
 
     @Test
     fun `without a config file nothing happens and no request is made`() {
@@ -58,10 +62,55 @@ class PushRelayRegistrarTest {
         val (url, bearer, body) = http.calls.single()
         assertThat(url).isEqualTo("http://100.64.0.9:30487/v1/devices/fp4/token")
         assertThat(bearer).isEqualTo("test-secret-0123456789")
-        assertThat(body).isEqualTo("""{"token":"tok:1"}""")
+        assertThat(body).isEqualTo("""{"token":"tok:1","content":{"home":false}}""")
         assertThat(Files.readString(directory.resolve("push-relay.json"))).doesNotContain("test-secret")
         assertThat(credentials.read("push-relay.fp4")).isNotNull()
         assertThat(Files.readString(directory.resolve("push-hints.json"))).contains("Home mail")
+    }
+
+    @Test
+    fun `sends the app's per account choice, and a changed choice registers again`() {
+        Files.writeString(directory.resolve("push-relay.json"), config)
+        val credentials = MemoryCredentials()
+        val http = Recorder()
+        registrar(http, credentials, content = mapOf("home" to true)).registerIfNeeded()
+        assertThat(http.calls.single().third).isEqualTo("""{"token":"tok:1","content":{"home":true}}""")
+        assertThat(
+            registrar(http, credentials, content = mapOf("home" to true)).registerIfNeeded(),
+        ).isEqualTo(PushRelayResult.UNCHANGED)
+        assertThat(
+            registrar(http, credentials, content = mapOf("home" to false)).registerIfNeeded(),
+        ).isEqualTo(PushRelayResult.REGISTERED)
+        assertThat(http.calls.last().third).isEqualTo("""{"token":"tok:1","content":{"home":false}}""")
+    }
+
+    @Test
+    fun `app_accounts maps a relay account to the app's account id and survives the secret rewrite`() {
+        Files.writeString(
+            directory.resolve("push-relay.json"),
+            """{"relay_url":"http://r:1","device_id":"fp4","device_secret":"test-secret-0123456789",""" +
+                """"accounts":{"home":"Home","work":"Work"},"app_accounts":{"home":"uuid-1"}}""",
+        )
+        val http = Recorder()
+        registrar(http, MemoryCredentials(), content = mapOf("uuid-1" to true, "work" to true)).registerIfNeeded()
+        assertThat(http.calls.single().third).isEqualTo("""{"token":"tok:1","content":{"home":true,"work":true}}""")
+        assertThat(Files.readString(directory.resolve("push-relay.json"))).contains("uuid-1")
+    }
+
+    @Test
+    fun `keeps a helper readable copy of the derived key only, never the device secret`() {
+        Files.writeString(directory.resolve("push-relay.json"), config)
+        registrar(Recorder(), MemoryCredentials()).registerIfNeeded()
+        val key = Files.readString(directory.resolve("push-key"))
+        assertThat(key).isEqualTo(pushKeyHex("test-secret-0123456789"))
+        assertThat(key).doesNotContain("test-secret")
+    }
+
+    @Test
+    fun `derived key matches the vector shared with the relay and the helper`() {
+        assertThat(pushKeyHex("vector-device-secret-0123456789")).isEqualTo(
+            "2d77393ab99174556f3076a872f2aa02ae656e84a8c1efd411299f9e436ee9a1",
+        )
     }
 
     @Test

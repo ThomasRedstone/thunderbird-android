@@ -71,6 +71,7 @@ internal fun UtSettingsScreen(
     folderSettings: FolderSettingsSources,
     onClose: () -> Unit,
     onOpenSignatures: () -> Unit,
+    onPushContentChange: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var page by remember { mutableStateOf<SettingsPage>(SettingsPage.Root) }
@@ -120,6 +121,7 @@ internal fun UtSettingsScreen(
             onProfile = { page = SettingsPage.Profile(current.id) },
             onSignature = onOpenSignatures,
             onFolders = { page = SettingsPage.Folders(current.id) },
+            onPushContentChange = onPushContentChange,
         )
 
         is SettingsPage.Profile -> AccountGeneralSettingsHost(
@@ -154,6 +156,7 @@ internal fun UtSettingsScreen(
 private const val THEME_ID = "theme"
 private const val LOCK_SCREEN_ID = "lock_screen_notifications"
 private const val NOTIFY_ID = "account_notify"
+private const val PUSH_CONTENT_ID = "account_push_content"
 
 /** The lock screen privacy row: Thunderbird's title and option strings, resolved before the non-composable builder. */
 private class LockScreenRow(
@@ -199,6 +202,25 @@ private fun notifySetting(enabled: Boolean, title: String, summary: String, on: 
         ),
     )
 
+/**
+ * "Show sender and subject in push notifications": off by default. The note says what the user needs to know before
+ * turning it on, which is that only the phone can read it.
+ */
+private fun pushContentSetting(enabled: Boolean, on: String, off: String) = SettingValue.Select(
+    id = PUSH_CONTENT_ID,
+    title = { "Show sender and subject in push notifications" },
+    description = {
+        "Content is encrypted end to end and passes through UBports' push server only as ciphertext. " +
+            "Needs the push relay."
+    },
+    displayValueAsSecondaryText = true,
+    value = SettingValue.Select.SelectOption(enabled.toString()) { if (enabled) on else off },
+    options = persistentListOf(
+        SettingValue.Select.SelectOption(true.toString()) { on },
+        SettingValue.Select.SelectOption(false.toString()) { off },
+    ),
+)
+
 private fun themeOption(theme: AppTheme) = SettingValue.Select.SelectOption(theme.name) {
     when (theme) {
         AppTheme.LIGHT -> "Light"
@@ -242,6 +264,36 @@ private fun rootSettings(
     }
 }.toImmutableList()
 
+/** The push content row and what choosing it does: save the choice, then tell the relay. */
+private class PushContentChoice(val row: SettingValue.Select, val choose: (Setting) -> Unit)
+
+@Composable
+private fun rememberPushContent(
+    id: AccountId,
+    notificationSettings: UtAccountNotificationSettings,
+    onChange: () -> Unit,
+): PushContentChoice {
+    val scope = rememberCoroutineScope()
+    val stored by produceState(false, id) {
+        value = withContext(Dispatchers.IO) { notificationSettings.showsPushContent(id) }
+    }
+    var chosen by remember(id, stored) { mutableStateOf(stored) }
+    val row = pushContentSetting(
+        chosen,
+        stringResource(Res.string.ut_switch_on),
+        stringResource(Res.string.ut_switch_off),
+    )
+    return PushContentChoice(row) { setting ->
+        (setting as? SettingValue.Select)?.value?.id?.toBooleanStrictOrNull()?.let { picked ->
+            chosen = picked
+            scope.launch(Dispatchers.IO) {
+                notificationSettings.setShowsPushContent(id, picked)
+                onChange()
+            }
+        }
+    }
+}
+
 @Composable
 private fun AccountPage(
     title: String,
@@ -254,6 +306,7 @@ private fun AccountPage(
     onProfile: () -> Unit,
     onSignature: () -> Unit,
     onFolders: () -> Unit,
+    onPushContentChange: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -265,6 +318,7 @@ private fun AccountPage(
         value = withContext(Dispatchers.IO) { notificationSettings.isEnabled(id) }
     }
     var notifyChosen by remember(id, notify) { mutableStateOf(notify) }
+    val pushContent = rememberPushContent(id, notificationSettings, onPushContentChange)
     val notifyRow = notifySetting(
         notifyChosen,
         stringResource(Res.string.ut_notify_label),
@@ -274,9 +328,18 @@ private fun AccountPage(
     )
     provider.SettingView(
         title = title,
-        settings = accountSettings(syncInterval.setting(chosen), notifyRow, onProfile, onSignature, onFolders),
+        settings = accountSettings(
+            syncInterval.setting(chosen),
+            notifyRow,
+            pushContent.row,
+            onProfile,
+            onSignature,
+            onFolders,
+        ),
         onSettingValueChange = { setting ->
-            if (setting.id == NOTIFY_ID) {
+            if (setting.id == PUSH_CONTENT_ID) {
+                pushContent.choose(setting)
+            } else if (setting.id == NOTIFY_ID) {
                 (setting as? SettingValue.Select)?.value?.id?.toBooleanStrictOrNull()?.let { picked ->
                     notifyChosen = picked
                     scope.launch(Dispatchers.IO) { notificationSettings.setEnabled(id, picked) }
@@ -296,6 +359,7 @@ private fun AccountPage(
 private fun accountSettings(
     syncInterval: SettingValue.Select,
     notify: SettingValue.Select,
+    pushContent: SettingValue.Select,
     onProfile: () -> Unit,
     onSignature: () -> Unit,
     onFolders: () -> Unit,
@@ -322,4 +386,5 @@ private fun accountSettings(
     ),
     syncInterval,
     notify,
+    pushContent,
 )

@@ -59,7 +59,7 @@ fun main() {
     val screenSize = if (isUbuntuTouch) Toolkit.getDefaultToolkit().screenSize else null
     val koin = startApplicationKoin(isUbuntuTouch)
     initializeMailRuntime(koin.get())
-    if (isUbuntuTouch) registerPushRelayInBackground(koin.get())
+    if (isUbuntuTouch) registerPushRelayInBackground(koin.get(), koin.get())
     runBlocking { initializeBundledFeatureFlags(koin) }
     val keyboard = if (isUbuntuTouch) koin.get<MaliitKeyboard>() else null
     // The hub calls our share handler only once it is registered, so connect at launch, off the UI thread.
@@ -115,6 +115,9 @@ fun main() {
                                     onClose = onClose,
                                     onOpenSignatures = openSignatures,
                                     folderSettings = FolderSettingsSources(koin.get(), koin.get(), koin.get()),
+                                    onPushContentChange = {
+                                        if (isUbuntuTouch) registerPushRelayInBackground(koin.get(), koin.get())
+                                    },
                                 )
                             },
                         )

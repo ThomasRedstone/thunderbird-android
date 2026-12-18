@@ -2,31 +2,58 @@
 // as `helper <in> <out>` with a 5 second budget and no network. It reads the
 // payload sent by the ut-mail-push relay and writes one notification card.
 //
-// Payload (from the relay): {"v":1,"kind":"mail-count","account":"home",
-// "count":3,"folder":"INBOX"} and, only for an account opted into content,
-// "from" and "subject". The account's display name comes from the hints file
-// the app keeps, so the push service never sees it.
+// The relay seals everything (account, folder, count and, for accounts that
+// opted in, sender and subject) so push.ubports.com only ever carries
+// ciphertext. The payload is {"v":1,"kind":"mail","sealed":{"v":1,"n":..,"c":..,"t":..}}
+// with base64 fields. The scheme is the one the Teams app uses (teams-ut
+// push-helper, and ut-mail-push internal/seal):
+//
+//	ek = HMAC(pk, "enc")   mk = HMAC(pk, "mac")
+//	tag = HMAC(mk, "v1" || nonce || ciphertext)           checked in constant time
+//	keystream block i = HMAC(ek, nonce || u32be(i)), XORed over 32 byte chunks
+//
+// pk is HMAC-SHA256(deviceSecret, "ut-mail-push v1"). The app derives it and
+// keeps it in push-key (64 hex characters) in its data directory, next to
+// push-hints.json, so this helper never holds the secret that registers tokens.
+// If the key is missing, wrong or the envelope was tampered with, the card is
+// a plain "New mail": nothing from the payload is ever shown unopened.
 package main
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
-const (
-	pkg   = "mail-demo.thomasredstone"
-	appID = "mail-demo.thomasredstone_mail-demo"
-)
+const pkg = "mail-demo.thomasredstone"
 
-type payload struct {
-	V       int    `json:"v"`
-	Kind    string `json:"kind"`
+// plain is the sealed plaintext.
+type plain struct {
 	Account string `json:"account"`
+	Folder  string `json:"folder"`
 	Count   int    `json:"count"`
 	From    string `json:"from"`
 	Subject string `json:"subject"`
+}
+
+// envelope's byte slices are base64 in JSON.
+type envelope struct {
+	V int    `json:"v"`
+	N []byte `json:"n"`
+	C []byte `json:"c"`
+	T []byte `json:"t"`
+}
+
+type payload struct {
+	Kind   string          `json:"kind"`
+	Sealed json.RawMessage `json:"sealed"`
 }
 
 type hints struct {
@@ -34,12 +61,47 @@ type hints struct {
 	Accounts map[string]string `json:"accounts"`
 }
 
+var errOpen = errors.New("cannot open envelope")
+
+func mac(key []byte, parts ...[]byte) []byte {
+	h := hmac.New(sha256.New, key)
+	for _, p := range parts {
+		h.Write(p)
+	}
+	return h.Sum(nil)
+}
+
+// open verifies the tag, then decrypts.
+func open(pk []byte, e envelope) ([]byte, error) {
+	if e.V != 1 || len(e.N) != 16 {
+		return nil, errOpen
+	}
+	ek, mk := mac(pk, []byte("enc")), mac(pk, []byte("mac"))
+	if !hmac.Equal(mac(mk, []byte("v1"), e.N, e.C), e.T) {
+		return nil, errOpen
+	}
+	out := append([]byte(nil), e.C...)
+	for i := 0; i*32 < len(out); i++ {
+		var ctr [4]byte
+		binary.BigEndian.PutUint32(ctr[:], uint32(i))
+		ks := mac(ek, e.N, ctr[:])
+		chunk := out[i*32:]
+		if len(chunk) > 32 {
+			chunk = chunk[:32]
+		}
+		for j := range chunk {
+			chunk[j] ^= ks[j]
+		}
+	}
+	return out, nil
+}
+
 // find locates the payload: lomiri-push-service may hand it over as the whole
 // document or under "message".
 func find(in map[string]json.RawMessage) (payload, bool) {
 	try := func(raw json.RawMessage) (payload, bool) {
 		var p payload
-		if json.Unmarshal(raw, &p) != nil || p.Kind != "mail-count" {
+		if json.Unmarshal(raw, &p) != nil || p.Kind != "mail" {
 			return p, false
 		}
 		return p, true
@@ -53,6 +115,12 @@ func find(in map[string]json.RawMessage) (payload, bool) {
 	return try(whole)
 }
 
+// decodeKey reads the 64 hex characters the app stores.
+func decodeKey(text string) ([]byte, bool) {
+	k, err := hex.DecodeString(strings.TrimSpace(text))
+	return k, err == nil && len(k) == sha256.Size
+}
+
 func plural(n int) string {
 	if n == 1 {
 		return "1 new message"
@@ -60,30 +128,60 @@ func plural(n int) string {
 	return fmt.Sprintf("%d new messages", n)
 }
 
-// build returns the output document. An unusable payload yields an empty
-// notification, which shows nothing.
-func build(in map[string]json.RawMessage, h hints) map[string]any {
+var launch = []string{"appid://mail-demo.thomasredstone/mail-demo/current-user-version"}
+
+// plainCard is what shows when the payload cannot be opened. It says nothing
+// from the payload, only that mail arrived, and sets no count.
+func plainCard() map[string]any {
+	return map[string]any{"notification": map[string]any{
+		"tag":     "mail",
+		"sound":   true,
+		"vibrate": true,
+		"card": map[string]any{
+			"summary": "Mail",
+			"body":    "New mail",
+			"popup":   true,
+			"persist": true,
+			"actions": launch,
+		},
+	}}
+}
+
+// build returns the output document. key is nil when the app has not stored
+// one. A payload that is not ours yields an empty notification, which shows
+// nothing; ours but unopenable yields the plain card.
+func build(in map[string]json.RawMessage, h hints, key []byte) map[string]any {
 	p, ok := find(in)
-	if !ok || p.Count < 1 {
+	if !ok {
 		return map[string]any{"notification": map[string]any{}}
 	}
-	name := h.Accounts[p.Account]
+	var env envelope
+	if key == nil || json.Unmarshal(p.Sealed, &env) != nil {
+		return plainCard()
+	}
+	raw, err := open(key, env)
+	if err != nil {
+		return plainCard()
+	}
+	var m plain
+	if json.Unmarshal(raw, &m) != nil || m.Count < 1 {
+		return plainCard()
+	}
 	summary := "Mail"
-	body := plural(p.Count)
-	if name != "" {
+	body := plural(m.Count)
+	if name := h.Accounts[m.Account]; name != "" {
 		body += " in " + name
 	}
-	if p.Subject != "" || p.From != "" {
-		summary = p.From
-		if summary == "" {
-			summary = "Mail"
+	if m.Subject != "" || m.From != "" {
+		if m.From != "" {
+			summary = m.From
 		}
-		if p.Subject != "" {
-			body = p.Subject + "\n" + body
+		if m.Subject != "" {
+			body = m.Subject + "\n" + body
 		}
 	}
 	return map[string]any{"notification": map[string]any{
-		"tag":     "mail-" + p.Account,
+		"tag":     "mail-" + m.Account,
 		"sound":   true,
 		"vibrate": true,
 		"card": map[string]any{
@@ -91,23 +189,38 @@ func build(in map[string]json.RawMessage, h hints) map[string]any {
 			"body":    body,
 			"popup":   true,
 			"persist": true,
-			"actions": []string{"appid://mail-demo.thomasredstone/mail-demo/current-user-version"},
+			"actions": launch,
 		},
-		"emblem-counter": map[string]any{"count": p.Count, "visible": true},
+		"emblem-counter": map[string]any{"count": m.Count, "visible": true},
 	}}
 }
 
-func readHints() hints {
-	var h hints
+func dataDir() (string, bool) {
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return h
+		return "", false
 	}
-	raw, err := os.ReadFile(filepath.Join(home, ".local", "share", pkg, "push-hints.json"))
-	if err == nil {
+	return filepath.Join(home, ".local", "share", pkg), true
+}
+
+func readHints(dir string) hints {
+	var h hints
+	if raw, err := os.ReadFile(filepath.Join(dir, "push-hints.json")); err == nil {
 		_ = json.Unmarshal(raw, &h)
 	}
 	return h
+}
+
+func readKey(dir string) []byte {
+	raw, err := os.ReadFile(filepath.Join(dir, "push-key"))
+	if err != nil {
+		return nil
+	}
+	k, ok := decodeKey(string(raw))
+	if !ok {
+		return nil
+	}
+	return k
 }
 
 func main() {
@@ -120,7 +233,12 @@ func main() {
 	}
 	var in map[string]json.RawMessage
 	_ = json.Unmarshal(raw, &in)
-	out, _ := json.Marshal(build(in, readHints()))
+	var h hints
+	var key []byte
+	if dir, ok := dataDir(); ok {
+		h, key = readHints(dir), readKey(dir)
+	}
+	out, _ := json.Marshal(build(in, h, key))
 	if err := os.WriteFile(os.Args[2], out, 0o600); err != nil {
 		os.Exit(1)
 	}

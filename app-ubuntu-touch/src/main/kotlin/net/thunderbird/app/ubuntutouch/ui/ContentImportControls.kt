@@ -33,11 +33,14 @@ internal fun ContentImportControls(state: ContentImportState, enabled: Boolean, 
     }
 }
 
-/** The composer's Attach control, owning an import model that feeds the composer. */
+/** The composer's Attach control, owning an import model that hands imported files to [onEvent]. */
 @Composable
-internal fun rememberImportAttach(runtime: ContentImportRuntime, composer: ComposerViewModel): @Composable () -> Unit {
-    val model = remember(runtime, composer) {
-        ContentImportViewModel(runtime.importer, { composer.event(ComposerEvent.AttachFiles(it)) })
+internal fun rememberImportAttach(
+    runtime: ContentImportRuntime,
+    onEvent: (ComposerEvent) -> Unit,
+): @Composable () -> Unit {
+    val model = remember(runtime, onEvent) {
+        ContentImportViewModel(runtime.importer, { onEvent(ComposerEvent.AttachFiles(it)) })
     }
     DisposableEffect(model) { onDispose { model.close() } }
     return {

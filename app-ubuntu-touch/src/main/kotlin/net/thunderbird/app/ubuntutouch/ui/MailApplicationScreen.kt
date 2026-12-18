@@ -138,7 +138,7 @@ internal fun MailApplicationScreen(
                     if (shareRequest.isNotEmpty()) composer.event(ComposerEvent.Share(shareRequest))
                     shareRequest = emptyList()
                 }
-                val attach = importRuntime?.let { rememberImportAttach(it, composer) }
+                val attach = importRuntime?.let { rememberImportAttach(it, composer::event) }
                 val state by composer.state.collectAsState()
                 ComposerDestination(state, composer::event, keyboard, attach) { destination = it }
             }

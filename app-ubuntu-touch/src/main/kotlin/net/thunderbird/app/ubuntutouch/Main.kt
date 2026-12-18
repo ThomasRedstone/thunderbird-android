@@ -86,13 +86,7 @@ fun main() {
                 val preferences = remember { koin.get<UtGeneralPreferences>() }
                 val appTheme by preferences.theme.collectAsState()
                 val systemDark = remember { systemPrefersDark(isUbuntuTouch) } ?: isSystemInDarkTheme()
-                ThunderbirdBoltTheme(
-                    darkTheme = when (appTheme) {
-                        AppTheme.LIGHT -> false
-                        AppTheme.DARK -> true
-                        AppTheme.FOLLOW_SYSTEM -> systemDark
-                    },
-                ) {
+                ThunderbirdBoltTheme(darkTheme = appTheme.isDark(systemDark)) {
                     Surface(Modifier.fillMaxSize()) {
                         MailApplicationScreen(
                             keyboard,
@@ -124,6 +118,12 @@ fun main() {
             }
         }
     }
+}
+
+private fun AppTheme.isDark(systemDark: Boolean) = when (this) {
+    AppTheme.LIGHT -> false
+    AppTheme.DARK -> true
+    AppTheme.FOLLOW_SYSTEM -> systemDark
 }
 
 @Suppress("LongMethod") // One flat list of Koin definitions.

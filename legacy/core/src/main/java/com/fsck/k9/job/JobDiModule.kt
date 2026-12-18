@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import kotlin.time.ExperimentalTime
 import net.thunderbird.components.core.logging.Logger
 import org.koin.core.qualifier.named
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 internal val jobDiModule = module {
@@ -30,7 +31,7 @@ internal val jobDiModule = module {
             generalSettingsManager = get(),
             logger = get(),
         )
-    }
+    } bind SyncScheduler::class
     factory { (parameters: WorkerParameters) ->
         MailSyncWorker(
             messagingController = get(),

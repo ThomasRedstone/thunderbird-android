@@ -1,5 +1,6 @@
 package com.fsck.k9.notification
 
+import com.fsck.k9.controller.push.PushStatusDisplay
 import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
@@ -7,6 +8,7 @@ import java.util.concurrent.Executors
 import kotlin.time.ExperimentalTime
 import org.koin.android.ext.koin.androidApplication
 import org.koin.core.qualifier.named
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 internal val coreNotificationDiModule = module {
@@ -160,7 +162,7 @@ internal val coreNotificationDiModule = module {
             iconResourceProvider = get(),
             logger = get(),
         )
-    }
+    } bind PushStatusDisplay::class
     single {
         NotificationDataStore(
             accountManager = get(),

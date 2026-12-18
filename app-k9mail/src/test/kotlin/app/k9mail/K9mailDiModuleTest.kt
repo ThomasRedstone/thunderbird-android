@@ -12,6 +12,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.work.WorkerParameters
 import app.k9mail.core.ui.compose.common.window.FoldableStateObserver
 import app.k9mail.feature.account.common.domain.entity.InteractionMode
+import com.fsck.k9.controller.MessagingController
 import com.fsck.k9.job.MailSyncWorker
 import com.fsck.k9.job.SyncDebugWorker
 import com.fsck.k9.mail.Part
@@ -59,6 +60,8 @@ class K9mailDiModuleTest {
                 ConfigId::class,
             ),
             injections = injectedParameters(
+                // Thunderbird controller extensions come from a named list; Koin verify cannot see qualifiers.
+                definition<MessagingController>(List::class),
                 definition<AccountRemoverWorker>(WorkerParameters::class),
                 definition<ChangelogViewModel>(ChangeLogMode::class),
                 definition<DisplayHtml>(

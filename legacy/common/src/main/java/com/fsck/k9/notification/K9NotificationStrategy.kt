@@ -5,8 +5,8 @@ import app.k9mail.legacy.di.DI
 import com.fsck.k9.QuietTimeChecker
 import com.fsck.k9.mail.K9MailLib
 import com.fsck.k9.mail.Message
-import com.fsck.k9.mailstore.LocalFolder
-import com.fsck.k9.mailstore.LocalMessage
+import com.fsck.k9.mailstore.SyncLocalFolder
+import com.fsck.k9.mailstore.SyncLocalMessage
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import net.thunderbird.components.core.logging.Logger
@@ -29,8 +29,8 @@ class K9NotificationStrategy(
     @Suppress("ReturnCount")
     override fun shouldNotifyForMessage(
         accountId: AccountId,
-        localFolder: LocalFolder,
-        message: LocalMessage,
+        localFolder: SyncLocalFolder,
+        message: SyncLocalMessage,
         isOldMessage: Boolean,
     ): Boolean {
         val account = accountManager.findById(accountId) ?: return false

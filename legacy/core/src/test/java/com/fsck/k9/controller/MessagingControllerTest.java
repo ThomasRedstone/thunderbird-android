@@ -24,6 +24,8 @@ import com.fsck.k9.mail.CertificateChainException;
 import com.fsck.k9.mail.CertificateValidationException;
 import net.thunderbird.core.common.mail.Flag;
 import net.thunderbird.core.common.exception.MessagingException;
+import com.fsck.k9.mailstore.AndroidSyncLocalStoreProvider;
+import com.fsck.k9.mailstore.AndroidSyncMessageListCacheProvider;
 import com.fsck.k9.mailstore.LocalFolder;
 import com.fsck.k9.mailstore.LocalMessage;
 import com.fsck.k9.mailstore.LocalStore;
@@ -152,7 +154,8 @@ public class MessagingControllerTest extends K9RobolectricTest {
         controller = new MessagingController(
             notificationController,
             notificationStrategy,
-            localStoreProvider,
+            new AndroidSyncLocalStoreProvider(localStoreProvider),
+            new AndroidSyncMessageListCacheProvider(),
             backendManager,
             messageStoreManager,
             saveMessageDataCreator,

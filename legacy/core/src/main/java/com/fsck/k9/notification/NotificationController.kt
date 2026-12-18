@@ -2,8 +2,10 @@ package com.fsck.k9.notification
 
 import app.k9mail.legacy.message.controller.MessageReference
 import com.fsck.k9.controller.SyncNotifier
-import com.fsck.k9.mailstore.LocalFolder
+import com.fsck.k9.mailstore.AndroidSyncLocalFolder
 import com.fsck.k9.mailstore.LocalMessage
+import com.fsck.k9.mailstore.SyncLocalFolder
+import com.fsck.k9.mailstore.SyncLocalMessage
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.feature.account.AccountId
 
@@ -49,8 +51,11 @@ class NotificationController internal constructor(
         sendFailedNotificationController.clearSendFailedNotification(accountId)
     }
 
-    override fun showFetchingMailNotification(accountId: AccountId, folder: LocalFolder) {
-        syncNotificationController.showFetchingMailNotification(accountId, folder)
+    override fun showFetchingMailNotification(accountId: AccountId, folder: SyncLocalFolder) {
+        syncNotificationController.showFetchingMailNotification(
+            accountId,
+            (folder as AndroidSyncLocalFolder).localFolder,
+        )
     }
 
     override fun showEmptyFetchingMailNotification(accountId: AccountId) {
@@ -65,12 +70,12 @@ class NotificationController internal constructor(
         newMailNotificationController.restoreNewMailNotifications(accounts)
     }
 
-    override fun addNewMailNotification(accountId: AccountId, message: LocalMessage, silent: Boolean) {
+    override fun addNewMailNotification(accountId: AccountId, message: SyncLocalMessage, silent: Boolean) {
         logger.verbose(TAG) {
-            "Creating notification for message ${message.accountId}:${message.folder.databaseId}:${message.uid}"
+            "Creating notification for message ${message.accountId}:${message.syncFolder.databaseId}:${message.uid}"
         }
 
-        newMailNotificationController.addNewMailNotification(accountId, message, silent)
+        newMailNotificationController.addNewMailNotification(accountId, message as LocalMessage, silent)
     }
 
     override fun removeNewMailNotification(accountId: AccountId, messageReference: MessageReference) {

@@ -212,6 +212,31 @@ re-exports or typealiases.
 
 Steps 1, 2 and 9 can run in parallel. Step 3 gates 4-7. Step 6 gates 7 and 10.
 
+#### Step 6 inventory and seam (done in `feat/ut-sync-seam`)
+
+Seam: new JVM module `legacy/sync-store` (package `com.fsck.k9.mailstore`) holds `SyncLocalStoreProvider`,
+`SyncLocalStore`, `SyncLocalFolder`, `SyncLocalMessage` (abstract class over `MimeMessage`, so a message still goes to
+backends as a `Message`; `LocalMessage` extends it), `SyncOutboxStateRepository`, `SyncMessageListCache(Provider)`, and
+the moved `OutboxState`/`SendState`. `legacy/core` has the Android implementations (`AndroidSyncLocalStore*`,
+`AndroidSyncMessageListCache*`) that delegate to `LocalStore`/`LocalFolder`/`MessageListCache` unchanged. Notification
+types (`SyncNotifier`, `NotificationStrategy`) now take the sync types. `SaveMessageDataCreator` lives in the JVM
+module `legacy/message-store` and stays as is.
+
+Call sites before the change (`LocalStore`/`LocalFolder`/`LocalMessage`/`localStoreProvider`, `MessageListCache`, outbox
+state): `MessagingController` about 215 lines, `DraftOperations` 26, `ArchiveOperations` 6, `NotificationOperations`
+0 (it only uses `LocalMessageSearch`).
+
+|              Group              |                                                                             Call sites                                                                              |                                                    Seam members used                                                     |
+|---------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| (a) sync/fetch                  | `searchRemoteMessagesSynchronous`, `loadSearchResultsSynchronous`, `loadSyncableLocalFolder`, `processPendingCommands`, `ControllerSyncListener`, `checkMail`, `showFetchingMailNotificationIfNecessary` | `getFolder`, `open`, `exists`, `extractNewMessages`, `getMessage`, `getPersonalNamespaces`, pending-command add/list/remove |
+| (b) flags and moves             | `setFlag*`, `setFlagInCache` family, `moveOrCopy*`, `collectMessagesInThreads`, `markMessageAs*`, `loadMessage*`, `suppressMessages`, `processPendingAppend`            | `setFlag`, `setFlagForThreads`, `getFolderIdsAndUids`, `setFlags`, `getMessagesInThread`, `changeUid`, `fetch`, `addPartToMessage`, `SyncMessageListCache` |
+| (c) delete and trash            | `deleteMessages*`, `emptySpam`, `emptyTrash`, `clearFolder`, `destroyPlaceholderMessages`, `processPendingDelete`, `processPendingEmptyTrash`                         | `destroyMessages`, `destroyLocalOnlyMessages`, `clearAllMessages`, `setFlags(flags, value)`, `getMessages`                |
+| (d) outbox and send             | `sendMessage`, `sendPendingMessagesSynchronous`, `sendPendingMessage`, `moveOrDeleteSentMessage`, `handleSendFailure`                                               | `outboxStateRepository` (7 funs), `getFolder`, `fetch`, `getMessages`                                                    |
+| (e) drafts and archive          | `DraftOperations` (save, upload, delete), `ArchiveOperations`                                                                                                       | `getLocalStoreOrThrow`, `getFolder`, `getMessage`, `fetch`, `changeUid`, `getMessageUidById`, `destroyPlaceholderMessages`  |
+
+Because every group receives its store from the same provider, the type switch is one atomic change in code; the
+groups differ only in which seam members they touch.
+
 ## 7. Risks
 
 1. **Account model mismatch.** `MessagingController` is bound to `LegacyAccount` (settings, folder roles, delete

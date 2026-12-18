@@ -28,7 +28,7 @@ import net.thunderbird.core.preference.GeneralSettingsManager;
 import net.thunderbird.feature.mail.message.list.LocalMessageUidPrefixProvider;
 
 
-public class LocalMessage extends MimeMessage {
+public class LocalMessage extends SyncLocalMessage {
     private static final String TAG = "LocalMessage";
 
     private final LocalStore localStore;
@@ -402,6 +402,11 @@ public class LocalMessage extends MimeMessage {
 
     public LocalFolder getFolder() {
         return mFolder;
+    }
+
+    @Override
+    public SyncLocalFolder getSyncFolder() {
+        return new AndroidSyncLocalFolder(mFolder);
     }
 
     @Override

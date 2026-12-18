@@ -3,8 +3,8 @@ package com.fsck.k9.controller
 import app.k9mail.legacy.message.controller.MessageReference
 import com.fsck.k9.controller.MessagingController.MessageActor
 import com.fsck.k9.controller.MessagingController.MoveOrCopyFlavor
-import com.fsck.k9.mailstore.LocalFolder
-import com.fsck.k9.mailstore.LocalMessage
+import com.fsck.k9.mailstore.SyncLocalFolder
+import com.fsck.k9.mailstore.SyncLocalMessage
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.core.featureflag.FeatureFlagProvider
@@ -44,7 +44,7 @@ internal class ArchiveOperations(
         action: (
             accountId: AccountId,
             folderId: Long,
-            messagesInFolder: List<LocalMessage>,
+            messagesInFolder: List<SyncLocalMessage>,
             archiveFolderId: Long,
         ) -> Unit,
     ) {
@@ -73,7 +73,7 @@ internal class ArchiveOperations(
     private fun archiveThreads(
         accountId: AccountId,
         sourceFolderId: Long,
-        messages: List<LocalMessage>,
+        messages: List<SyncLocalMessage>,
         archiveFolderId: Long,
     ) {
         val messagesInThreads = messagingController.collectMessagesInThreads(accountId, messages)
@@ -83,7 +83,7 @@ internal class ArchiveOperations(
     private fun archiveMessages(
         accountId: AccountId,
         sourceFolderId: Long,
-        messages: List<LocalMessage>,
+        messages: List<SyncLocalMessage>,
         archiveFolderId: Long,
     ) {
         val operation = featureFlagProvider.provide(GeneratedFeatureFlagKey.ARCHIVE_MARKS_AS_READ)
@@ -102,7 +102,7 @@ internal class ArchiveOperations(
 
     private fun actOnMessagesGroupedByAccountAndFolder(
         messages: List<MessageReference>,
-        block: (accountId: AccountId, messageFolder: LocalFolder, messages: List<LocalMessage>) -> Unit,
+        block: (accountId: AccountId, messageFolder: SyncLocalFolder, messages: List<SyncLocalMessage>) -> Unit,
     ) {
         val actor = MessageActor { accountId, messageFolder, messagesInFolder ->
             block(accountId, messageFolder, messagesInFolder)

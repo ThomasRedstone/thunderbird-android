@@ -42,8 +42,7 @@ Notification, network (background ops), data collection and debug have no UT mea
 4. UT adapters: account profile and legacy account storage over `UtAccountManager`/`AccountSettingsStorage`, a
    settings destination, and a drawer entry.
 5. App-wide display settings from `core/preference/api` through the same `Settings` model.
-6. Retire UT's own signature screen once signatures are a shared setting (Thunderbird keeps them in identities, which
-   UT does not have yet).
+6. Done: UT accounts have identities (`UtIdentityStore`, name, email, signature, signature use, reply-to) with Thunderbird's Manage identities and Edit identity screens behind the Sending page. The old signature screen and view model are gone; `MailSignatureStore` is a read-only source for the one-time migration of the old signature into the first identity.
 
 ## Status of the first slice
 
@@ -62,7 +61,7 @@ Ubuntu Touch adapters (new, UT only):
 
 Not done:
 
-- Thunderbird has no shared signature screen, so the UT signature screen stays and is linked from the account page.
+- Signatures live in identities, as in Thunderbird; there is no separate signature screen.
 - Folder roles stay in the mailbox move panel and are only linked in text.
 
 - Notifications screens stay hidden. Signature, folder-role and OAuth work are out of this slice.

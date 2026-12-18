@@ -10,6 +10,10 @@
         "mail-demo": {
             "apparmor": "mail-demo.apparmor",
             "desktop": "mail-demo.desktop"
+        },
+        "push": {
+            "apparmor": "push-apparmor.json",
+            "push-helper": "push-helper.json"
         }
     }
 }

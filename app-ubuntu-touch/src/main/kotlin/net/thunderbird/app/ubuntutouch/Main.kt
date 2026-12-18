@@ -48,6 +48,7 @@ fun main() {
     val screenSize = if (isUbuntuTouch) Toolkit.getDefaultToolkit().screenSize else null
     val koin = startApplicationKoin(isUbuntuTouch)
     initializeMailRuntime(koin.get())
+    if (isUbuntuTouch) registerPushRelayInBackground(koin.get())
     runBlocking { initializeBundledFeatureFlags(koin) }
     val keyboard = if (isUbuntuTouch) koin.get<MaliitKeyboard>() else null
     // A finger reaches the app as a mouse button under Xwayland; MAIL_TOUCH_INPUT=1 tries the same on a PC.

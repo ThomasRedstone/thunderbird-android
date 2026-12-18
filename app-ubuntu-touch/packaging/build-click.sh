@@ -41,9 +41,10 @@ docker run --rm --network none --cpus "${UT_BUILD_JOBS:-4}" --memory 4g \
     sh -c "cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=aarch64 \
         -DCMAKE_LIBRARY_ARCHITECTURE=aarch64-linux-gnu -DCMAKE_FIND_ROOT_PATH=/usr/lib/aarch64-linux-gnu -DQT_HOST_PATH=/usr >/dev/null && cmake --build /build -j${UT_BUILD_JOBS:-4} >/dev/null && aarch64-linux-gnu-strip /build/mail-html-viewer"
 cp "$STAGE/viewer/mail-html-viewer" "$STAGE/payload/viewer/"
+(cd "$HERE/push-helper" && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o "$STAGE/payload/mail-demo-push-helper" .)
 docker run --rm --network none "$UT_VIEWER_BUILDER_IMAGE" cat /BUILD-PACKAGES.txt > "$STAGE/payload/viewer/BUILDER-PACKAGES.txt"
 cp -a "$STAGE/image/mail-demo" "$STAGE/payload/"
-for name in manifest.json mail-demo.apparmor mail-demo.desktop mail-demo.svg launch.sh clickable.yaml; do
+for name in manifest.json push-apparmor.json push-helper.json mail-demo.apparmor mail-demo.desktop mail-demo.svg launch.sh clickable.yaml; do
     cp "$HERE/$name" "$STAGE/payload/"
 done
 cp "$ROOT/LICENSE" "$STAGE/payload/mail-demo/UPSTREAM-LICENSE"

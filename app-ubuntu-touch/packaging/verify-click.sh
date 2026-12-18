@@ -10,6 +10,10 @@ check_arm64() {
     readelf -h "$1" | grep -q 'Machine:.*AArch64' || { echo "Not ARM64: $1" >&2; exit 1; }
 }
 check_arm64 "$APP/bin/mail-demo"
+check_arm64 "$TEMP/mail-demo-push-helper"
+[[ -x "$TEMP/mail-demo-push-helper" ]] || { echo "Push helper is not executable" >&2; exit 1; }
+dpkg-deb -I "$PACKAGE" manifest | grep -q "\"push-helper\": \"push-helper.json\"" ||
+    { echo "Click manifest has no push hook" >&2; exit 1; }
 check_arm64 "$TEMP/viewer/mail-html-viewer"
 [[ -x "$TEMP/viewer/mail-html-viewer" ]] || { echo "Formatted viewer is not executable" >&2; exit 1; }
 dpkg-deb -I "$PACKAGE" manifest > "$TEMP/control-manifest.json"

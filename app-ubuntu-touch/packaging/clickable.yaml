@@ -2,9 +2,12 @@ clickable_minimum_required: 8.9.0
 builder: custom
 framework: ubuntu-touch-24.04-2.x
 build:
-  - chmod +x $ROOT/launch.sh $ROOT/mail-demo/bin/mail-demo $ROOT/viewer/mail-html-viewer
+  - chmod +x $ROOT/mail-demo-push-helper $ROOT/launch.sh $ROOT/mail-demo/bin/mail-demo $ROOT/viewer/mail-html-viewer
 install_root_data:
   - manifest.json
+  - push-apparmor.json
+  - push-helper.json
+  - mail-demo-push-helper
   - mail-demo.apparmor
   - mail-demo.desktop
   - mail-demo.svg

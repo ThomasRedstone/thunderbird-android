@@ -2,6 +2,8 @@ package com.fsck.k9.controller
 
 import assertk.all
 import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.prop
 import assertk.assertions.single
@@ -13,6 +15,7 @@ import net.thunderbird.backend.api.BackendFactory
 import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.fake.FakeLegacyAccountManager
+import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Protocols
 import net.thunderbird.core.featureflag.FeatureFlagResult
 import net.thunderbird.feature.account.AccountId
@@ -91,6 +94,27 @@ class MessagingControllerRefreshFolderListTest : K9RobolectricTest() {
             prop(LegacyAccount::trashFolderId).isEqualTo(TRASH_FOLDER_ID)
             prop(LegacyAccount::folderPathDelimiter).isEqualTo(NEW_FOLDER_PATH_DELIMITER)
         }
+    }
+
+    @Test
+    fun `refreshFolderListSynchronous should report a failed refresh to the caller`() {
+        val failure = MessagingException("Server unreachable")
+        onRefreshFolderList = { throw failure }
+        val reported = mutableListOf<Exception>()
+
+        testSubject.refreshFolderListSynchronous(account.id) { reported += it }
+
+        assertThat(reported).containsExactly(failure)
+        assertThat(accountManager.savedAccounts).isEmpty()
+    }
+
+    @Test
+    fun `refreshFolderListSynchronous should not report a successful refresh as a failure`() {
+        val reported = mutableListOf<Exception>()
+
+        testSubject.refreshFolderListSynchronous(account.id) { reported += it }
+
+        assertThat(reported).isEmpty()
     }
 
     private companion object {

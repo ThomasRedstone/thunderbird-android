@@ -87,14 +87,10 @@ internal fun utLegacyAccount(account: UtMailAccount, passwords: AccountPasswords
 @Suppress("TooManyFunctions") // The full account manager contract; most members are unsupported.
 internal class UtLegacyAccounts(private val accounts: UtAccountManager) : LegacyAccountManager {
     private val cache = ConcurrentHashMap<AccountId, LegacyAccount>()
-    private val updates = ConcurrentHashMap<AccountId, AtomicInteger>()
 
     fun begin(id: AccountId) {
         cache.remove(id)
     }
-
-    /** How many times the engine has written back to [id]; it does so only after a folder list refresh succeeds. */
-    fun updateCount(id: AccountId): Int = updates[id]?.get() ?: 0
 
     override fun findById(accountId: AccountId): LegacyAccount? {
         val account = accounts.findById(accountId) ?: return null.also { cache.remove(accountId) }
@@ -113,7 +109,6 @@ internal class UtLegacyAccounts(private val accounts: UtAccountManager) : Legacy
         val current = findById(accountId) ?: return null
         val updated = transform(current)
         cache[accountId] = updated
-        updates.getOrPut(accountId) { AtomicInteger() }.incrementAndGet()
         return updated
     }
 
@@ -345,11 +340,11 @@ internal class UtSharedSync(
         fun refreshFolders() {
             ensureActive()
             dropEngineCommands(id)
-            val before = accounts.updateCount(id)
-            controller.refreshFolderListSynchronous(id)
-            // The engine logs and swallows failures; it writes the account back only when the refresh worked.
+            var failure: Exception? = null
+            controller.refreshFolderListSynchronous(id) { failure = it }
+            // A cancelled or retired operation reports that, not the connection error its closed sockets caused.
             ensureActive()
-            check(accounts.updateCount(id) != before) { "Folder list refresh failed" }
+            failure?.let { throw it }
         }
 
         fun sync(folder: String) {
@@ -359,8 +354,12 @@ internal class UtSharedSync(
             controller.synchronizeMailboxBlocking(id, folder)
             ensureActive()
             failures.remove(id)?.let { error(it) }
-            stores.backendStorage(id).getFolder(folder)
-                .setFolderExtraString(CACHE_BINDING_KEY, mailCacheBinding(account))
+            // Serialised with account removal: nothing is written back for an account removed mid-sync.
+            ut.withCurrentAccount(account) {
+                ensureActive()
+                stores.backendStorage(id).getFolder(folder)
+                    .setFolderExtraString(CACHE_BINDING_KEY, mailCacheBinding(account))
+            }
             val arrived = notifier.drain(id)
             if (arrived > 0) newMail.newMail(id, account.displayName, arrived)
         }

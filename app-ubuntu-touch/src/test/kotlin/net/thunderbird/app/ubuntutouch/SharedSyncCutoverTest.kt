@@ -225,6 +225,30 @@ class SharedSyncCutoverTest {
     }
 
     @Test
+    fun `an account removed before the sync starts is neither contacted nor written back to`() {
+        deliver("Gone", "Body")
+        val sockets = RecordingSockets(JvmTrustedSocketFactory(systemTrustManager(trustedCertificates)))
+        val shared = engine(sockets)
+        val operation = shared.begin(account.id)
+        accounts.delete(account.id)
+        assertFailsWith<MailOperationCancelledException> { operation.sync("INBOX") }
+        assertFailsWith<MailOperationCancelledException> { operation.applyFlag("INBOX", "1", Flag.SEEN, true) }
+        operation.close()
+        assertThat(sockets.created).isEmpty()
+    }
+
+    @Test
+    fun `a failed folder list refresh reaches the caller as the connection error`() {
+        val sockets = RecordingSockets(JvmTrustedSocketFactory(systemTrustManager(trustedCertificates))) {
+            throw java.io.IOException("unreachable fixture")
+        }
+        val testSubject = repository(engine(sockets))
+        val failure = assertFailsWith<Exception> { testSubject.refresh(account.id, "INBOX") }
+        val messages = generateSequence<Throwable>(failure) { it.cause }.mapNotNull { it.message }.toList()
+        assertThat(messages.any { "unreachable fixture" in it }).isTrue()
+    }
+
+    @Test
     fun `switch off keeps the UT session path and never builds the engine`() {
         deliver("Actions", "Body")
         val testSubject = repository(null)

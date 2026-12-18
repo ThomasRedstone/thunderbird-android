@@ -11,11 +11,11 @@ import net.thunderbird.feature.account.AccountId
 class BackendManager(
     private val backendFactories: Map<String, BackendFactory>,
     private val accountManager: LegacyAccountManager,
-) {
+) : PushBackendProvider {
     private val backendCache = mutableMapOf<AccountId, BackendContainer>()
     private val listeners = CopyOnWriteArraySet<BackendChangedListener>()
 
-    fun getBackend(accountId: AccountId): Backend {
+    override fun getBackend(accountId: AccountId): Backend {
         val newBackend = synchronized(backendCache) {
             val container = backendCache[accountId]
             val account = getAccountById(accountId)
@@ -61,7 +61,7 @@ class BackendManager(
         return backendFactory.createBackend(account.id)
     }
 
-    fun addListener(listener: BackendChangedListener) {
+    override fun addListener(listener: BackendChangedListener) {
         listeners.add(listener)
     }
 
@@ -81,7 +81,3 @@ private data class BackendContainer(
     val incomingServerSettings: ServerSettings,
     val outgoingServerSettings: ServerSettings,
 )
-
-fun interface BackendChangedListener {
-    fun onBackendChanged(accountId: AccountId)
-}

@@ -1,6 +1,6 @@
 package com.fsck.k9.controller.push
 
-import com.fsck.k9.backend.BackendManager
+import com.fsck.k9.backend.PushBackendProvider
 import com.fsck.k9.backend.api.BackendPusher
 import com.fsck.k9.backend.api.BackendPusherCallback
 import kotlinx.coroutines.CoroutineDispatcher
@@ -15,8 +15,8 @@ import net.thunderbird.feature.mail.folder.api.data.repository.PushFoldersQueryR
 
 private const val TAG = "AccountPushController"
 
-internal class AccountPushController(
-    private val backendManager: BackendManager,
+class AccountPushController(
+    private val backendManager: PushBackendProvider,
     private val pushFoldersQueryRepository: PushFoldersQueryRepository,
     private val backendPusherCallback: BackendPusherCallback,
     private val accountId: AccountId,

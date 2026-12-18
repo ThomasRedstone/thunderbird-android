@@ -15,9 +15,8 @@ internal val jobDiModule = module {
     single { WorkManager.getInstance(get<Context>()) }
     single {
         K9JobManager(
-            workManager = get(),
             accountManager = get(),
-            mailSyncWorkerManager = get(),
+            syncScheduler = get<MailSyncWorkerManager>(),
             syncDebugFileLogManager = get(),
             logger = get(),
         )

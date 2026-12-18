@@ -275,6 +275,7 @@ include(
     ":legacy:common",
     ":legacy:core",
     ":legacy:sync-commands",
+    ":legacy:sync-push",
     ":legacy:crypto-openpgp",
     ":legacy:di",
     ":legacy:mailstore",

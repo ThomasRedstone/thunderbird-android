@@ -28,7 +28,6 @@ import net.thunderbird.app.ubuntutouch.resources.ut_notify_summary
 import net.thunderbird.app.ubuntutouch.resources.ut_switch_off
 import net.thunderbird.app.ubuntutouch.resources.ut_switch_on
 import net.thunderbird.app.ubuntutouch.settings.UtAccountNotificationSettings
-import net.thunderbird.app.ubuntutouch.settings.UtAccountSyncSettings
 import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
 import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
 import net.thunderbird.app.ubuntutouch.settings.messageListSettingRows
@@ -40,10 +39,19 @@ import net.thunderbird.core.ui.setting.SettingDecoration
 import net.thunderbird.core.ui.setting.SettingValue
 import net.thunderbird.core.ui.setting.SettingViewProvider
 import net.thunderbird.feature.account.AccountId
-import net.thunderbird.feature.account.settings.impl.ui.fetchingMail.AccountSyncIntervalSetting
+import net.thunderbird.feature.account.settings.impl.ui.AccountAdvancedFetchingMailSettingsHost
+import net.thunderbird.feature.account.settings.impl.ui.AccountFetchingMailSettingsHost
+import net.thunderbird.feature.account.settings.impl.ui.AccountReadingMailSettingsHost
+import net.thunderbird.feature.account.settings.impl.ui.AccountSearchSettingsHost
+import net.thunderbird.feature.account.settings.impl.ui.AccountSendingMailSettingsHost
 import net.thunderbird.feature.account.settings.impl.ui.folders.RoleFolder
 import net.thunderbird.feature.account.settings.impl.ui.general.AccountGeneralSettingsHost
+import net.thunderbird.feature.account.settings.resources.account_settings_composition
+import net.thunderbird.feature.account.settings.resources.account_settings_fetching_mail
+import net.thunderbird.feature.account.settings.resources.account_settings_reading_mail
+import net.thunderbird.feature.account.settings.resources.account_settings_search_action
 import org.jetbrains.compose.resources.stringResource
+import net.thunderbird.feature.account.settings.resources.Res as SettingsRes
 
 private sealed interface SettingsPage {
     data object Root : SettingsPage
@@ -51,6 +59,11 @@ private sealed interface SettingsPage {
     data class Profile(val id: AccountId) : SettingsPage
     data class Folders(val id: AccountId) : SettingsPage
     data class Folder(val id: AccountId, val folder: RoleFolder) : SettingsPage
+    data class Reading(val id: AccountId) : SettingsPage
+    data class Fetching(val id: AccountId) : SettingsPage
+    data class FetchingAdvanced(val id: AccountId) : SettingsPage
+    data class Sending(val id: AccountId) : SettingsPage
+    data class Search(val id: AccountId) : SettingsPage
 }
 
 /**
@@ -60,14 +73,12 @@ private sealed interface SettingsPage {
  * same setting framework so the whole tree looks and behaves like Thunderbird's.
  */
 @Composable
-@Suppress("LongMethod") // One navigation host over every settings page.
+@Suppress("LongMethod", "CyclomaticComplexMethod") // One navigation host over every settings page.
 internal fun UtSettingsScreen(
     accounts: UtAccountManager,
     preferences: UtGeneralPreferences,
     provider: SettingViewProvider,
-    syncSettings: UtAccountSyncSettings,
     notificationSettings: UtAccountNotificationSettings,
-    syncInterval: AccountSyncIntervalSetting,
     folderSettings: FolderSettingsSources,
     onClose: () -> Unit,
     onOpenSignatures: () -> Unit,
@@ -82,6 +93,11 @@ internal fun UtSettingsScreen(
     val lockScreenTitle = stringResource(Res.string.ut_lock_screen_title)
     val lockScreenLabels = LockScreenNotificationVisibility.entries.associateWith { it.label() }
     val accountList by accounts.observeAll().collectAsState(accounts.findAll())
+    val scope = rememberCoroutineScope()
+    fun removeAccount(id: AccountId): () -> Unit = {
+        page = SettingsPage.Root
+        scope.launch(Dispatchers.IO) { accounts.delete(id) }
+    }
 
     when (val current = page) {
         SettingsPage.Root -> provider.SettingView(
@@ -117,15 +133,19 @@ internal fun UtSettingsScreen(
             title = accountList.firstOrNull { it.id == current.id }?.displayName ?: "Account",
             id = current.id,
             provider = provider,
-            syncSettings = syncSettings,
             notificationSettings = notificationSettings,
-            syncInterval = syncInterval,
             modifier = modifier,
             onBack = { page = SettingsPage.Root },
             onProfile = { page = SettingsPage.Profile(current.id) },
             onSignature = onOpenSignatures,
             onFolders = { page = SettingsPage.Folders(current.id) },
             onPushContentChange = onPushContentChange,
+            onOpen = AccountScreens(
+                reading = { page = SettingsPage.Reading(current.id) },
+                fetching = { page = SettingsPage.Fetching(current.id) },
+                sending = { page = SettingsPage.Sending(current.id) },
+                search = { page = SettingsPage.Search(current.id) },
+            ),
         )
 
         is SettingsPage.Profile -> AccountGeneralSettingsHost(
@@ -143,6 +163,41 @@ internal fun UtSettingsScreen(
             provider = provider,
             onOpenFolder = { page = SettingsPage.Folder(current.id, it) },
             onBack = { page = SettingsPage.Account(current.id) },
+            modifier = modifier,
+        )
+
+        is SettingsPage.Reading -> AccountReadingMailSettingsHost(
+            accountId = current.id,
+            onBack = { page = SettingsPage.Account(current.id) },
+            onAccountRemove = removeAccount(current.id),
+            modifier = modifier,
+        )
+
+        is SettingsPage.Fetching -> AccountFetchingMailSettingsHost(
+            accountId = current.id,
+            onBack = { page = SettingsPage.Account(current.id) },
+            onAccountRemove = removeAccount(current.id),
+            onShowMore = { page = SettingsPage.FetchingAdvanced(current.id) },
+            modifier = modifier,
+        )
+
+        is SettingsPage.FetchingAdvanced -> AccountAdvancedFetchingMailSettingsHost(
+            accountId = current.id,
+            onBack = { page = SettingsPage.Fetching(current.id) },
+            modifier = modifier,
+        )
+
+        is SettingsPage.Sending -> AccountSendingMailSettingsHost(
+            accountId = current.id,
+            onBack = { page = SettingsPage.Account(current.id) },
+            onAccountRemove = removeAccount(current.id),
+            modifier = modifier,
+        )
+
+        is SettingsPage.Search -> AccountSearchSettingsHost(
+            accountId = current.id,
+            onBack = { page = SettingsPage.Account(current.id) },
+            onAccountRemove = removeAccount(current.id),
             modifier = modifier,
         )
 
@@ -322,21 +377,16 @@ private fun AccountPage(
     title: String,
     id: AccountId,
     provider: SettingViewProvider,
-    syncSettings: UtAccountSyncSettings,
     notificationSettings: UtAccountNotificationSettings,
-    syncInterval: AccountSyncIntervalSetting,
     onBack: () -> Unit,
     onProfile: () -> Unit,
     onSignature: () -> Unit,
     onFolders: () -> Unit,
+    onOpen: AccountScreens,
     onPushContentChange: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
-    val minutes by produceState(UtAccountSyncSettings.NEVER, id) {
-        value = withContext(Dispatchers.IO) { syncSettings.intervalMinutes(id) }
-    }
-    var chosen by remember(id, minutes) { mutableStateOf(minutes) }
     val notify by produceState(true, id) {
         value = withContext(Dispatchers.IO) { notificationSettings.isEnabled(id) }
     }
@@ -352,12 +402,18 @@ private fun AccountPage(
     provider.SettingView(
         title = title,
         settings = accountSettings(
-            syncInterval.setting(chosen),
             notifyRow,
             pushContent.row,
             onProfile,
             onSignature,
             onFolders,
+            AccountSettingTitles(
+                stringResource(SettingsRes.string.account_settings_reading_mail),
+                stringResource(SettingsRes.string.account_settings_fetching_mail),
+                stringResource(SettingsRes.string.account_settings_composition),
+                stringResource(SettingsRes.string.account_settings_search_action),
+            ),
+            onOpen,
         ),
         onSettingValueChange = { setting ->
             if (setting.id == PUSH_CONTENT_ID) {
@@ -368,10 +424,7 @@ private fun AccountPage(
                     scope.launch(Dispatchers.IO) { notificationSettings.setEnabled(id, picked) }
                 }
             } else {
-                syncInterval.minutes(setting)?.let { picked ->
-                    chosen = picked
-                    scope.launch(Dispatchers.IO) { syncSettings.setIntervalMinutes(id, picked) }
-                }
+                Unit
             }
         },
         onBack = onBack,
@@ -379,13 +432,25 @@ private fun AccountPage(
     )
 }
 
+/** Thunderbird's titles for the shared account screens, resolved before the non-composable row builder. */
+private class AccountSettingTitles(val reading: String, val fetching: String, val sending: String, val search: String)
+
+/** Where each shared account screen opens. */
+private class AccountScreens(
+    val reading: () -> Unit,
+    val fetching: () -> Unit,
+    val sending: () -> Unit,
+    val search: () -> Unit,
+)
+
 private fun accountSettings(
-    syncInterval: SettingValue.Select,
     notify: SettingValue.Select,
     pushContent: SettingValue.Select,
     onProfile: () -> Unit,
     onSignature: () -> Unit,
     onFolders: () -> Unit,
+    titles: AccountSettingTitles,
+    open: AccountScreens,
 ): ImmutableList<Setting> = persistentListOf(
     SettingValue.ActionText(
         id = "profile",
@@ -407,7 +472,10 @@ private fun accountSettings(
         value = "",
         onClick = onFolders,
     ),
-    syncInterval,
+    SettingValue.ActionText(id = "reading_mail", title = { titles.reading }, value = "", onClick = open.reading),
+    SettingValue.ActionText(id = "fetching_mail", title = { titles.fetching }, value = "", onClick = open.fetching),
+    SettingValue.ActionText(id = "sending_mail", title = { titles.sending }, value = "", onClick = open.sending),
+    SettingValue.ActionText(id = "search", title = { titles.search }, value = "", onClick = open.search),
     notify,
     pushContent,
 )

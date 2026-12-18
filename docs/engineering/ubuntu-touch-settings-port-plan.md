@@ -64,7 +64,31 @@ Not done:
 
 - Thunderbird has no shared signature screen, so the UT signature screen stays and is linked from the account page.
 - Folder roles stay in the mailbox move panel and are only linked in text.
-- Sync interval is a placeholder row. Notifications are hidden.
-- Display and list options from `core/preference` need a UT implementation of the preference managers.
-- Reading, fetching, sending and search account screens are shared code but have no UT bindings yet.
 
+- Notifications screens stay hidden. Signature, folder-role and OAuth work are out of this slice.
+- The display and message list rows in `UtSettingsScreen` are still UT's own rows. Thunderbird has no shared Compose
+  display settings screen to move (they are Android preference fragments), so only the stored model is shared. The
+  rows keep their values and their keys in `general-settings`.
+
+## Per account screens (second slice)
+
+Moved from Thunderbird: the reading, fetching (and advanced fetching), sending and search Content composables and
+view models are used as they are. `AccountSettingsHosts.kt` adds one public host per screen, with optional callbacks
+for rows UT has no screen for (incoming and outgoing server, composition defaults, identities); a row whose
+callback is null is hidden.
+
+UT adapters: `UtLegacyAccountRepository` serves the view models' `LegacyAccountRepository` over `UtAccountManager`,
+and `UtAccountLegacySettings` keeps the changed fields in the `account_legacy_settings` side table (schema version
+unchanged). `UtLegacyAccounts` applies the same stored values for the shared sync engine, so a saved setting reaches
+the engine; unchanged fields keep the engine defaults. The fetching interval is the old `account_sync` value, so
+existing stored intervals carry over. `UtAccountCapabilities` says uploads are supported (all UT accounts are IMAP).
+Account removal from the shared dialog calls `UtAccountManager.delete`; the side tables are not cleaned yet.
+
+`UtMessageListPreferencesManager` and `UtNotificationPreferenceManager` implement Thunderbird's preference managers
+over `general-settings` for density, date format and lock screen visibility.
+
+Stored but with no effect on UT yet: the check interval (`UtSyncScheduler` is not started in Main), expunge and
+delete policy, push folder count and idle refresh, message format, quote style and prefix, reply after quote,
+signature stripping, read receipts, upload of sent messages, remote search result limit, display count, and mark as
+read on view or delete. Show pictures, polled age and auto-download size are stored but the reader and engine do
+not read them from here yet.

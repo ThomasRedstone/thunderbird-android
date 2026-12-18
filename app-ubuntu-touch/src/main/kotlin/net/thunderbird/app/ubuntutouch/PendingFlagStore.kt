@@ -72,6 +72,11 @@ internal class PendingFlagStore(
         database.execute("DELETE FROM pending_flags WHERE account=? AND id=?", account.toString(), action.id)
     }
 
+    /** The queued change still describes the stored message: it is present and the mailbox generation is unchanged. */
+    fun isCurrent(account: AccountId, action: PendingFlag): Boolean =
+        reads.isPresent(account, action.folder, action.uid) &&
+            reads.uidValidity(account, action.folder) == action.uidValidity
+
     fun discard(account: AccountId) =
         database.execute("DELETE FROM pending_flags WHERE account=?", account.toString())
 

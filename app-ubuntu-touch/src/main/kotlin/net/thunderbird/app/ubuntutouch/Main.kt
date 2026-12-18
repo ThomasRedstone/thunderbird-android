@@ -131,6 +131,8 @@ private fun AppTheme.isDark(systemDark: Boolean) = when (this) {
 
 @Suppress("LongMethod") // One flat list of Koin definitions.
 private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
+    // Read once; the shared Thunderbird sync engine is off unless MAIL_DEMO_SHARED_SYNC=1.
+    val sharedSync = sharedSyncEnabled()
     modules(
         appCompositionDiModule,
         messageHtmlDiModule,
@@ -171,7 +173,9 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
                     newMail = get(),
                 )
             }
-            single<LiveMailRepository> { PersistentLiveMailRepository(get(), get(), get(), get()) }
+            single<LiveMailRepository> {
+                PersistentLiveMailRepository(get(), get(), get(), get(), shared = if (sharedSync) get() else null)
+            }
             single<ServerSearchOperations> { PersistentServerSearchOperations(get(), get(), get(), get()) }
             factory { ServerSearchViewModel(get(), get()) }
             single { UtMessageStoreProvider(mailDatabasePath().parent, engineLogger(get())) } onClose { it?.close() }
@@ -203,6 +207,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
         utSettingsDiModule,
         featureNavigationDrawerDropdownDiModule,
     )
+    if (sharedSync) modules(utSharedSyncDiModule())
 }.koin
 
 internal fun currentAppId(): String = System.getenv("APP_ID") ?: "mail-demo.thomasredstone_mail-demo_0.1.32"

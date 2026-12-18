@@ -1490,24 +1490,13 @@ class ForegroundMailSessionTest {
             "Projects.Alpha",
             "Projects.Beta",
         ) + (1..20).map { "Label %02d".format(it) }
-        private lateinit var material: Path
         private lateinit var server: GreenMail
         private lateinit var trustedCertificates: KeyStore
-        private val previousProperties = mutableMapOf<String, String?>()
 
         @BeforeClass
         @JvmStatic
         fun startControlledServer() {
-            material = Files.createTempDirectory("mail-controlled-tls-")
-            val tls = StartTlsMaterial(material)
-            trustedCertificates = tls.trust
-            mapOf(
-                "greenmail.tls.keystore.file" to tls.path.toString(),
-                "greenmail.tls.keystore.password" to tls.password,
-            ).forEach { (key, value) ->
-                previousProperties[key] = System.getProperty(key)
-                System.setProperty(key, value)
-            }
+            trustedCertificates = ControlledTlsFixture.trust
             server = GreenMail(
                 arrayOf(
                     ServerSetup(0, "127.0.0.1", ServerSetup.PROTOCOL_IMAPS),
@@ -1525,10 +1514,6 @@ class ForegroundMailSessionTest {
         @JvmStatic
         fun stopControlledServer() {
             if (::server.isInitialized) server.stop()
-            previousProperties.forEach { (key, value) ->
-                if (value == null) System.clearProperty(key) else System.setProperty(key, value)
-            }
-            if (::material.isInitialized) material.toFile().deleteRecursively()
         }
 
         // 1x1 green PNG.

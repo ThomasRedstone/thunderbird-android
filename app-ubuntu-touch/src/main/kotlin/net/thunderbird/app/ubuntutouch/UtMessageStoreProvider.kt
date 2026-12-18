@@ -53,6 +53,12 @@ internal class UtMessageStoreProvider(
         open[accountId]?.store ?: openStore(accountId).also { open[accountId] = it }.store
     }
 
+    /** The account's serialized database, for the sync engine's pending-command table. */
+    fun database(accountId: AccountId): net.thunderbird.legacy.sqlite.LockableDatabase = synchronized(this) {
+        get(accountId)
+        checkNotNull(open[accountId]).database
+    }
+
     /** Thunderbird's own backend storage over the account's store, as the sync engine writes through it. */
     fun backendStorage(accountId: AccountId): K9BackendStorage = K9BackendStorage(
         messageStore = get(accountId),

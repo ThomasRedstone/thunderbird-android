@@ -6,10 +6,12 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import net.thunderbird.app.ubuntutouch.MailFolderRoleStore
 import net.thunderbird.app.ubuntutouch.mailDatabasePath
+import net.thunderbird.core.android.account.LegacyAccountRepository
 import net.thunderbird.core.file.MimeType
 import net.thunderbird.core.file.MimeTypeResolver
 import net.thunderbird.core.ui.setting.SettingViewProvider
 import net.thunderbird.core.ui.setting.dialog.DialogSettingViewProvider
+import net.thunderbird.feature.account.AccountCapabilities
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.avatar.AvatarIcon
 import net.thunderbird.feature.account.avatar.AvatarIconCatalog
@@ -29,6 +31,9 @@ internal val utSettingsDiModule = module {
     single { UtGeneralPreferences(mailDatabasePath().resolveSibling("general-settings")) }
     single { UtAccountSyncSettings(get()) }
     single { UtAccountNotificationSettings(get()) }
+    single { UtAccountLegacySettings(get(), get()) }
+    single<LegacyAccountRepository> { UtLegacyAccountRepository(get(), get()) }
+    single<AccountCapabilities> { UtAccountCapabilities() }
     single { UtFolderSettings(get(), MailFolderRoleStore(get(), get()), get(), get()) }
     single<AccountProfileRepository> { UtAccountProfileRepository(get(), get(), get()) }
     single<AvatarMonogramCreator> { DefaultAvatarMonogramCreator() }

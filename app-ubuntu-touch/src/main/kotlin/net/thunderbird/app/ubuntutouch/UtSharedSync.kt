@@ -47,6 +47,7 @@ import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.Expunge
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
+import net.thunderbird.app.ubuntutouch.settings.UtAccountLegacySettings
 import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.core.featureflag.FeatureFlagProvider
@@ -112,7 +113,10 @@ internal fun utLegacyAccount(
  * [begin]s, not on every engine lookup. The engine's own changes (folder delimiter, last refresh) stay in memory.
  */
 @Suppress("TooManyFunctions") // The full account manager contract; most members are unsupported.
-internal class UtLegacyAccounts(private val accounts: UtAccountManager) : LegacyAccountManager {
+internal class UtLegacyAccounts(
+    private val accounts: UtAccountManager,
+    private val stored: UtAccountLegacySettings? = null,
+) : LegacyAccountManager {
     private val cache = ConcurrentHashMap<AccountId, LegacyAccount>()
 
     fun begin(id: AccountId) {
@@ -126,7 +130,7 @@ internal class UtLegacyAccounts(private val accounts: UtAccountManager) : Legacy
                 account,
                 if (account.isOAuth) null else accounts.passwords(accountId),
                 oAuthState = if (accounts.hasOAuthGrant(account)) UT_OAUTH_GRANT_STATE else null,
-            )
+            ).let { stored?.apply(it) ?: it }
             if (current == null) base else carryEngineState(base, current)
         }
     }
@@ -515,11 +519,12 @@ internal fun buildUtSharedSync(
     logger: Logger,
     featureFlags: FeatureFlagProvider,
     newMail: NewMailNotifier,
+    stored: UtAccountLegacySettings? = null,
 ): UtSharedSync {
     // The sync commands module reads this process-wide hook when it builds pending commands.
     val uidPrefix = UtLocalMessageUidPrefixProvider()
     com.fsck.k9.controller.localMessageUidPrefixProvider = { uidPrefix.get() }
-    val accounts = UtLegacyAccounts(ut)
+    val accounts = UtLegacyAccounts(ut, stored)
     val connections = UtEngineConnections(sockets)
     val tokens = OAuth2TokenProviderCreator { id ->
         val account = checkNotNull(ut.findById(id)) { "Account not found" }
@@ -609,6 +614,7 @@ internal fun utSharedSyncDiModule() = module {
             logger = engineLogger(get()),
             featureFlags = get(),
             newMail = get(),
+            stored = get(),
         )
     } onClose { it?.close() }
 }

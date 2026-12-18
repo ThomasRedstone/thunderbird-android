@@ -1,9 +1,15 @@
 package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.mail.Address
+import com.fsck.k9.mail.internet.Headers
+import com.fsck.k9.mail.internet.MimeBodyPart
 import com.fsck.k9.mail.internet.MimeMessage
+import com.fsck.k9.mail.internet.MimeMessageHelper
+import com.fsck.k9.mail.internet.MimeMultipart
 import com.fsck.k9.mail.internet.TextBody
+import com.fsck.k9.mailstore.BinaryMemoryBody
 import java.io.ByteArrayOutputStream
+import java.util.Base64
 import java.util.Date
 import java.util.UUID
 import net.thunderbird.feature.account.AccountId
@@ -24,6 +30,11 @@ internal data class OutgoingMail(
     val references: String = "",
 ) {
     override fun toString(): String = "OutgoingMail(id=$id, state=$state)"
+}
+
+/** A file attached to a draft. The name is the user's own, so it never reaches logs. */
+internal data class OutgoingAttachment(val id: String, val name: String, val mimeType: String, val size: Long) {
+    override fun toString(): String = "OutgoingAttachment(id=$id, size=$size)"
 }
 
 /** One application owner. All access is account-scoped and blocking; callers must use IO. */
@@ -103,6 +114,7 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
                 }
             }
         require(recipients.values.any { it.isNotEmpty() }) { "At least one recipient is required" }
+        val files = attachmentData(account.id, id)
         val message = MimeMessage().apply {
             setFrom(Address(account.address))
             recipients.forEach { (header, addresses) ->
@@ -115,8 +127,12 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
             setSentDate(Date(), false)
             setHeader("MIME-Version", "1.0")
             setHeader("Content-Type", "text/plain; charset=utf-8")
-            body = TextBody(draft.body)
-            setEncoding("quoted-printable")
+            if (files.isEmpty()) {
+                body = TextBody(draft.body)
+                setEncoding("quoted-printable")
+            } else {
+                MimeMessageHelper.setBody(this, multipartWith(draft.body, files))
+            }
         }
         val raw = ByteArrayOutputStream().also { message.writeTo(it) }.toByteArray()
         database.execute(
@@ -187,7 +203,88 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
 
     fun delete(account: AccountId, id: String) = database.transaction {
         check(get(account, id).state != OutgoingState.SENDING)
+        database.execute("DELETE FROM outgoing_attachments WHERE outgoing=?", id)
         database.execute("DELETE FROM outgoing WHERE account=? AND id=?", account.toString(), id)
+    }
+
+    /** Adds one file to a draft. The bytes stay in the draft until queueing freezes them into the MIME. */
+    fun attach(account: AccountId, id: String, name: String, mimeType: String, data: ByteArray): OutgoingAttachment =
+        database.transaction {
+            check(get(account, id).state == OutgoingState.DRAFT) { "Only drafts can be edited" }
+            require(data.isNotEmpty()) { "The file is empty" }
+            val existing = attachments(account, id)
+            require(existing.size < MAX_ATTACHMENTS) { "Too many attachments" }
+            require(existing.sumOf { it.size } + data.size <= MAX_ATTACHMENT_BYTES) { "Attachments are too large" }
+            val attachment = OutgoingAttachment(
+                UUID.randomUUID().toString(),
+                cleanFileName(name),
+                cleanMimeType(mimeType),
+                data.size.toLong(),
+            )
+            database.execute(
+                "INSERT INTO outgoing_attachments(id,outgoing,position,name,mime_type,size,data) VALUES(?,?,?,?,?,?,?)",
+                attachment.id,
+                id,
+                existing.size,
+                attachment.name,
+                attachment.mimeType,
+                attachment.size,
+                data,
+            )
+            attachment
+        }
+
+    fun attachments(account: AccountId, id: String): List<OutgoingAttachment> {
+        get(account, id)
+        return database.query(
+            "SELECT id,name,mime_type,size FROM outgoing_attachments WHERE outgoing=? ORDER BY position,rowid",
+            id,
+        ) { OutgoingAttachment(getText(0), getText(1), getText(2), getLong(3)) }
+    }
+
+    fun removeAttachment(account: AccountId, id: String, attachmentId: String) = database.transaction {
+        check(get(account, id).state == OutgoingState.DRAFT) { "Only drafts can be edited" }
+        database.execute("DELETE FROM outgoing_attachments WHERE outgoing=? AND id=?", id, attachmentId)
+    }
+
+    private class AttachmentData(val attachment: OutgoingAttachment, val bytes: ByteArray)
+
+    private fun attachmentData(account: AccountId, id: String): List<AttachmentData> =
+        attachments(account, id).map { attachment ->
+            AttachmentData(
+                attachment,
+                database.query("SELECT data FROM outgoing_attachments WHERE outgoing=? AND id=?", id, attachment.id) {
+                    getBlob(0)
+                }.single(),
+            )
+        }
+
+    /** Thunderbird's recipe (multipart/mixed, text first, base64 attachment parts) on the shared JVM MIME classes. */
+    private fun multipartWith(text: String, files: List<AttachmentData>): MimeMultipart {
+        val multipart = MimeMultipart.newInstance()
+        multipart.addBodyPart(MimeBodyPart.create(TextBody(text), "text/plain"))
+        files.forEach { file ->
+            val encoded = Base64.getMimeEncoder(BASE64_LINE, "\r\n".toByteArray()).encode(file.bytes)
+            val part = MimeBodyPart.create(BinaryMemoryBody(encoded, "base64"))
+            part.addHeader("Content-Type", Headers.contentType(file.attachment.mimeType, file.attachment.name))
+            part.addHeader(
+                "Content-Disposition",
+                Headers.contentDisposition("attachment", file.attachment.name, file.attachment.size),
+            )
+            multipart.addBodyPart(part)
+        }
+        return multipart
+    }
+
+    private fun cleanFileName(name: String): String {
+        val last = name.substringAfterLast('/').substringAfterLast('\\')
+        val clean = last.filter { it >= ' ' && it != '\u007f' }.trim().take(MAX_NAME_LENGTH)
+        return clean.ifEmpty { "attachment" }
+    }
+
+    private fun cleanMimeType(mimeType: String): String {
+        val lower = mimeType.lowercase()
+        return if (MIME_TYPE.matches(lower)) lower else "application/octet-stream"
     }
 
     private fun validate(headers: List<String>, body: String) {
@@ -199,5 +296,10 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
     private companion object {
         const val MAX_HEADER_LENGTH = 8192
         const val MAX_BODY_LENGTH = 2 * 1024 * 1024
+        const val MAX_ATTACHMENTS = 20
+        const val MAX_ATTACHMENT_BYTES = 25L * 1024 * 1024
+        const val MAX_NAME_LENGTH = 200
+        const val BASE64_LINE = 76
+        val MIME_TYPE = Regex("[a-z0-9][a-z0-9!#$&^_.+-]{0,126}/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}")
     }
 }

@@ -52,7 +52,7 @@ internal class ComposerViewModel(
             cancel(current)
             return
         }
-        if (current.busy || handleFiling(event, current)) return
+        if (current.busy || handleFiling(event, current) || handleAttachment(event)) return
         when (event) {
             is ComposerEvent.Change -> change(event.field, event.value)
 
@@ -223,6 +223,35 @@ internal class ComposerViewModel(
         }
     }
 
+    private fun handleAttachment(event: ComposerEvent): Boolean {
+        when (event) {
+            is ComposerEvent.Attach -> operate { attach(it, event) }
+            is ComposerEvent.RemoveAttachment -> operate { removeAttachment(it, event.id) }
+            else -> return false
+        }
+        return true
+    }
+
+    private fun attach(current: ComposerState, event: ComposerEvent.Attach): ComposerState {
+        val saved = saveDraft(current)
+        val selected = saved.selected
+        val account = saved.account
+        if (selected?.state != OutgoingState.DRAFT || account == null) return saved
+        val notice = try {
+            store.attach(account, selected.id, event.name, event.mimeType, event.data)
+            null
+        } catch (_: IllegalArgumentException) {
+            "That file could not be attached. It may be empty or too large."
+        }
+        return reload(saved, selected.id).copy(notice = notice)
+    }
+
+    private fun removeAttachment(current: ComposerState, id: String): ComposerState {
+        val saved = saveDraft(current)
+        store.removeAttachment(checkNotNull(saved.account), checkNotNull(saved.selected).id, id)
+        return reload(saved, checkNotNull(saved.selected).id)
+    }
+
     private fun saveDraft(current: ComposerState): ComposerState {
         val selected = current.selected
         if (selected?.state != OutgoingState.DRAFT) return current
@@ -262,6 +291,7 @@ internal class ComposerViewModel(
             sentFolders = filing?.folders(account).orEmpty(),
             sentTarget = filing?.target(account),
             sentCopy = selected?.let { filing?.status(account, it.id) },
+            attachments = selected?.let { store.attachments(account, it.id) }.orEmpty(),
         )
     }
 

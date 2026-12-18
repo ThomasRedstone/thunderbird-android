@@ -108,6 +108,7 @@ private fun ComposerEditor(state: ComposerState, onEvent: (ComposerEvent) -> Uni
             isEnabled = !state.busy,
         )
     }
+    AttachmentList(state, onEvent, removable = true)
     TextBodyLarge(if (state.dirty) "Unsaved changes · Saving automatically…" else "Draft saved locally")
     ButtonText("Save draft", { onEvent(ComposerEvent.Save) }, enabled = !state.busy)
     ButtonText("Queue message", {
@@ -115,6 +116,20 @@ private fun ComposerEditor(state: ComposerState, onEvent: (ComposerEvent) -> Uni
         onEvent(ComposerEvent.Queue)
     }, enabled = !state.busy)
     TextBodyLarge("Queueing saves the message offline. Use Send now in the outbox to contact the server.")
+}
+
+@Composable
+internal fun AttachmentList(state: ComposerState, onEvent: (ComposerEvent) -> Unit, removable: Boolean) {
+    state.attachments.forEach { attachment ->
+        TextBodyLarge("Attachment: ${attachment.name} · ${attachment.mimeType} · ${attachment.size} bytes")
+        if (removable) {
+            ButtonText(
+                "Remove ${attachment.name}",
+                { onEvent(ComposerEvent.RemoveAttachment(attachment.id)) },
+                enabled = !state.busy,
+            )
+        }
+    }
 }
 
 @Composable
@@ -126,6 +141,7 @@ private fun OutgoingDetails(state: ComposerState, onEvent: (ComposerEvent) -> Un
     if (item.bcc.isNotBlank()) TextBodyLarge("Bcc: ${item.bcc}")
     TextTitleLarge(item.subject.ifBlank { "(No subject)" })
     TextBodyLarge(item.body)
+    AttachmentList(state, onEvent, removable = false)
     if (item.hasUncertainAttempt && item.state in setOf(OutgoingState.QUEUED, OutgoingState.FAILED)) {
         UncertainDelivery(state, onEvent)
         return

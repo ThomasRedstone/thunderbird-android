@@ -31,7 +31,7 @@ import net.thunderbird.feature.search.legacy.api.SearchCondition
 
 private const val TAG = "DefaultMessageCountsProvider"
 
-internal class DefaultMessageCountsProvider(
+class DefaultMessageCountsProvider(
     private val accountManager: LegacyAccountManager,
     private val messageStoreManager: MessageStoreManager,
     private val messagingControllerRegistry: MessagingControllerRegistry,

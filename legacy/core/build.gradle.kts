@@ -24,6 +24,7 @@ dependencies {
     api(projects.feature.mail.message.composer.response)
     api(projects.legacy.di)
     api(projects.legacy.mailstore)
+    api(projects.legacy.sync)
     api(projects.legacy.syncCommands)
     api(projects.legacy.syncStore)
     api(projects.legacy.messageStore)

@@ -3,7 +3,6 @@
 package com.fsck.k9.controller
 
 import androidx.annotation.VisibleForTesting
-import app.k9mail.legacy.di.DI
 import app.k9mail.legacy.mailstore.FolderDetailsAccessor
 import app.k9mail.legacy.mailstore.MessageStoreManager
 import app.k9mail.legacy.message.controller.MessageReference
@@ -83,6 +82,7 @@ import net.thunderbird.feature.mail.message.list.LocalMessageUidPrefixProvider
 import net.thunderbird.feature.notification.api.NotificationManager
 import net.thunderbird.feature.notification.api.content.AuthenticationErrorNotification
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
+import org.koin.mp.KoinPlatform
 
 /**
  * Starts a long-running (application) Thread that will run through commands that require remote mailbox access. This
@@ -96,7 +96,7 @@ import net.thunderbird.feature.search.legacy.LocalMessageSearch
 // TODO: Break MessagingController into smaller, focused classes (e.g. sending, move/copy, delete, sync) and remove
 //  these suppressions.
 @Suppress("LargeClass", "TooManyFunctions")
-class MessagingController internal constructor(
+class MessagingController(
     private val syncNotifier: SyncNotifier,
     private val notificationStrategy: NotificationStrategy,
     private val localStoreProvider: SyncLocalStoreProvider,
@@ -3000,7 +3000,7 @@ class MessagingController internal constructor(
 
         @JvmStatic
         fun getInstance(): MessagingController {
-            return DI.get(MessagingController::class.java)
+            return KoinPlatform.getKoin().get<MessagingController>()
         }
 
         private fun getUidsFromMessages(messages: List<SyncLocalMessage>): List<String> {

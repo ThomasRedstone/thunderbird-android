@@ -15,7 +15,10 @@ import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.components.ui.bolt.organism.drawer.ModalDrawerSheet
 import net.thunderbird.components.ui.bolt.organism.drawer.ModalNavigationDrawer
+import net.thunderbird.feature.account.UnifiedAccountId
+import net.thunderbird.feature.mail.folder.FolderRole
 import net.thunderbird.feature.navigation.drawer.dropdown.FolderDrawerState
+import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.UnifiedDisplayFolder
 import net.thunderbird.feature.navigation.drawer.dropdown.ui.DrawerView
 import org.koin.compose.koinInject
 
@@ -53,12 +56,17 @@ internal fun MailNavigationDrawer(
         drawerContent = { closeDrawer ->
             ModalDrawerSheet {
                 DrawerView(
-                    drawerState = FolderDrawerState(
-                        selectedAccountId = state.account,
-                        selectedFolderId = state.account?.let { source.drawerFolderId(it, state.folder) },
-                    ),
+                    drawerState = if (state.searchScope == CachedSearchScope.UNIFIED_INBOX) {
+                        FolderDrawerState(UnifiedAccountId, UnifiedDisplayFolder.idOf(FolderRole.INBOX))
+                    } else {
+                        FolderDrawerState(
+                            selectedAccountId = state.account,
+                            selectedFolderId = state.account?.let { source.drawerFolderId(it, state.folder) },
+                        )
+                    },
                     openAccount = { accountId ->
-                        if (!current.busy && accountId != current.account) {
+                        // The unified account only switches the drawer's folder list; its Inbox opens the list.
+                        if (!current.busy && accountId != current.account && accountId != UnifiedAccountId) {
                             dispatch(LiveMailEvent.OpenAccount(accountId))
                         }
                     },
@@ -70,7 +78,9 @@ internal fun MailNavigationDrawer(
                             else -> dispatch(LiveMailEvent.OpenAccount(accountId, folder = folder))
                         }
                     },
-                    openUnifiedFolder = {},
+                    openUnifiedFolder = { role ->
+                        if (!current.busy && role == FolderRole.INBOX) dispatch(LiveMailEvent.OpenUnifiedInbox)
+                    },
                     openSettings = onAccounts,
                     openAddAccount = onAddAccount,
                     closeDrawer = closeDrawer,

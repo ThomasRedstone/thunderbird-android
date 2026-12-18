@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.account.UnifiedAccountId
 import net.thunderbird.feature.account.avatar.Avatar
+import net.thunderbird.feature.mail.folder.FolderRole
 import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.mail.folder.api.Folder
 import net.thunderbird.feature.navigation.drawer.api.NavigationDrawerExternalContract.DrawerConfig
@@ -20,6 +22,8 @@ import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.DisplayA
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.DisplayFolder
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisplayAccount
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisplayFolder
+import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.UnifiedDisplayAccount
+import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.UnifiedDisplayFolder
 
 /**
  * Feeds Thunderbird's drawer use cases from the mailbox projection the Ubuntu Touch app already holds.
@@ -27,6 +31,8 @@ import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisp
  * Thunderbird's own implementations read the legacy Android stores; this adapter publishes the accounts
  * and folders of [LiveMailState] instead, and turns the drawer's sync requests into mailbox refreshes.
  * With [counts], every account's cached folders and unread counts are read too, not only the open one's.
+ * With two or more accounts and `showUnifiedFolders` (on by default, as Thunderbird's `UnifiedInboxConfigurator`
+ * turns it on at two accounts), the drawer also gets Thunderbird's unified account with its unified Inbox folder.
  * Folder ids are IMAP paths here, so each one gets a stable numeric id for the drawer's lifetime.
  */
 internal class UtDrawerSource(private val counts: DrawerFolderCounts? = null) :
@@ -39,7 +45,7 @@ internal class UtDrawerSource(private val counts: DrawerFolderCounts? = null) :
     private val accounts = MutableStateFlow<List<UtMailAccount>>(emptyList())
     private val folders = MutableStateFlow<Map<AccountId, List<DrawerFolderCount>>>(emptyMap())
     private val config = MutableStateFlow(
-        DrawerConfig(showUnifiedFolders = false, showStarredCount = false, expandAllFolder = true),
+        DrawerConfig(showUnifiedFolders = true, showStarredCount = false, expandAllFolder = true),
     )
     private val numericIds = mutableMapOf<Pair<AccountId, String>, Long>()
     private val syncRequests = MutableSharedFlow<AccountId?>(extraBufferCapacity = 1)
@@ -73,7 +79,7 @@ internal class UtDrawerSource(private val counts: DrawerFolderCounts? = null) :
             list,
             all,
         ->
-        list.map { account ->
+        val mail = list.map { account ->
             MailDisplayAccount(
                 id = account.id,
                 name = account.displayName,
@@ -86,11 +92,25 @@ internal class UtDrawerSource(private val counts: DrawerFolderCounts? = null) :
                 hasError = false,
             )
         }
+        if (showUnifiedAccount && unifiedInboxAvailable(list.size)) {
+            val unread = list.sumOf { unreadInInbox(all[it.id]) }
+            listOf(UnifiedDisplayAccount(unreadMessageCount = unread, starredMessageCount = 0, hasError = false)) + mail
+        } else {
+            mail
+        }
     }
 
-    override fun invoke(accountId: AccountId): Flow<List<DisplayFolder>> = folders.map { all ->
-        all[accountId].orEmpty().map { it.folder.toDisplayFolder(accountId, it.unread) }
+    override fun invoke(accountId: AccountId): Flow<List<DisplayFolder>> = if (accountId == UnifiedAccountId) {
+        combine(accounts, folders) { list, all ->
+            val unread = list.sumOf { unreadInInbox(all[it.id]) }
+            listOf<DisplayFolder>(UnifiedDisplayFolder(FolderRole.INBOX, unread, starredMessageCount = 0))
+        }
+    } else {
+        folders.map { all -> all[accountId].orEmpty().map { it.folder.toDisplayFolder(accountId, it.unread) } }
     }
+
+    private fun unreadInInbox(counts: List<DrawerFolderCount>?): Int =
+        counts.orEmpty().filter { it.folder.id.equals(INBOX, ignoreCase = true) }.sumOf { it.unread }
 
     override fun invoke(): Flow<Result<Unit>> = flowOf(Result.success(syncRequests.tryEmit(null).let { }))
 

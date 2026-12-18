@@ -47,6 +47,7 @@ dependencies {
     implementation(projects.feature.navigation.drawer.api)
     implementation(projects.feature.navigation.drawer.dropdown)
     implementation(projects.feature.account.avatar.api)
+    implementation(projects.feature.account.avatar.impl)
     implementation(projects.feature.account.common)
     implementation(projects.feature.account.setup)
     implementation(projects.feature.onboarding.main)

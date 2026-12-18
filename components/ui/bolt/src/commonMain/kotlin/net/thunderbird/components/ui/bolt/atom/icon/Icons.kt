@@ -2,6 +2,7 @@ package net.thunderbird.components.ui.bolt.atom.icon
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
@@ -118,6 +119,7 @@ object Icons {
         val Archive: ImageVector = Icons.Outlined.Archive
         val Attachment: ImageVector = Icons.Outlined.Attachment
         val ArrowBack: ImageVector = Icons.AutoMirrored.Outlined.ArrowBack
+        val ArrowForward: ImageVector = Icons.AutoMirrored.Outlined.ArrowForward
 
         val Badge: ImageVector = OutlinedBadgeIcon
         val Bank: ImageVector = OutlinedBankIcon

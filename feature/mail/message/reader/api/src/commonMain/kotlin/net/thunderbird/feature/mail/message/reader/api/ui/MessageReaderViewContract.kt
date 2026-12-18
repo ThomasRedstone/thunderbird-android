@@ -35,5 +35,9 @@ interface MessageReaderViewContract {
     sealed interface Effect {
         data object TriggerOnReplyListener : Effect
         data object TriggerOnReplyAllListener : Effect
+        data object TriggerOnForwardListener : Effect
+        data object TriggerOnToggleStarListener : Effect
+        data object TriggerOnPreviousListener : Effect
+        data object TriggerOnNextListener : Effect
     }
 }

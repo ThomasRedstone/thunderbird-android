@@ -33,7 +33,17 @@ class MessageReaderViewModel(
 
         when (action) {
             MessageReaderAction.Reply -> emitEffect(MessageReaderViewContract.Effect.TriggerOnReplyListener)
+
             MessageReaderAction.ReplyAll -> emitEffect(MessageReaderViewContract.Effect.TriggerOnReplyAllListener)
+
+            MessageReaderAction.Forward -> emitEffect(MessageReaderViewContract.Effect.TriggerOnForwardListener)
+
+            MessageReaderAction.Star, MessageReaderAction.Unstar ->
+                emitEffect(MessageReaderViewContract.Effect.TriggerOnToggleStarListener)
+
+            MessageReaderAction.Previous -> emitEffect(MessageReaderViewContract.Effect.TriggerOnPreviousListener)
+
+            MessageReaderAction.Next -> emitEffect(MessageReaderViewContract.Effect.TriggerOnNextListener)
         }
     }
 

@@ -276,6 +276,11 @@ class MessageReaderViewModelTest {
         mapOf(
             MessageReaderAction.Reply to MessageReaderViewContract.Effect.TriggerOnReplyListener,
             MessageReaderAction.ReplyAll to MessageReaderViewContract.Effect.TriggerOnReplyAllListener,
+            MessageReaderAction.Forward to MessageReaderViewContract.Effect.TriggerOnForwardListener,
+            MessageReaderAction.Star to MessageReaderViewContract.Effect.TriggerOnToggleStarListener,
+            MessageReaderAction.Unstar to MessageReaderViewContract.Effect.TriggerOnToggleStarListener,
+            MessageReaderAction.Previous to MessageReaderViewContract.Effect.TriggerOnPreviousListener,
+            MessageReaderAction.Next to MessageReaderViewContract.Effect.TriggerOnNextListener,
         ).forEach { (action, effect) ->
             // Arrange
             val testSubject = createTestSubject(

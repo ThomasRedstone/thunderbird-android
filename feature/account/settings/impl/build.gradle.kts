@@ -42,6 +42,8 @@ kotlin {
             implementation(projects.core.common)
 
             implementation(libs.uri)
+            implementation(libs.koin.compose)
+            implementation(libs.koin.compose.viewmodel)
         }
 
         androidMain.dependencies {

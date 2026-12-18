@@ -44,3 +44,26 @@ Notification, network (background ops), data collection and debug have no UT mea
 5. App-wide display settings from `core/preference/api` through the same `Settings` model.
 6. Retire UT's own signature screen once signatures are a shared setting (Thunderbird keeps them in identities, which
    UT does not have yet).
+
+## Status of the first slice
+
+Moved from Thunderbird unchanged in behaviour (package names kept):
+
+- `core/ui/setting/component` and `core/ui/setting/impl-dialog` are KMP, with dialog strings in Compose resources.
+- `feature/account/settings/impl` is KMP. Logic, builders, view models and Content composables are in commonMain, strings are Compose resources, the DI is split into a common JVM core module and an Android module, and the Android screens and navigation stay in androidMain.
+- `AccountGeneralSettingsHost` is the one new public entry point. It wraps the shared general settings content with callbacks for the effects that differ per platform.
+
+Ubuntu Touch adapters (new, UT only):
+
+- `UtAccountProfileRepository` stores the name on the account and colour and avatar in a lazily created `account_profile` side table, so the mail schema version is unchanged.
+- `UtGeneralPreferences` stores the theme as Thunderbird's `AppTheme`. The window applies it.
+- `UtSettingsScreen` renders general settings, the account list and per account settings with `DialogSettingViewProvider`. The drawer settings entry and a Settings navigation button open it.
+- Avatar images are refused (no file picker yet), and `MimeTypeResolver` returns null.
+
+Not done:
+
+- Thunderbird has no shared signature screen, so the UT signature screen stays and is linked from the account page.
+- Folder roles stay in the mailbox move panel and are only linked in text.
+- Sync interval is a placeholder row. Notifications are hidden.
+- Display and list options from `core/preference` need a UT implementation of the preference managers.
+- Reading, fetching, sending and search account screens are shared code but have no UT bindings yet.

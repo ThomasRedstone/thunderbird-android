@@ -48,6 +48,9 @@ internal fun postalPath(appId: String): String {
     }.joinToString("")
 }
 
+/** JSON requires characters below this code point to be escaped. */
+private const val FIRST_PRINTABLE = 0x20
+
 /** The UBports push payload shape: a card plus an emblem counter, no sound or vibration unless the user opts in. */
 internal fun postalPayload(card: PostalCard): String {
     fun q(text: String) = buildString {
@@ -55,7 +58,7 @@ internal fun postalPayload(card: PostalCard): String {
         for (c in text) {
             when {
                 c == '"' || c == '\\' -> append('\\').append(c)
-                c.code < 0x20 -> append("\\u%04x".format(c.code))
+                c.code < FIRST_PRINTABLE -> append("\\u%04x".format(c.code))
                 else -> append(c)
             }
         }

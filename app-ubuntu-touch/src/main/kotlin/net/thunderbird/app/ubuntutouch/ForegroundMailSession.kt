@@ -51,15 +51,7 @@ internal class ForegroundMailSessionFactory(
             val account = checkNotNull(accounts.findById(id)) { "Account not found" }
             accounts.registerSession(account, resources)
             resources.own(AutoCloseable { accounts.releaseSession(resources) })
-            val authentication = if (account.isOAuth) {
-                checkNotNull(oauth) { "OAuth authentication unavailable" }.credentials(account, resources)
-            } else {
-                val passwords = accounts.passwords(id)
-                MailSessionAuthentication(
-                    account.incoming.newPassword(passwords.incoming),
-                    account.outgoing.newPassword(passwords.outgoing),
-                )
-            }
+            val authentication = authentication(id, account, resources)
             operation?.ensureActive()
             resources.ensureActive()
             val binding = mailCacheBinding(account)
@@ -105,6 +97,20 @@ internal class ForegroundMailSessionFactory(
             }
             throw failure
         }
+    }
+
+    private fun authentication(
+        id: AccountId,
+        account: UtMailAccount,
+        resources: MailSessionResources,
+    ): MailSessionAuthentication = if (account.isOAuth) {
+        checkNotNull(oauth) { "OAuth authentication unavailable" }.credentials(account, resources)
+    } else {
+        val passwords = accounts.passwords(id)
+        MailSessionAuthentication(
+            account.incoming.newPassword(passwords.incoming),
+            account.outgoing.newPassword(passwords.outgoing),
+        )
     }
 
     /**

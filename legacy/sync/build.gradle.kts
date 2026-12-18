@@ -15,6 +15,7 @@ dependencies {
     api(projects.legacy.message)
     api(projects.legacy.messageStore)
     api(projects.legacy.syncCommands)
+    api(projects.legacy.syncPush)
     api(projects.legacy.syncStore)
     api(libs.tb.mobile.components.core.outcome)
     api(libs.androidx.annotation)

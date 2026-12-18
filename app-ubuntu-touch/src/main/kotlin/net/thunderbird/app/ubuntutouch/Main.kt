@@ -22,6 +22,7 @@ import net.thunderbird.app.composition.appCompositionDiModule
 import net.thunderbird.app.ubuntutouch.ui.AccountSetupViewModel
 import net.thunderbird.app.ubuntutouch.ui.ComposerViewModel
 import net.thunderbird.app.ubuntutouch.ui.LiveMailViewModel
+import net.thunderbird.app.ubuntutouch.ui.LocalContactSuggestions
 import net.thunderbird.app.ubuntutouch.ui.MailApplicationScreen
 import net.thunderbird.app.ubuntutouch.ui.MailMoveViewModel
 import net.thunderbird.app.ubuntutouch.ui.ServerSearchViewModel
@@ -31,6 +32,7 @@ import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.components.core.logging.console.ConsoleLogSink
 import net.thunderbird.components.ui.bolt.atom.Surface
 import net.thunderbird.components.ui.bolt.theme.thunderbird.ThunderbirdBoltTheme
+import net.thunderbird.core.common.contact.ContactSuggestionSource
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.navigation.drawer.dropdown.featureNavigationDrawerDropdownDiModule
 import org.koin.core.context.startKoin
@@ -66,7 +68,10 @@ fun main() {
         ) {
             KeyboardWindowFocus(window, keyboard, lifecycle)
             val density = if (isUbuntuTouch) Density(FP4_UI_DENSITY) else LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides density) {
+            CompositionLocalProvider(
+                LocalDensity provides density,
+                LocalContactSuggestions provides if (isUbuntuTouch) koin.get<ContactSuggestionSource>() else null,
+            ) {
                 ThunderbirdBoltTheme(
                     darkTheme = remember {
                         systemPrefersDark(isUbuntuTouch)
@@ -155,6 +160,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             factory { ComposerViewModel(get(), get(), get(), filing = get(), signatures = get()) }
             single<Logger> { DefaultLogger(sink = ConsoleLogSink()) }
             single { MaliitKeyboard(get()) }
+            single<ContactSuggestionSource> { DbusContactSource() }
         },
         utDrawerDiModule,
         utAccountSetupDiModule,

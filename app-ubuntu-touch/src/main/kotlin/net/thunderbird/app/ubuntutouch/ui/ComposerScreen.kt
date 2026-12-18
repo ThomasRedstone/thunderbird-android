@@ -110,6 +110,9 @@ private fun ComposerEditor(state: ComposerState, onEvent: (ComposerEvent) -> Uni
             isSingleLine = field != ComposeField.BODY,
             isEnabled = !state.busy,
         )
+        if (field in RECIPIENT_FIELDS) {
+            RecipientSuggestions(state.fields.getValue(field), !state.busy) { onEvent(ComposerEvent.Change(field, it)) }
+        }
     }
     TextBodyLarge(if (state.dirty) "Unsaved changes · Saving automatically…" else "Draft saved locally")
     ButtonText("Save draft", { onEvent(ComposerEvent.Save) }, enabled = !state.busy)
@@ -264,3 +267,5 @@ private fun rememberComposerFocus(
         keyboard?.focus(hasFocus)
     }
 }
+
+private val RECIPIENT_FIELDS = setOf(ComposeField.TO, ComposeField.CC, ComposeField.BCC)

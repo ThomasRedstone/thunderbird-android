@@ -24,14 +24,13 @@ import androidx.loader.content.AsyncTaskLoader;
 import androidx.core.content.ContextCompat;
 
 import net.thunderbird.core.android.common.database.EmptyCursor;
+import net.thunderbird.core.common.contact.ContactSuggestionRankingKt;
 import com.fsck.k9.ui.R;
 import com.fsck.k9.mail.Address;
 import com.fsck.k9.view.RecipientSelectView.Recipient;
 import com.fsck.k9.view.RecipientSelectView.RecipientCryptoStatus;
 import org.apache.james.mime4j.util.CharsetUtil;
 import net.thunderbird.components.core.logging.Logger;
-
-import static java.lang.String.CASE_INSENSITIVE_ORDER;
 
 
 public class RecipientLoader extends AsyncTaskLoader<List<Recipient>> {
@@ -98,29 +97,10 @@ public class RecipientLoader extends AsyncTaskLoader<List<Recipient>> {
     private static final int CRYPTO_PROVIDER_STATUS_UNTRUSTED = 1;
     private static final int CRYPTO_PROVIDER_STATUS_TRUSTED = 2;
 
-    private static final Comparator<Recipient> RECIPIENT_COMPARATOR = new Comparator<Recipient>() {
-        @Override
-        public int compare(Recipient lhs, Recipient rhs) {
-            if (rhs.starred != lhs.starred) {
-                return rhs.starred ? 1 : -1;
-            }
-
-            int timesContactedDiff = rhs.timesContacted - lhs.timesContacted;
-            if (timesContactedDiff != 0) {
-                return timesContactedDiff;
-            }
-
-            if (lhs.sortKey == null && rhs.sortKey == null) {
-                return 0;
-            } else if (lhs.sortKey == null) {
-                return 1;
-            } else if (rhs.sortKey == null) {
-                return -1;
-            }
-
-            return CASE_INSENSITIVE_ORDER.compare(lhs.sortKey, rhs.sortKey);
-        }
-    };
+    private static final Comparator<Recipient> RECIPIENT_COMPARATOR = (lhs, rhs) ->
+            ContactSuggestionRankingKt.compareContactRank(
+                    lhs.starred, lhs.timesContacted, lhs.sortKey,
+                    rhs.starred, rhs.timesContacted, rhs.sortKey);
 
 
     private final String query;

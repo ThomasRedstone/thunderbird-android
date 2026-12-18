@@ -1,7 +1,6 @@
 package com.fsck.k9.controller.push
 
-import com.fsck.k9.backend.BackendManager
-import com.fsck.k9.helper.mapToSet
+import com.fsck.k9.backend.PushBackendProvider
 import com.fsck.k9.notification.PushNotificationState
 import com.fsck.k9.notification.PushNotificationState.ALARM_PERMISSION_MISSING
 import com.fsck.k9.notification.PushNotificationState.LISTENING
@@ -39,11 +38,11 @@ private const val TAG = "PushController"
 /**
  * Starts and stops [AccountPushController]s as necessary. Manages the Push foreground service.
  */
-@Suppress("LongParameterList")
-class PushController internal constructor(
+@Suppress("LongParameterList", "TooManyFunctions")
+class PushController(
     private val accountManager: LegacyAccountManager,
     private val generalSettingsManager: GeneralSettingsManager,
-    private val backendManager: BackendManager,
+    private val backendManager: PushBackendProvider,
     private val pushServiceManager: PushServiceManager,
     private val bootCompleteManager: BootCompleteManager,
     private val autoSyncManager: AutoSyncManager,
@@ -323,7 +322,7 @@ class PushController internal constructor(
     private fun updatePushEnabledListeners(accounts: Set<LegacyAccount>) {
         synchronized(lock) {
             // Stop listening to push enabled changes in accounts we no longer monitor
-            val accountIds = accounts.mapToSet { it.id }
+            val accountIds = accounts.map { it.id }.toSet()
             val iterator = pushEnabledCollectorJobs.iterator()
             while (iterator.hasNext()) {
                 val (accountId, collectorJob) = iterator.next()

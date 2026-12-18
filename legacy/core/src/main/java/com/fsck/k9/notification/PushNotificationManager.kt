@@ -105,11 +105,3 @@ internal class PushNotificationManager(
         }
     }
 }
-
-enum class PushNotificationState {
-    INITIALIZING,
-    LISTENING,
-    WAIT_BACKGROUND_SYNC,
-    WAIT_NETWORK,
-    ALARM_PERMISSION_MISSING,
-}

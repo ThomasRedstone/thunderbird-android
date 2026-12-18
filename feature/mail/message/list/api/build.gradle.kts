@@ -24,6 +24,13 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.tb.mobile.components.ui.testing)
         }
+        jvmTest.dependencies {
+            implementation(libs.kotlinx.datetime)
+        }
+        jvmMain.dependencies {
+            implementation(projects.feature.mail.message.reader.api)
+            implementation(libs.kotlinx.datetime)
+        }
         androidMain.dependencies {
             implementation(projects.core.android.account)
             implementation(libs.androidx.fragment)

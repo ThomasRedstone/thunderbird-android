@@ -158,6 +158,21 @@ internal class UtAccountManager(
         }
     }
 
+    /**
+     * Whether the protected store holds OAuth tokens for [account]. Presence only: no configuration is needed and the
+     * tokens are neither decoded nor returned. A store that cannot be read counts as absent.
+     */
+    fun hasOAuthGrant(account: UtMailAccount): Boolean {
+        if (!account.isOAuth) return false
+        val value = try {
+            credentials.read(account.credentialKey)
+        } catch (_: SecretStoreException) {
+            null
+        }
+        value?.fill(0)
+        return value != null
+    }
+
     private fun requireCredentials(account: UtMailAccount) {
         if (account.isOAuth) {
             val configuration = oauthProviders.configurationFor(account)

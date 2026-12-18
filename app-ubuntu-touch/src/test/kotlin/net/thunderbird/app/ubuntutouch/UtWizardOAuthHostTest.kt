@@ -115,7 +115,12 @@ class UtWizardOAuthHostTest {
         val host = host()
         val state = authorize(host)
         val result = UtAccountCreator(accounts, providers, host).createAccount(
-            account(AccountIdFactory.create(), state, smtpPort = 465, smtpSecurity = ConnectionSecurity.SSL_TLS_REQUIRED),
+            account(
+                AccountIdFactory.create(),
+                state,
+                smtpPort = 465,
+                smtpSecurity = ConnectionSecurity.SSL_TLS_REQUIRED,
+            ),
         )
         assertThat(result).isInstanceOf(AccountCreatorResult.Error::class)
         assertThat(accounts.findAll().isEmpty()).isTrue()

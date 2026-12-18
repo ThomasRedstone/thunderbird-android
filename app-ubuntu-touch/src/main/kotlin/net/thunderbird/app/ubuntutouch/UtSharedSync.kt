@@ -70,11 +70,24 @@ private const val BARRIER_TIMEOUT_SECONDS = 180L
 private const val MAX_SEND_ATTEMPTS = 5
 private const val WAKE_LOCK_TIMEOUT_MILLIS = 120_000L
 
+/**
+ * What the engine's `oAuthState` holds for an OAuth account that has tokens. Thunderbird's own state is an AppAuth
+ * blob that its Android token provider reads; here the tokens stay in the protected store and the engine gets its
+ * bearer from [OAuthMailAuthentication], so this is only the "a grant exists" signal behind the controller's
+ * pre-flight check. It carries no secret.
+ */
+internal const val UT_OAUTH_GRANT_STATE = "ut-oauth-grant"
+
 /** [LegacyAccount] view of a [UtMailAccount], extending the store adapters' placeholder with real settings. */
-internal fun utLegacyAccount(account: UtMailAccount, passwords: AccountPasswords?): LegacyAccount =
+internal fun utLegacyAccount(
+    account: UtMailAccount,
+    passwords: AccountPasswords?,
+    oAuthState: String? = null,
+): LegacyAccount =
     folderDefaultsAccount(account.id).copy(
         name = account.displayName,
         email = account.address,
+        oAuthState = oAuthState,
         incomingServerSettings = passwords?.let { account.incoming.newPassword(it.incoming) } ?: account.incoming,
         outgoingServerSettings = passwords?.let { account.outgoing.newPassword(it.outgoing) } ?: account.outgoing,
         // The same sync parameters the UT session uses: manual expunge, remote deletions, 1 MB auto-download.
@@ -100,7 +113,11 @@ internal class UtLegacyAccounts(private val accounts: UtAccountManager) : Legacy
     override fun findById(accountId: AccountId): LegacyAccount? {
         val account = accounts.findById(accountId) ?: return null.also { cache.remove(accountId) }
         return cache.compute(accountId) { _, current ->
-            val base = utLegacyAccount(account, if (account.isOAuth) null else accounts.passwords(accountId))
+            val base = utLegacyAccount(
+                account,
+                if (account.isOAuth) null else accounts.passwords(accountId),
+                oAuthState = if (accounts.hasOAuthGrant(account)) UT_OAUTH_GRANT_STATE else null,
+            )
             if (current == null) base else carryEngineState(base, current)
         }
     }

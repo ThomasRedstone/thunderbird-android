@@ -36,8 +36,10 @@ class HostAuthorizationRepositoryTest {
     fun `an authorized host sign-in finishes with the host's state`() = runBlocking<Unit> {
         val host = FakeHost(OAuthSignInOutcome.Authorized(AuthorizationState("handle")))
         val testSubject = UnsupportedAuthorizationRepository(host)
-        val intent = (testSubject.getAuthorizationRequestIntent(configuration, "a@example.invalid")
-            as AuthorizationIntentResult.Success).intent
+        val intent = (
+            testSubject.getAuthorizationRequestIntent(configuration, "a@example.invalid")
+                as AuthorizationIntentResult.Success
+            ).intent
         val outcome = intent.signIn()
 
         val result = FinishOAuthSignIn(testSubject).execute(intent.withOutcome(outcome))
@@ -52,8 +54,10 @@ class HostAuthorizationRepositoryTest {
         listOf(OAuthSignInOutcome.Failed(IllegalStateException("no")), OAuthSignInOutcome.BrowserNotAvailable)
             .forEach { outcome ->
                 val testSubject = UnsupportedAuthorizationRepository(FakeHost(outcome))
-                val intent = (testSubject.getAuthorizationRequestIntent(configuration, "a@example.invalid")
-                    as AuthorizationIntentResult.Success).intent
+                val intent = (
+                    testSubject.getAuthorizationRequestIntent(configuration, "a@example.invalid")
+                        as AuthorizationIntentResult.Success
+                    ).intent
                 assertThat(FinishOAuthSignIn(testSubject).execute(intent.withOutcome(outcome)))
                     .isInstanceOf(AuthorizationResult.Failure::class)
             }

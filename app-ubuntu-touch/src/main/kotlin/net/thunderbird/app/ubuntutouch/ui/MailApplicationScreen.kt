@@ -45,7 +45,7 @@ import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
 
-private enum class MailDestination { ONBOARDING, SETUP, ACCOUNTS, MAILBOX, COMPOSE, SIGNATURES }
+private enum class MailDestination { ONBOARDING, SETUP, ACCOUNTS, MAILBOX, COMPOSE, SIGNATURES, SETTINGS }
 
 @Composable
 @Suppress("LongMethod", "CyclomaticComplexMethod") // Routes the app destinations.
@@ -62,6 +62,7 @@ internal fun MailApplicationScreen(
     messageListStateMachineFactory: MessageListContract.StateMachineFactory? = null,
     createServerSearch: (() -> ServerSearchViewModel)? = null,
     hasAccounts: () -> Boolean = { true },
+    settings: (@Composable (onClose: () -> Unit, openSignatures: () -> Unit) -> Unit)? = null,
 ) {
     val save = createSave?.let { loadOwnedMailModel(it)?.model }
     if (save != null) RegisterMailClose(save, lifecycle, save::flushForClose, {})
@@ -108,6 +109,11 @@ internal fun MailApplicationScreen(
                 SignatureSettingsDestination(state, signatures::event, keyboard) { destination = it }
             }
         }
+
+        MailDestination.SETTINGS -> settings?.invoke(
+            { destination = MailDestination.MAILBOX },
+            { destination = MailDestination.SIGNATURES },
+        ) ?: run { destination = MailDestination.MAILBOX }
 
         MailDestination.COMPOSE -> {
             val composer = loadOwnedMailModel(createComposer)
@@ -298,6 +304,7 @@ private fun MailboxContent(
         state = state,
         onEvent = onEvent,
         onAccounts = { navigation.navigate(MailDestination.ACCOUNTS) },
+        onSettings = { navigation.navigate(MailDestination.SETTINGS) },
         onAddAccount = { navigation.navigate(MailDestination.SETUP) },
     ) { openDrawer ->
         LiveMailScreen(
@@ -357,6 +364,7 @@ private val NAVIGATION_BUTTONS = listOf(
     MailDestination.MAILBOX to "Mailboxes",
     MailDestination.COMPOSE to "Write",
     MailDestination.SIGNATURES to "Signatures",
+    MailDestination.SETTINGS to "Settings",
 )
 
 @Composable

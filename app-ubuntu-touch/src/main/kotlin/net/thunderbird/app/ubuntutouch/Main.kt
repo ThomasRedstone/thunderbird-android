@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -19,6 +21,8 @@ import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import kotlinx.coroutines.runBlocking
 import net.thunderbird.app.composition.appCompositionDiModule
+import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
+import net.thunderbird.app.ubuntutouch.settings.utSettingsDiModule
 import net.thunderbird.app.ubuntutouch.ui.AccountSetupViewModel
 import net.thunderbird.app.ubuntutouch.ui.ComposerViewModel
 import net.thunderbird.app.ubuntutouch.ui.LiveMailViewModel
@@ -27,12 +31,14 @@ import net.thunderbird.app.ubuntutouch.ui.MailApplicationScreen
 import net.thunderbird.app.ubuntutouch.ui.MailMoveViewModel
 import net.thunderbird.app.ubuntutouch.ui.ServerSearchViewModel
 import net.thunderbird.app.ubuntutouch.ui.SignatureSettingsViewModel
+import net.thunderbird.app.ubuntutouch.ui.UtSettingsScreen
 import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.components.core.logging.console.ConsoleLogSink
 import net.thunderbird.components.ui.bolt.atom.Surface
 import net.thunderbird.components.ui.bolt.theme.thunderbird.ThunderbirdBoltTheme
 import net.thunderbird.core.common.contact.ContactSuggestionSource
+import net.thunderbird.core.preference.AppTheme
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.navigation.drawer.dropdown.featureNavigationDrawerDropdownDiModule
 import org.koin.core.context.startKoin
@@ -72,10 +78,15 @@ fun main() {
                 LocalDensity provides density,
                 LocalContactSuggestions provides if (isUbuntuTouch) koin.get<ContactSuggestionSource>() else null,
             ) {
+                val preferences = remember { koin.get<UtGeneralPreferences>() }
+                val appTheme by preferences.theme.collectAsState()
+                val systemDark = remember { systemPrefersDark(isUbuntuTouch) } ?: isSystemInDarkTheme()
                 ThunderbirdBoltTheme(
-                    darkTheme = remember {
-                        systemPrefersDark(isUbuntuTouch)
-                    } ?: isSystemInDarkTheme(),
+                    darkTheme = when (appTheme) {
+                        AppTheme.LIGHT -> false
+                        AppTheme.DARK -> true
+                        AppTheme.FOLLOW_SYSTEM -> systemDark
+                    },
                 ) {
                     Surface(Modifier.fillMaxSize()) {
                         MailApplicationScreen(
@@ -91,6 +102,16 @@ fun main() {
                             messageListStateMachineFactory = koin.get<MessageListContract.StateMachineFactory>(),
                             createServerSearch = { koin.get<ServerSearchViewModel>() },
                             hasAccounts = { koin.get<UtAccountManager>().findAll().isNotEmpty() },
+                            settings = { onClose, openSignatures ->
+                                UtSettingsScreen(
+                                    accounts = koin.get(),
+                                    preferences = preferences,
+                                    provider = koin.get(),
+                                    onClose = onClose,
+                                    onOpenSignatures = openSignatures,
+                                    onOpenMailbox = onClose,
+                                )
+                            },
                         )
                     }
                 }
@@ -169,6 +190,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
         },
         utDrawerDiModule,
         utAccountSetupDiModule,
+        utSettingsDiModule,
         featureNavigationDrawerDropdownDiModule,
     )
 }.koin

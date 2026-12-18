@@ -1,17 +1,16 @@
 plugins {
-    id(ThunderbirdPlugins.Library.androidCompose)
-    alias(libs.plugins.kotlin.parcelize)
+    id(ThunderbirdPlugins.Library.kmpCompose)
 }
 
-android {
-    namespace = "net.thunderbird.core.ui.setting.component"
-    resourcePrefix = "core_ui_setting_component_"
-}
-
-dependencies {
-    implementation(projects.core.ui.setting.api)
-
-    testImplementation(projects.core.ui.compose.testing)
+kotlin {
+    android {
+        namespace = "net.thunderbird.core.ui.setting.component"
+    }
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.core.ui.setting.api)
+        }
+    }
 }
 
 codeCoverage {

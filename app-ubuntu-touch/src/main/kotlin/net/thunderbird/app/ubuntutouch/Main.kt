@@ -182,7 +182,14 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
                 )
             }
             single<LiveMailRepository> {
-                PersistentLiveMailRepository(get(), get(), get(), get(), shared = if (sharedSync) get() else null)
+                PersistentLiveMailRepository(
+                    get(),
+                    get(),
+                    get(),
+                    get(),
+                    shared = if (sharedSync) get() else null,
+                    accounts = get(),
+                )
             }
             single<ServerSearchOperations> { PersistentServerSearchOperations(get(), get(), get(), get()) }
             factory { ServerSearchViewModel(get(), get()) }

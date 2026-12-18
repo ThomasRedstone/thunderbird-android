@@ -18,5 +18,6 @@ grep -Fx 'mail-demo.thomasredstone_mail-demo_test' "$TEMP/home with spaces/launc
 grep -Fx ':87' "$TEMP/home with spaces/launcher-result"
 grep -Fx -- "-Djava.io.tmpdir=$EXPECTED" "$TEMP/home with spaces/launcher-result"
 grep -Fx -- "-Dskiko.data.path=$EXPECTED/skiko" "$TEMP/home with spaces/launcher-result"
+grep -Fx -- "-XX:SharedArchiveFile=$TEMP/cache with spaces/mail-demo.thomasredstone/mail-demo.jsa" "$TEMP/home with spaces/launcher-result"
 grep -Fx 'argument with spaces' "$TEMP/home with spaces/launcher-result"
 echo 'Launcher preserves DISPLAY, confined paths and argument boundaries'

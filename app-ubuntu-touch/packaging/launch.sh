@@ -31,5 +31,10 @@ esac
 # As in Morph: Chromium's own sandbox cannot start under click confinement; AppArmor's webview policy confines it.
 export QTWEBENGINE_DISABLE_SANDBOX=1
 export MAIL_HTML_VIEWER="${MAIL_HTML_VIEWER:-$PWD/viewer/mail-html-viewer}"
+# Class data sharing: the first start after an install writes the archive, later starts map it (faster start,
+# less memory). The JVM checks the archive against the jar and rebuilds it after an update.
+CDS_ARCHIVE="$XDG_CACHE_HOME/$MAIL_DEMO_CACHE_ID/mail-demo.jsa"
 exec ./mail-demo/lib/runtime/bin/java "-Djava.io.tmpdir=$TMPDIR" \
-    "-Dskiko.data.path=$TMPDIR/skiko" -jar ./mail-demo/lib/app/mail-demo.jar "$@"
+    "-Dskiko.data.path=$TMPDIR/skiko" \
+    -XX:+AutoCreateSharedArchive "-XX:SharedArchiveFile=$CDS_ARCHIVE" \
+    -jar ./mail-demo/lib/app/mail-demo.jar "$@"

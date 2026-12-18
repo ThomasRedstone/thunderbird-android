@@ -29,7 +29,8 @@ if [[ -n ${UT_RUNTIME_IMAGE:-} ]]; then
     runtime_mounts=(-v "$UT_RUNTIME_IMAGE:/target-runtime:ro")
     runtime_options=(--runtime-image /target-runtime)
 fi
-docker run --rm --platform linux/arm64 --network none --cpus "${UT_BUILD_JOBS:-4}" --memory 4g \
+# UT_ARM_DOCKER_OPTIONS: extra docker options for the ARM64 containers (word-split), e.g. a binfmt interpreter mount.
+docker run --rm --platform linux/arm64 --network none ${UT_ARM_DOCKER_OPTIONS:-} --cpus "${UT_BUILD_JOBS:-4}" --memory 4g \
     --user "$(id -u):$(id -g)" -v "$STAGE/inputs:/inputs:ro" -v "$STAGE/image:/output" \
     "${runtime_mounts[@]}" "$UT_ARM_PACKAGER_IMAGE" /usr/lib/jvm/java-21-openjdk-arm64/bin/jpackage \
     --type app-image --name mail-demo --input /inputs --main-jar mail-demo.jar \
@@ -48,7 +49,7 @@ for name in manifest.json mail-demo.apparmor mail-demo.desktop mail-demo.svg lau
 done
 cp "$ROOT/LICENSE" "$STAGE/payload/mail-demo/UPSTREAM-LICENSE"
 docker image inspect "$UT_ARM_PACKAGER_IMAGE" > "$STAGE/payload/mail-demo/PACKAGER-IMAGE.json"
-docker run --rm --platform linux/arm64 --network none "$UT_ARM_PACKAGER_IMAGE" cat /BUILD-PACKAGES.txt > "$STAGE/payload/mail-demo/PACKAGER-PACKAGES.txt"
+docker run --rm --platform linux/arm64 --network none ${UT_ARM_DOCKER_OPTIONS:-} "$UT_ARM_PACKAGER_IMAGE" cat /BUILD-PACKAGES.txt > "$STAGE/payload/mail-demo/PACKAGER-PACKAGES.txt"
 if [[ -n ${UT_RUNTIME_IMAGE:-} ]]; then
     sha256sum "$UT_RUNTIME_IMAGE/lib/modules" > "$STAGE/payload/mail-demo/REUSED-RUNTIME-SHA256.txt"
 fi

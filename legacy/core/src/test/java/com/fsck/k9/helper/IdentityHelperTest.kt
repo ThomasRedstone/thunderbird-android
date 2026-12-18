@@ -147,6 +147,24 @@ class IdentityHelperTest : RobolectricTest() {
         assertThat(identity).isNull()
     }
 
+    @Test
+    fun getIdentityToSwitchTo_replyToNonDefaultIdentity_returnsThatIdentity() {
+        val message = messageWithRecipients(RecipientType.TO to IDENTITY_2_ADDRESS)
+
+        val identity = IdentityHelper.getIdentityToSwitchTo(account, message)
+
+        assertThat(identity).isNotNull().prop(Identity::email).isEqualTo(IDENTITY_2_ADDRESS)
+    }
+
+    @Test
+    fun getIdentityToSwitchTo_replyToDefaultOrUnknownIdentity_returnsNull() {
+        val toDefault = messageWithRecipients(RecipientType.TO to DEFAULT_ADDRESS)
+        val toUnknown = messageWithRecipients(RecipientType.TO to "unknown@example.org")
+
+        assertThat(IdentityHelper.getIdentityToSwitchTo(account, toDefault)).isNull()
+        assertThat(IdentityHelper.getIdentityToSwitchTo(account, toUnknown)).isNull()
+    }
+
     private fun createDummyAccount(): LegacyAccount = FakeLegacyAccount.ACCOUNT.copy(
         id = AccountIdFactory.create(),
         identities = listOf(

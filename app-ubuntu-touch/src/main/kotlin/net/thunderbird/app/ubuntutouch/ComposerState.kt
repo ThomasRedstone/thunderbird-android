@@ -1,8 +1,11 @@
 package net.thunderbird.app.ubuntutouch
 
 import androidx.compose.ui.text.input.TextFieldValue
+import com.fsck.k9.message.QuotedTextMode
 import net.thunderbird.app.ubuntutouch.ui.ComposeRequest
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.message.composer.ui.CcBccVisibility
+import net.thunderbird.feature.mail.message.composer.ui.IdentityOption
 
 internal enum class ComposeField(val label: String) {
     TO(
@@ -32,6 +35,10 @@ internal data class ComposerState(
     val confirmCopy: Boolean = false,
     val showSentSettings: Boolean = false,
     val attachments: List<OutgoingAttachment> = emptyList(),
+    val identities: List<IdentityOption> = emptyList(),
+    val identity: Int = 0,
+    val ccBcc: CcBccVisibility = CcBccVisibility(),
+    val quoteMode: QuotedTextMode = QuotedTextMode.NONE,
 ) {
     override fun toString(): String = "ComposerState(redacted)"
 }
@@ -69,6 +76,9 @@ internal sealed interface ComposerEvent {
     data class Share(val files: List<ImportedFile>) : ComposerEvent {
         override fun toString(): String = "ComposerEvent.Share(redacted)"
     }
+    data class Identity(val index: Int) : ComposerEvent
+    data object ExpandCcBcc : ComposerEvent
+    data class QuotedText(val mode: QuotedTextMode) : ComposerEvent
     data object Save : ComposerEvent
     data object Queue : ComposerEvent
     data object Send : ComposerEvent

@@ -1621,9 +1621,8 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     }
 
     private void setIdentityFromMessage(Message message) {
-        Identity useIdentity = IdentityHelper.getRecipientIdentityFromMessage(account, message);
-        Identity defaultIdentity = account.getIdentity(0);
-        if (useIdentity != defaultIdentity) {
+        Identity useIdentity = IdentityHelper.getIdentityToSwitchTo(account, message);
+        if (useIdentity != null) {
             switchToIdentity(useIdentity);
         }
     }

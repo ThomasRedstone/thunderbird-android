@@ -55,4 +55,16 @@ public object IdentityHelper {
     public fun getSenderIdentityFromMessage(account: LegacyAccount, message: Message): Identity? {
         return message.from.firstNotNullOfOrNull { address -> account.findIdentity(address) }
     }
+
+    /**
+     * The identity the composer should switch to when replying to or forwarding [message], or `null` when the
+     * account's default identity (index 0) is already the right one.
+     *
+     * This is `MessageCompose.setIdentityFromMessage` without the view code.
+     */
+    @JvmStatic
+    public fun getIdentityToSwitchTo(account: LegacyAccount, message: Message): Identity? {
+        val useIdentity = getRecipientIdentityFromMessage(account, message)
+        return useIdentity.takeIf { it != account.getIdentity(0) }
+    }
 }

@@ -18,7 +18,8 @@ import net.thunderbird.core.preference.notification.NOTIFICATION_PREFERENCE_DEFA
  * Only values the client really applies are stored, each as Thunderbird's own type: [AppTheme], the message list
  * options [UiDensity] and [MessageListDateTimeFormat], and the notification privacy
  * [LockScreenNotificationVisibility] with Thunderbird's default (account name and count only). Unknown or invalid
- * lines read as defaults, and keys this version does not know are kept when writing.
+ * lines read as defaults, and keys this version does not know are kept when writing. It also holds the choice of sync
+ * engine ([sharedSync], on by default), which Main reads once at start.
  */
 internal class UtGeneralPreferences(private val path: Path) {
     private val values = readValues()
@@ -30,7 +31,11 @@ internal class UtGeneralPreferences(private val path: Path) {
         LockScreenNotificationVisibility.entries.firstOrNull { it.name == values[LOCK_SCREEN_KEY] }
             ?: NOTIFICATION_PREFERENCE_DEFAULT_LOCK_SCREEN_NOTIFICATION_VISIBILITY,
     )
+    private val mutableSharedSync = MutableStateFlow(values[SHARED_SYNC_KEY]?.toBooleanStrictOrNull() ?: true)
     val theme: StateFlow<AppTheme> = mutableTheme
+
+    /** Sync through Thunderbird's engine; false keeps the older UT session sync. Applies after a restart. */
+    val sharedSync: StateFlow<Boolean> = mutableSharedSync
     val messageList: StateFlow<UtMessageListSettings> = mutableMessageList
 
     /** What new-mail notifications may show on the lock screen. */
@@ -59,6 +64,12 @@ internal class UtGeneralPreferences(private val path: Path) {
     fun setLockScreenNotificationVisibility(value: LockScreenNotificationVisibility) {
         write(mapOf(LOCK_SCREEN_KEY to value.name))
         mutableLockScreen.value = value
+    }
+
+    @Synchronized
+    fun setSharedSync(value: Boolean) {
+        write(mapOf(SHARED_SYNC_KEY to value.toString()))
+        mutableSharedSync.value = value
     }
 
     private fun write(changes: Map<String, String>) {
@@ -104,5 +115,6 @@ internal class UtGeneralPreferences(private val path: Path) {
         const val DATE_FORMAT_KEY = "dateFormat"
         const val SENDER_ABOVE_SUBJECT_KEY = "senderAboveSubject"
         const val SHOW_STARS_KEY = "showStars"
+        const val SHARED_SYNC_KEY = "sharedSync"
     }
 }

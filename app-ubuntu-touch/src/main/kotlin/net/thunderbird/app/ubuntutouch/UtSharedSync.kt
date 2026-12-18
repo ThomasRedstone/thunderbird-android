@@ -60,10 +60,19 @@ import net.thunderbird.feature.notification.api.content.Notification
 import org.koin.dsl.module
 import org.koin.dsl.onClose
 
-/** The switch that routes sync through the shared engine. Read once at start; off by default. */
+/** Overrides the stored sync engine choice for testing: "1" forces the shared engine, "0" the UT session path. */
 internal const val SHARED_SYNC_ENV = "MAIL_DEMO_SHARED_SYNC"
 
-internal fun sharedSyncEnabled(env: (String) -> String? = System::getenv): Boolean = env(SHARED_SYNC_ENV) == "1"
+/**
+ * Whether sync goes through the shared Thunderbird engine. Read once at start: the environment override wins, then the
+ * user's General setting, which is on by default.
+ */
+internal fun sharedSyncEnabled(stored: Boolean, env: (String) -> String? = System::getenv): Boolean =
+    when (env(SHARED_SYNC_ENV)) {
+        "1" -> true
+        "0" -> false
+        else -> stored
+    }
 
 private const val AUTO_DOWNLOAD_BYTES = 1024 * 1024
 private const val BARRIER_TIMEOUT_SECONDS = 180L

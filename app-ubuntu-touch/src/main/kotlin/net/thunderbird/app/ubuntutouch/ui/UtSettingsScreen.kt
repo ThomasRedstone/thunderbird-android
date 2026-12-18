@@ -78,6 +78,7 @@ internal fun UtSettingsScreen(
     val theme by preferences.theme.collectAsState()
     val messageList by preferences.messageList.collectAsState()
     val lockScreen by preferences.lockScreenNotificationVisibility.collectAsState()
+    val sharedSync by preferences.sharedSync.collectAsState()
     val lockScreenTitle = stringResource(Res.string.ut_lock_screen_title)
     val lockScreenLabels = LockScreenNotificationVisibility.entries.associateWith { it.label() }
     val accountList by accounts.observeAll().collectAsState(accounts.findAll())
@@ -89,6 +90,7 @@ internal fun UtSettingsScreen(
                 theme = theme,
                 messageList = messageList,
                 lockScreen = LockScreenRow(lockScreenTitle, lockScreen, lockScreenLabels),
+                sharedSync = sharedSync,
                 accounts = accountList.map { it.id to it.displayName },
                 onAccount = { page = SettingsPage.Account(it) },
             ),
@@ -96,6 +98,8 @@ internal fun UtSettingsScreen(
                 val selected = (setting as? SettingValue.Select)?.value
                 if (setting.id == THEME_ID && selected != null) {
                     preferences.setTheme(AppTheme.valueOf(selected.id))
+                } else if (setting.id == SYNC_ENGINE_ID && selected != null) {
+                    preferences.setSharedSync(selected.id.toBoolean())
                 } else if (setting.id == LOCK_SCREEN_ID && selected != null) {
                     preferences.setLockScreenNotificationVisibility(
                         LockScreenNotificationVisibility.valueOf(selected.id),
@@ -155,6 +159,7 @@ internal fun UtSettingsScreen(
 
 private const val THEME_ID = "theme"
 private const val LOCK_SCREEN_ID = "lock_screen_notifications"
+private const val SYNC_ENGINE_ID = "sync_engine"
 private const val NOTIFY_ID = "account_notify"
 private const val PUSH_CONTENT_ID = "account_push_content"
 
@@ -221,6 +226,21 @@ private fun pushContentSetting(enabled: Boolean, on: String, off: String) = Sett
     ),
 )
 
+/** Which sync engine runs. The older UT session sync stays available as a way back; either applies after a restart. */
+private fun syncEngineSetting(shared: Boolean): SettingValue.Select {
+    fun option(value: Boolean) = SettingValue.Select.SelectOption(value.toString()) {
+        if (value) "Thunderbird sync engine" else "Previous Ubuntu Touch sync"
+    }
+    return SettingValue.Select(
+        id = SYNC_ENGINE_ID,
+        title = { "Sync engine" },
+        description = { "Takes effect the next time the app starts." },
+        displayValueAsSecondaryText = true,
+        value = option(shared),
+        options = persistentListOf(option(true), option(false)),
+    )
+}
+
 private fun themeOption(theme: AppTheme) = SettingValue.Select.SelectOption(theme.name) {
     when (theme) {
         AppTheme.LIGHT -> "Light"
@@ -233,6 +253,7 @@ private fun rootSettings(
     theme: AppTheme,
     messageList: UtMessageListSettings,
     lockScreen: LockScreenRow,
+    sharedSync: Boolean,
     accounts: List<Pair<AccountId, String>>,
     onAccount: (AccountId) -> Unit,
 ): ImmutableList<Setting> = buildList<Setting> {
@@ -250,6 +271,8 @@ private fun rootSettings(
     addAll(messageListSettingRows(messageList))
     add(SettingDecoration.SectionDivider("notifications_divider"))
     add(lockScreenSetting(lockScreen))
+    add(SettingDecoration.SectionDivider("sync_divider"))
+    add(syncEngineSetting(sharedSync))
     add(SettingDecoration.SectionDivider("accounts_divider"))
     add(SettingDecoration.SectionHeader("accounts_header", { "Accounts" }))
     accounts.forEach { (id, name) ->

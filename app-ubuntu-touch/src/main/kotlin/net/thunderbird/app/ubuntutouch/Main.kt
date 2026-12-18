@@ -136,8 +136,11 @@ private fun AppTheme.isDark(systemDark: Boolean) = when (this) {
 
 @Suppress("LongMethod") // One flat list of Koin definitions.
 private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
-    // Read once; the shared Thunderbird sync engine is off unless MAIL_DEMO_SHARED_SYNC=1.
-    val sharedSync = sharedSyncEnabled()
+    // Read once. The shared Thunderbird sync engine is on unless the General setting
+    // or MAIL_DEMO_SHARED_SYNC=0 turns it off.
+    val sharedSync = sharedSyncEnabled(
+        stored = UtGeneralPreferences(mailDatabasePath().resolveSibling("general-settings")).sharedSync.value,
+    )
     modules(
         appCompositionDiModule,
         messageHtmlDiModule,

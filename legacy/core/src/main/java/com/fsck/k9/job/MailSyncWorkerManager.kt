@@ -27,15 +27,15 @@ constructor(
     val syncDebugLogger: Logger,
     val generalSettingsManager: GeneralSettingsManager,
     private val logger: Logger,
-) {
+) : SyncScheduler {
 
-    fun cancelMailSync(account: LegacyAccount) {
+    override fun cancelMailSync(account: LegacyAccount) {
         logger.verbose(tag = TAG) { "Canceling mail sync worker for $account" }
         val uniqueWorkName = createUniqueWorkName(account.id)
         workManager.cancelUniqueWork(uniqueWorkName)
     }
 
-    fun scheduleMailSync(account: LegacyAccount) {
+    override fun scheduleMailSync(account: LegacyAccount) {
         if (isNeverSyncInBackground()) return
 
         getSyncIntervalIfEnabled(account)?.let { syncIntervalMinutes ->
@@ -74,6 +74,11 @@ constructor(
                 mailSyncRequest,
             )
         }
+    }
+
+    override fun cancelAllMailSync() {
+        logger.verbose(tag = TAG) { "Canceling all mail sync workers" }
+        workManager.cancelAllWorkByTag(MAIL_SYNC_TAG)
     }
 
     private fun isNeverSyncInBackground() =

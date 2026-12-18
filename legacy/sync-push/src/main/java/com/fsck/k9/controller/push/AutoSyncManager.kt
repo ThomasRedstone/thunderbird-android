@@ -3,7 +3,7 @@ package com.fsck.k9.controller.push
 /**
  * Reports whether the system's auto sync setting allows background sync, and notifies about changes to it.
  */
-internal interface AutoSyncManager {
+interface AutoSyncManager {
     val isAutoSyncDisabled: Boolean
 
     val respectSystemAutoSync: Boolean
@@ -13,6 +13,6 @@ internal interface AutoSyncManager {
     fun unregisterListener()
 }
 
-internal fun interface AutoSyncListener {
+fun interface AutoSyncListener {
     fun onAutoSyncChanged()
 }

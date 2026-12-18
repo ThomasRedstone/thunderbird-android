@@ -49,6 +49,7 @@ import net.thunderbird.app.ubuntutouch.resources.ut_action_search
 import net.thunderbird.app.ubuntutouch.responseMode
 import net.thunderbird.app.ubuntutouch.saveRequest
 import net.thunderbird.app.ubuntutouch.selectionLabel
+import net.thunderbird.app.ubuntutouch.spansAccounts
 import net.thunderbird.components.ui.bolt.atom.button.ButtonIcon
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.icon.Icons
@@ -251,7 +252,7 @@ internal fun MailboxControls(state: LiveMailState, onEvent: (LiveMailEvent) -> U
     state.notice?.let { TextBodyLarge(it) }
     if (state.pendingActions > 0) {
         ButtonText("Sync queued changes", { onEvent(LiveMailEvent.SyncQueuedFlags) }, enabled = !state.busy)
-        if (state.searchScope == CachedSearchScope.ALL_ACCOUNTS) {
+        if (state.searchScope.spansAccounts) {
             TextBodyLarge("Open an account to review or discard its local changes.")
         } else if (state.confirmDiscard) {
             TextBodyLarge("Discard local changes and use the last cached server flags?")
@@ -280,6 +281,7 @@ private fun MailMessageList(
                 CachedSearchScope.FOLDER -> checkNotNull(state.folder).name
                 CachedSearchScope.ACCOUNT -> "All cached folders"
                 CachedSearchScope.ALL_ACCOUNTS -> "All cached accounts"
+                CachedSearchScope.UNIFIED_INBOX -> "Unified Inbox"
             },
         )
         SearchAndSortControls(state, onEvent)
@@ -326,7 +328,7 @@ internal fun messageLabel(message: MailSummary): String =
 internal fun SearchResultButton(state: LiveMailState, hit: CachedMailHit, onEvent: (LiveMailEvent) -> Unit) {
     ButtonText(
         selectionLabel(state, MailMessageKey(hit.account, hit.folder.id, hit.message.id)) +
-            "${if (state.searchScope == CachedSearchScope.ALL_ACCOUNTS) accountLabel(state, hit) else ""}" +
+            "${if (state.searchScope.spansAccounts) accountLabel(state, hit) else ""}" +
             "${hit.folder.name}\n${messageLabel(hit.message)}",
         {
             onEvent(
@@ -347,16 +349,19 @@ internal fun SearchResultButton(state: LiveMailState, hit: CachedMailHit, onEven
 @Composable
 private fun SearchAndSortControls(state: LiveMailState, onEvent: (LiveMailEvent) -> Unit) {
     val busy = state.busy
-    Row(Modifier.horizontalScroll(rememberScrollState())) {
-        ButtonText("This folder", {
-            onEvent(LiveMailEvent.SearchScope(CachedSearchScope.FOLDER))
-        }, enabled = !busy)
-        ButtonText("This account", {
-            onEvent(LiveMailEvent.SearchScope(CachedSearchScope.ACCOUNT))
-        }, enabled = !busy)
-        ButtonText("All accounts", {
-            onEvent(LiveMailEvent.SearchScope(CachedSearchScope.ALL_ACCOUNTS))
-        }, enabled = !busy)
+    // The unified inbox is one fixed list; its search stays inside it.
+    if (state.searchScope != CachedSearchScope.UNIFIED_INBOX) {
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            ButtonText("This folder", {
+                onEvent(LiveMailEvent.SearchScope(CachedSearchScope.FOLDER))
+            }, enabled = !busy)
+            ButtonText("This account", {
+                onEvent(LiveMailEvent.SearchScope(CachedSearchScope.ACCOUNT))
+            }, enabled = !busy)
+            ButtonText("All accounts", {
+                onEvent(LiveMailEvent.SearchScope(CachedSearchScope.ALL_ACCOUNTS))
+            }, enabled = !busy)
+        }
     }
     ButtonText("Sort: ${state.sort.label}", {
         val next = MailSort.entries[(state.sort.ordinal + 1) % MailSort.entries.size]
@@ -368,6 +373,7 @@ private fun CachedSearchScope.label(): String = when (this) {
     CachedSearchScope.FOLDER -> "This folder only"
     CachedSearchScope.ACCOUNT -> "This account"
     CachedSearchScope.ALL_ACCOUNTS -> "All accounts"
+    CachedSearchScope.UNIFIED_INBOX -> "Unified Inbox"
 }
 
 private fun accountLabel(state: LiveMailState, hit: CachedMailHit): String =

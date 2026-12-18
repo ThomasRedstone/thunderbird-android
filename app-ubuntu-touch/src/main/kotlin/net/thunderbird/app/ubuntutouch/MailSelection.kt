@@ -112,4 +112,4 @@ private fun handleSelectionAction(
 internal fun LiveMailState.isMessageList(): Boolean = folder != null && content == null
 
 internal fun LiveMailState.canDiscardAccountChanges(): Boolean =
-    confirmDiscard && searchScope != CachedSearchScope.ALL_ACCOUNTS
+    confirmDiscard && !searchScope.spansAccounts

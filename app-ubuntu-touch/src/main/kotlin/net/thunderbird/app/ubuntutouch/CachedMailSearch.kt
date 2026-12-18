@@ -59,7 +59,12 @@ internal fun LiveMailRepository.searchAccount(
     }.also { checkActive() }
 }
 
-internal enum class CachedSearchScope { FOLDER, ACCOUNT, ALL_ACCOUNTS }
+/** [UNIFIED_INBOX] lists every account's Inbox together, as Thunderbird's unified inbox does. */
+internal enum class CachedSearchScope { FOLDER, ACCOUNT, ALL_ACCOUNTS, UNIFIED_INBOX }
+
+/** Scopes whose rows come from several accounts, each row carrying its own account. */
+internal val CachedSearchScope.spansAccounts: Boolean
+    get() = this == CachedSearchScope.ALL_ACCOUNTS || this == CachedSearchScope.UNIFIED_INBOX
 
 internal fun LiveMailRepository.searchAccounts(
     accounts: List<AccountId>,

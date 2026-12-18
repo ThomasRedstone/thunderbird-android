@@ -41,4 +41,4 @@ private class DisplayOrderFolder(
     val topGroup: Boolean,
 )
 
-private fun RemoteFolderType.toDisplayType(): FolderType = with(RemoteFolderTypeMapper) { toFolderType() }
+internal fun RemoteFolderType.toDisplayType(): FolderType = with(RemoteFolderTypeMapper) { toFolderType() }

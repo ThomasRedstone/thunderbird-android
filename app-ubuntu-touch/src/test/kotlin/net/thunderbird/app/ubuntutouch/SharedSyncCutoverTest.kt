@@ -196,7 +196,7 @@ class SharedSyncCutoverTest {
 
     @Test
     fun `an operation cancelled before it starts never connects`() {
-        val operation = MailOperation().also { it.close() }
+        val operation = MailOperation().apply { close() }
         val sockets = RecordingSockets(JvmTrustedSocketFactory(systemTrustManager(trustedCertificates)))
         val testSubject = repository(engine(sockets))
         assertFailsWith<MailOperationCancelledException> { testSubject.refresh(account.id, "INBOX", operation) }
@@ -270,6 +270,23 @@ class SharedSyncCutoverTest {
         withOracleInbox { folder ->
             assertThat(folder.messages.single().isSet(jakarta.mail.Flags.Flag.SEEN)).isTrue()
         }
+    }
+
+    @Test
+    fun `a folder without a new-mail baseline stays silent even if the engine has synced it before`() {
+        deliver("First", "Body")
+        val testSubject = repository(engine())
+        testSubject.refreshStartup(account.id, MailOperation())
+        // The UT session's record that the folder has synced is gone, so the next sync is a first.
+        stores.database(account.id).execute(false) { db ->
+            db.execSQL("DELETE FROM folder_extra_values WHERE name = ?", arrayOf("utNewMailBaseline"))
+        }
+        deliver("Second", "Body")
+        testSubject.refreshStartup(account.id, MailOperation())
+        assertThat(arrivals).isEmpty()
+        deliver("Third", "Body")
+        testSubject.refreshStartup(account.id, MailOperation())
+        assertThat(arrivals).isEqualTo(listOf(1))
     }
 
     @Test

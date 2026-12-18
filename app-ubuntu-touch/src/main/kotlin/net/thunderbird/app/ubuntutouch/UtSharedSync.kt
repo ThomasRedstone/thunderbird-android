@@ -247,7 +247,10 @@ internal data class FlagGuard(
     val flag: Flag,
     val value: Boolean,
     val uidValidity: Long,
-)
+) {
+    fun describes(folderServerId: String, uids: List<String>, flag: Flag, value: Boolean): Boolean =
+        folder == folderServerId && uids == listOf(uid) && this.flag == flag && this.value == value
+}
 
 /**
  * Applies the guarded flag change itself, in the same open of the folder that checks its live UIDVALIDITY, as the UT
@@ -260,9 +263,7 @@ private class GuardedFlagBackend(
 ) : Backend by delegate {
     override fun setFlag(folderServerId: String, messageServerIds: List<String>, flag: Flag, newState: Boolean) {
         val guard = active.flagGuard
-        if (guard == null || guard.folder != folderServerId || messageServerIds != listOf(guard.uid) ||
-            guard.flag != flag || guard.value != newState
-        ) {
+        if (guard == null || !guard.describes(folderServerId, messageServerIds, flag, newState)) {
             active.rejection = "Flag change not requested by the UT queue"
             throw MessagingException(checkNotNull(active.rejection))
         }
@@ -366,7 +367,7 @@ internal class UtSharedSync(
             val active = ActiveOperation(sockets, resources)
             connections.active[id] = active
             return Operation(id, account, active, operation, lock)
-        } catch (failure: Throwable) {
+        } catch (@Suppress("TooGenericExceptionCaught") failure: Throwable) {
             try {
                 resources.close()
             } finally {
@@ -403,6 +404,10 @@ internal class UtSharedSync(
             ensureActive()
             dropEngineCommands(id)
             failures.remove(id)
+            notifier.drain(id)
+            // Like the UT session: a folder's first completed sync only learns what is already there.
+            val baseline = StoredFolderBaseline(stores.backendStorage(id))
+            val established = baseline.isEstablished(folder)
             controller.synchronizeMailboxBlocking(id, folder)
             ensureActive()
             failures.remove(id)?.let { error(it) }
@@ -411,14 +416,17 @@ internal class UtSharedSync(
                 ensureActive()
                 stores.backendStorage(id).getFolder(folder)
                     .setFolderExtraString(CACHE_BINDING_KEY, mailCacheBinding(account))
+                if (!established) baseline.establish(folder)
             }
             val arrived = notifier.drain(id)
-            if (arrived > 0) newMail.newMail(id, account.displayName, arrived)
+            if (established && arrived > 0) newMail.newMail(id, account.displayName, arrived)
         }
 
         /**
          * Applies [flag] on the server through the engine, refusing it if the folder's live UIDVALIDITY is no longer
-         * [uidValidity] (the generation the change was queued against). Returns once the engine has run its queued command; throws if the server did not accept it,
+         * [uidValidity] (the generation the change was queued against).
+         * Returns once the engine has run its queued command;
+         * throws if the server did not accept it,
          * leaving nothing behind in the engine's own queue.
          */
         fun applyFlag(folder: String, uid: String, flag: Flag, value: Boolean, uidValidity: Long) {

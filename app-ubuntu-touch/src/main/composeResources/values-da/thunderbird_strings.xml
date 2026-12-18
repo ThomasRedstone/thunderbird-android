@@ -10,6 +10,16 @@
     <string name="ut_action_remove_star">Fjern stjernemarkering</string>
     <string name="ut_action_search">Søg</string>
     <string name="ut_label_signature">Signatur</string>
+    <string name="ut_lock_screen_app_name">Programnavn</string>
+    <string name="ut_lock_screen_everything">Samme som når skærmen er ulåst</string>
+    <string name="ut_lock_screen_message_count">Antal af nye beskeder</string>
+    <string name="ut_lock_screen_nothing">Ingen besked på låseskærmen</string>
+    <string name="ut_lock_screen_senders">Antal mails og afsendere</string>
+    <string name="ut_lock_screen_title">Besked på låseskærmen</string>
+    <string name="ut_notify_label">Vis besked når ny mail er modtaget</string>
+    <string name="ut_notify_summary">Vis besked i statusbar når mail ankommer</string>
+    <string name="ut_switch_off">Fra</string>
+    <string name="ut_switch_on">Til</string>
     <string name="ut_title_accounts">Konti</string>
     <string name="ut_title_folders">Mapper</string>
 </resources>

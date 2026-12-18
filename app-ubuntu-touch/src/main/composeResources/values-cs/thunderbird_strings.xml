@@ -11,6 +11,16 @@
     <string name="ut_action_search">Hledat</string>
     <string name="ut_action_star">Hvězdička</string>
     <string name="ut_label_signature">Podpis</string>
+    <string name="ut_lock_screen_app_name">Jméno aplikace</string>
+    <string name="ut_lock_screen_everything">Stejné jako při odemčené obrazovce</string>
+    <string name="ut_lock_screen_message_count">Počet nových zpráv</string>
+    <string name="ut_lock_screen_nothing">Žádná oznámení na uzamčené obrazovce</string>
+    <string name="ut_lock_screen_senders">Počet zpráv a odesilatelů</string>
+    <string name="ut_lock_screen_title">Oznámení na uzamčené obrazovce</string>
+    <string name="ut_notify_label">Oznamování nové pošty</string>
+    <string name="ut_notify_summary">Oznamovat příchozí poštu ve stavovém řádku</string>
+    <string name="ut_switch_off">Vypnuto</string>
+    <string name="ut_switch_on">Zapnuto</string>
     <string name="ut_title_accounts">Účty</string>
     <string name="ut_title_folders">Složky</string>
 </resources>

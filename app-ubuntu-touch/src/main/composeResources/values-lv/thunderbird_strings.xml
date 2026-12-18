@@ -9,6 +9,16 @@
     <string name="ut_action_remove_star">Noņemt zvaigznīti</string>
     <string name="ut_action_search">Meklēt</string>
     <string name="ut_label_signature">Paraksts</string>
+    <string name="ut_lock_screen_app_name">Aplikācijas nosaukums</string>
+    <string name="ut_lock_screen_everything">Tāds pats, kā kad ekrāns ir atbloķēts</string>
+    <string name="ut_lock_screen_message_count">Jauno ziņu skaits</string>
+    <string name="ut_lock_screen_nothing">Bloķētā ekrānā paziņojumus nerādīt</string>
+    <string name="ut_lock_screen_senders">Ziņu skaits un nosūtītāji</string>
+    <string name="ut_lock_screen_title">Paziņojumi bloķētā ekrānā</string>
+    <string name="ut_notify_label">Jauna pasta paziņojumi</string>
+    <string name="ut_notify_summary">Paziņot statusa joslā, kad saņemts jauns pasts</string>
+    <string name="ut_switch_off">Izslēgt</string>
+    <string name="ut_switch_on">Ieslēgt</string>
     <string name="ut_title_accounts">Konti</string>
     <string name="ut_title_folders">Mapes</string>
 </resources>

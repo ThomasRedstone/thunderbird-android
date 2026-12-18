@@ -11,5 +11,15 @@
   "ut_title_accounts": { "module": "legacy/ui/legacy", "name": "accounts_title" },
   "ut_title_folders": { "module": "legacy/ui/legacy", "name": "account_settings_folders" },
   "ut_label_signature": { "module": "legacy/ui/legacy", "name": "edit_identity_signature_label" },
-  "ut_message_list_empty": { "module": "legacy/ui/legacy", "name": "message_list_empty" }
+  "ut_message_list_empty": { "module": "legacy/ui/legacy", "name": "message_list_empty" },
+  "ut_lock_screen_title": { "module": "legacy/ui/legacy", "name": "global_settings_lock_screen_notification_visibility_title" },
+  "ut_lock_screen_nothing": { "module": "legacy/ui/legacy", "name": "global_settings_lock_screen_notification_visibility_nothing" },
+  "ut_lock_screen_app_name": { "module": "legacy/ui/legacy", "name": "global_settings_lock_screen_notification_visibility_app_name" },
+  "ut_lock_screen_message_count": { "module": "legacy/ui/legacy", "name": "global_settings_lock_screen_notification_visibility_message_count" },
+  "ut_lock_screen_senders": { "module": "legacy/ui/legacy", "name": "global_settings_lock_screen_notification_visibility_senders" },
+  "ut_lock_screen_everything": { "module": "legacy/ui/legacy", "name": "global_settings_lock_screen_notification_visibility_everything" },
+  "ut_notify_label": { "module": "legacy/ui/legacy", "name": "account_settings_notify_label" },
+  "ut_notify_summary": { "module": "legacy/ui/legacy", "name": "account_settings_notify_summary" },
+  "ut_switch_on": { "module": "legacy/ui/legacy", "name": "switch_on" },
+  "ut_switch_off": { "module": "legacy/ui/legacy", "name": "switch_off" }
 }

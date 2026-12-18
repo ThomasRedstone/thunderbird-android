@@ -10,6 +10,16 @@
     <string name="ut_action_remove_star">Loại bỏ sao</string>
     <string name="ut_action_search">Tìm kiếm</string>
     <string name="ut_label_signature">Chữ ký</string>
+    <string name="ut_lock_screen_app_name">Tên ứng dụng</string>
+    <string name="ut_lock_screen_everything">Giống với khi màn hình đã mở khóa</string>
+    <string name="ut_lock_screen_message_count">Số tin nhắn mới</string>
+    <string name="ut_lock_screen_nothing">Không thông báo trong màn hình khóa</string>
+    <string name="ut_lock_screen_senders">Số tin nhắn và người gửi</string>
+    <string name="ut_lock_screen_title">Thông báo trong màn hình khóa</string>
+    <string name="ut_notify_label">Thông báo thư mới</string>
+    <string name="ut_notify_summary">Thông báo trên thanh trạng thái khi có thư đến</string>
+    <string name="ut_switch_off">Tắt</string>
+    <string name="ut_switch_on">Bật</string>
     <string name="ut_title_accounts">Tài khoản</string>
     <string name="ut_title_folders">Thư mục</string>
 </resources>

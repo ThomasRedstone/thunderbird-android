@@ -10,6 +10,16 @@
     <string name="ut_action_remove_star">Уклони звездицу</string>
     <string name="ut_action_search">Претрага</string>
     <string name="ut_label_signature">Потпис</string>
+    <string name="ut_lock_screen_app_name">Назив апликације</string>
+    <string name="ut_lock_screen_everything">Исто као и када је откључан екран</string>
+    <string name="ut_lock_screen_message_count">Број нових порука</string>
+    <string name="ut_lock_screen_nothing">Без обавештења на закључаном екрану</string>
+    <string name="ut_lock_screen_senders">Број порука и пошиљаоци</string>
+    <string name="ut_lock_screen_title">Обавештења на закључаном екрану</string>
+    <string name="ut_notify_label">Обавештења о новом мејлу</string>
+    <string name="ut_notify_summary">Обавештавање у статусној траци када стигне мејл</string>
+    <string name="ut_switch_off">Искључено</string>
+    <string name="ut_switch_on">Укључено</string>
     <string name="ut_title_accounts">Налози</string>
     <string name="ut_title_folders">Фолдери</string>
 </resources>

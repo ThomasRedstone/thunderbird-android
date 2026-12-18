@@ -9,6 +9,16 @@
     <string name="ut_action_remove_star">Ukloni zvjezdicu</string>
     <string name="ut_action_search">Pretraži</string>
     <string name="ut_label_signature">Potpis</string>
+    <string name="ut_lock_screen_app_name">Naziv aplikacije</string>
+    <string name="ut_lock_screen_everything">Isto kao kod otključanog zaslona</string>
+    <string name="ut_lock_screen_message_count">Broj novih poruka</string>
+    <string name="ut_lock_screen_nothing">Nema obavijesti zaključanog zaslona</string>
+    <string name="ut_lock_screen_senders">Broj poruka i pošiljatelja</string>
+    <string name="ut_lock_screen_title">Obavijesti Zaključanog Zaslona</string>
+    <string name="ut_notify_label">Nova obavijest pošte</string>
+    <string name="ut_notify_summary">Obavijesti me u traci stanja o pristigloj pošti</string>
+    <string name="ut_switch_off">Isključeno</string>
+    <string name="ut_switch_on">Uključeno</string>
     <string name="ut_title_accounts">Računi</string>
     <string name="ut_title_folders">Mape</string>
 </resources>

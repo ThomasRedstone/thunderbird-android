@@ -11,6 +11,16 @@
     <string name="ut_action_search">Otsi</string>
     <string name="ut_action_star">Märgi tähega</string>
     <string name="ut_label_signature">Allkiri</string>
+    <string name="ut_lock_screen_app_name">Rakenduse nimi</string>
+    <string name="ut_lock_screen_everything">Sama, kui ekraan lukustamata</string>
+    <string name="ut_lock_screen_message_count">Uusi kirju</string>
+    <string name="ut_lock_screen_nothing">Ühtegi lukustuskuva teatist</string>
+    <string name="ut_lock_screen_senders">Kirjade arv ja saatjad</string>
+    <string name="ut_lock_screen_title">Lukustuskuva teatised</string>
+    <string name="ut_notify_label">Uue sõnumi teated</string>
+    <string name="ut_notify_summary">Teata uue sõnumi saabumisest olekuribal</string>
+    <string name="ut_switch_off">Välja</string>
+    <string name="ut_switch_on">Sisse</string>
     <string name="ut_title_accounts">Kontod</string>
     <string name="ut_title_folders">Kaustad</string>
 </resources>

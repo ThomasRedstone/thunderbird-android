@@ -11,7 +11,17 @@
     <string name="ut_action_search">Search</string>
     <string name="ut_action_star">Star</string>
     <string name="ut_label_signature">Signature</string>
+    <string name="ut_lock_screen_app_name">Application name</string>
+    <string name="ut_lock_screen_everything">Same as when screen unlocked</string>
+    <string name="ut_lock_screen_message_count">New message count</string>
+    <string name="ut_lock_screen_nothing">No lock screen notifications</string>
+    <string name="ut_lock_screen_senders">Message count and senders</string>
+    <string name="ut_lock_screen_title">Lock Screen Notifications</string>
     <string name="ut_message_list_empty">No messages</string>
+    <string name="ut_notify_label">New mail notifications</string>
+    <string name="ut_notify_summary">Notify in status bar when mail arrives</string>
+    <string name="ut_switch_off">Off</string>
+    <string name="ut_switch_on">On</string>
     <string name="ut_title_accounts">Accounts</string>
     <string name="ut_title_folders">Folders</string>
 </resources>

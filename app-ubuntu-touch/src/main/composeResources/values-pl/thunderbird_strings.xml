@@ -11,6 +11,16 @@
     <string name="ut_action_search">Szukaj</string>
     <string name="ut_action_star">Gwiazdka</string>
     <string name="ut_label_signature">Podpis</string>
+    <string name="ut_lock_screen_app_name">Nazwa aplikacji</string>
+    <string name="ut_lock_screen_everything">Tak samo, jak przy odblokowanym ekranie</string>
+    <string name="ut_lock_screen_message_count">Liczba nowych wiadomości</string>
+    <string name="ut_lock_screen_nothing">Bez powiadomień na ekranie blokady</string>
+    <string name="ut_lock_screen_senders">Nadawcy i liczba wiadomości</string>
+    <string name="ut_lock_screen_title">Powiadomienia na ekranie blokady</string>
+    <string name="ut_notify_label">Powiadomienia o nowej poczcie</string>
+    <string name="ut_notify_summary">Powiadomiaj na pasku stanu, gdy jest nowa wiadomość</string>
+    <string name="ut_switch_off">Wyłącz</string>
+    <string name="ut_switch_on">Włącz</string>
     <string name="ut_title_accounts">Konta</string>
     <string name="ut_title_folders">Foldery</string>
 </resources>

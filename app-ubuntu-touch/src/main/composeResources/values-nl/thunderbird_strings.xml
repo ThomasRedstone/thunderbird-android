@@ -11,6 +11,16 @@
     <string name="ut_action_search">Zoeken</string>
     <string name="ut_action_star">Ster</string>
     <string name="ut_label_signature">Handtekening</string>
+    <string name="ut_lock_screen_app_name">Applicatienaam</string>
+    <string name="ut_lock_screen_everything">Hetzelfde. Ook na schermontgrendeling</string>
+    <string name="ut_lock_screen_message_count">Aantal nieuwe berichten</string>
+    <string name="ut_lock_screen_nothing">Geen startschermmelding</string>
+    <string name="ut_lock_screen_senders">Berichtenteller (ook verzonden)</string>
+    <string name="ut_lock_screen_title">Startschermmeldingen</string>
+    <string name="ut_notify_label">Nieuwe e-mailmelding</string>
+    <string name="ut_notify_summary">Melding in statusbalk bij een nieuw e-mailbericht</string>
+    <string name="ut_switch_off">Uit</string>
+    <string name="ut_switch_on">Aan</string>
     <string name="ut_title_accounts">Accounts</string>
     <string name="ut_title_folders">Mappen</string>
 </resources>

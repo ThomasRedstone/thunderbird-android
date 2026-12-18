@@ -11,6 +11,16 @@
     <string name="ut_action_search">חיפוש</string>
     <string name="ut_action_star">כוכב</string>
     <string name="ut_label_signature">חתימה</string>
+    <string name="ut_lock_screen_app_name">שם אפליקציה</string>
+    <string name="ut_lock_screen_everything">זהה למצב בו המסך אינו נעול</string>
+    <string name="ut_lock_screen_message_count">כמות הודעות חדשות</string>
+    <string name="ut_lock_screen_nothing">ללא התראות במסך נעילה</string>
+    <string name="ut_lock_screen_senders">כמות הודעות ושולחים</string>
+    <string name="ut_lock_screen_title">התראות מסך נעילה</string>
+    <string name="ut_notify_label">התראות על הודעה חדשה</string>
+    <string name="ut_notify_summary">נא הודע לי בשורת מצב כאשר מגיע דואר</string>
+    <string name="ut_switch_off">מכובה</string>
+    <string name="ut_switch_on">מופעל</string>
     <string name="ut_title_accounts">חשבונות</string>
     <string name="ut_title_folders">תיקיות</string>
 </resources>

@@ -11,6 +11,16 @@
     <string name="ut_action_search">Cari</string>
     <string name="ut_action_star">Bintang</string>
     <string name="ut_label_signature">Tanda tangan</string>
+    <string name="ut_lock_screen_app_name">Nama aplikasi</string>
+    <string name="ut_lock_screen_everything">Sama seperti saat layar tidak dikunci</string>
+    <string name="ut_lock_screen_message_count">Jumlah pesan baru</string>
+    <string name="ut_lock_screen_nothing">Tidak ada notifikasi layar kunci</string>
+    <string name="ut_lock_screen_senders">Jumlah pesan dan pengirim</string>
+    <string name="ut_lock_screen_title">Notifikasi Layar Penguncian</string>
+    <string name="ut_notify_label">Notifikasi surat baru</string>
+    <string name="ut_notify_summary">Beri tahu di bilah status saat ada surat masuk</string>
+    <string name="ut_switch_off">Mati</string>
+    <string name="ut_switch_on">Aktif</string>
     <string name="ut_title_accounts">Akun</string>
     <string name="ut_title_folders">Folder</string>
 </resources>

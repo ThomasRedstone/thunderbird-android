@@ -11,6 +11,16 @@
     <string name="ut_action_search">Poišči</string>
     <string name="ut_action_star">Zvezdica</string>
     <string name="ut_label_signature">Podpis</string>
+    <string name="ut_lock_screen_app_name">Ime programa</string>
+    <string name="ut_lock_screen_everything">Enako kot pri odklenjenem zaslonu</string>
+    <string name="ut_lock_screen_message_count">Število novih sporočil</string>
+    <string name="ut_lock_screen_nothing">Ni obvestil zaklenjenega zaslona</string>
+    <string name="ut_lock_screen_senders">Število sporočil in pošiljateljev</string>
+    <string name="ut_lock_screen_title">Obvestila zaklenjenega zaslona</string>
+    <string name="ut_notify_label">Obvestila za prejem nove pošte</string>
+    <string name="ut_notify_summary">Pokaže obvestilo v vrstici stanja ob prihodu novega sporočila</string>
+    <string name="ut_switch_off">Izključi</string>
+    <string name="ut_switch_on">Vključi</string>
     <string name="ut_title_accounts">Računi</string>
     <string name="ut_title_folders">Mape</string>
 </resources>

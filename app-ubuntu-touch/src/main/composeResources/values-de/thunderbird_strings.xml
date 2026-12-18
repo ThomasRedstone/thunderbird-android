@@ -11,6 +11,16 @@
     <string name="ut_action_search">Suchen</string>
     <string name="ut_action_star">Favorit</string>
     <string name="ut_label_signature">Signatur</string>
+    <string name="ut_lock_screen_app_name">Anwendungsname</string>
+    <string name="ut_lock_screen_everything">Wie bei entsperrtem Bildschirm</string>
+    <string name="ut_lock_screen_message_count">Anzahl der neuen Nachrichten</string>
+    <string name="ut_lock_screen_nothing">Keine Sperrbildschirm-Benachrichtigungen</string>
+    <string name="ut_lock_screen_senders">Nachrichtenanzahl und Absender</string>
+    <string name="ut_lock_screen_title">Sperrbildschirm-Benachrichtigungen</string>
+    <string name="ut_notify_label">Bei neuen Nachrichten</string>
+    <string name="ut_notify_summary">Benachrichtigung in der Statuszeile anzeigen, wenn eine neue Nachricht empfangen wird</string>
+    <string name="ut_switch_off">Aus</string>
+    <string name="ut_switch_on">An</string>
     <string name="ut_title_accounts">Konten</string>
     <string name="ut_title_folders">Ordner</string>
 </resources>

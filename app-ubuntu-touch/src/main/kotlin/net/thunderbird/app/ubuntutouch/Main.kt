@@ -109,6 +109,7 @@ fun main() {
                                     preferences = preferences,
                                     provider = koin.get(),
                                     syncSettings = koin.get(),
+                                    notificationSettings = koin.get(),
                                     syncInterval = koin.get(),
                                     onClose = onClose,
                                     onOpenSignatures = openSignatures,

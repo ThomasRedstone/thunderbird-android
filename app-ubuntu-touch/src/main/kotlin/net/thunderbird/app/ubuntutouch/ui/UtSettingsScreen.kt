@@ -16,12 +16,25 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.thunderbird.app.ubuntutouch.UtAccountManager
+import net.thunderbird.app.ubuntutouch.resources.Res
+import net.thunderbird.app.ubuntutouch.resources.ut_lock_screen_app_name
+import net.thunderbird.app.ubuntutouch.resources.ut_lock_screen_everything
+import net.thunderbird.app.ubuntutouch.resources.ut_lock_screen_message_count
+import net.thunderbird.app.ubuntutouch.resources.ut_lock_screen_nothing
+import net.thunderbird.app.ubuntutouch.resources.ut_lock_screen_senders
+import net.thunderbird.app.ubuntutouch.resources.ut_lock_screen_title
+import net.thunderbird.app.ubuntutouch.resources.ut_notify_label
+import net.thunderbird.app.ubuntutouch.resources.ut_notify_summary
+import net.thunderbird.app.ubuntutouch.resources.ut_switch_off
+import net.thunderbird.app.ubuntutouch.resources.ut_switch_on
+import net.thunderbird.app.ubuntutouch.settings.UtAccountNotificationSettings
 import net.thunderbird.app.ubuntutouch.settings.UtAccountSyncSettings
 import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
 import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
 import net.thunderbird.app.ubuntutouch.settings.messageListSettingRows
 import net.thunderbird.app.ubuntutouch.settings.with
 import net.thunderbird.core.preference.AppTheme
+import net.thunderbird.core.preference.LockScreenNotificationVisibility
 import net.thunderbird.core.ui.setting.Setting
 import net.thunderbird.core.ui.setting.SettingDecoration
 import net.thunderbird.core.ui.setting.SettingValue
@@ -29,6 +42,7 @@ import net.thunderbird.core.ui.setting.SettingViewProvider
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.settings.impl.ui.fetchingMail.AccountSyncIntervalSetting
 import net.thunderbird.feature.account.settings.impl.ui.general.AccountGeneralSettingsHost
+import org.jetbrains.compose.resources.stringResource
 
 private sealed interface SettingsPage {
     data object Root : SettingsPage
@@ -48,6 +62,7 @@ internal fun UtSettingsScreen(
     preferences: UtGeneralPreferences,
     provider: SettingViewProvider,
     syncSettings: UtAccountSyncSettings,
+    notificationSettings: UtAccountNotificationSettings,
     syncInterval: AccountSyncIntervalSetting,
     onClose: () -> Unit,
     onOpenSignatures: () -> Unit,
@@ -57,6 +72,9 @@ internal fun UtSettingsScreen(
     var page by remember { mutableStateOf<SettingsPage>(SettingsPage.Root) }
     val theme by preferences.theme.collectAsState()
     val messageList by preferences.messageList.collectAsState()
+    val lockScreen by preferences.lockScreenNotificationVisibility.collectAsState()
+    val lockScreenTitle = stringResource(Res.string.ut_lock_screen_title)
+    val lockScreenLabels = LockScreenNotificationVisibility.entries.associateWith { it.label() }
     val accountList by accounts.observeAll().collectAsState(accounts.findAll())
 
     when (val current = page) {
@@ -65,6 +83,7 @@ internal fun UtSettingsScreen(
             settings = rootSettings(
                 theme = theme,
                 messageList = messageList,
+                lockScreen = LockScreenRow(lockScreenTitle, lockScreen, lockScreenLabels),
                 accounts = accountList.map { it.id to it.displayName },
                 onAccount = { page = SettingsPage.Account(it) },
             ),
@@ -72,6 +91,10 @@ internal fun UtSettingsScreen(
                 val selected = (setting as? SettingValue.Select)?.value
                 if (setting.id == THEME_ID && selected != null) {
                     preferences.setTheme(AppTheme.valueOf(selected.id))
+                } else if (setting.id == LOCK_SCREEN_ID && selected != null) {
+                    preferences.setLockScreenNotificationVisibility(
+                        LockScreenNotificationVisibility.valueOf(selected.id),
+                    )
                 } else {
                     val updated = messageList.with(setting)
                     if (updated != messageList) preferences.setMessageList(updated)
@@ -86,6 +109,7 @@ internal fun UtSettingsScreen(
             id = current.id,
             provider = provider,
             syncSettings = syncSettings,
+            notificationSettings = notificationSettings,
             syncInterval = syncInterval,
             modifier = modifier,
             onBack = { page = SettingsPage.Root },
@@ -105,6 +129,52 @@ internal fun UtSettingsScreen(
 }
 
 private const val THEME_ID = "theme"
+private const val LOCK_SCREEN_ID = "lock_screen_notifications"
+private const val NOTIFY_ID = "account_notify"
+
+/** The lock screen privacy row: Thunderbird's title and option strings, resolved before the non-composable builder. */
+private class LockScreenRow(
+    val title: String,
+    val value: LockScreenNotificationVisibility,
+    val labels: Map<LockScreenNotificationVisibility, String>,
+)
+
+@Composable
+private fun LockScreenNotificationVisibility.label(): String = stringResource(
+    when (this) {
+        LockScreenNotificationVisibility.NOTHING -> Res.string.ut_lock_screen_nothing
+        LockScreenNotificationVisibility.APP_NAME -> Res.string.ut_lock_screen_app_name
+        LockScreenNotificationVisibility.MESSAGE_COUNT -> Res.string.ut_lock_screen_message_count
+        LockScreenNotificationVisibility.SENDERS -> Res.string.ut_lock_screen_senders
+        LockScreenNotificationVisibility.EVERYTHING -> Res.string.ut_lock_screen_everything
+    },
+)
+
+private fun lockScreenSetting(row: LockScreenRow): SettingValue.Select {
+    fun option(visibility: LockScreenNotificationVisibility) =
+        SettingValue.Select.SelectOption(visibility.name) { row.labels.getValue(visibility) }
+    return SettingValue.Select(
+        id = LOCK_SCREEN_ID,
+        title = { row.title },
+        displayValueAsSecondaryText = true,
+        value = option(row.value),
+        options = LockScreenNotificationVisibility.entries.map(::option).toImmutableList(),
+    )
+}
+
+/** Thunderbird's per account "New mail notifications" switch, as an on/off choice like the theme row. */
+private fun notifySetting(enabled: Boolean, title: String, summary: String, on: String, off: String) =
+    SettingValue.Select(
+        id = NOTIFY_ID,
+        title = { title },
+        description = { summary },
+        displayValueAsSecondaryText = true,
+        value = SettingValue.Select.SelectOption(enabled.toString()) { if (enabled) on else off },
+        options = persistentListOf(
+            SettingValue.Select.SelectOption(true.toString()) { on },
+            SettingValue.Select.SelectOption(false.toString()) { off },
+        ),
+    )
 
 private fun themeOption(theme: AppTheme) = SettingValue.Select.SelectOption(theme.name) {
     when (theme) {
@@ -117,6 +187,7 @@ private fun themeOption(theme: AppTheme) = SettingValue.Select.SelectOption(them
 private fun rootSettings(
     theme: AppTheme,
     messageList: UtMessageListSettings,
+    lockScreen: LockScreenRow,
     accounts: List<Pair<AccountId, String>>,
     onAccount: (AccountId) -> Unit,
 ): ImmutableList<Setting> = buildList<Setting> {
@@ -132,7 +203,8 @@ private fun rootSettings(
     )
     add(SettingDecoration.SectionDivider("message_list_divider"))
     addAll(messageListSettingRows(messageList))
-    // Notifications need a push and notification service the client does not have, so they stay hidden.
+    add(SettingDecoration.SectionDivider("notifications_divider"))
+    add(lockScreenSetting(lockScreen))
     add(SettingDecoration.SectionDivider("accounts_divider"))
     add(SettingDecoration.SectionHeader("accounts_header", { "Accounts" }))
     accounts.forEach { (id, name) ->
@@ -153,6 +225,7 @@ private fun AccountPage(
     id: AccountId,
     provider: SettingViewProvider,
     syncSettings: UtAccountSyncSettings,
+    notificationSettings: UtAccountNotificationSettings,
     syncInterval: AccountSyncIntervalSetting,
     onBack: () -> Unit,
     onProfile: () -> Unit,
@@ -165,13 +238,31 @@ private fun AccountPage(
         value = withContext(Dispatchers.IO) { syncSettings.intervalMinutes(id) }
     }
     var chosen by remember(id, minutes) { mutableStateOf(minutes) }
+    val notify by produceState(true, id) {
+        value = withContext(Dispatchers.IO) { notificationSettings.isEnabled(id) }
+    }
+    var notifyChosen by remember(id, notify) { mutableStateOf(notify) }
+    val notifyRow = notifySetting(
+        notifyChosen,
+        stringResource(Res.string.ut_notify_label),
+        stringResource(Res.string.ut_notify_summary),
+        stringResource(Res.string.ut_switch_on),
+        stringResource(Res.string.ut_switch_off),
+    )
     provider.SettingView(
         title = title,
-        settings = accountSettings(syncInterval.setting(chosen), onProfile, onSignature, onFolders),
+        settings = accountSettings(syncInterval.setting(chosen), notifyRow, onProfile, onSignature, onFolders),
         onSettingValueChange = { setting ->
-            syncInterval.minutes(setting)?.let { picked ->
-                chosen = picked
-                scope.launch(Dispatchers.IO) { syncSettings.setIntervalMinutes(id, picked) }
+            if (setting.id == NOTIFY_ID) {
+                (setting as? SettingValue.Select)?.value?.id?.toBooleanStrictOrNull()?.let { picked ->
+                    notifyChosen = picked
+                    scope.launch(Dispatchers.IO) { notificationSettings.setEnabled(id, picked) }
+                }
+            } else {
+                syncInterval.minutes(setting)?.let { picked ->
+                    chosen = picked
+                    scope.launch(Dispatchers.IO) { syncSettings.setIntervalMinutes(id, picked) }
+                }
             }
         },
         onBack = onBack,
@@ -181,6 +272,7 @@ private fun AccountPage(
 
 private fun accountSettings(
     syncInterval: SettingValue.Select,
+    notify: SettingValue.Select,
     onProfile: () -> Unit,
     onSignature: () -> Unit,
     onFolders: () -> Unit,
@@ -206,4 +298,5 @@ private fun accountSettings(
         onClick = onFolders,
     ),
     syncInterval,
+    notify,
 )

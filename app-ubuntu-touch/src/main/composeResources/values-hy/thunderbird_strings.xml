@@ -8,6 +8,13 @@
     <string name="ut_action_remove_star">Հեռացնել աստղ</string>
     <string name="ut_action_search">Փնտրել</string>
     <string name="ut_label_signature">Ստորագրութիւն</string>
+    <string name="ut_lock_screen_app_name">Ծրագրի անունը</string>
+    <string name="ut_lock_screen_everything">Նոյնն ինչպէս երբ էկրանն արգելափակուած է</string>
+    <string name="ut_lock_screen_nothing">Չծանուցել երբ արգելափակուած է</string>
+    <string name="ut_lock_screen_senders">Նամակների քանակն ու ուղարկողները</string>
+    <string name="ut_lock_screen_title">Արգելափակուած էկրանի ծանուցումներ</string>
+    <string name="ut_notify_label">Նոր իմակների ծանուցումներ</string>
+    <string name="ut_notify_summary">Ծանուցել ստատուսի վահանակում, երբ իմակ է եկել</string>
     <string name="ut_title_accounts">Հաշիւներ</string>
     <string name="ut_title_folders">Պանակներ</string>
 </resources>

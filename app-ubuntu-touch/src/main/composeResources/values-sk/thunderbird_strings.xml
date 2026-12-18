@@ -10,6 +10,16 @@
     <string name="ut_action_remove_star">Odstrániť hviezdičku</string>
     <string name="ut_action_search">Vyhľadať</string>
     <string name="ut_label_signature">Podpis</string>
+    <string name="ut_lock_screen_app_name">Názov aplikácie</string>
+    <string name="ut_lock_screen_everything">Rovnaké ako pri odomknutej obrazovke</string>
+    <string name="ut_lock_screen_message_count">Počet nových správ</string>
+    <string name="ut_lock_screen_nothing">Žiadne oznámenia na obrazovke uzamknutia</string>
+    <string name="ut_lock_screen_senders">Počet správ a odosielatelia</string>
+    <string name="ut_lock_screen_title">Oznámenia na obrazovke uzamknutia</string>
+    <string name="ut_notify_label">Oznámenia o nových správach</string>
+    <string name="ut_notify_summary">Oznamovať v stavovej lište, keď príde nová pošta</string>
+    <string name="ut_switch_off">Vypnuté</string>
+    <string name="ut_switch_on">Zapnuté</string>
     <string name="ut_title_accounts">Účty</string>
     <string name="ut_title_folders">Priečinky</string>
 </resources>

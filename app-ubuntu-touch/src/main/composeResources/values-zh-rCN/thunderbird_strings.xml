@@ -11,6 +11,16 @@
     <string name="ut_action_search">搜索</string>
     <string name="ut_action_star">星标</string>
     <string name="ut_label_signature">签名</string>
+    <string name="ut_lock_screen_app_name">应用程序名称</string>
+    <string name="ut_lock_screen_everything">与屏幕解锁时相同</string>
+    <string name="ut_lock_screen_message_count">新邮件计数</string>
+    <string name="ut_lock_screen_nothing">无锁屏通知</string>
+    <string name="ut_lock_screen_senders">邮件计数和发件人</string>
+    <string name="ut_lock_screen_title">锁屏通知</string>
+    <string name="ut_notify_label">新邮件通知</string>
+    <string name="ut_notify_summary">邮件到达时在状态栏显示通知</string>
+    <string name="ut_switch_off">关</string>
+    <string name="ut_switch_on">开</string>
     <string name="ut_title_accounts">账号</string>
     <string name="ut_title_folders">文件夹</string>
 </resources>

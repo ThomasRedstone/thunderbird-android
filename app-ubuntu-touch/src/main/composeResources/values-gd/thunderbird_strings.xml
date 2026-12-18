@@ -10,6 +10,16 @@
     <string name="ut_action_remove_star">Thoir an rionnag air falbh</string>
     <string name="ut_action_search">Lorg sa phost</string>
     <string name="ut_label_signature">An t-eàrr-sgrìobhadh</string>
+    <string name="ut_lock_screen_app_name">Ainm na h-aplacaid</string>
+    <string name="ut_lock_screen_everything">An aon rud nuair nach bi an sgrìn glaiste</string>
+    <string name="ut_lock_screen_message_count">Co mheud teachdaireachd ùr</string>
+    <string name="ut_lock_screen_nothing">Na seall brathan air an sgrìn-ghlasaidh</string>
+    <string name="ut_lock_screen_senders">Co mheud teachdaireachd is seòladair</string>
+    <string name="ut_lock_screen_title">Brathan air an sgrìn-ghlasaidh</string>
+    <string name="ut_notify_label">Brathan mu phost ùr</string>
+    <string name="ut_notify_summary">Thoir brath dhomh air bàr na staide nuair a ruigeas post</string>
+    <string name="ut_switch_off">Dheth</string>
+    <string name="ut_switch_on">Air</string>
     <string name="ut_title_accounts">Cunntasan</string>
     <string name="ut_title_folders">Pasganan</string>
 </resources>

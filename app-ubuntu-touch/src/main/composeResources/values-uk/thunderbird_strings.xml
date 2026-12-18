@@ -11,6 +11,16 @@
     <string name="ut_action_search">Пошук</string>
     <string name="ut_action_star">Помітити зіркою</string>
     <string name="ut_label_signature">Підпис</string>
+    <string name="ut_lock_screen_app_name">Назва застосунку</string>
+    <string name="ut_lock_screen_everything">Так само як на розблокованому екрані</string>
+    <string name="ut_lock_screen_message_count">Лічильник нових повідомлень</string>
+    <string name="ut_lock_screen_nothing">Без сповіщень на заблокованому екрані</string>
+    <string name="ut_lock_screen_senders">Кількість повідомлень і відправники</string>
+    <string name="ut_lock_screen_title">Сповіщення на Заблокованому Екрані</string>
+    <string name="ut_notify_label">Сповіщення нового листа</string>
+    <string name="ut_notify_summary">Сповіщати в рядку статусу коли приходять листи</string>
+    <string name="ut_switch_off">Вимкнено</string>
+    <string name="ut_switch_on">Увімкнено</string>
     <string name="ut_title_accounts">Облікові записи</string>
     <string name="ut_title_folders">Теки</string>
 </resources>

@@ -8,6 +8,11 @@
     <string name="ut_action_remove_star">ვარსკვლავის წაშლა</string>
     <string name="ut_action_search">ძებნა</string>
     <string name="ut_label_signature">ხელმოწერა</string>
+    <string name="ut_lock_screen_app_name">აპლიკაციის სახელი</string>
+    <string name="ut_lock_screen_senders">მესიჯების რაოდენობა და გამგზავნები</string>
+    <string name="ut_notify_label">შეტყობინება ახალ წერილზე</string>
+    <string name="ut_switch_off">გამორთვა</string>
+    <string name="ut_switch_on">ჩართვა</string>
     <string name="ut_title_accounts">ანგარიშები</string>
     <string name="ut_title_folders">საკეცები</string>
 </resources>

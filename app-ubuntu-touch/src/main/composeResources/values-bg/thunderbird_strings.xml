@@ -10,6 +10,16 @@
     <string name="ut_action_remove_star">Премахни звезда</string>
     <string name="ut_action_search">Търси</string>
     <string name="ut_label_signature">Подпис</string>
+    <string name="ut_lock_screen_app_name">Име на програмата</string>
+    <string name="ut_lock_screen_everything">Същото, както когато екранът е заключен</string>
+    <string name="ut_lock_screen_message_count">Брой нови съобщения</string>
+    <string name="ut_lock_screen_nothing">Без известия при заключен екран</string>
+    <string name="ut_lock_screen_senders">Брояч на съобщения и изпращачи</string>
+    <string name="ut_lock_screen_title">Известия при заключен екран</string>
+    <string name="ut_notify_label">Ново известие за поща</string>
+    <string name="ut_notify_summary">Уведомявай в статус бара при ново съобщение</string>
+    <string name="ut_switch_off">Изключено</string>
+    <string name="ut_switch_on">Включерно</string>
     <string name="ut_title_accounts">Профили</string>
     <string name="ut_title_folders">Папки</string>
 </resources>

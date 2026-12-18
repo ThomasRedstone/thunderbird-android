@@ -8,6 +8,16 @@
     <string name="ut_action_remove_star">നക്ഷത്രം കളയുക</string>
     <string name="ut_action_search">തിരയുക</string>
     <string name="ut_label_signature">ഒപ്പ്</string>
+    <string name="ut_lock_screen_app_name">അപ്ലിക്കേഷന്റെ പേര്</string>
+    <string name="ut_lock_screen_everything">സ്‌ക്രീൻ അൺലോക്കുചെയ്‌തതിന് സമാനമാണ്</string>
+    <string name="ut_lock_screen_message_count">പുതിയ സന്ദേശങ്ങളുടെ എണ്ണം</string>
+    <string name="ut_lock_screen_nothing">ലോക്ക് സ്ക്രീൻ അറിയിപ്പുകളൊന്നുമില്ല</string>
+    <string name="ut_lock_screen_senders">സന്ദേശങ്ങളുടെ എണ്ണവും അയച്ചവരും</string>
+    <string name="ut_lock_screen_title">ലോക്ക് സ്ക്രീൻ അറിയിപ്പുകൾ</string>
+    <string name="ut_notify_label">പുതിയ മെയിൽ അറിയിപ്പുകൾ</string>
+    <string name="ut_notify_summary">മെയിൽ വരുമ്പോൾ സ്റ്റാറ്റസ് ബാറിൽ അറിയിക്കുക</string>
+    <string name="ut_switch_off">ഓഫ്</string>
+    <string name="ut_switch_on">ഓൺ</string>
     <string name="ut_title_accounts">അക്കൗണ്ടുകൾ</string>
     <string name="ut_title_folders">ഫോൾഡറുകൾ</string>
 </resources>

@@ -11,6 +11,16 @@
     <string name="ut_action_search">Caută</string>
     <string name="ut_action_star">Stea</string>
     <string name="ut_label_signature">Semnătură</string>
+    <string name="ut_lock_screen_app_name">Numele aplicaţiei</string>
+    <string name="ut_lock_screen_everything">La fel ca atunci când ecranul este deblocat</string>
+    <string name="ut_lock_screen_message_count">Număr de mesaje noi</string>
+    <string name="ut_lock_screen_nothing">Nici o notificare în ecranul de blocare</string>
+    <string name="ut_lock_screen_senders">Contor mesaje și expeditori</string>
+    <string name="ut_lock_screen_title">Notificări în ecranul de blocare</string>
+    <string name="ut_notify_label">Notificări mail noi</string>
+    <string name="ut_notify_summary">Notifică în bara de stare când sosește mail</string>
+    <string name="ut_switch_off">Oprit</string>
+    <string name="ut_switch_on">Pornit</string>
     <string name="ut_title_accounts">Conturi</string>
     <string name="ut_title_folders">Dosare</string>
 </resources>

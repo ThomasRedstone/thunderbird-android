@@ -10,6 +10,16 @@
     <string name="ut_action_remove_star">Csillag eltávolítása</string>
     <string name="ut_action_search">Keresés</string>
     <string name="ut_label_signature">Aláírás</string>
+    <string name="ut_lock_screen_app_name">Alkalmazás neve</string>
+    <string name="ut_lock_screen_everything">Feloldott képernyővel megegyező</string>
+    <string name="ut_lock_screen_message_count">Új üzenetek száma</string>
+    <string name="ut_lock_screen_nothing">Nincsenek képernyőzár-értesítések</string>
+    <string name="ut_lock_screen_senders">Üzenetszámlálók és feladók</string>
+    <string name="ut_lock_screen_title">Képernyőzár-értesítések</string>
+    <string name="ut_notify_label">Új levél értesítések</string>
+    <string name="ut_notify_summary">Értesítés az állapotsávon új levél érkezésekor</string>
+    <string name="ut_switch_off">Ki</string>
+    <string name="ut_switch_on">Be</string>
     <string name="ut_title_accounts">Fiókok</string>
     <string name="ut_title_folders">Mappák</string>
 </resources>

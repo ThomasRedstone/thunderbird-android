@@ -11,6 +11,16 @@
     <string name="ut_action_search">Поиск сообщения</string>
     <string name="ut_action_star">Избранное</string>
     <string name="ut_label_signature">Подпись</string>
+    <string name="ut_lock_screen_app_name">Имя приложения</string>
+    <string name="ut_lock_screen_everything">Как без блокировки</string>
+    <string name="ut_lock_screen_message_count">Счётчик новых</string>
+    <string name="ut_lock_screen_nothing">Убрать с экрана блокировки</string>
+    <string name="ut_lock_screen_senders">Счётчик сообщений и отправители</string>
+    <string name="ut_lock_screen_title">Встроить в экран блокировки</string>
+    <string name="ut_notify_label">Уведомить о почте</string>
+    <string name="ut_notify_summary">Показать уведомление о новой почте</string>
+    <string name="ut_switch_off">Выкл</string>
+    <string name="ut_switch_on">Вкл</string>
     <string name="ut_title_accounts">Учётные записи</string>
     <string name="ut_title_folders">Папки</string>
 </resources>

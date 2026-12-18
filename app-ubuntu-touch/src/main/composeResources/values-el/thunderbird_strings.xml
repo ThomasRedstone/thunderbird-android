@@ -11,6 +11,16 @@
     <string name="ut_action_search">Αναζήτηση</string>
     <string name="ut_action_star">Αστέρι</string>
     <string name="ut_label_signature">Υπογραφή</string>
+    <string name="ut_lock_screen_app_name">Όνομα εφαρμογής</string>
+    <string name="ut_lock_screen_everything">Ομοίως με τότε που η οθόνη είναι ξεκλείδωτη</string>
+    <string name="ut_lock_screen_message_count">Αριθμός νέων μηνυμάτων</string>
+    <string name="ut_lock_screen_nothing">Χωρίς ειδοποιήσεις οθόνης κλειδώματος</string>
+    <string name="ut_lock_screen_senders">Αριθμός μηνυμάτων και αποστολείς</string>
+    <string name="ut_lock_screen_title">Ειδοποιήσεις οθόνης κλειδώματος</string>
+    <string name="ut_notify_label">Ειδοποιήσεις νέων μηνυμάτων</string>
+    <string name="ut_notify_summary">Ειδοποίηση στη γραμμή κατάστασης όταν φτάνει νέο μήνυμα</string>
+    <string name="ut_switch_off">Ανενεργό</string>
+    <string name="ut_switch_on">Ενεργό</string>
     <string name="ut_title_accounts">Λογαριασμοί</string>
     <string name="ut_title_folders">Φάκελοι</string>
 </resources>

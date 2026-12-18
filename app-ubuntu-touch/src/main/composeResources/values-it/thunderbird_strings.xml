@@ -11,6 +11,16 @@
     <string name="ut_action_search">Cerca</string>
     <string name="ut_action_star">Stella</string>
     <string name="ut_label_signature">Firma</string>
+    <string name="ut_lock_screen_app_name">Nome applicazione</string>
+    <string name="ut_lock_screen_everything">Come con schermo sbloccato</string>
+    <string name="ut_lock_screen_message_count">Conteggio nuovi messaggi</string>
+    <string name="ut_lock_screen_nothing">Nessuna notifica</string>
+    <string name="ut_lock_screen_senders">Conteggio messaggi e mittenti</string>
+    <string name="ut_lock_screen_title">Notifiche schermata di blocco</string>
+    <string name="ut_notify_label">Notifiche nuovi messaggi</string>
+    <string name="ut_notify_summary">Notifica nella barra di stato la ricezione di un nuovi messaggi</string>
+    <string name="ut_switch_off">Spento</string>
+    <string name="ut_switch_on">On</string>
     <string name="ut_title_accounts">Account</string>
     <string name="ut_title_folders">Cartelle</string>
 </resources>

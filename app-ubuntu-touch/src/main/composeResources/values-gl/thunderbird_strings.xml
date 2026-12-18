@@ -11,6 +11,16 @@
     <string name="ut_action_search">Buscar</string>
     <string name="ut_action_star">Estrela</string>
     <string name="ut_label_signature">Sinatura</string>
+    <string name="ut_lock_screen_app_name">Nome do aplicativo</string>
+    <string name="ut_lock_screen_everything">Igual que cando non está bloqueada a pantalla</string>
+    <string name="ut_lock_screen_message_count">Nova conta de mensaxes</string>
+    <string name="ut_lock_screen_nothing">Sen notificacións na pantalla de bloqueo</string>
+    <string name="ut_lock_screen_senders">Conta de mensaxes e remitentes</string>
+    <string name="ut_lock_screen_title">Notificacións en pantalla de bloqueo</string>
+    <string name="ut_notify_label">Notificar correo novo</string>
+    <string name="ut_notify_summary">Avisarme no estatus cando chegue correo novo</string>
+    <string name="ut_switch_off">Apagar</string>
+    <string name="ut_switch_on">Acender</string>
     <string name="ut_title_accounts">Contas</string>
     <string name="ut_title_folders">Carpetas</string>
 </resources>

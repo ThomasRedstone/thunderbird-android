@@ -10,6 +10,16 @@
     <string name="ut_action_remove_star">Fjern stjerne</string>
     <string name="ut_action_search">Søk</string>
     <string name="ut_label_signature">Signatur</string>
+    <string name="ut_lock_screen_app_name">Applikasjonsnamn</string>
+    <string name="ut_lock_screen_everything">Same som når skjermen er opplåst</string>
+    <string name="ut_lock_screen_message_count">Antal nye meldingar</string>
+    <string name="ut_lock_screen_nothing">Ingen låseskjermvarsel</string>
+    <string name="ut_lock_screen_senders">Antal meldingar og avsendarar</string>
+    <string name="ut_lock_screen_title">Låseskjermvarsel</string>
+    <string name="ut_notify_label">Nye e-postvarsel</string>
+    <string name="ut_notify_summary">Varsle i statuslinja når e-post kjem</string>
+    <string name="ut_switch_off">Av</string>
+    <string name="ut_switch_on">På</string>
     <string name="ut_title_accounts">Kontoar</string>
     <string name="ut_title_folders">Mapper</string>
 </resources>

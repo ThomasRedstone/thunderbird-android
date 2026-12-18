@@ -11,6 +11,16 @@
     <string name="ut_action_search">Buscar</string>
     <string name="ut_action_star">Destacar</string>
     <string name="ut_label_signature">Firma</string>
+    <string name="ut_lock_screen_app_name">Nombre de la aplicación</string>
+    <string name="ut_lock_screen_everything">Mismo comportamiento que al desbloquear</string>
+    <string name="ut_lock_screen_message_count">Cantidad de correos nuevos</string>
+    <string name="ut_lock_screen_nothing">No mostrar notificaciones al bloquear</string>
+    <string name="ut_lock_screen_senders">Cantidad de correos y sus remitentes</string>
+    <string name="ut_lock_screen_title">Ver notificaciones al bloquear la pantalla</string>
+    <string name="ut_notify_label">Notificar sobre correos entrantes</string>
+    <string name="ut_notify_summary">Avisar cuando llegue correo nuevo</string>
+    <string name="ut_switch_off">No</string>
+    <string name="ut_switch_on">Sí</string>
     <string name="ut_title_accounts">Cuentas</string>
     <string name="ut_title_folders">Carpetas</string>
 </resources>

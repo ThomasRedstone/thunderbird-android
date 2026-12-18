@@ -11,6 +11,16 @@
     <string name="ut_action_search">Pesquisar</string>
     <string name="ut_action_star">Estrela</string>
     <string name="ut_label_signature">Assinatura</string>
+    <string name="ut_lock_screen_app_name">Nome do aplicativo</string>
+    <string name="ut_lock_screen_everything">O mesmo de quando a tela está desbloqueada</string>
+    <string name="ut_lock_screen_message_count">Número de mensagens novas</string>
+    <string name="ut_lock_screen_nothing">Sem notificações na tela de bloqueio</string>
+    <string name="ut_lock_screen_senders">Número de mensagens e remetentes</string>
+    <string name="ut_lock_screen_title">Notificações na tela de bloqueio</string>
+    <string name="ut_notify_label">Notificações de novas mensagens</string>
+    <string name="ut_notify_summary">Notifica, na barra de status, quando chegarem novas mensagens</string>
+    <string name="ut_switch_off">Desativado</string>
+    <string name="ut_switch_on">On</string>
     <string name="ut_title_accounts">Contas</string>
     <string name="ut_title_folders">Pastas</string>
 </resources>

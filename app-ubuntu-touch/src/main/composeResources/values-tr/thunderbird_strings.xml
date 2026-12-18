@@ -11,6 +11,16 @@
     <string name="ut_action_search">Arama</string>
     <string name="ut_action_star">Yıldız</string>
     <string name="ut_label_signature">İmza</string>
+    <string name="ut_lock_screen_app_name">Uygulama adı</string>
+    <string name="ut_lock_screen_everything">Ekran kilidi açıkken olduğu gibi</string>
+    <string name="ut_lock_screen_message_count">Yeni ileti sayısı</string>
+    <string name="ut_lock_screen_nothing">Kilit ekranı bildirimi yok</string>
+    <string name="ut_lock_screen_senders">İleti sayısı ve gönderenler</string>
+    <string name="ut_lock_screen_title">Kilit ekranı bildirimleri</string>
+    <string name="ut_notify_label">Yeni e-posta bildirimleri</string>
+    <string name="ut_notify_summary">E-posta geldiğinde durum çubuğunda bildir</string>
+    <string name="ut_switch_off">Kapalı</string>
+    <string name="ut_switch_on">Açık</string>
     <string name="ut_title_accounts">Hesaplar</string>
     <string name="ut_title_folders">Klasörler</string>
 </resources>

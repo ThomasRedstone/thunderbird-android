@@ -11,6 +11,16 @@
     <string name="ut_action_search">Sykje</string>
     <string name="ut_action_star">Stjer</string>
     <string name="ut_label_signature">Hantekening</string>
+    <string name="ut_lock_screen_app_name">Applikaasjenamme</string>
+    <string name="ut_lock_screen_everything">Itselde. Ek nei skermûntskoatteling</string>
+    <string name="ut_lock_screen_message_count">Tal nije berjochten</string>
+    <string name="ut_lock_screen_nothing">Gjin startskermmelding</string>
+    <string name="ut_lock_screen_senders">Berjochteteller (ek ferstjoerd)</string>
+    <string name="ut_lock_screen_title">Startskermmelding</string>
+    <string name="ut_notify_label">Nije e-mailmelding</string>
+    <string name="ut_notify_summary">Melding yn steatbalke by in nij e-mailberjocht</string>
+    <string name="ut_switch_off">Ut</string>
+    <string name="ut_switch_on">Oan</string>
     <string name="ut_title_accounts">Accounts</string>
     <string name="ut_title_folders">Mappen</string>
 </resources>

@@ -10,6 +10,16 @@
     <string name="ut_action_remove_star">Malsteletigi</string>
     <string name="ut_action_search">Serĉi</string>
     <string name="ut_label_signature">Subskribo</string>
+    <string name="ut_lock_screen_app_name">Aplikaĵa nomo</string>
+    <string name="ut_lock_screen_everything">Same kiel sur malŝlosita ekrano</string>
+    <string name="ut_lock_screen_message_count">Kiom da novaj mesaĝoj</string>
+    <string name="ut_lock_screen_nothing">Sen sciigoj sur ŝlos-ekrano</string>
+    <string name="ut_lock_screen_senders">Kiom da mesaĝoj kaj sendintoj</string>
+    <string name="ut_lock_screen_title">Sciigoj sur ŝlos-ekrano</string>
+    <string name="ut_notify_label">Sciigoj pri novaj mesaĝoj</string>
+    <string name="ut_notify_summary">Sciigas en stata breto kiam retletero alvenas</string>
+    <string name="ut_switch_off">For</string>
+    <string name="ut_switch_on">Ek</string>
     <string name="ut_title_accounts">Kontoj</string>
     <string name="ut_title_folders">Mesaĝujoj</string>
 </resources>

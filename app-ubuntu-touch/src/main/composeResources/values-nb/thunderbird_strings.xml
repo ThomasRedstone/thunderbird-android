@@ -10,6 +10,16 @@
     <string name="ut_action_search">Søk</string>
     <string name="ut_action_star">Favoritt</string>
     <string name="ut_label_signature">Signatur</string>
+    <string name="ut_lock_screen_app_name">Programnavn</string>
+    <string name="ut_lock_screen_everything">Samme som når skjermen er ulåst</string>
+    <string name="ut_lock_screen_message_count">Antall nye meldinger</string>
+    <string name="ut_lock_screen_nothing">Ingen varslinger på låseskjerm</string>
+    <string name="ut_lock_screen_senders">Meldingsantall og avsendere</string>
+    <string name="ut_lock_screen_title">Varslinger på låseskjerm</string>
+    <string name="ut_notify_label">Varsel om ny e-post</string>
+    <string name="ut_notify_summary">Varsel i statuslinjen når ny e-post ankommer</string>
+    <string name="ut_switch_off">Av</string>
+    <string name="ut_switch_on">På</string>
     <string name="ut_title_accounts">Kontoer</string>
     <string name="ut_title_folders">Mapper</string>
 </resources>

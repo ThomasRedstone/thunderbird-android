@@ -10,6 +10,16 @@
     <string name="ut_action_remove_star">Kendu izarra</string>
     <string name="ut_action_search">Bilatu</string>
     <string name="ut_label_signature">Sinadura</string>
+    <string name="ut_lock_screen_app_name">Aplikazioaren izena</string>
+    <string name="ut_lock_screen_everything">Pantaila desblokeatuta dagoenean bezala</string>
+    <string name="ut_lock_screen_message_count">Mezu berrien kopurua</string>
+    <string name="ut_lock_screen_nothing">Jakinarazpenik ez blokeatutako pantailan</string>
+    <string name="ut_lock_screen_senders">Mezu kopurua eta bidaltzaileak</string>
+    <string name="ut_lock_screen_title">Jakinarazpenak Blokeatutako Pantailan</string>
+    <string name="ut_notify_label">Posta berrien jakinarazpenak</string>
+    <string name="ut_notify_summary">Jakinarazi egoera barran posta iristean</string>
+    <string name="ut_switch_off">Itzali</string>
+    <string name="ut_switch_on">Bai</string>
     <string name="ut_title_accounts">Kontuak</string>
     <string name="ut_title_folders">Karpetak</string>
 </resources>

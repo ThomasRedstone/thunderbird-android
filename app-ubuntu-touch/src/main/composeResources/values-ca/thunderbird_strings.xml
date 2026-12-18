@@ -10,6 +10,16 @@
     <string name="ut_action_remove_star">Suprimeix l\'estel</string>
     <string name="ut_action_search">Cerca</string>
     <string name="ut_label_signature">Signatura</string>
+    <string name="ut_lock_screen_app_name">Nom de l\'aplicació</string>
+    <string name="ut_lock_screen_everything">El mateix que amb la pantalla desblocada</string>
+    <string name="ut_lock_screen_message_count">Compte de missatges nou</string>
+    <string name="ut_lock_screen_nothing">No bloquis les notificacions de pantalla</string>
+    <string name="ut_lock_screen_senders">Compte de missatges i remitents</string>
+    <string name="ut_lock_screen_title">Bloca les notificacions de pantalla</string>
+    <string name="ut_notify_label">Notificacions noves de correu</string>
+    <string name="ut_notify_summary">Notifica-ho a la barra d\'estat quan arribi correu</string>
+    <string name="ut_switch_off">Inactiu</string>
+    <string name="ut_switch_on">Actiu</string>
     <string name="ut_title_accounts">Comptes</string>
     <string name="ut_title_folders">Carpetes</string>
 </resources>

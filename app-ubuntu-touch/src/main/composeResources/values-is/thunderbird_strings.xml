@@ -10,6 +10,16 @@
     <string name="ut_action_remove_star">Fjarlægja stjörnu</string>
     <string name="ut_action_search">Leita</string>
     <string name="ut_label_signature">Undirskrift</string>
+    <string name="ut_lock_screen_app_name">Nafn forritsins</string>
+    <string name="ut_lock_screen_everything">Sama og þegar skjárinn er ólæstur</string>
+    <string name="ut_lock_screen_message_count">Fjöldi nýrra skilaboða</string>
+    <string name="ut_lock_screen_nothing">Engar tilkynningar á skjálæsingu</string>
+    <string name="ut_lock_screen_senders">Fjöldi skilaboða og sendenda</string>
+    <string name="ut_lock_screen_title">Tilkynningar á skjálæsingu</string>
+    <string name="ut_notify_label">Tilkynningar um nýjan póst</string>
+    <string name="ut_notify_summary">Gefa merki á stöðustiku þegar nýr póstur berst</string>
+    <string name="ut_switch_off">Slökkt</string>
+    <string name="ut_switch_on">Kveikt</string>
     <string name="ut_title_accounts">Aðgangar</string>
     <string name="ut_title_folders">Möppur</string>
 </resources>

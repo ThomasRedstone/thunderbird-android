@@ -11,6 +11,16 @@
     <string name="ut_action_search">Chwilio</string>
     <string name="ut_action_star">Seren</string>
     <string name="ut_label_signature">Llofnod</string>
+    <string name="ut_lock_screen_app_name">Enw\'r ap</string>
+    <string name="ut_lock_screen_everything">Yr un fath a phan nad yw\'r sgrin ar glo</string>
+    <string name="ut_lock_screen_message_count">Nifer o negeseuon newydd</string>
+    <string name="ut_lock_screen_nothing">Dim hysbysiadau ar y sgrin cloi</string>
+    <string name="ut_lock_screen_senders">Anfonwyr a nifer o negeseuon</string>
+    <string name="ut_lock_screen_title">Hysbysiadau ar y Sgrin Cloi</string>
+    <string name="ut_notify_label">Hysbysiadau negeseuon newydd</string>
+    <string name="ut_notify_summary">Dangos yn y bar statws pan fo neges newydd</string>
+    <string name="ut_switch_off">I ffwrdd</string>
+    <string name="ut_switch_on">Ymlaen</string>
     <string name="ut_title_accounts">Cyfrifon</string>
     <string name="ut_title_folders">Ffolderi</string>
 </resources>

@@ -11,6 +11,16 @@
     <string name="ut_action_search">Kërko</string>
     <string name="ut_action_star">Yll</string>
     <string name="ut_label_signature">Nënshkrim</string>
+    <string name="ut_lock_screen_app_name">Emër aplikacioni</string>
+    <string name="ut_lock_screen_everything">Njësoj si kur ekrani është i kyçur</string>
+    <string name="ut_lock_screen_message_count">Numër mesazhesh të rinj</string>
+    <string name="ut_lock_screen_nothing">Pa njoftime nën ekran të kyçur</string>
+    <string name="ut_lock_screen_senders">Numër mesazhesh dhe dërgues</string>
+    <string name="ut_lock_screen_title">Njoftime Nën Ekran të Kyçur</string>
+    <string name="ut_notify_label">Njoftime email-i të ri</string>
+    <string name="ut_notify_summary">Njofto në shtyllë gjendjeje, kur mbërrin postë</string>
+    <string name="ut_switch_off">Off</string>
+    <string name="ut_switch_on">On</string>
     <string name="ut_title_accounts">Llogari</string>
     <string name="ut_title_folders">Dosje</string>
 </resources>

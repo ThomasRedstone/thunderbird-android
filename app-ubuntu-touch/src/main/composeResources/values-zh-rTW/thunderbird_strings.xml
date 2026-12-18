@@ -10,6 +10,16 @@
     <string name="ut_action_remove_star">移除星號</string>
     <string name="ut_action_search">搜尋</string>
     <string name="ut_label_signature">簽名</string>
+    <string name="ut_lock_screen_app_name">應用程式名稱</string>
+    <string name="ut_lock_screen_everything">與解除螢幕鎖定時相同</string>
+    <string name="ut_lock_screen_message_count">新訊息總數</string>
+    <string name="ut_lock_screen_nothing">無螢幕鎖定通知</string>
+    <string name="ut_lock_screen_senders">訊息數及寄件人</string>
+    <string name="ut_lock_screen_title">螢幕鎖定通知</string>
+    <string name="ut_notify_label">新郵件通知</string>
+    <string name="ut_notify_summary">新郵件到達時在通知欄中顯示通知</string>
+    <string name="ut_switch_off">關</string>
+    <string name="ut_switch_on">開</string>
     <string name="ut_title_accounts">帳號</string>
     <string name="ut_title_folders">信件匣</string>
 </resources>

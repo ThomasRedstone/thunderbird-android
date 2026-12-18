@@ -11,6 +11,16 @@
     <string name="ut_action_search">Cuardaigh</string>
     <string name="ut_action_star">Réalta</string>
     <string name="ut_label_signature">Síniú</string>
+    <string name="ut_lock_screen_app_name">Ainm an fheidhmchláir</string>
+    <string name="ut_lock_screen_everything">Mar an gcéanna nuair a dhíghlasáil an scáileán</string>
+    <string name="ut_lock_screen_message_count">Líon nua teachtaireachtaí</string>
+    <string name="ut_lock_screen_nothing">Gan fógraí scáileáin glasála</string>
+    <string name="ut_lock_screen_senders">Líon na dteachtaireachtaí agus seoltóirí</string>
+    <string name="ut_lock_screen_title">Cuir Fógraí Scáileáin faoi Ghlas</string>
+    <string name="ut_notify_label">Fógraí poist nua</string>
+    <string name="ut_notify_summary">Tabhair fógra sa bharra stádais nuair a thagann an post</string>
+    <string name="ut_switch_off">As</string>
+    <string name="ut_switch_on">Ar</string>
     <string name="ut_title_accounts">Cuntais</string>
     <string name="ut_title_folders">Fillteáin</string>
 </resources>

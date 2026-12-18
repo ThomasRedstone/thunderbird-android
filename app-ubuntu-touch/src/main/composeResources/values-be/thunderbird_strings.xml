@@ -10,6 +10,16 @@
     <string name="ut_action_remove_star">Выдаліць адзнаку</string>
     <string name="ut_action_search">Пошук</string>
     <string name="ut_label_signature">Подпіс</string>
+    <string name="ut_lock_screen_app_name">Назва праграмы</string>
+    <string name="ut_lock_screen_everything">Як без блакавання</string>
+    <string name="ut_lock_screen_message_count">Колькасць новых лістоў</string>
+    <string name="ut_lock_screen_nothing">Прыбраць з экрана блакавання</string>
+    <string name="ut_lock_screen_senders">Лічыльнік лістоў і адпраўнікі</string>
+    <string name="ut_lock_screen_title">Апавяшчэнні на экране блакавання</string>
+    <string name="ut_notify_label">Атрыманне пошты</string>
+    <string name="ut_notify_summary">Паказваць на панэлі стану апавяшчэнні пра новую пошту</string>
+    <string name="ut_switch_off">Выкл</string>
+    <string name="ut_switch_on">Укл</string>
     <string name="ut_title_accounts">Акаўнты</string>
     <string name="ut_title_folders">Каталогі</string>
 </resources>

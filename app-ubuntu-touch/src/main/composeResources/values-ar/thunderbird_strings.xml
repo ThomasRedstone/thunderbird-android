@@ -10,6 +10,16 @@
     <string name="ut_action_remove_star">احذف النجمة</string>
     <string name="ut_action_search">ابحث</string>
     <string name="ut_label_signature">التوقيع</string>
+    <string name="ut_lock_screen_app_name">اسم التطبيق</string>
+    <string name="ut_lock_screen_everything">الشيء نفسه عندما تكون الشاشة غير مقفلة</string>
+    <string name="ut_lock_screen_message_count">عدد الرسائل الجديدة</string>
+    <string name="ut_lock_screen_nothing">لا إشعارات في قفل الشاشة</string>
+    <string name="ut_lock_screen_senders">تعداد الرسائل و المُرسِلين</string>
+    <string name="ut_lock_screen_title">إشعارات الشاشة المقفلة</string>
+    <string name="ut_notify_label">إشعارات البريد الجديد</string>
+    <string name="ut_notify_summary">إظهار إشعارات على شريط الحالة عند تلقي بريد جديد</string>
+    <string name="ut_switch_off">مُوقّف</string>
+    <string name="ut_switch_on">مُفعّل</string>
     <string name="ut_title_accounts">الحسابات</string>
     <string name="ut_title_folders">المجلدات</string>
 </resources>

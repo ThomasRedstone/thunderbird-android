@@ -10,6 +10,16 @@
     <string name="ut_action_remove_star">Poista tähti</string>
     <string name="ut_action_search">Etsi</string>
     <string name="ut_label_signature">Allekirjoitus</string>
+    <string name="ut_lock_screen_app_name">Sovelluksen nimi</string>
+    <string name="ut_lock_screen_everything">Sama kuin näytön ollessa lukittuna</string>
+    <string name="ut_lock_screen_message_count">Uusien viestien määrä</string>
+    <string name="ut_lock_screen_nothing">Ei lukitusnäytön ilmoituksia</string>
+    <string name="ut_lock_screen_senders">Viestien määrä ja lähettäjät</string>
+    <string name="ut_lock_screen_title">Lukitusnäytön ilmoitukset</string>
+    <string name="ut_notify_label">Saapuneiden viestien ilmoitukset</string>
+    <string name="ut_notify_summary">Näytä tilapalkissa ilmoitus uusista viesteistä</string>
+    <string name="ut_switch_off">Pois</string>
+    <string name="ut_switch_on">Päällä</string>
     <string name="ut_title_accounts">Tilit</string>
     <string name="ut_title_folders">Kansiot</string>
 </resources>

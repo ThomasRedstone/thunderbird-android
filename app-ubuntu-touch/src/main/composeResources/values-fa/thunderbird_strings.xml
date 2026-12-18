@@ -11,6 +11,16 @@
     <string name="ut_action_search">جستجو</string>
     <string name="ut_action_star">ستاره</string>
     <string name="ut_label_signature">امضا</string>
+    <string name="ut_lock_screen_app_name">نام برنامه</string>
+    <string name="ut_lock_screen_everything">همانند زمانی که صفحه قفل نیست</string>
+    <string name="ut_lock_screen_message_count">تعداد پیام‌های جدید</string>
+    <string name="ut_lock_screen_nothing">در صفحهٔ قفل آگاهیی نباشد</string>
+    <string name="ut_lock_screen_senders">تعداد پیام و فرستندگان</string>
+    <string name="ut_lock_screen_title">آگاهی‌های صفحهٔ قفل</string>
+    <string name="ut_notify_label">آگاهی‌های نامهٔ جدید</string>
+    <string name="ut_notify_summary">آگاهی در نپار وضعیت هنگام رسیدن نامه</string>
+    <string name="ut_switch_off">خاموش</string>
+    <string name="ut_switch_on">روشن</string>
     <string name="ut_title_accounts">حساب‌ها</string>
     <string name="ut_title_folders">پوشه‌ها</string>
 </resources>

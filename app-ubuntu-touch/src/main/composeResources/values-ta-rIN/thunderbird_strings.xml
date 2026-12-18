@@ -9,6 +9,16 @@
     <string name="ut_action_remove_star">நட்சத்திரம் கழி</string>
     <string name="ut_action_search">தேடு</string>
     <string name="ut_label_signature">கையொப்பம்</string>
+    <string name="ut_lock_screen_app_name">பயன்பாட்டு பெயர்</string>
+    <string name="ut_lock_screen_everything">திரை திறக்கப்படும் போது</string>
+    <string name="ut_lock_screen_message_count">புதிய செய்தி எண்ணிக்கை</string>
+    <string name="ut_lock_screen_nothing">பூட்டு திரை அறிவிப்புகள் இல்லை</string>
+    <string name="ut_lock_screen_senders">செய்தி எண்ணிக்கை மற்றும் அனுப்புநர்கள்</string>
+    <string name="ut_lock_screen_title">பூட்டு திரை அறிவிப்புகள்</string>
+    <string name="ut_notify_label">புதிய அஞ்சல் அறிவிப்புகள்</string>
+    <string name="ut_notify_summary">அஞ்சல் வரும்போது நிலை பட்டியில் அறிவிக்கவும்</string>
+    <string name="ut_switch_off">அணை</string>
+    <string name="ut_switch_on">ஆன்</string>
     <string name="ut_title_accounts">கணக்குகள்</string>
     <string name="ut_title_folders">கோப்புறைகள்</string>
 </resources>

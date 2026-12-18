@@ -11,6 +11,16 @@
     <string name="ut_action_search">Chercher</string>
     <string name="ut_action_star">Étoiler</string>
     <string name="ut_label_signature">Signature</string>
+    <string name="ut_lock_screen_app_name">Nom de l’application</string>
+    <string name="ut_lock_screen_everything">Identiques à celles de l’écran déverrouillé</string>
+    <string name="ut_lock_screen_message_count">Nombre de nouveaux courriels</string>
+    <string name="ut_lock_screen_nothing">Aucune notification si l’écran est verrouillé</string>
+    <string name="ut_lock_screen_senders">Nombre de courriels et expéditeurs</string>
+    <string name="ut_lock_screen_title">Notifications sur l’écran verrouillé</string>
+    <string name="ut_notify_label">Notifications de nouveaux courriels</string>
+    <string name="ut_notify_summary">Notification dans la barre d’état dès réception de courriels</string>
+    <string name="ut_switch_off">Désactiver</string>
+    <string name="ut_switch_on">Activer</string>
     <string name="ut_title_accounts">Comptes</string>
     <string name="ut_title_folders">Dossiers</string>
 </resources>

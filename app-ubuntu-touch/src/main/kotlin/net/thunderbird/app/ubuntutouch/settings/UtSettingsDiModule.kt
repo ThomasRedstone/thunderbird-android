@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.eygraber.uri.Uri
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import net.thunderbird.app.ubuntutouch.MailFolderRoleStore
 import net.thunderbird.app.ubuntutouch.mailDatabasePath
 import net.thunderbird.core.file.MimeType
 import net.thunderbird.core.file.MimeTypeResolver
@@ -27,6 +28,7 @@ internal val utSettingsDiModule = module {
 
     single { UtGeneralPreferences(mailDatabasePath().resolveSibling("general-settings")) }
     single { UtAccountSyncSettings(get()) }
+    single { UtFolderSettings(get(), MailFolderRoleStore(get(), get()), get(), get()) }
     single<AccountProfileRepository> { UtAccountProfileRepository(get(), get(), get()) }
     single<AvatarMonogramCreator> { DefaultAvatarMonogramCreator() }
     single<AvatarIconCatalog<AvatarIcon<ImageVector>>> { DefaultAvatarIconCatalog() }

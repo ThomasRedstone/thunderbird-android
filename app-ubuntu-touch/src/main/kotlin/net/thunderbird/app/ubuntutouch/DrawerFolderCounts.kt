@@ -6,8 +6,8 @@ import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.folder.FolderType
 import com.fsck.k9.mail.FolderType as RemoteFolderType
 
-/** A cached folder and how many of its cached messages are unread. */
-internal data class DrawerFolderCount(val folder: MailFolder, val unread: Int)
+/** A cached folder, how many of its cached messages are unread, and whether the user hid it from the drawer. */
+internal data class DrawerFolderCount(val folder: MailFolder, val unread: Int, val hidden: Boolean = false)
 
 /** Reads every account's cached folders and unread counts for the drawer, opened or not. */
 internal fun interface DrawerFolderCounts {
@@ -18,17 +18,24 @@ internal fun interface DrawerFolderCounts {
 internal class StoreDrawerFolderCounts(private val stores: UtMessageStoreProvider) : DrawerFolderCounts {
     override fun folders(account: AccountId): List<DrawerFolderCount> {
         val store = stores.get(account)
+        val shown = stores.foldersInDisplayOrder(account, includeHidden = false).map { it.first }.toSet()
         return stores.foldersInDisplayOrder(account).map { (id, folder) ->
-            DrawerFolderCount(folder, store.getUnreadMessageCount(id))
+            DrawerFolderCount(folder, store.getUnreadMessageCount(id), hidden = id !in shown)
         }
     }
 }
 
-/** The account's stored folders with their store ids, in Thunderbird's display order: Inbox, specials, the rest. */
-internal fun UtMessageStoreProvider.foldersInDisplayOrder(account: AccountId): List<Pair<Long, MailFolder>> {
+/**
+ * The account's stored folders with their store ids, in Thunderbird's display order: Inbox, specials, the rest.
+ * Folders the user hid in the folder settings are left out unless [includeHidden].
+ */
+internal fun UtMessageStoreProvider.foldersInDisplayOrder(
+    account: AccountId,
+    includeHidden: Boolean = true,
+): List<Pair<Long, MailFolder>> {
     val fromStore = get(account).getFolders(excludeLocalOnly = true) {
-        DisplayOrderFolder(it.id, it.serverIdOrThrow(), it.name, it.type.toDisplayType(), it.isInTopGroup)
-    }
+        DisplayOrderFolder(it.id, it.serverIdOrThrow(), it.name, it.type.toDisplayType(), it.isInTopGroup, it.isVisible)
+    }.filter { includeHidden || it.visible }
     val order = displayFolderOrder<DisplayOrderFolder>({ it.type }, { it.topGroup }, { it.name })
     return fromStore.sortedWith(order).map { it.id to MailFolder(it.serverId, it.name) }
 }
@@ -39,6 +46,7 @@ private class DisplayOrderFolder(
     val name: String,
     val type: FolderType,
     val topGroup: Boolean,
+    val visible: Boolean,
 )
 
 internal fun RemoteFolderType.toDisplayType(): FolderType = with(RemoteFolderTypeMapper) { toFolderType() }

@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch
 
 import assertk.assertThat
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
@@ -8,11 +9,17 @@ import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.mail.internet.BinaryTempFileBody
+import com.fsck.k9.mail.ssl.PlainSocketFactory
+import com.fsck.k9.mail.ssl.TrustedSocketFactory
+import com.fsck.k9.mail.ssl.createPlainSocket
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetup
+import java.net.Socket
 import java.security.KeyStore
 import java.util.Properties
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.test.assertFailsWith
 import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
@@ -70,11 +77,13 @@ class SharedSyncCutoverTest {
         BinaryTempFileBody.setTempDirectory(previousMimeDirectory)
     }
 
-    private fun engine(): UtSharedSync = buildUtSharedSync(
+    private fun engine(
+        sockets: TrustedSocketFactory = JvmTrustedSocketFactory(systemTrustManager(trustedCertificates)),
+    ): UtSharedSync = buildUtSharedSync(
         ut = accounts,
         stores = stores,
         database = database,
-        sockets = JvmTrustedSocketFactory(systemTrustManager(trustedCertificates)),
+        sockets = sockets,
         oauth = null,
         logger = logger,
         featureFlags = FeatureFlagProvider { net.thunderbird.core.featureflag.FeatureFlagResult.Disabled },
@@ -161,6 +170,126 @@ class SharedSyncCutoverTest {
     }
 
     @Test
+    fun `switch on syncs as many messages as the account visible limit when a folder has no limit of its own`() {
+        val testSubject = repository(engine())
+        testSubject.refresh(account.id, "INBOX")
+        // A folder with no limit of its own falls back to the sync default, which comes from the account setting.
+        stores.database(account.id).execute(false) { db -> db.execSQL("UPDATE folders SET visible_limit = -1") }
+        repeat(30) { deliver("Message $it", "Body") }
+        testSubject.refresh(account.id, "INBOX")
+        assertThat(testSubject.messages(account.id, "INBOX").size).isEqualTo(30)
+    }
+
+    @Test
+    fun `cancelling the operation while connecting closes the engine's connections and stops the sync`() {
+        deliver("Cancelled", "Body")
+        val operation = MailOperation()
+        val sockets = RecordingSockets(JvmTrustedSocketFactory(systemTrustManager(trustedCertificates))) {
+            operation.close()
+        }
+        val testSubject = repository(engine(sockets))
+        assertFailsWith<Exception> { testSubject.refresh(account.id, "INBOX", operation) }
+        assertThat(sockets.created.isNotEmpty()).isTrue()
+        assertThat(sockets.created.all { it.isClosed }).isTrue()
+        assertThat(testSubject.messages(account.id, "INBOX")).isEmpty()
+    }
+
+    @Test
+    fun `an operation cancelled before it starts never connects`() {
+        val operation = MailOperation().apply { close() }
+        val sockets = RecordingSockets(JvmTrustedSocketFactory(systemTrustManager(trustedCertificates)))
+        val testSubject = repository(engine(sockets))
+        assertFailsWith<MailOperationCancelledException> { testSubject.refresh(account.id, "INBOX", operation) }
+        assertThat(sockets.created).isEmpty()
+    }
+
+    @Test
+    fun `removing the account during a sync retires the operation and closes its connections`() {
+        deliver("Removed", "Body")
+        val sockets = RecordingSockets(JvmTrustedSocketFactory(systemTrustManager(trustedCertificates))) {
+            if (account.id in accounts.findAll().map { it.id }) accounts.delete(account.id)
+        }
+        val testSubject = repository(engine(sockets))
+        assertFailsWith<Exception> { testSubject.refresh(account.id, "INBOX", MailOperation()) }
+        assertThat(sockets.created.all { it.isClosed }).isTrue()
+    }
+
+    @Test
+    fun `an operation retired by account removal cannot continue and the account cannot be reopened`() {
+        val shared = engine()
+        val operation = shared.begin(account.id)
+        accounts.delete(account.id)
+        assertFailsWith<MailOperationCancelledException> { operation.ensureActive() }
+        operation.close()
+        assertFailsWith<IllegalStateException> { shared.begin(account.id) }
+    }
+
+    @Test
+    fun `an account removed before the sync starts is neither contacted nor written back to`() {
+        deliver("Gone", "Body")
+        val sockets = RecordingSockets(JvmTrustedSocketFactory(systemTrustManager(trustedCertificates)))
+        val shared = engine(sockets)
+        val operation = shared.begin(account.id)
+        accounts.delete(account.id)
+        assertFailsWith<MailOperationCancelledException> { operation.sync("INBOX") }
+        assertFailsWith<MailOperationCancelledException> { operation.applyFlag("INBOX", "1", Flag.SEEN, true, 1L) }
+        operation.close()
+        assertThat(sockets.created).isEmpty()
+    }
+
+    @Test
+    fun `a failed folder list refresh reaches the caller as the connection error`() {
+        val sockets = RecordingSockets(JvmTrustedSocketFactory(systemTrustManager(trustedCertificates))) {
+            throw java.io.IOException("unreachable fixture")
+        }
+        val testSubject = repository(engine(sockets))
+        val failure = assertFailsWith<Exception> { testSubject.refresh(account.id, "INBOX") }
+        val messages = generateSequence<Throwable>(failure) { it.cause }.mapNotNull { it.message }.toList()
+        assertThat(messages.any { "unreachable fixture" in it }).isTrue()
+    }
+
+    @Test
+    fun `a flag is refused when the server's live UIDVALIDITY differs from the one it was queued against`() {
+        deliver("Live", "Body")
+        val shared = engine()
+        val testSubject = repository(shared)
+        testSubject.refresh(account.id, "INBOX")
+        val uid = testSubject.messages(account.id, "INBOX").single().id
+        testSubject.changeFlag(account.id, "INBOX", uid, Flag.SEEN, true)
+        val queued = PendingFlagStore(database, stores).list(account.id).single()
+        shared.begin(account.id).use { operation ->
+            val failure = assertFailsWith<IllegalStateException> {
+                operation.applyFlag("INBOX", uid, Flag.SEEN, true, queued.uidValidity + 1)
+            }
+            assertThat(failure.message).isEqualTo("Mailbox identity changed; action retained for review")
+            withOracleInbox { folder ->
+                assertThat(folder.messages.all { !it.isSet(jakarta.mail.Flags.Flag.SEEN) }).isTrue()
+            }
+            operation.applyFlag("INBOX", uid, Flag.SEEN, true, queued.uidValidity)
+        }
+        withOracleInbox { folder ->
+            assertThat(folder.messages.single().isSet(jakarta.mail.Flags.Flag.SEEN)).isTrue()
+        }
+    }
+
+    @Test
+    fun `a folder without a new-mail baseline stays silent even if the engine has synced it before`() {
+        deliver("First", "Body")
+        val testSubject = repository(engine())
+        testSubject.refreshStartup(account.id, MailOperation())
+        // The UT session's record that the folder has synced is gone, so the next sync is a first.
+        stores.database(account.id).execute(false) { db ->
+            db.execSQL("DELETE FROM folder_extra_values WHERE name = ?", arrayOf("utNewMailBaseline"))
+        }
+        deliver("Second", "Body")
+        testSubject.refreshStartup(account.id, MailOperation())
+        assertThat(arrivals).isEmpty()
+        deliver("Third", "Body")
+        testSubject.refreshStartup(account.id, MailOperation())
+        assertThat(arrivals).isEqualTo(listOf(1))
+    }
+
+    @Test
     fun `switch off keeps the UT session path and never builds the engine`() {
         deliver("Actions", "Body")
         val testSubject = repository(null)
@@ -176,6 +305,25 @@ class SharedSyncCutoverTest {
         assertThat(sharedSyncEnabled { null }).isFalse()
         assertThat(sharedSyncEnabled { "1" }).isTrue()
         assertThat(sharedSyncEnabled { "0" }).isFalse()
+    }
+
+    /** Records every socket the engine opens; [onCreate] runs as each is created. */
+    private class RecordingSockets(
+        private val delegate: TrustedSocketFactory,
+        private val onCreate: () -> Unit = {},
+    ) : TrustedSocketFactory, PlainSocketFactory {
+        val created = CopyOnWriteArrayList<Socket>()
+
+        override fun createPlainSocket(): Socket = record(delegate.createPlainSocket())
+
+        override fun createSocket(socket: Socket?, host: String, port: Int, clientCertificateAlias: String?): Socket =
+            record(delegate.createSocket(socket, host, port, clientCertificateAlias))
+
+        private fun record(socket: Socket): Socket {
+            created += socket
+            onCreate()
+            return socket
+        }
     }
 
     private fun deliver(subject: String, body: String) {

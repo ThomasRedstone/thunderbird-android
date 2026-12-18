@@ -6,14 +6,17 @@ import app.k9mail.legacy.mailstore.MessageStoreManager
 import app.k9mail.legacy.message.controller.MessageReference
 import app.k9mail.legacy.message.controller.MessagingListener
 import com.fsck.k9.backend.BackendManager
+import com.fsck.k9.backend.api.Backend
 import com.fsck.k9.backend.api.BackendStorage
 import com.fsck.k9.backend.imap.ImapPushConfigProvider
 import com.fsck.k9.backends.DefaultImapBackendFactory
 import com.fsck.k9.backends.OAuth2TokenProviderCreator
+import com.fsck.k9.backends.toImapServerSettings
 import com.fsck.k9.controller.ControllerThreadSetup
 import com.fsck.k9.controller.MessagingController
 import com.fsck.k9.controller.SyncNotifier
 import com.fsck.k9.controller.SyncPolicy
+import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.power.PowerManager
 import com.fsck.k9.mail.power.WakeLock
@@ -21,6 +24,8 @@ import com.fsck.k9.mail.ssl.TrustedSocketFactory
 import com.fsck.k9.mail.store.imap.DefaultImapStoreFactory
 import com.fsck.k9.mail.store.imap.IdleRefreshManager
 import com.fsck.k9.mail.store.imap.IdleRefreshTimer
+import com.fsck.k9.mail.store.imap.ImapStore
+import com.fsck.k9.mail.store.imap.OpenMode
 import com.fsck.k9.mailstore.SyncLocalFolder
 import com.fsck.k9.mailstore.SyncLocalMessage
 import com.fsck.k9.mailstore.SyncMessageListCache
@@ -31,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.locks.ReentrantLock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -41,6 +47,7 @@ import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.Expunge
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
+import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.feature.account.AccountId
@@ -85,14 +92,10 @@ internal fun utLegacyAccount(account: UtMailAccount, passwords: AccountPasswords
 @Suppress("TooManyFunctions") // The full account manager contract; most members are unsupported.
 internal class UtLegacyAccounts(private val accounts: UtAccountManager) : LegacyAccountManager {
     private val cache = ConcurrentHashMap<AccountId, LegacyAccount>()
-    private val updates = ConcurrentHashMap<AccountId, AtomicInteger>()
 
     fun begin(id: AccountId) {
         cache.remove(id)
     }
-
-    /** How many times the engine has written back to [id]; it does so only after a folder list refresh succeeds. */
-    fun updateCount(id: AccountId): Int = updates[id]?.get() ?: 0
 
     override fun findById(accountId: AccountId): LegacyAccount? {
         val account = accounts.findById(accountId) ?: return null.also { cache.remove(accountId) }
@@ -111,7 +114,6 @@ internal class UtLegacyAccounts(private val accounts: UtAccountManager) : Legacy
         val current = findById(accountId) ?: return null
         val updated = transform(current)
         cache[accountId] = updated
-        updates.getOrPut(accountId) { AtomicInteger() }.incrementAndGet()
         return updated
     }
 
@@ -230,6 +232,70 @@ private object UtSyncPolicy : SyncPolicy {
     override val isDebug: Boolean = false
 }
 
+/** The connections and credentials one engine operation owns; closed when it ends, is cancelled or is retired. */
+internal class ActiveOperation(val sockets: CancellableSocketFactory, val resources: MailSessionResources) {
+    /** The one flag change the UT queue has asked the engine to apply; nothing else may reach the server. */
+    @Volatile var flagGuard: FlagGuard? = null
+
+    /** Why the guard refused the change, for the caller's error. */
+    @Volatile var rejection: String? = null
+}
+
+internal data class FlagGuard(
+    val folder: String,
+    val uid: String,
+    val flag: Flag,
+    val value: Boolean,
+    val uidValidity: Long,
+) {
+    fun describes(folderServerId: String, uids: List<String>, flag: Flag, value: Boolean): Boolean =
+        folder == folderServerId && uids == listOf(uid) && this.flag == flag && this.value == value
+}
+
+/**
+ * Applies the guarded flag change itself, in the same open of the folder that checks its live UIDVALIDITY, as the UT
+ * session does. Everything else is the engine's own backend. A change the guard does not describe is refused.
+ */
+private class GuardedFlagBackend(
+    private val delegate: Backend,
+    private val active: ActiveOperation,
+    private val imap: Lazy<ImapStore>,
+) : Backend by delegate {
+    override fun setFlag(folderServerId: String, messageServerIds: List<String>, flag: Flag, newState: Boolean) {
+        val guard = active.flagGuard
+        if (guard == null || !guard.describes(folderServerId, messageServerIds, flag, newState)) {
+            active.rejection = "Flag change not requested by the UT queue"
+            throw MessagingException(checkNotNull(active.rejection))
+        }
+        active.resources.ensureActive()
+        val remote = imap.value.getFolder(folderServerId)
+        try {
+            remote.open(OpenMode.READ_WRITE)
+            if (remote.getUidValidity() != guard.uidValidity) {
+                active.rejection = "Mailbox identity changed; action retained for review"
+                throw MessagingException(checkNotNull(active.rejection))
+            }
+            active.resources.ensureActive()
+            remote.setFlags(listOf(remote.getMessage(guard.uid)), setOf(flag), newState)
+        } finally {
+            remote.close()
+        }
+    }
+}
+
+/**
+ * The operations running on the engine, one per account at a time. The engine builds its backend lazily and from
+ * another thread, so it finds the running operation's sockets here instead of holding sockets of its own.
+ */
+internal class UtEngineConnections(val sockets: TrustedSocketFactory) {
+    val active = ConcurrentHashMap<AccountId, ActiveOperation>()
+    private val locks = ConcurrentHashMap<AccountId, ReentrantLock>()
+
+    fun lock(id: AccountId): ReentrantLock = locks.getOrPut(id) { ReentrantLock() }
+
+    fun current(id: AccountId): ActiveOperation = checkNotNull(active[id]) { "No mail operation in progress" }
+}
+
 /**
  * Thunderbird's [MessagingController] driving the UT account stores, behind [sharedSyncEnabled].
  *
@@ -238,7 +304,12 @@ private object UtSyncPolicy : SyncPolicy {
  * the controller from acting on its own: it is never asked to `checkMail` (that sends the outbox), and its
  * persisted pending commands are dropped before every call, because the UT flag queue (with its UIDVALIDITY guard)
  * is the only record of intent.
+ *
+ * Work happens inside an [Operation] from [begin]: it owns the operation's sockets, is cancelled with the caller's
+ * [MailOperation], and is retired by [UtAccountManager] when the account is removed or its credentials change,
+ * exactly as a [ForegroundMailSession] is.
  */
+@Suppress("LongParameterList")
 internal class UtSharedSync(
     private val controller: MessagingController,
     private val accounts: UtLegacyAccounts,
@@ -247,7 +318,8 @@ internal class UtSharedSync(
     private val localStores: UtSyncLocalStoreProvider,
     private val notifier: UtSyncNotifier,
     private val newMail: NewMailNotifier,
-    private val owned: List<AutoCloseable> = emptyList(),
+    private val backends: BackendManager,
+    private val connections: UtEngineConnections,
 ) : AutoCloseable {
     private val failures = ConcurrentHashMap<AccountId, String>()
     private val listener = Proxy.newProxyInstance(
@@ -274,44 +346,124 @@ internal class UtSharedSync(
         controller.listeners.add(listener)
     }
 
-    /** Start of one repository operation: re-reads the account's credentials. */
-    fun begin(id: AccountId) = accounts.begin(id)
-
-    fun refreshFolders(id: AccountId) {
-        dropEngineCommands(id)
-        val before = accounts.updateCount(id)
-        controller.refreshFolderListSynchronous(id)
-        // The engine logs and swallows failures; it writes the account back only when the refresh worked.
-        check(accounts.updateCount(id) != before) { "Folder list refresh failed" }
-    }
-
-    fun sync(id: AccountId, folder: String) {
-        dropEngineCommands(id)
-        failures.remove(id)
-        controller.synchronizeMailboxBlocking(id, folder)
-        failures.remove(id)?.let { error(it) }
-        val account = checkNotNull(ut.findById(id)) { "Account not found" }
-        stores.backendStorage(id).getFolder(folder).setFolderExtraString(CACHE_BINDING_KEY, mailCacheBinding(account))
-        val arrived = notifier.drain(id)
-        if (arrived > 0) newMail.newMail(id, account.displayName, arrived)
-    }
-
     /**
-     * Applies [flag] on the server through the engine. Call only after the caller's UIDVALIDITY guard has passed.
-     * Returns once the engine has run its queued command; throws if the server did not accept it, leaving nothing
-     * behind in the engine's own queue.
+     * Start of one repository operation: re-reads the account's credentials and opens fresh connections owned by
+     * [operation]. Waits for any other operation on the same account. Close the result when done.
      */
-    fun applyFlag(id: AccountId, folder: String, uid: String, flag: Flag, value: Boolean) {
-        val folderId = checkNotNull(stores.get(id).getFolderId(folder)) { "Folder absent from cache" }
-        dropEngineCommands(id)
-        controller.setFlag(id, folderId, uid, flag, value)
-        val done = CountDownLatch(1)
-        controller.putBackground("barrier", null) { done.countDown() }
-        val finished = done.await(BARRIER_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        val leftover = localStores.getInstance(id).pendingCommands
-        if (!finished || leftover.isNotEmpty()) {
+    fun begin(id: AccountId, operation: MailOperation = MailOperation()): Operation {
+        val lock = connections.lock(id)
+        lock.lock()
+        val sockets = CancellableSocketFactory(connections.sockets)
+        val resources = MailSessionResources(sockets)
+        try {
+            operation.register(resources)
+            operation.ensureActive()
+            val account = checkNotNull(ut.findById(id)) { "Account not found" }
+            ut.registerSession(account, resources)
+            resources.own(AutoCloseable { ut.releaseSession(resources) })
+            accounts.begin(id)
+            // Each operation gets a backend built over its own sockets; a cached one would hold the previous ones.
+            backends.removeBackend(id)
+            val active = ActiveOperation(sockets, resources)
+            connections.active[id] = active
+            return Operation(id, account, active, operation, lock)
+        } catch (@Suppress("TooGenericExceptionCaught") failure: Throwable) {
+            try {
+                resources.close()
+            } finally {
+                operation.release(resources)
+                lock.unlock()
+            }
+            throw failure
+        }
+    }
+
+    inner class Operation internal constructor(
+        private val id: AccountId,
+        private val account: UtMailAccount,
+        private val active: ActiveOperation,
+        private val operation: MailOperation,
+        private val lock: ReentrantLock,
+    ) : AutoCloseable {
+        fun ensureActive() {
+            active.resources.ensureActive()
+            operation.ensureActive()
+        }
+
+        fun refreshFolders() {
+            ensureActive()
             dropEngineCommands(id)
-            error("Server did not accept the flag change; action retained")
+            var failure: Exception? = null
+            controller.refreshFolderListSynchronous(id) { failure = it }
+            // A cancelled or retired operation reports that, not the connection error its closed sockets caused.
+            ensureActive()
+            failure?.let { throw it }
+        }
+
+        fun sync(folder: String) {
+            ensureActive()
+            dropEngineCommands(id)
+            failures.remove(id)
+            notifier.drain(id)
+            // Like the UT session: a folder's first completed sync only learns what is already there.
+            val baseline = StoredFolderBaseline(stores.backendStorage(id))
+            val established = baseline.isEstablished(folder)
+            controller.synchronizeMailboxBlocking(id, folder)
+            ensureActive()
+            failures.remove(id)?.let { error(it) }
+            // Serialised with account removal: nothing is written back for an account removed mid-sync.
+            ut.withCurrentAccount(account) {
+                ensureActive()
+                stores.backendStorage(id).getFolder(folder)
+                    .setFolderExtraString(CACHE_BINDING_KEY, mailCacheBinding(account))
+                if (!established) baseline.establish(folder)
+            }
+            val arrived = notifier.drain(id)
+            if (established && arrived > 0) newMail.newMail(id, account.displayName, arrived)
+        }
+
+        /**
+         * Applies [flag] on the server through the engine, refusing it if the folder's live UIDVALIDITY is no longer
+         * [uidValidity] (the generation the change was queued against).
+         * Returns once the engine has run its queued command;
+         * throws if the server did not accept it,
+         * leaving nothing behind in the engine's own queue.
+         */
+        fun applyFlag(folder: String, uid: String, flag: Flag, value: Boolean, uidValidity: Long) {
+            ensureActive()
+            active.rejection = null
+            active.flagGuard = FlagGuard(folder, uid, flag, value, uidValidity)
+            try {
+                applyGuardedFlag(folder, uid, flag, value)
+            } finally {
+                active.flagGuard = null
+            }
+        }
+
+        private fun applyGuardedFlag(folder: String, uid: String, flag: Flag, value: Boolean) {
+            val folderId = checkNotNull(stores.get(id).getFolderId(folder)) { "Folder absent from cache" }
+            dropEngineCommands(id)
+            controller.setFlag(id, folderId, uid, flag, value)
+            val done = CountDownLatch(1)
+            controller.putBackground("barrier", null) { done.countDown() }
+            val finished = done.await(BARRIER_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            ensureActive()
+            val leftover = localStores.getInstance(id).pendingCommands
+            if (!finished || leftover.isNotEmpty()) {
+                dropEngineCommands(id)
+                error(active.rejection ?: "Server did not accept the flag change; action retained")
+            }
+        }
+
+        override fun close() {
+            connections.active.remove(id, active)
+            backends.removeBackend(id)
+            try {
+                active.resources.close()
+            } finally {
+                operation.release(active.resources)
+                lock.unlock()
+            }
         }
     }
 
@@ -321,8 +473,8 @@ internal class UtSharedSync(
 
     override fun close() {
         controller.listeners.remove(listener)
+        connections.active.values.toList().forEach { runCatching { it.resources.close() } }
         controller.stop()
-        owned.asReversed().forEach { runCatching { it.close() } }
     }
 }
 
@@ -342,11 +494,20 @@ internal fun buildUtSharedSync(
     val uidPrefix = UtLocalMessageUidPrefixProvider()
     com.fsck.k9.controller.localMessageUidPrefixProvider = { uidPrefix.get() }
     val accounts = UtLegacyAccounts(ut)
-    val owned = mutableListOf<AutoCloseable>()
+    val connections = UtEngineConnections(sockets)
     val tokens = OAuth2TokenProviderCreator { id ->
         val account = checkNotNull(ut.findById(id)) { "Account not found" }
-        checkNotNull(oauth) { "OAuth authentication unavailable" }.tokenProvider(account)
-            .also { synchronized(owned) { owned += it } }
+        // Owned by the running operation, so it is released with it.
+        connections.current(id).resources.own(
+            checkNotNull(oauth) { "OAuth authentication unavailable" }.tokenProvider(account),
+        )
+    }
+
+    // Opened only for a guarded flag change, over the running operation's own sockets.
+    fun flagGuardStore(id: AccountId, active: ActiveOperation): ImapStore {
+        val settings = checkNotNull(accounts.findById(id)) { "Account not found" }.toImapServerSettings()
+        val provider = if (settings.authenticationType == AuthType.XOAUTH2) tokens.create(id) else null
+        return DefaultImapStoreFactory().create(settings, PreviewImapConfig, active.sockets, provider, logger)
     }
     val storage = object : BackendStorageFactory {
         override fun createBackendStorage(accountId: AccountId): BackendStorage {
@@ -359,19 +520,26 @@ internal fun buildUtSharedSync(
             )
         }
     }
-    val imap = DefaultImapBackendFactory(
-        accountManager = accounts,
-        powerManager = UtSyncPlatform,
-        idleRefreshManager = UtSyncPlatform,
-        backendStorageFactory = storage,
-        trustedSocketFactory = sockets,
-        oAuth2TokenProviderCreator = tokens,
-        clientInfoAppName = "Mail preview",
-        clientInfoAppVersion = "0.1",
-        logger = logger,
-        imapStoreFactory = DefaultImapStoreFactory(),
-    )
-    val backends = BackendManager(mapOf("imap" to imap as BackendFactory), accounts)
+    // A backend is built over the sockets of the operation running on its account; none runs, none is built.
+    val imap = object : BackendFactory {
+        override fun createBackend(accountId: AccountId): Backend {
+            val active = connections.current(accountId)
+            val backend = DefaultImapBackendFactory(
+                accountManager = accounts,
+                powerManager = UtSyncPlatform,
+                idleRefreshManager = UtSyncPlatform,
+                backendStorageFactory = storage,
+                trustedSocketFactory = connections.current(accountId).sockets,
+                oAuth2TokenProviderCreator = tokens,
+                clientInfoAppName = "Mail preview",
+                clientInfoAppVersion = "0.1",
+                logger = logger,
+                imapStoreFactory = DefaultImapStoreFactory(),
+            ).createBackend(accountId)
+            return GuardedFlagBackend(backend, active, lazy { flagGuardStore(accountId, active) })
+        }
+    }
+    val backends = BackendManager(mapOf("imap" to imap), accounts)
     val localStores = UtSyncLocalStoreProvider(stores)
     val notifier = UtSyncNotifier()
     val controller = MessagingController(
@@ -400,7 +568,7 @@ internal fun buildUtSharedSync(
         UtSyncPlatform,
         ControllerThreadSetup { },
     )
-    return UtSharedSync(controller, accounts, ut, stores, localStores, notifier, newMail, owned)
+    return UtSharedSync(controller, accounts, ut, stores, localStores, notifier, newMail, backends, connections)
 }
 
 /** Loaded only when [sharedSyncEnabled]; without it nothing here is constructed. */

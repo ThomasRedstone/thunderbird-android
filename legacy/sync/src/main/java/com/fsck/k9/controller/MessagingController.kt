@@ -342,11 +342,17 @@ class MessagingController(
         put("refreshFolderList", null) { refreshFolderListSynchronous(accountId) }
     }
 
-    fun refreshFolderListSynchronous(accountId: AccountId) {
+    /**
+     * Refreshes the folder list. Failures are logged and handled as notifications; a caller that needs to know about
+     * them passes [onFailure], which receives the exception (or the reason the refresh was skipped).
+     */
+    @JvmOverloads
+    fun refreshFolderListSynchronous(accountId: AccountId, onFailure: ((Exception) -> Unit)? = null) {
         try {
             if (isAuthenticationProblem(accountId, true)) {
                 logger.debug(TAG) { "Authentication will fail. Skip refreshing the folder list." }
                 handleAuthenticationFailure(accountId, true)
+                onFailure?.invoke(AuthenticationFailedException("Authentication will fail"))
                 return
             }
 
@@ -369,6 +375,7 @@ class MessagingController(
         } catch (e: Exception) {
             logger.error(TAG, e) { "Could not refresh folder list for account $accountId" }
             handleException(accountId, e)
+            onFailure?.invoke(e)
         }
     }
 
@@ -641,7 +648,7 @@ class MessagingController(
             account.getEarliestPollDate(),
             account.isSyncRemoteDeletions,
             account.maximumAutoDownloadMessageSize,
-            AccountDefaultsProvider.DEFAULT_VISIBLE_LIMIT,
+            account.displayCount.takeIf { it > 0 } ?: AccountDefaultsProvider.DEFAULT_VISIBLE_LIMIT,
             SYNC_FLAGS,
         )
     }

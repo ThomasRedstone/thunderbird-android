@@ -18,6 +18,10 @@ internal class UtAccountNotificationSettings(private val database: MailDatabase)
                 "account TEXT PRIMARY KEY NOT NULL, enabled INTEGER NOT NULL)",
         )
         database.execute(
+            "CREATE TABLE IF NOT EXISTS account_push_content(" +
+                "account TEXT PRIMARY KEY NOT NULL, enabled INTEGER NOT NULL)",
+        )
+        database.execute(
             "CREATE TABLE IF NOT EXISTS account_notified(" +
                 "account TEXT PRIMARY KEY NOT NULL, count INTEGER NOT NULL)",
         )
@@ -31,6 +35,27 @@ internal class UtAccountNotificationSettings(private val database: MailDatabase)
     fun setEnabled(id: AccountId, enabled: Boolean) {
         database.execute(
             """INSERT INTO account_notify(account,enabled) VALUES(?,?)
+                ON CONFLICT(account) DO UPDATE SET enabled=excluded.enabled""",
+            id.toString(),
+            if (enabled) 1 else 0,
+        )
+    }
+
+    /**
+     * "Show sender and subject in push notifications". Off unless turned on: the relay only puts them in the
+     * (end to end encrypted) push for accounts where this is on.
+     */
+    fun showsPushContent(id: AccountId): Boolean = pushContentChoices()[id.toString()] == true
+
+    /** Every account's choice, by account id string, for the relay registration. Blocking; IO callers only. */
+    fun pushContentChoices(): Map<String, Boolean> = database.query(
+        "SELECT account, enabled FROM account_push_content",
+        read = { getText(0) to (getLong(1) != 0L) },
+    ).toMap()
+
+    fun setShowsPushContent(id: AccountId, enabled: Boolean) {
+        database.execute(
+            """INSERT INTO account_push_content(account,enabled) VALUES(?,?)
                 ON CONFLICT(account) DO UPDATE SET enabled=excluded.enabled""",
             id.toString(),
             if (enabled) 1 else 0,

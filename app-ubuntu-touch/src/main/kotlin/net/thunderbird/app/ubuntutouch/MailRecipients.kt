@@ -10,7 +10,10 @@ import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat
 import net.thunderbird.feature.mail.message.composer.response.IdentityMatcher
+import net.thunderbird.feature.mail.message.composer.response.NonAsciiEmailAddressException
 import net.thunderbird.feature.mail.message.composer.response.ReplyToParser
+import net.thunderbird.feature.mail.message.composer.response.UserInputEmailAddressParser
+import net.thunderbird.feature.mail.message.composer.response.distinctByAddress
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderAddress
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderDateStyle
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRecipientFormatter
@@ -107,4 +110,24 @@ internal fun replyActions(message: Message, accountAddress: String?): ReplyActio
     val replyTo = parser.getRecipientsToReplyTo(message, matcher)
     val all = parser.getRecipientsToReplyAllTo(message, matcher)
     return replyActionsFor(replyTo.to.size, all.to.size, all.cc.size)
+}
+
+private val recipientFieldParser = UserInputEmailAddressParser(silentEngineLogger)
+
+/**
+ * The addresses typed into a To/Cc/Bcc field, parsed and filtered by Thunderbird's own
+ * [UserInputEmailAddressParser] and de-duplicated. A blank field is empty; text that has an entry the parser
+ * rejects (no domain, bad host, non-ASCII address) is an error rather than silently dropped.
+ */
+internal fun parseRecipientField(text: String): List<Address> {
+    if (text.isBlank()) return emptyList()
+    val parsed = try {
+        recipientFieldParser.parse(text)
+    } catch (e: NonAsciiEmailAddressException) {
+        throw IllegalArgumentException("Valid recipients are required", e)
+    }
+    require(parsed.isNotEmpty() && parsed.size == Address.parseUnencoded(text).size) {
+        "Valid recipients are required"
+    }
+    return parsed.distinctByAddress()
 }

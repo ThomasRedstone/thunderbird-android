@@ -1,7 +1,9 @@
 package net.thunderbird.app.ubuntutouch
 
+import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
 import java.util.Locale
 import kotlin.test.Test
@@ -65,5 +67,27 @@ class MailRecipientsTest {
         ).readerRecipientGroups("me@example.org")
 
         assertThat(groups.map { it.names }).isEqualTo(listOf(listOf("me"), listOf("a@example.org")))
+    }
+
+    @Test
+    fun `recipient field parses names and drops case-differing duplicates`() {
+        val addresses = parseRecipientField("Alice <a@example.org>, A@Example.org, b@example.org")
+
+        assertThat(addresses.map { it.address }).isEqualTo(listOf("a@example.org", "b@example.org"))
+    }
+
+    @Test
+    fun `blank recipient field is empty`() {
+        assertThat(parseRecipientField("  ")).isEqualTo(emptyList())
+    }
+
+    @Test
+    fun `recipient field with an entry that has no domain is rejected`() {
+        assertFailure { parseRecipientField("a@example.org, nodomain") }.isInstanceOf<IllegalArgumentException>()
+    }
+
+    @Test
+    fun `recipient field with a non-ASCII address is rejected`() {
+        assertFailure { parseRecipientField("ü@example.org") }.isInstanceOf<IllegalArgumentException>()
     }
 }

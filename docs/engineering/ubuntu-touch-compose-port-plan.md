@@ -50,8 +50,8 @@ Compose Desktop app reuses it instead of keeping local copies.
 
 ## Remaining steps, in order
 
-1. `HtmlQuoteCreator` and `InsertableHtmlContent` (need `HtmlConverter`, `DI`, `HTMLTag`).
-2. Recipient parsing/dedup beyond the validator; use it in UT `ComposerViewModel`.
+1. Done: `HtmlQuoteCreator` and `InsertableHtmlContent` are in the commonJvm source set (package `net.thunderbird.feature.mail.message.composer.response`). `HtmlQuoteCreator` is now an instance class taking `QuoteDateFormatter`, `QuoteResources` and a `Logger` instead of `DI.get`; `QuotedMessagePresenter` gets it from Koin. `HtmlConverter` and `HTMLTag` were already shared. UT does not use it yet: UT drafts quote the plain-text body only, so there is no HTML body to quote until HTML compose (step 6). A null sent date no longer breaks the HTML quote either.
+2. Done: `UserInputEmailAddressParser` (with `NonAsciiEmailAddressException` and `distinctByAddress`) moved from `legacy/ui` into commonJvm, tests included; `RecipientSelectView` uses it from there. UT `OutgoingMailStore.queue` replaced its own `Address.parse` checks with `parseRecipientField` (`MailRecipients.kt`), a thin adapter over the shared parser that rejects any entry the parser drops and de-duplicates by address. Behaviour change in UT: non-ASCII addresses are now rejected as on Android; duplicates are dropped. `ComposerViewModel` holds recipient text only and does no parsing, so it is unchanged.
 3. Done: UT `ResponseDraftFactory` now uses `ReplyToParser`, `ReplyThreading`, `TextQuoteCreator` and
    `QuoteDateFormatter`; its local copies are gone. UT supplies only adapters (`UtResponseAdapters.kt`): a
    `LegacyAccount` per UT account, a `List-Post` parser, `QuoteResources` and fixed general settings.

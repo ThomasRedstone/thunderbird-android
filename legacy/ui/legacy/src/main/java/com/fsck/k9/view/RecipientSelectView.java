@@ -51,6 +51,8 @@ import com.google.android.material.textview.MaterialTextView;
 import com.tokenautocomplete.TokenCompleteTextView;
 import de.hdodenhof.circleimageview.CircleImageView;
 import net.thunderbird.components.core.logging.Logger;
+import net.thunderbird.feature.mail.message.composer.response.NonAsciiEmailAddressException;
+import net.thunderbird.feature.mail.message.composer.response.UserInputEmailAddressParser;
 import net.thunderbird.core.preference.GeneralSettingsManager;
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListPreferencesManager;
 

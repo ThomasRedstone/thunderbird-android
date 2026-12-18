@@ -10,6 +10,7 @@ import com.fsck.k9.ui.helper.RelativeDateTimeFormatter
 import com.fsck.k9.view.MessageWebView.OnPageFinishedListener
 import kotlin.time.ExperimentalTime
 import net.thunderbird.core.android.account.LegacyAccount
+import net.thunderbird.feature.mail.message.composer.response.UserInputEmailAddressParser
 import net.thunderbird.feature.mail.message.reader.api.strategy.ReplyActionStrategy
 import org.koin.dsl.module
 

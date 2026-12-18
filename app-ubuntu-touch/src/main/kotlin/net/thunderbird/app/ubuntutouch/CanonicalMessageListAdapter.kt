@@ -5,11 +5,13 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
+import net.thunderbird.app.ubuntutouch.settings.toInteractionSettings
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.mail.message.list.domain.model.SortCriteria
 import net.thunderbird.feature.mail.message.list.domain.model.SortType
 import net.thunderbird.feature.mail.message.list.preferences.MessageListPreferences
+import net.thunderbird.feature.mail.message.list.preferences.actionsRequiringUserConfirmation
 import net.thunderbird.feature.mail.message.list.ui.format.formatMessageListDate
 import net.thunderbird.feature.mail.message.list.ui.state.Account
 import net.thunderbird.feature.mail.message.list.ui.state.ComposedAddressStyle
@@ -20,6 +22,8 @@ import net.thunderbird.feature.mail.message.list.ui.state.MessageListFooter
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListMetadata
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
 import net.thunderbird.feature.mail.message.list.ui.state.PaginationUi
+import net.thunderbird.feature.mail.message.list.ui.threading.groupedByThread
+import net.thunderbird.feature.mail.message.list.ui.threading.threadRow
 
 /**
  * Projects the existing protected cache's current folder into the canonical mobile list model, applying the
@@ -33,8 +37,8 @@ internal fun LiveMailState.canonicalMessageList(
     val (accountId, mailFolder) = context
     val owner = Account(accountId, Color.Unspecified)
     val selected = selection.keys
-    val items = messages.map { summary ->
-        MessageItemUi(
+    val rows = messages.map { summary ->
+        summary to MessageItemUi(
             state = if (summary.unread) MessageItemUi.State.Unread else MessageItemUi.State.Read,
             id = summary.id,
             messageReference = summary.id,
@@ -59,7 +63,8 @@ internal fun LiveMailState.canonicalMessageList(
             forwarded = false,
             selected = MailMessageKey(accountId, mailFolder.id, summary.id) in selected,
         )
-    }.toImmutableList()
+    }
+    val items = rows.visibleRows(options.groupConversations, thread).toImmutableList()
     val criteria = SortCriteria(
         sort.toCanonicalSortType(),
         if (sort in setOf(MailSort.NEWEST, MailSort.OLDEST)) null else SortType.DateDesc,
@@ -85,14 +90,34 @@ internal fun LiveMailState.canonicalMessageList(
 
 private fun UtMessageListSettings.toPreferences() = MessageListPreferences(
     density = density,
-    groupConversations = false,
+    groupConversations = groupConversations,
     showCorrespondentNames = true,
     showMessageAvatar = false,
     showFavouriteButton = showStars,
     senderAboveSubject = senderAboveSubject,
     excerptLines = 0,
     dateTimeFormat = dateTimeFormat,
+    actionRequiringUserConfirmation = toInteractionSettings().actionsRequiringUserConfirmation(),
 )
+
+/**
+ * The rows to list. Opening a thread lists that conversation's messages as they are; otherwise, with grouping on,
+ * each conversation of the folder is one row of its newest message carrying the thread count (see [threadRow]).
+ * Messages Thunderbird has not threaded stay single rows.
+ */
+private fun List<Pair<MailSummary, MessageItemUi>>.visibleRows(grouped: Boolean, thread: Long?): List<MessageItemUi> =
+    when {
+        thread != null -> filter { (summary, _) -> summary.threadRoot == thread }.map { it.second }
+
+        !grouped -> map { it.second }
+
+        else -> groupedByThread(
+            threadOf = { (summary, _) -> summary.threadRoot },
+            isNewer = { (candidate, _), (current, _) ->
+                (candidate.effectiveDate ?: Long.MIN_VALUE) > (current.effectiveDate ?: Long.MIN_VALUE)
+            },
+        ).map { group -> threadRow(group.representative.second, group.members.map { it.second }) }
+    }
 
 private fun MailSort.toCanonicalSortType(): SortType = when (this) {
     MailSort.NEWEST -> SortType.DateDesc

@@ -15,6 +15,8 @@ internal data class MailSummary(
     val unread: Boolean,
     val starred: Boolean = false,
     val effectiveDate: Long? = null,
+    /** Thunderbird's thread root for the message (its `threads` table); null or 0 when it is not threaded. */
+    val threadRoot: Long? = null,
 )
 internal data class MailContent(
     val summary: MailSummary,
@@ -189,6 +191,7 @@ internal class PersistentLiveMailRepository(
                 Flag.SEEN !in flags,
                 Flag.FLAGGED in flags,
                 message.messageDate,
+                message.threadRoot,
             )
         }
 

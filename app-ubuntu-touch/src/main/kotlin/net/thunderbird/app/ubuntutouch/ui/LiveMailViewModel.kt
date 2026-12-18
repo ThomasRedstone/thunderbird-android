@@ -85,6 +85,8 @@ internal data class LiveMailState(
     /** The open account's Archive and Trash folders, when it has them; bulk archive and delete file there. */
     val archiveFolder: String? = null,
     val trashFolder: String? = null,
+    /** The thread root whose messages the list shows instead of the folder's conversations; null shows the folder. */
+    val thread: Long? = null,
 ) {
     val searchAllFolders: Boolean get() = searchScope != CachedSearchScope.FOLDER
     override fun toString(): String = "LiveMailState(redacted)"
@@ -101,6 +103,9 @@ internal sealed interface LiveMailEvent {
     data class OpenAccount(val id: AccountId, val startup: Boolean = false, val folder: MailFolder? = null) :
         LiveMailEvent
     data class OpenFolder(val folder: MailFolder) : LiveMailEvent
+
+    /** Lists the messages of one conversation of the open folder; [Back] returns to the folder. */
+    data class OpenThread(val root: Long) : LiveMailEvent
 
     /** Lists every account's Inbox together; needs two accounts, as Thunderbird's unified inbox does. */
     data object OpenUnifiedInbox : LiveMailEvent
@@ -188,6 +193,7 @@ internal class LiveMailViewModel(
                         searchHits = emptyList(),
                         returnFolder = null,
                         returnAccount = null,
+                        thread = null,
                     ),
                     network = repository.neverChecked(checkNotNull(current.account), event.folder.id),
                 )
@@ -245,6 +251,8 @@ internal class LiveMailViewModel(
             notice = null,
         )
         when {
+            current.content == null && current.thread != null -> uiState = current.copy(thread = null, notice = null)
+
             current.content != null && restored.account != current.account -> load(restored)
 
             current.content == null && current.searchScope == CachedSearchScope.UNIFIED_INBOX ->

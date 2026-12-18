@@ -254,6 +254,10 @@ class MessageViewFragment :
                         when (effect) {
                             Effect.TriggerOnReplyAllListener -> onReplyAll()
                             Effect.TriggerOnReplyListener -> onReply(forceReplyAction = true)
+                            Effect.TriggerOnForwardListener -> onForward()
+                            Effect.TriggerOnToggleStarListener -> onToggleFlagged()
+                            // This sheet never offers paging on Android: the pager swipes between messages.
+                            Effect.TriggerOnPreviousListener, Effect.TriggerOnNextListener -> Unit
                         }
                     }
                     val state by stateHolder

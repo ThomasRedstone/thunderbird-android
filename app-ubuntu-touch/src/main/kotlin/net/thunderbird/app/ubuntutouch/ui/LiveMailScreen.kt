@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -23,6 +24,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toImmutableSet
 import net.thunderbird.app.ubuntutouch.CachedMailHit
 import net.thunderbird.app.ubuntutouch.CachedSearchScope
 import net.thunderbird.app.ubuntutouch.MAX_SEARCH_LENGTH
@@ -36,7 +38,6 @@ import net.thunderbird.app.ubuntutouch.MailSelectionControls
 import net.thunderbird.app.ubuntutouch.MailSort
 import net.thunderbird.app.ubuntutouch.MailSummary
 import net.thunderbird.app.ubuntutouch.MaliitKeyboard
-import net.thunderbird.app.ubuntutouch.ResponseMode
 import net.thunderbird.app.ubuntutouch.readerDate
 import net.thunderbird.app.ubuntutouch.readerRecipientGroups
 import net.thunderbird.app.ubuntutouch.readerRecipients
@@ -50,6 +51,7 @@ import net.thunderbird.app.ubuntutouch.responseMode
 import net.thunderbird.app.ubuntutouch.saveRequest
 import net.thunderbird.app.ubuntutouch.selectionLabel
 import net.thunderbird.app.ubuntutouch.spansAccounts
+import net.thunderbird.app.ubuntutouch.toLiveMailEvent
 import net.thunderbird.components.ui.bolt.atom.button.ButtonIcon
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.icon.Icons
@@ -62,12 +64,14 @@ import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
-import net.thunderbird.feature.mail.message.reader.api.domain.MessageReaderAction
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPage
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPageAction
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPageContent
+import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderViewContract
 import net.thunderbird.feature.mail.message.reader.api.ui.adjacentMessage
 import org.jetbrains.compose.resources.stringResource
+import net.thunderbird.feature.mail.message.reader.api.ui.readerActions
+import net.thunderbird.feature.mail.message.reader.impl.ui.molecule.DefaultMessageReaderBottomSheet
 
 @Composable
 @Suppress("LongMethod") // Routes the mailbox, folder, reader and source views within one screen.
@@ -166,32 +170,34 @@ private fun CachedReader(
     val next = adjacentMessage(ids, content.summary.id, 1)
     val saveRequest = state.saveRequest()
     val accountAddress = state.accounts.find { it.id == state.account }?.address
-    val (host, hostedAttachments) = rememberMailReaderHost(content) { effect ->
-        onEvent(LiveMailEvent.Respond(effect.responseMode()))
+    val onEffect by rememberUpdatedState { effect: MessageReaderViewContract.Effect ->
+        effect.toLiveMailEvent(content, previous, next)?.let(onEvent)
     }
+    val (host, hostedAttachments, showActions) = rememberMailReaderHost(content) { onEffect(it) }
+    val pageContent = MessageReaderPageContent(
+        subject = content.summary.subject,
+        sender = content.readerSender(),
+        body = content.body,
+        accountName = state.accounts.find { it.id == state.account }?.displayName,
+        recipients = content.readerRecipients(accountAddress),
+        recipientGroups = content.readerRecipientGroups(accountAddress),
+        date = content.readerDate(),
+        replyActions = content.replyActions,
+        complete = content.complete,
+        plainText = content.plainText,
+        unread = content.summary.unread,
+        starred = content.summary.starred,
+        previousAvailable = previous != null,
+        nextAvailable = next != null,
+        busy = state.busy,
+        attachments = hostedAttachments,
+    )
     Column(modifier) {
         ReaderTools(state, onSave, onMove, onEvent)
         MessageReaderPage(
-            MessageReaderPageContent(
-                subject = content.summary.subject,
-                sender = content.readerSender(),
-                body = content.body,
-                accountName = state.accounts.find { it.id == state.account }?.displayName,
-                recipients = content.readerRecipients(accountAddress),
-                recipientGroups = content.readerRecipientGroups(accountAddress),
-                date = content.readerDate(),
-                replyActions = content.replyActions,
-                complete = content.complete,
-                plainText = content.plainText,
-                unread = content.summary.unread,
-                starred = content.summary.starred,
-                previousAvailable = previous != null,
-                nextAvailable = next != null,
-                busy = state.busy,
-                attachments = hostedAttachments,
-            ),
+            pageContent,
             Modifier.weight(1f),
-            onAction = { action -> onReaderAction(action, content, previous, next, host, onEvent) },
+            onAction = { action -> onReaderAction(action, content, host, onEvent) },
             onAttachment = onSave?.let { save ->
                 { index ->
                     val attachment = content.attachments.getOrNull(index)
@@ -208,26 +214,27 @@ private fun CachedReader(
                 }
             },
         )
+        if (showActions) {
+            DefaultMessageReaderBottomSheet.Content(
+                actions = pageContent.readerActions().toImmutableSet(),
+                onClick = host::click,
+                onDismiss = host::closeActions,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
 private fun onReaderAction(
     action: MessageReaderPageAction,
     content: MailContent,
-    previous: String?,
-    next: String?,
     host: MailReaderHost,
     onEvent: (LiveMailEvent) -> Unit,
 ) {
     when (action) {
         MessageReaderPageAction.DOWNLOAD -> onEvent(LiveMailEvent.Download)
-        MessageReaderPageAction.REPLY -> host.click(MessageReaderAction.Reply)
-        MessageReaderPageAction.REPLY_ALL -> host.click(MessageReaderAction.ReplyAll)
-        MessageReaderPageAction.FORWARD -> onEvent(LiveMailEvent.Respond(ResponseMode.FORWARD))
         MessageReaderPageAction.TOGGLE_READ -> onEvent(LiveMailEvent.ChangeFlag(Flag.SEEN, content.summary.unread))
-        MessageReaderPageAction.TOGGLE_STAR -> onEvent(LiveMailEvent.ChangeFlag(Flag.FLAGGED, !content.summary.starred))
-        MessageReaderPageAction.PREVIOUS -> previous?.let { onEvent(LiveMailEvent.OpenMessage(it)) }
-        MessageReaderPageAction.NEXT -> next?.let { onEvent(LiveMailEvent.OpenMessage(it)) }
+        MessageReaderPageAction.OPEN_ACTIONS -> host.openActions()
     }
 }
 

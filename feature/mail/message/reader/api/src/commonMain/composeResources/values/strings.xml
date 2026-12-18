@@ -2,4 +2,11 @@
 <resources>
     <string name="reader_action_reply">Reply</string>
     <string name="reader_action_reply_all">Reply all</string>
+    <string name="attachment_unnamed_title">Unnamed attachment</string>
+    <string name="attachment_encrypted_title">Encrypted attachment</string>
+    <string name="reader_action_forward">Forward</string>
+    <string name="reader_action_star">Star message</string>
+    <string name="reader_action_unstar">Remove star</string>
+    <string name="reader_action_previous">Previous message</string>
+    <string name="reader_action_next">Next message</string>
 </resources>

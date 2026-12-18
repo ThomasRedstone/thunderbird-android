@@ -67,18 +67,20 @@ Tests: `ReaderRecipientsTest` (commonTest, run by `:feature:mail:message:reader:
 - Reply rules: `ReplyRecipients.kt` holds the `ReplyToParser` selection and the `LegacyReplyActionStrategy` decision. Both Android classes delegate. UT offers Reply / Reply all from the shared `MessageReaderAction` model and rules; it has no List-Post header cached, so lists reply to From.
 - Attachment size: `ReaderSize.kt` holds the `SizeFormatter` thresholds. Android picks its localized string from them. UT records the body size in `MailAttachmentInfo` and shows English text.
 - `MessageReaderViewModel` from `reader/impl` is hosted in `MailReaderHost`. It owns the attachment list and the Reply / Reply all effects. UT supplies `UtAttachmentViewInfoMapper` and the effect wiring. Server search still maps attachments directly, with no hosted model.
-- The bottom sheet and Forward, flags and paging stay in the UT page; the shared model has no such actions.
+- Attachment size: UT already records the decoded body size in `MailAttachmentInfo` from the store (`attachmentInfoWithSize`), so the size shows.
+
+## Also moved (fourth round)
+
+- Attachment card: the layout of androidMain `AttachmentCard` is now commonMain `AttachmentCardContent`. Android `AttachmentCard` is a thin wrapper passing its localized string resources; UT's reader draws attachments with the shared card (tap or download icon saves). The card shows no MIME type, as on Android.
+- Reader actions: `MessageReaderAction` gains Forward, Star, Unstar, Previous and Next, with new effects in `MessageReaderViewContract`. `availableReaderActions` (commonMain) decides what to offer: reply rules, Forward only with a complete plain-text body, Star or Unstar by flag state, paging only with a neighbour. UT shows `DefaultMessageReaderBottomSheet` from a "Message actions" button and maps the effects to its own reply, forward, flag and open-message events; paging ids come from the current list. Android's sheet set is unchanged (Reply, Reply all); its fragment handles the new effects but never receives paging ones.
 
 ## Not done
 
-- UT attachment sizes show nothing: `MailAttachmentInfo` has no size yet (`UNKNOWN_ATTACHMENT_SIZE`).
 - Identity matching in UT is by account address only; UT has no contact names.
 - `MessageViewFragment` and the XML header are untouched.
 
 ## Remaining steps, in order
 
-1. Split a commonMain composable out of androidMain `AttachmentCard` and use it for UT attachments.
-2. Add Forward, flag and paging to the shared action model, then show `MessageReaderBottomSheet` in UT.
-3. Crypto/status chips and the "show images" prompt: move the status model; UT's HTML viewer decides blocking.
-4. Multi-identity names and contact lookup behind an interface.
+1. Crypto/status chips and the "show images" prompt: move the status model; UT's HTML viewer decides blocking.
+2. Multi-identity names and contact lookup behind an interface.
 

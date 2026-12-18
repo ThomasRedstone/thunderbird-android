@@ -21,9 +21,9 @@ import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.feature.mail.message.reader.api.domain.MessageReaderAction
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRecipientGroup
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
-import net.thunderbird.feature.mail.message.reader.api.domain.toMessageReaderAction
+import net.thunderbird.feature.mail.message.reader.api.domain.availableReaderActions
 import net.thunderbird.feature.mail.message.reader.api.ui.attachment.AttachmentUiItem
-import org.jetbrains.compose.resources.stringResource
+import net.thunderbird.feature.mail.message.reader.api.ui.component.organism.AttachmentCardContent
 
 /** The platform host supplies content from its own account-scoped message repository. */
 data class MessageReaderPageContent(
@@ -51,20 +51,12 @@ data class MessageReaderPageContent(
     override fun toString(): String = "MessageReaderPageContent(redacted)"
 }
 
-private fun MessageReaderAction.toPageAction() = when (this) {
-    MessageReaderAction.Reply -> MessageReaderPageAction.REPLY
-    MessageReaderAction.ReplyAll -> MessageReaderPageAction.REPLY_ALL
-}
-
 enum class MessageReaderPageAction {
     DOWNLOAD,
-    REPLY,
-    REPLY_ALL,
-    FORWARD,
     TOGGLE_READ,
-    TOGGLE_STAR,
-    PREVIOUS,
-    NEXT,
+
+    /** The host shows its action sheet: [MessageReaderPageContent.readerActions] says what to offer. */
+    OPEN_ACTIONS,
 }
 
 /** Reader content shared by mobile hosts; actions and message loading stay with the host. */
@@ -94,37 +86,9 @@ fun MessageReaderPage(
                     { onAction(MessageReaderPageAction.TOGGLE_READ) },
                     enabled = !content.busy,
                 )
-                ButtonText(
-                    if (content.starred) "Remove star" else "Star message",
-                    { onAction(MessageReaderPageAction.TOGGLE_STAR) },
-                    enabled = !content.busy,
-                )
-            }
-            Row(Modifier.horizontalScroll(rememberScrollState())) {
-                val offered = content.replyActions?.let { listOfNotNull(it.defaultAction) + it.additionalActions }
-                for (action in listOf(MessageReaderAction.Reply, MessageReaderAction.ReplyAll)) {
-                    if (offered != null && offered.none { it.toMessageReaderAction() == action }) continue
-                    ButtonText(
-                        stringResource(action.label),
-                        { onAction(action.toPageAction()) },
-                        enabled = content.canRespond,
-                    )
-                }
-                ButtonText("Forward text", { onAction(MessageReaderPageAction.FORWARD) }, enabled = content.canRespond)
+                ButtonText("Message actions", { onAction(MessageReaderPageAction.OPEN_ACTIONS) })
             }
             if (!content.plainText) TextBodyLarge("Reply and forward require a cached plain-text body in this preview.")
-            Row {
-                ButtonText(
-                    "Previous message",
-                    { onAction(MessageReaderPageAction.PREVIOUS) },
-                    enabled = !content.busy && content.previousAvailable,
-                )
-                ButtonText(
-                    "Next message",
-                    { onAction(MessageReaderPageAction.NEXT) },
-                    enabled = !content.busy && content.nextAvailable,
-                )
-            }
         }
         SelectionContainer { TextBodyLarge(content.body) }
         ReaderAttachments(content, onAttachment)
@@ -155,20 +119,18 @@ private fun ReaderAttachments(content: MessageReaderPageContent, onAttachment: (
     } else if (content.attachments.isNotEmpty()) {
         TextBodyLarge("Attachments (${content.attachments.size})")
         content.attachments.forEachIndexed { index, attachment ->
-            val name = attachment.filename ?: "attachment"
-            if (onAttachment == null) {
-                TextBodyLarge(name)
-            } else {
-                ButtonText("Save $name", { onAttachment(index) }, enabled = !content.busy)
-            }
-            attachment.mimeType?.let { TextBodyLarge(it) }
-            if (attachment.formattedSize.isNotBlank()) TextBodyLarge(attachment.formattedSize)
+            val save = { if (!content.busy) onAttachment?.invoke(index) }
+            AttachmentCardContent(attachment = attachment, onClick = save, onDownloadClick = save)
         }
     }
 }
 
 private val MessageReaderPageContent.canRespond: Boolean
     get() = !busy && complete && plainText
+
+/** What the action sheet offers for this message, by Thunderbird's reply rules. */
+fun MessageReaderPageContent.readerActions(): Set<MessageReaderAction> =
+    availableReaderActions(replyActions, canRespond, starred, previousAvailable, nextAvailable, busy)
 
 /** Match the mobile reader's order to the current folder list; never cross a list boundary. */
 fun <T> adjacentMessage(messages: List<T>, current: T, offset: Int): T? {

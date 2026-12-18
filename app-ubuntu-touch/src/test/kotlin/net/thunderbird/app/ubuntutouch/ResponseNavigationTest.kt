@@ -80,6 +80,7 @@ class ResponseNavigationTest : ComposeUiTestHarness() {
             awaitText("Unread · Original\nSender")
             onNodeWithText("Unread · Original\nSender").performClick()
             awaitText("Cached source body")
+            onNodeWithText("Message actions").performClick()
             onNodeWithText("Reply").performClick()
             awaitText("Re: Original")
             onNodeWithText("Re: Original").assertIsDisplayed()

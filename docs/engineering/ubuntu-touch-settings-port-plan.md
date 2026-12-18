@@ -64,7 +64,6 @@ Not done:
 
 - Thunderbird has no shared signature screen, so the UT signature screen stays and is linked from the account page.
 - Folder roles stay in the mailbox move panel and are only linked in text.
-
 - Notifications screens stay hidden. Signature, folder-role and OAuth work are out of this slice.
 - The display and message list rows in `UtSettingsScreen` are still UT's own rows. Thunderbird has no shared Compose
   display settings screen to move (they are Android preference fragments), so only the stored model is shared. The

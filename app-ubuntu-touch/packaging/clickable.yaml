@@ -10,6 +10,7 @@ install_root_data:
   - mail-demo-push-helper
   - mail-demo.apparmor
   - mail-demo.desktop
+  - mail-demo.content-hub.json
   - mail-demo.svg
   - launch.sh
   - mail-demo

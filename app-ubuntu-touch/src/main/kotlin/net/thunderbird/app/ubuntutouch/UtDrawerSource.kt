@@ -35,6 +35,7 @@ import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.UnifiedD
  * turns it on at two accounts), the drawer also gets Thunderbird's unified account with its unified Inbox folder.
  * Folder ids are IMAP paths here, so each one gets a stable numeric id for the drawer's lifetime.
  */
+@Suppress("TooManyFunctions") // Implements the drawer's use cases as one source over the same state.
 internal class UtDrawerSource(private val counts: DrawerFolderCounts? = null) :
     UseCase.GetDisplayAccounts,
     UseCase.GetDisplayFoldersForAccount,

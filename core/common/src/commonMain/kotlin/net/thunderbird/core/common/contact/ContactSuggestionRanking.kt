@@ -10,10 +10,10 @@ fun compareContactRank(
     rightTimesContacted: Int,
     rightSortKey: String?,
 ): Int {
-    if (rightStarred != leftStarred) return if (rightStarred) 1 else -1
     val timesDiff = rightTimesContacted - leftTimesContacted
-    if (timesDiff != 0) return timesDiff
     return when {
+        rightStarred != leftStarred -> if (rightStarred) 1 else -1
+        timesDiff != 0 -> timesDiff
         leftSortKey == null && rightSortKey == null -> 0
         leftSortKey == null -> 1
         rightSortKey == null -> -1

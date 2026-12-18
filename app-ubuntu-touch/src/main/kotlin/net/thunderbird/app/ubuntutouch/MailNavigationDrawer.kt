@@ -56,14 +56,7 @@ internal fun MailNavigationDrawer(
         drawerContent = { closeDrawer ->
             ModalDrawerSheet {
                 DrawerView(
-                    drawerState = if (state.searchScope == CachedSearchScope.UNIFIED_INBOX) {
-                        FolderDrawerState(UnifiedAccountId, UnifiedDisplayFolder.idOf(FolderRole.INBOX))
-                    } else {
-                        FolderDrawerState(
-                            selectedAccountId = state.account,
-                            selectedFolderId = state.account?.let { source.drawerFolderId(it, state.folder) },
-                        )
-                    },
+                    drawerState = state.drawerState(source),
                     openAccount = { accountId ->
                         // The unified account only switches the drawer's folder list; its Inbox opens the list.
                         if (!current.busy && accountId != current.account && accountId != UnifiedAccountId) {
@@ -90,3 +83,13 @@ internal fun MailNavigationDrawer(
         content = content,
     )
 }
+
+private fun LiveMailState.drawerState(source: UtDrawerSource): FolderDrawerState =
+    if (searchScope == CachedSearchScope.UNIFIED_INBOX) {
+        FolderDrawerState(UnifiedAccountId, UnifiedDisplayFolder.idOf(FolderRole.INBOX))
+    } else {
+        FolderDrawerState(
+            selectedAccountId = account,
+            selectedFolderId = account?.let { source.drawerFolderId(it, folder) },
+        )
+    }

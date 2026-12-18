@@ -47,7 +47,6 @@ import net.thunderbird.app.ubuntutouch.replyActions
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_action_back
 import net.thunderbird.app.ubuntutouch.resources.ut_action_search
-import net.thunderbird.app.ubuntutouch.responseMode
 import net.thunderbird.app.ubuntutouch.saveRequest
 import net.thunderbird.app.ubuntutouch.selectionLabel
 import net.thunderbird.app.ubuntutouch.spansAccounts
@@ -69,9 +68,9 @@ import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPageActio
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPageContent
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderViewContract
 import net.thunderbird.feature.mail.message.reader.api.ui.adjacentMessage
-import org.jetbrains.compose.resources.stringResource
 import net.thunderbird.feature.mail.message.reader.api.ui.readerActions
 import net.thunderbird.feature.mail.message.reader.impl.ui.molecule.DefaultMessageReaderBottomSheet
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 @Suppress("LongMethod") // Routes the mailbox, folder, reader and source views within one screen.

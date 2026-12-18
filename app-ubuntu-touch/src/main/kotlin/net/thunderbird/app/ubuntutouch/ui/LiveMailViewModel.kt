@@ -158,10 +158,7 @@ internal class LiveMailViewModel(
             return
         }
         when (event) {
-            is LiveMailEvent.Sort -> if (current.isMessageList()) {
-                scopedSorts[checkNotNull(current.sortContext())] = event.sort
-                load(current.copy(sort = event.sort), action = event)
-            }
+            is LiveMailEvent.Sort -> sort(current, event)
 
             is LiveMailEvent.OpenAccount -> openAccount(event)
 
@@ -264,19 +261,28 @@ internal class LiveMailViewModel(
         }
     }
 
+    private fun sort(current: LiveMailState, event: LiveMailEvent.Sort) {
+        if (current.isMessageList()) {
+            scopedSorts[checkNotNull(current.sortContext())] = event.sort
+            load(current.copy(sort = event.sort), action = event)
+        }
+    }
+
+    private fun changeSearchScope(current: LiveMailState, event: LiveMailEvent.SearchScope) {
+        if (current.folder != null && current.content == null &&
+            current.searchScope != CachedSearchScope.UNIFIED_INBOX
+        ) {
+            load(current.copy(searchScope = event.scope, messages = emptyList(), searchHits = emptyList()))
+        }
+    }
+
     private fun handleActions(event: LiveMailEvent, current: LiveMailState): Boolean {
         when (event) {
             LiveMailEvent.ReloadCached -> load(current.forCachedReload(), action = event)
 
             is LiveMailEvent.Search -> search(current, event.query)
 
-            is LiveMailEvent.SearchScope -> if (current.folder != null && current.content == null &&
-                current.searchScope != CachedSearchScope.UNIFIED_INBOX
-            ) {
-                load(
-                    current.copy(searchScope = event.scope, messages = emptyList(), searchHits = emptyList()),
-                )
-            }
+            is LiveMailEvent.SearchScope -> changeSearchScope(current, event)
 
             is LiveMailEvent.OpenSearchResult -> openSearchResult(current, event.hit)
 
@@ -451,7 +457,8 @@ internal class LiveMailViewModel(
                 repository.refresh(account.id, repository.folderWithRole(account.id, FolderRole.INBOX)?.id, operation)
             } catch (exception: CancellationException) {
                 throw exception
-            } catch (exception: Exception) {
+            } catch (@Suppress("TooGenericExceptionCaught") exception: Exception) {
+                // Any account's failure is kept and rethrown after the other accounts have synced.
                 operation.ensureActive()
                 failure = failure ?: exception
             }

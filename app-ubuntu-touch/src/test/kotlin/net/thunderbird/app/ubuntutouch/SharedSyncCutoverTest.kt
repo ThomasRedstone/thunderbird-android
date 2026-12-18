@@ -303,9 +303,10 @@ class SharedSyncCutoverTest {
             assertThat(folder.messages.single().isSet(jakarta.mail.Flags.Flag.SEEN)).isTrue()
         }
         assertThat(engines.isEmpty()).isTrue()
-        assertThat(sharedSyncEnabled { null }).isFalse()
-        assertThat(sharedSyncEnabled { "1" }).isTrue()
-        assertThat(sharedSyncEnabled { "0" }).isFalse()
+        assertThat(sharedSyncEnabled(stored = true) { null }).isTrue()
+        assertThat(sharedSyncEnabled(stored = false) { null }).isFalse()
+        assertThat(sharedSyncEnabled(stored = false) { "1" }).isTrue()
+        assertThat(sharedSyncEnabled(stored = true) { "0" }).isFalse()
     }
 
     /** Records every socket the engine opens; [onCreate] runs as each is created. */

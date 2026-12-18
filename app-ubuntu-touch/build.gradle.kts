@@ -58,6 +58,8 @@ dependencies {
     implementation(projects.feature.account.common)
     implementation(projects.feature.account.oauth)
     implementation(projects.feature.account.setup)
+    implementation(projects.feature.account.edit)
+    implementation(projects.feature.account.server.settings)
     implementation(projects.feature.onboarding.main)
     implementation(projects.feature.onboarding.migration.api)
     implementation(projects.core.android.permissions)

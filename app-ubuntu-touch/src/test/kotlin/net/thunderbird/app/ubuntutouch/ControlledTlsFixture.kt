@@ -10,6 +10,8 @@ import java.security.KeyStore
 internal object ControlledTlsFixture {
     val trust: KeyStore
 
+    fun trusted(): JvmTrustedSocketFactory = JvmTrustedSocketFactory(systemTrustManager(trust))
+
     init {
         val material = Files.createTempDirectory("mail-controlled-tls-")
         val tls = StartTlsMaterial(material)

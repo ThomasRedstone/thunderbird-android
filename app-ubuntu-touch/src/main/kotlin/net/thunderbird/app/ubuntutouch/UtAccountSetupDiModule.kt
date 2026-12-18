@@ -4,7 +4,10 @@ import app.k9mail.autodiscovery.api.AutoDiscovery
 import app.k9mail.core.android.permissions.Permission
 import app.k9mail.core.android.permissions.PermissionChecker
 import app.k9mail.core.android.permissions.PermissionState
+import app.k9mail.feature.account.common.AccountCommonExternalContract.AccountStateLoader
 import app.k9mail.feature.account.common.domain.entity.Account
+import app.k9mail.feature.account.edit.AccountEditExternalContract.AccountServerSettingsUpdater
+import app.k9mail.feature.account.edit.featureAccountEditDiModule
 import app.k9mail.feature.account.oauth.OAuthSignInHost
 import app.k9mail.feature.account.setup.AccountSetupExternalContract.AccountCreator
 import app.k9mail.feature.account.setup.AccountSetupExternalContract.AccountCreator.AccountCreatorResult
@@ -128,8 +131,11 @@ private fun ServerSettings.withoutSecrets(): ServerSettings = copy(password = nu
 
 /** Bindings Thunderbird's onboarding and account setup wizard expect from their host app. */
 internal val utAccountSetupDiModule = module {
-    includes(featureAccountSetupDiModule, featureOnboardingMainDiModule)
+    includes(featureAccountSetupDiModule, featureOnboardingMainDiModule, featureAccountEditDiModule)
     single<AccountCreator> { UtAccountCreator(get(), get(), get(), identity = get()) }
+    // Thunderbird's edit-server-settings screens read and save through the UT account store.
+    single<AccountStateLoader> { UtAccountStateLoader(get()) }
+    single<AccountServerSettingsUpdater> { UtAccountServerSettingsUpdater(get()) }
     single<AccountOwnerNameProvider> { AccountOwnerNameProvider { null } }
     single<BrandNameProvider> {
         object : BrandNameProvider {

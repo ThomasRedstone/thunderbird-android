@@ -38,6 +38,7 @@ import net.thunderbird.app.ubuntutouch.MailSelectionControls
 import net.thunderbird.app.ubuntutouch.MailSort
 import net.thunderbird.app.ubuntutouch.MailSummary
 import net.thunderbird.app.ubuntutouch.MaliitKeyboard
+import net.thunderbird.app.ubuntutouch.canonicalMessageList
 import net.thunderbird.app.ubuntutouch.readerDate
 import net.thunderbird.app.ubuntutouch.readerRecipientGroups
 import net.thunderbird.app.ubuntutouch.readerRecipients
@@ -281,6 +282,8 @@ private fun MailMessageList(
     modifier: Modifier = Modifier,
 ) {
     var editing by rememberMaliitEditor("${state.account}/${state.folder?.id}", state.query, keyboard) {}
+    val canonicalListShown = messageListRenderer != null && state.query.isBlank() &&
+        state.canonicalMessageList() != null
     Column(modifier) {
         TextTitleLarge(
             when (state.searchScope) {
@@ -291,7 +294,9 @@ private fun MailMessageList(
             },
         )
         SearchAndSortControls(state, onEvent)
-        MailSelectionControls(state, onEvent)
+        // The shared list has its own selection (long press and Thunderbird's toolbar); these buttons serve the
+        // plain fallback list and cached search results only.
+        if (!canonicalListShown) MailSelectionControls(state, onEvent)
         TextFieldOutlined(
             value = editing,
             onValueChange = { editing = it.copy(text = it.text.take(MAX_SEARCH_LENGTH)) },

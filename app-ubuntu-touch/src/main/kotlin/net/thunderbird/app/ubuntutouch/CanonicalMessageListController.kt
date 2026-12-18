@@ -15,6 +15,7 @@ import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
 import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.app.ubuntutouch.ui.handleCanonicalMessageListEvent
+import net.thunderbird.app.ubuntutouch.ui.resolveSwipe
 import net.thunderbird.core.common.state.StateMachine
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.effect.MessageListEffect
@@ -67,8 +68,9 @@ internal class CanonicalMessageListController(
         }
     }
 
-    fun event(event: MessageListEvent, sourceFolder: Folder) {
+    fun event(raised: MessageListEvent, sourceFolder: Folder) {
         scope.launch {
+            val event = raised.resolveSwipe()
             val current = reducer.currentStateSnapshot
             val mailboxSnapshot = mailbox.value
             if (current.metadata.folder != sourceFolder ||

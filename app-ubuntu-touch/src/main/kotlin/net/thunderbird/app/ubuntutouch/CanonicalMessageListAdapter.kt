@@ -1,9 +1,6 @@
 package net.thunderbird.app.ubuntutouch
 
 import androidx.compose.ui.graphics.Color
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
@@ -16,6 +13,7 @@ import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.mail.message.list.domain.model.SortCriteria
 import net.thunderbird.feature.mail.message.list.domain.model.SortType
 import net.thunderbird.feature.mail.message.list.preferences.MessageListPreferences
+import net.thunderbird.feature.mail.message.list.ui.format.formatMessageListDate
 import net.thunderbird.feature.mail.message.list.ui.state.Account
 import net.thunderbird.feature.mail.message.list.ui.state.ComposedAddressStyle
 import net.thunderbird.feature.mail.message.list.ui.state.ComposedAddressUi
@@ -49,7 +47,7 @@ internal fun LiveMailState.canonicalMessageList(): MessageListState.LoadedMessag
             ),
             subject = summary.subject,
             excerpt = "",
-            formattedReceivedAt = summary.effectiveDate?.let(::formatMessageDate).orEmpty(),
+            formattedReceivedAt = summary.effectiveDate?.let { formatMessageListDate(it) }.orEmpty(),
             hasAttachments = false,
             starred = summary.starred,
             encrypted = false,
@@ -93,7 +91,3 @@ private fun MailSort.toCanonicalSortType(): SortType = when (this) {
     MailSort.UNREAD -> SortType.UnreadDesc
     MailSort.STARRED -> SortType.FlaggedDesc
 }
-
-private fun formatMessageDate(timestamp: Long): String = DateTimeFormatter.ofPattern("d MMM")
-    .withZone(ZoneId.systemDefault())
-    .format(Instant.ofEpochMilli(timestamp))

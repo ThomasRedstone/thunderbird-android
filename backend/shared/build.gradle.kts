@@ -10,6 +10,10 @@ dependencies {
 
     implementation(projects.core.common)
     implementation(projects.feature.account.api)
+
+    testImplementation(projects.core.android.account.fake)
+    testImplementation(projects.feature.account.fake)
+    testImplementation(projects.mail.testing)
 }
 
 codeCoverage {

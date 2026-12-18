@@ -232,7 +232,7 @@ class SharedSyncCutoverTest {
         val operation = shared.begin(account.id)
         accounts.delete(account.id)
         assertFailsWith<MailOperationCancelledException> { operation.sync("INBOX") }
-        assertFailsWith<MailOperationCancelledException> { operation.applyFlag("INBOX", "1", Flag.SEEN, true) }
+        assertFailsWith<MailOperationCancelledException> { operation.applyFlag("INBOX", "1", Flag.SEEN, true, 1L) }
         operation.close()
         assertThat(sockets.created).isEmpty()
     }
@@ -246,6 +246,30 @@ class SharedSyncCutoverTest {
         val failure = assertFailsWith<Exception> { testSubject.refresh(account.id, "INBOX") }
         val messages = generateSequence<Throwable>(failure) { it.cause }.mapNotNull { it.message }.toList()
         assertThat(messages.any { "unreachable fixture" in it }).isTrue()
+    }
+
+    @Test
+    fun `a flag is refused when the server's live UIDVALIDITY differs from the one it was queued against`() {
+        deliver("Live", "Body")
+        val shared = engine()
+        val testSubject = repository(shared)
+        testSubject.refresh(account.id, "INBOX")
+        val uid = testSubject.messages(account.id, "INBOX").single().id
+        testSubject.changeFlag(account.id, "INBOX", uid, Flag.SEEN, true)
+        val queued = PendingFlagStore(database, stores).list(account.id).single()
+        shared.begin(account.id).use { operation ->
+            val failure = assertFailsWith<IllegalStateException> {
+                operation.applyFlag("INBOX", uid, Flag.SEEN, true, queued.uidValidity + 1)
+            }
+            assertThat(failure.message).isEqualTo("Mailbox identity changed; action retained for review")
+            withOracleInbox { folder ->
+                assertThat(folder.messages.all { !it.isSet(jakarta.mail.Flags.Flag.SEEN) }).isTrue()
+            }
+            operation.applyFlag("INBOX", uid, Flag.SEEN, true, queued.uidValidity)
+        }
+        withOracleInbox { folder ->
+            assertThat(folder.messages.single().isSet(jakarta.mail.Flags.Flag.SEEN)).isTrue()
+        }
     }
 
     @Test

@@ -224,7 +224,7 @@ internal class PersistentLiveMailRepository(
             for (action in actions.list(account).filter { it.folder == folder }) {
                 engineOperation.ensureActive()
                 if (!actions.isCurrent(account, action)) continue
-                engineOperation.applyFlag(folder, action.uid, action.flag, action.enabled)
+                engineOperation.applyFlag(folder, action.uid, action.flag, action.enabled, action.uidValidity)
                 actions.acknowledge(account, action)
             }
             engineOperation.sync(folder)

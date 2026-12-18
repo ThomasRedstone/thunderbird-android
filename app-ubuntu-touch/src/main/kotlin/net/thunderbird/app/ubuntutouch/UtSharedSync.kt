@@ -11,10 +11,12 @@ import com.fsck.k9.backend.api.BackendStorage
 import com.fsck.k9.backend.imap.ImapPushConfigProvider
 import com.fsck.k9.backends.DefaultImapBackendFactory
 import com.fsck.k9.backends.OAuth2TokenProviderCreator
+import com.fsck.k9.backends.toImapServerSettings
 import com.fsck.k9.controller.ControllerThreadSetup
 import com.fsck.k9.controller.MessagingController
 import com.fsck.k9.controller.SyncNotifier
 import com.fsck.k9.controller.SyncPolicy
+import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.power.PowerManager
 import com.fsck.k9.mail.power.WakeLock
@@ -22,6 +24,8 @@ import com.fsck.k9.mail.ssl.TrustedSocketFactory
 import com.fsck.k9.mail.store.imap.DefaultImapStoreFactory
 import com.fsck.k9.mail.store.imap.IdleRefreshManager
 import com.fsck.k9.mail.store.imap.IdleRefreshTimer
+import com.fsck.k9.mail.store.imap.ImapStore
+import com.fsck.k9.mail.store.imap.OpenMode
 import com.fsck.k9.mailstore.SyncLocalFolder
 import com.fsck.k9.mailstore.SyncLocalMessage
 import com.fsck.k9.mailstore.SyncMessageListCache
@@ -43,6 +47,7 @@ import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.Expunge
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
+import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.feature.account.AccountId
@@ -228,7 +233,54 @@ private object UtSyncPolicy : SyncPolicy {
 }
 
 /** The connections and credentials one engine operation owns; closed when it ends, is cancelled or is retired. */
-internal class ActiveOperation(val sockets: CancellableSocketFactory, val resources: MailSessionResources)
+internal class ActiveOperation(val sockets: CancellableSocketFactory, val resources: MailSessionResources) {
+    /** The one flag change the UT queue has asked the engine to apply; nothing else may reach the server. */
+    @Volatile var flagGuard: FlagGuard? = null
+
+    /** Why the guard refused the change, for the caller's error. */
+    @Volatile var rejection: String? = null
+}
+
+internal data class FlagGuard(
+    val folder: String,
+    val uid: String,
+    val flag: Flag,
+    val value: Boolean,
+    val uidValidity: Long,
+)
+
+/**
+ * Applies the guarded flag change itself, in the same open of the folder that checks its live UIDVALIDITY, as the UT
+ * session does. Everything else is the engine's own backend. A change the guard does not describe is refused.
+ */
+private class GuardedFlagBackend(
+    private val delegate: Backend,
+    private val active: ActiveOperation,
+    private val imap: Lazy<ImapStore>,
+) : Backend by delegate {
+    override fun setFlag(folderServerId: String, messageServerIds: List<String>, flag: Flag, newState: Boolean) {
+        val guard = active.flagGuard
+        if (guard == null || guard.folder != folderServerId || messageServerIds != listOf(guard.uid) ||
+            guard.flag != flag || guard.value != newState
+        ) {
+            active.rejection = "Flag change not requested by the UT queue"
+            throw MessagingException(checkNotNull(active.rejection))
+        }
+        active.resources.ensureActive()
+        val remote = imap.value.getFolder(folderServerId)
+        try {
+            remote.open(OpenMode.READ_WRITE)
+            if (remote.getUidValidity() != guard.uidValidity) {
+                active.rejection = "Mailbox identity changed; action retained for review"
+                throw MessagingException(checkNotNull(active.rejection))
+            }
+            active.resources.ensureActive()
+            remote.setFlags(listOf(remote.getMessage(guard.uid)), setOf(flag), newState)
+        } finally {
+            remote.close()
+        }
+    }
+}
 
 /**
  * The operations running on the engine, one per account at a time. The engine builds its backend lazily and from
@@ -365,12 +417,22 @@ internal class UtSharedSync(
         }
 
         /**
-         * Applies [flag] on the server through the engine. Call only after the caller's UIDVALIDITY guard has
-         * passed. Returns once the engine has run its queued command; throws if the server did not accept it,
+         * Applies [flag] on the server through the engine, refusing it if the folder's live UIDVALIDITY is no longer
+         * [uidValidity] (the generation the change was queued against). Returns once the engine has run its queued command; throws if the server did not accept it,
          * leaving nothing behind in the engine's own queue.
          */
-        fun applyFlag(folder: String, uid: String, flag: Flag, value: Boolean) {
+        fun applyFlag(folder: String, uid: String, flag: Flag, value: Boolean, uidValidity: Long) {
             ensureActive()
+            active.rejection = null
+            active.flagGuard = FlagGuard(folder, uid, flag, value, uidValidity)
+            try {
+                applyGuardedFlag(folder, uid, flag, value)
+            } finally {
+                active.flagGuard = null
+            }
+        }
+
+        private fun applyGuardedFlag(folder: String, uid: String, flag: Flag, value: Boolean) {
             val folderId = checkNotNull(stores.get(id).getFolderId(folder)) { "Folder absent from cache" }
             dropEngineCommands(id)
             controller.setFlag(id, folderId, uid, flag, value)
@@ -381,7 +443,7 @@ internal class UtSharedSync(
             val leftover = localStores.getInstance(id).pendingCommands
             if (!finished || leftover.isNotEmpty()) {
                 dropEngineCommands(id)
-                error("Server did not accept the flag change; action retained")
+                error(active.rejection ?: "Server did not accept the flag change; action retained")
             }
         }
 
@@ -432,6 +494,13 @@ internal fun buildUtSharedSync(
             checkNotNull(oauth) { "OAuth authentication unavailable" }.tokenProvider(account),
         )
     }
+
+    // Opened only for a guarded flag change, over the running operation's own sockets.
+    fun flagGuardStore(id: AccountId, active: ActiveOperation): ImapStore {
+        val settings = checkNotNull(accounts.findById(id)) { "Account not found" }.toImapServerSettings()
+        val provider = if (settings.authenticationType == AuthType.XOAUTH2) tokens.create(id) else null
+        return DefaultImapStoreFactory().create(settings, PreviewImapConfig, active.sockets, provider, logger)
+    }
     val storage = object : BackendStorageFactory {
         override fun createBackendStorage(accountId: AccountId): BackendStorage {
             val account = checkNotNull(ut.findById(accountId)) { "Account not found" }
@@ -445,18 +514,22 @@ internal fun buildUtSharedSync(
     }
     // A backend is built over the sockets of the operation running on its account; none runs, none is built.
     val imap = object : BackendFactory {
-        override fun createBackend(accountId: AccountId): Backend = DefaultImapBackendFactory(
-            accountManager = accounts,
-            powerManager = UtSyncPlatform,
-            idleRefreshManager = UtSyncPlatform,
-            backendStorageFactory = storage,
-            trustedSocketFactory = connections.current(accountId).sockets,
-            oAuth2TokenProviderCreator = tokens,
-            clientInfoAppName = "Mail preview",
-            clientInfoAppVersion = "0.1",
-            logger = logger,
-            imapStoreFactory = DefaultImapStoreFactory(),
-        ).createBackend(accountId)
+        override fun createBackend(accountId: AccountId): Backend {
+            val active = connections.current(accountId)
+            val backend = DefaultImapBackendFactory(
+                accountManager = accounts,
+                powerManager = UtSyncPlatform,
+                idleRefreshManager = UtSyncPlatform,
+                backendStorageFactory = storage,
+                trustedSocketFactory = connections.current(accountId).sockets,
+                oAuth2TokenProviderCreator = tokens,
+                clientInfoAppName = "Mail preview",
+                clientInfoAppVersion = "0.1",
+                logger = logger,
+                imapStoreFactory = DefaultImapStoreFactory(),
+            ).createBackend(accountId)
+            return GuardedFlagBackend(backend, active, lazy { flagGuardStore(accountId, active) })
+        }
     }
     val backends = BackendManager(mapOf("imap" to imap), accounts)
     val localStores = UtSyncLocalStoreProvider(stores)

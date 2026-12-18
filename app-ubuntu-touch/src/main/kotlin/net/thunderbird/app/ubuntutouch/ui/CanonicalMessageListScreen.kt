@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import net.thunderbird.app.ubuntutouch.MailMessageKey
 import net.thunderbird.app.ubuntutouch.MailSelectionAction
+import net.thunderbird.app.ubuntutouch.RefileKind
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_action_mark_read
 import net.thunderbird.app.ubuntutouch.resources.ut_action_mark_unread
@@ -20,6 +21,7 @@ import net.thunderbird.feature.mail.message.list.ui.component.organism.starTarge
 import net.thunderbird.feature.mail.message.list.ui.component.rememberMessageListScope
 import net.thunderbird.feature.mail.message.list.ui.event.MessageItemEvent
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
+import net.thunderbird.feature.mail.message.list.ui.event.RefileEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageItemUi
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
 import org.jetbrains.compose.resources.stringResource
@@ -30,14 +32,19 @@ internal fun CanonicalMessageListScreen(
     dispatchEvent: (MessageListEvent) -> Unit,
     renderer: MessageListContract.MessageListScreenRenderer,
     modifier: Modifier = Modifier,
+    filings: CanonicalFilings = CanonicalFilings(),
+    onChooseMove: (Boolean) -> Unit = {},
+    onMoveTo: (String) -> Unit = {},
 ) {
     Column(modifier) {
-        // Thunderbird's selection toolbar replaces the old Select/Cancel buttons while selecting. Delete and archive
-        // stay hidden: the pending-action journal only records flag changes.
+        // Thunderbird's selection toolbar replaces the old Select/Cancel buttons while selecting. Delete, archive and
+        // move are listed per folder: each files through the move journal where the account has the folder.
         (canonical as? MessageListState.SelectingMessages)?.let { selecting ->
             MessageListSelectionBar(
                 state = selecting,
                 dispatchEvent = dispatchEvent,
+                available = filings.actions(),
+                onMove = { onChooseMove(true) },
                 labels = MessageListSelectionLabels(
                     markRead = stringResource(Res.string.ut_action_mark_read),
                     markUnread = stringResource(Res.string.ut_action_mark_unread),
@@ -45,6 +52,9 @@ internal fun CanonicalMessageListScreen(
                     unstar = stringResource(Res.string.ut_action_remove_star),
                 ),
             )
+        }
+        if (filings.picking) {
+            MoveTargetPicker(filings.targets, onMoveTo) { onChooseMove(false) }
         }
         with(renderer) {
             rememberMessageListScope().Render(
@@ -76,6 +86,8 @@ internal fun handleCanonicalMessageListEvent(
         MessageListEvent.ExitSelectionMode -> dispatch(LiveMailEvent.Selection(MailSelectionAction.Clear))
         MessageListEvent.EnterSelectionMode -> dispatch(LiveMailEvent.Selection(MailSelectionAction.Start))
         MessageListEvent.Refresh -> dispatch(LiveMailEvent.Refresh)
+        is RefileEvent.DeleteMessages -> mailbox.file(event.messages, RefileKind.DELETE, null, dispatch)
+        is RefileEvent.ArchiveMessages -> mailbox.file(event.messages, RefileKind.ARCHIVE, null, dispatch)
         else -> Unit
     }
 }
@@ -121,6 +133,9 @@ private fun LiveMailState.swipe(message: MessageItemUi, action: SwipeAction, dis
     when (action) {
         SwipeAction.ToggleRead -> queueFlag(listOf(message), Flag.SEEN, listOf(message).markAsReadTarget(), dispatch)
         SwipeAction.ToggleStar -> queueFlag(listOf(message), Flag.FLAGGED, listOf(message).starTarget(), dispatch)
+        SwipeAction.Delete -> file(listOf(message), RefileKind.DELETE, null, dispatch)
+        SwipeAction.Archive -> file(listOf(message), RefileKind.ARCHIVE, null, dispatch)
+        SwipeAction.Move -> chooseMoveFor(message, dispatch)
         else -> Unit
     }
 }
@@ -149,13 +164,50 @@ private fun LiveMailState.queueFlag(
     enabled: Boolean,
     dispatch: (LiveMailEvent) -> Unit,
 ) {
+    selectForRowAction(messages, dispatch) ?: return
+    dispatch(LiveMailEvent.Selection(MailSelectionAction.ApplyFlag(flag, enabled)))
+}
+
+/**
+ * A filing of [messages] for the journal: a row action selects its message first, a toolbar action applies to the
+ * selection the mailbox already mirrors. Whether Trash, Archive or the target exists is decided by the mailbox state.
+ */
+private fun LiveMailState.file(
+    messages: List<MessageItemUi>,
+    kind: RefileKind,
+    target: String?,
+    dispatch: (LiveMailEvent) -> Unit,
+) {
+    // Nothing is selected for a filing the open folder does not offer (no Trash or Archive, or already inside it).
+    val open = folder?.id
+    val destination = when (kind) {
+        RefileKind.DELETE -> trashFolder
+        RefileKind.ARCHIVE -> archiveFolder
+        RefileKind.MOVE -> target
+    }
+    if (destination == null || destination == open) return
+    selectForRowAction(messages, dispatch) ?: return
+    dispatch(LiveMailEvent.Selection(MailSelectionAction.Refile(kind, target)))
+}
+
+/** A move swipe selects its row and opens the folder picker; the choice then files the selection. */
+private fun LiveMailState.chooseMoveFor(message: MessageItemUi, dispatch: (LiveMailEvent) -> Unit) {
+    if (folders.none { it.id != folder?.id }) return
+    selectForRowAction(listOf(message), dispatch) ?: return
+    dispatch(LiveMailEvent.Selection(MailSelectionAction.ChooseMove(true)))
+}
+
+/** Selects [messages] when nothing is being selected; returns their keys, or null when the action must not run. */
+private fun LiveMailState.selectForRowAction(
+    messages: List<MessageItemUi>,
+    dispatch: (LiveMailEvent) -> Unit,
+): Set<MailMessageKey>? {
     val wanted = messages.mapNotNull(::keyFor).toSet()
-    if (wanted.isEmpty() || wanted.size != messages.size) return
     // While selecting, only the toolbar acts, on exactly the selection; a tap on one row is not a bulk action.
-    if (selection.active && selection.keys != wanted) return
-    if (!selection.active) {
+    val allowed = wanted.isNotEmpty() && wanted.size == messages.size && (!selection.active || selection.keys == wanted)
+    if (allowed && !selection.active) {
         dispatch(LiveMailEvent.Selection(MailSelectionAction.Start))
         wanted.forEach { key -> dispatch(LiveMailEvent.Selection(MailSelectionAction.Toggle(key))) }
     }
-    dispatch(LiveMailEvent.Selection(MailSelectionAction.ApplyFlag(flag, enabled)))
+    return wanted.takeIf { allowed }
 }

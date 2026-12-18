@@ -7,33 +7,43 @@ import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.list.domain.usecase.SwipeActionAccount
 import net.thunderbird.feature.mail.message.list.domain.usecase.buildSwipeActions
 
-/**
- * What the pending-action journal can do for a swipe: flag changes and selecting. Moves, deletes and archiving need
- * the guarded move flow, so Thunderbird's choices for those are turned off rather than offered and dropped.
- */
-private val JournalSwipeActions = setOf(
+/** Swipe actions that need no folder: flags, selecting, and the filings a host turns on per account. */
+private val BaseSwipeActions = setOf(
     SwipeAction.None,
     SwipeAction.ToggleSelection,
     SwipeAction.ToggleRead,
     SwipeAction.ToggleStar,
 )
 
-/** The cache has no archive folder role the swipe can use and keeps no per-protocol difference. */
-private class UtSwipeAccount(override val id: AccountId) : SwipeActionAccount {
+/** What filing the open folder allows: archive needs an archive folder, delete a Trash folder, move another folder. */
+internal data class UtSwipeFilings(
+    val archive: Boolean = false,
+    val delete: Boolean = false,
+    val move: Boolean = false,
+)
+
+/** Archive is only offered when the account has an archive folder; the cache keeps no per-protocol difference. */
+private class UtSwipeAccount(override val id: AccountId, override val hasArchiveFolder: Boolean) :
+    SwipeActionAccount {
     override val isPop3: Boolean = false
-    override val hasArchiveFolder: Boolean = false
 }
 
 /**
- * The swipe actions for [account]: Thunderbird's [defaults] resolved by the shared account rules, limited to what the
- * journal performs.
+ * The swipe actions for [account]: Thunderbird's [defaults] resolved by the shared account rules, limited to what UT
+ * performs: flags, selecting, and the [filings] the open folder allows.
  */
 internal fun utSwipeActions(
     account: AccountId,
     defaults: SwipeActions = INTERACTION_SETTINGS_DEFAULT_SWIPE_ACTION,
+    filings: UtSwipeFilings = UtSwipeFilings(),
 ): SwipeActions {
-    val resolved = buildSwipeActions(defaults, listOf(UtSwipeAccount(account)), false).getValue(account)
+    val resolved = buildSwipeActions(defaults, listOf(UtSwipeAccount(account, filings.archive)), false)
+        .getValue(account)
+    val allowed = BaseSwipeActions + setOfNotNull(
+        SwipeAction.Archive.takeIf { filings.archive },
+        SwipeAction.Delete.takeIf { filings.delete },
+        SwipeAction.Move.takeIf { filings.move },
+    )
+    fun SwipeAction.orNone() = if (this in allowed) this else SwipeAction.None
     return SwipeActions(resolved.leftAction.orNone(), resolved.rightAction.orNone())
 }
-
-private fun SwipeAction.orNone(): SwipeAction = if (this in JournalSwipeActions) this else SwipeAction.None

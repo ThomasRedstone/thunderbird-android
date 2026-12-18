@@ -9,6 +9,7 @@ import net.thunderbird.app.ubuntutouch.ui.CanonicalMessageListScreen
 import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.app.ubuntutouch.ui.SearchResultButton
+import net.thunderbird.app.ubuntutouch.ui.canonicalFilings
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
@@ -34,6 +35,11 @@ internal fun MailMessageRows(
                 onCanonicalEvent,
                 messageListRenderer,
                 modifier,
+                filings = state.canonicalFilings(),
+                onChooseMove = { onEvent(LiveMailEvent.Selection(MailSelectionAction.ChooseMove(it))) },
+                onMoveTo = { target ->
+                    onEvent(LiveMailEvent.Selection(MailSelectionAction.Refile(RefileKind.MOVE, target)))
+                },
             )
         }
     } else {

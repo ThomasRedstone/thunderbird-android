@@ -67,25 +67,32 @@ internal fun LiveMailState.canonicalMessageList(
     return MessageListState.LoadedMessages(
         metadata = MessageListMetadata(
             folder = Folder(mailFolder.id, owner, mailFolder.name, FolderType.REGULAR),
-            swipeActions = persistentMapOf(accountId to utSwipeActions(accountId)),
+            swipeActions = persistentMapOf(
+                accountId to utSwipeActions(
+                    accountId,
+                    filings = swipeFilings(mailFolder.id),
+                ),
+            ),
             sortCriteriaPerAccount = persistentMapOf(accountId to criteria),
             isActive = true,
             footer = MessageListFooter(showFooter = false),
             paging = PaginationUi(endReached = true),
         ),
-        preferences = MessageListPreferences(
-            density = options.density,
-            groupConversations = false,
-            showCorrespondentNames = true,
-            showMessageAvatar = false,
-            showFavouriteButton = options.showStars,
-            senderAboveSubject = options.senderAboveSubject,
-            excerptLines = 0,
-            dateTimeFormat = options.dateTimeFormat,
-        ),
+        preferences = options.toPreferences(),
         messages = items,
     )
 }
+
+private fun UtMessageListSettings.toPreferences() = MessageListPreferences(
+    density = density,
+    groupConversations = false,
+    showCorrespondentNames = true,
+    showMessageAvatar = false,
+    showFavouriteButton = showStars,
+    senderAboveSubject = senderAboveSubject,
+    excerptLines = 0,
+    dateTimeFormat = dateTimeFormat,
+)
 
 private fun MailSort.toCanonicalSortType(): SortType = when (this) {
     MailSort.NEWEST -> SortType.DateDesc
@@ -95,3 +102,10 @@ private fun MailSort.toCanonicalSortType(): SortType = when (this) {
     MailSort.UNREAD -> SortType.UnreadDesc
     MailSort.STARRED -> SortType.FlaggedDesc
 }
+
+/** Filings the open folder allows: not into the folder you are in, and delete only where Trash exists. */
+private fun LiveMailState.swipeFilings(openFolder: String) = UtSwipeFilings(
+    archive = archiveFolder != null && archiveFolder != openFolder,
+    delete = trashFolder != null && trashFolder != openFolder,
+    move = folders.any { it.id != openFolder },
+)

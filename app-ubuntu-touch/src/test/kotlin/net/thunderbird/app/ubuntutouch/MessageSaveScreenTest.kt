@@ -82,7 +82,7 @@ class MessageSaveScreenTest : ComposeUiTestHarness() {
         )
         val events = mutableListOf<MessageSaveEvent>()
         setContent { ThunderbirdBoltTheme { Surface { LiveMailScreen(state, onSave = events::add, onEvent = {}) } } }
-        onNodeWithText("Save second.bin").performScrollTo().performClick()
+        onNodeWithText("second.bin").performScrollTo().performClick()
         assertThat(events).isEqualTo(
             listOf(
                 MessageSaveEvent.PrepareAttachment(

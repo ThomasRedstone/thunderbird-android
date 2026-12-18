@@ -11,7 +11,7 @@ import org.junit.Test
 
 class MailReaderAttachmentsTest : ComposeUiTestHarness() {
     @Test
-    fun `reader shows attachment names and MIME types alongside message body`() = runComposeTest {
+    fun `reader shows attachment cards with names alongside message body`() = runComposeTest {
         setContent {
             ThunderbirdBoltTheme {
                 Surface { LiveMailScreen(state(complete = true), onEvent = {}) }
@@ -20,7 +20,6 @@ class MailReaderAttachmentsTest : ComposeUiTestHarness() {
         onNodeWithText("Cached body").assertIsDisplayed()
         onNodeWithText("Attachments (1)").assertIsDisplayed()
         onNodeWithText("café.bin").assertIsDisplayed()
-        onNodeWithText("application/octet-stream").assertIsDisplayed()
         onNodeWithText("Download the complete message to list attachments.").assertDoesNotExist()
     }
 

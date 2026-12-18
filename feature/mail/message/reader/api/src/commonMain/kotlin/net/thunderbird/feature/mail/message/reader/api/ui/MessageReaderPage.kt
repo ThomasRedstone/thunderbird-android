@@ -23,6 +23,7 @@ import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRecipientGro
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
 import net.thunderbird.feature.mail.message.reader.api.domain.toMessageReaderAction
 import net.thunderbird.feature.mail.message.reader.api.ui.attachment.AttachmentUiItem
+import net.thunderbird.feature.mail.message.reader.api.ui.component.organism.AttachmentCardContent
 import org.jetbrains.compose.resources.stringResource
 
 /** The platform host supplies content from its own account-scoped message repository. */
@@ -155,14 +156,8 @@ private fun ReaderAttachments(content: MessageReaderPageContent, onAttachment: (
     } else if (content.attachments.isNotEmpty()) {
         TextBodyLarge("Attachments (${content.attachments.size})")
         content.attachments.forEachIndexed { index, attachment ->
-            val name = attachment.filename ?: "attachment"
-            if (onAttachment == null) {
-                TextBodyLarge(name)
-            } else {
-                ButtonText("Save $name", { onAttachment(index) }, enabled = !content.busy)
-            }
-            attachment.mimeType?.let { TextBodyLarge(it) }
-            if (attachment.formattedSize.isNotBlank()) TextBodyLarge(attachment.formattedSize)
+            val save = { if (!content.busy) onAttachment?.invoke(index) }
+            AttachmentCardContent(attachment = attachment, onClick = save, onDownloadClick = save)
         }
     }
 }

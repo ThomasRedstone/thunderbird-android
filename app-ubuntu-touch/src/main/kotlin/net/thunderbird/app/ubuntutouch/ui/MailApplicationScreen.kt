@@ -45,6 +45,7 @@ import net.thunderbird.app.ubuntutouch.rememberCanonicalMessageListController
 import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
+import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
@@ -66,7 +67,7 @@ internal fun MailApplicationScreen(
     createServerSearch: (() -> ServerSearchViewModel)? = null,
     importRuntime: ContentImportRuntime? = null,
     hasAccounts: () -> Boolean = { true },
-    settings: (@Composable (onClose: () -> Unit) -> Unit)? = null,
+    settings: (@Composable (onClose: () -> Unit, fixPasswordOf: AccountId?) -> Unit)? = null,
     messageListOptions: StateFlow<UtMessageListSettings> = DefaultMessageListOptions,
 ) {
     val save = createSave?.let { loadOwnedMailModel(it)?.model }
@@ -82,6 +83,7 @@ internal fun MailApplicationScreen(
         mutableStateOf(if (hasAccounts()) MailDestination.MAILBOX else MailDestination.ONBOARDING)
     }
     var composeRequest by remember { mutableStateOf<ComposeRequest?>(null) }
+    var passwordFix by remember { mutableStateOf<AccountId?>(null) }
     var shareRequest by remember { mutableStateOf(emptyList<ImportedFile>()) }
     val shared = importRuntime?.inbox?.pending?.collectAsState()?.value.orEmpty()
     LaunchedEffect(shared) {
@@ -114,7 +116,10 @@ internal fun MailApplicationScreen(
             }
         }
 
-        MailDestination.SETTINGS -> settings?.invoke { destination = MailDestination.MAILBOX }
+        MailDestination.SETTINGS -> settings?.invoke({
+            passwordFix = null
+            destination = MailDestination.MAILBOX
+        }, passwordFix)
             ?: run { destination = MailDestination.MAILBOX }
 
         MailDestination.COMPOSE -> {
@@ -159,10 +164,17 @@ internal fun MailApplicationScreen(
                         state,
                         mailbox::event,
                         keyboard,
-                        MailboxNavigation({ destination = it }, {
-                            composeRequest = it
-                            destination = MailDestination.COMPOSE
-                        }),
+                        MailboxNavigation(
+                            { destination = it },
+                            {
+                                composeRequest = it
+                                destination = MailDestination.COMPOSE
+                            },
+                            {
+                                passwordFix = it
+                                destination = MailDestination.SETTINGS
+                            },
+                        ),
                         transfers,
                         messageListRenderer,
                         canonicalState,
@@ -196,7 +208,11 @@ private fun AccountsDestination(
     }
 }
 
-private class MailboxNavigation(val navigate: (MailDestination) -> Unit, val compose: (ComposeRequest) -> Unit)
+private class MailboxNavigation(
+    val navigate: (MailDestination) -> Unit,
+    val compose: (ComposeRequest) -> Unit,
+    val fixPassword: (AccountId) -> Unit,
+)
 private class MailboxTransfers(
     val save: MessageSaveState?,
     val saveEvent: (MessageSaveEvent) -> Unit,
@@ -300,6 +316,9 @@ private fun MailboxContent(
             openNavigation = openDrawer,
             onCompose = { navigation.navigate(MailDestination.COMPOSE) },
             banner = {
+                state.passwordRejected?.let { account ->
+                    ButtonText("Update password", { navigation.fixPassword(account) }, enabled = !state.busy)
+                }
                 if (saveState?.pending?.record != null || saveState?.notice != null) {
                     ButtonText("Review message transfer", panels.save)
                 }

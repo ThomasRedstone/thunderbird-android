@@ -102,7 +102,7 @@ fun main() {
                             createServerSearch = { koin.get<ServerSearchViewModel>() },
                             importRuntime = importRuntime,
                             hasAccounts = { koin.get<UtAccountManager>().findAll().isNotEmpty() },
-                            settings = { onClose ->
+                            settings = { onClose, fixPasswordOf ->
                                 UtSettingsScreen(
                                     accounts = koin.get(),
                                     preferences = preferences,
@@ -115,6 +115,7 @@ fun main() {
                                     onPushContentChange = {
                                         if (isUbuntuTouch) registerPushRelayInBackground(koin.get(), koin.get())
                                     },
+                                    fixPasswordOf = fixPasswordOf,
                                 )
                             },
                         )

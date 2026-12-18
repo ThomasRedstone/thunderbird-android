@@ -91,9 +91,12 @@ internal fun UtSettingsScreen(
     identityStore: UtIdentityStore,
     keyboard: MaliitKeyboard?,
     onPushContentChange: () -> Unit,
+    fixPasswordOf: AccountId? = null,
     modifier: Modifier = Modifier,
 ) {
-    var page by remember { mutableStateOf<SettingsPage>(SettingsPage.Root) }
+    var page by remember {
+        mutableStateOf<SettingsPage>(fixPasswordOf?.let { SettingsPage.IncomingServer(it) } ?: SettingsPage.Root)
+    }
     val theme by preferences.theme.collectAsState()
     val messageList by preferences.messageList.collectAsState()
     val lockScreen by preferences.lockScreenNotificationVisibility.collectAsState()

@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Bain réalta</string>
     <string name="ut_action_search">Cuardaigh</string>
     <string name="ut_action_star">Réalta</string>
+    <string name="ut_confirm_delete_no">Ní hea</string>
+    <string name="ut_confirm_delete_one">An bhfuil fonn ort an teachtaireacht seo a scriosadh?</string>
+    <string name="ut_confirm_delete_title">Deimhnigh scriosadh</string>
+    <string name="ut_confirm_delete_yes">Tá</string>
     <string name="ut_label_signature">Síniú</string>
     <string name="ut_lock_screen_app_name">Ainm an fheidhmchláir</string>
     <string name="ut_lock_screen_everything">Mar an gcéanna nuair a dhíghlasáil an scáileán</string>

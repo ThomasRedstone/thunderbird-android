@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">Thoir an cunntas air falbh</string>
     <string name="ut_action_remove_star">Thoir an rionnag air falbh</string>
     <string name="ut_action_search">Lorg sa phost</string>
+    <string name="ut_confirm_delete_no">Chan eil</string>
+    <string name="ut_confirm_delete_one">A bheil thu cinnteach gu bheil thu airson an teachdaireachd seo a sguabadh às?</string>
+    <string name="ut_confirm_delete_title">Dearbh an sguabadh às</string>
+    <string name="ut_confirm_delete_yes">Tha</string>
     <string name="ut_label_signature">An t-eàrr-sgrìobhadh</string>
     <string name="ut_lock_screen_app_name">Ainm na h-aplacaid</string>
     <string name="ut_lock_screen_everything">An aon rud nuair nach bi an sgrìn glaiste</string>

@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">Уклони налог</string>
     <string name="ut_action_remove_star">Уклони звездицу</string>
     <string name="ut_action_search">Претрага</string>
+    <string name="ut_confirm_delete_no">Не</string>
+    <string name="ut_confirm_delete_one">Желите ли заиста да избришете ову поруку?</string>
+    <string name="ut_confirm_delete_title">Потврда брисања</string>
+    <string name="ut_confirm_delete_yes">Да</string>
     <string name="ut_label_signature">Потпис</string>
     <string name="ut_lock_screen_app_name">Назив апликације</string>
     <string name="ut_lock_screen_everything">Исто као и када је откључан екран</string>

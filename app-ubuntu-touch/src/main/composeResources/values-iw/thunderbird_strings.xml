@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">הסר כוכב</string>
     <string name="ut_action_search">חיפוש</string>
     <string name="ut_action_star">כוכב</string>
+    <string name="ut_confirm_delete_no">לא</string>
+    <string name="ut_confirm_delete_one">אתה בטוח שאתה רוצה למחוק את ההודעה הזאת?</string>
+    <string name="ut_confirm_delete_title">אשר מחיקה</string>
+    <string name="ut_confirm_delete_yes">כן</string>
     <string name="ut_label_signature">חתימה</string>
     <string name="ut_lock_screen_app_name">שם אפליקציה</string>
     <string name="ut_lock_screen_everything">זהה למצב בו המסך אינו נעול</string>

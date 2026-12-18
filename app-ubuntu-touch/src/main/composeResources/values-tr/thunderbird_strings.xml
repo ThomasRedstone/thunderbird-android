@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Yıldızı kaldır</string>
     <string name="ut_action_search">Arama</string>
     <string name="ut_action_star">Yıldız</string>
+    <string name="ut_confirm_delete_no">Hayır</string>
+    <string name="ut_confirm_delete_one">Bu iletiyi silmek istiyor musunuz?</string>
+    <string name="ut_confirm_delete_title">Silmeyi onayla</string>
+    <string name="ut_confirm_delete_yes">Evet</string>
     <string name="ut_label_signature">İmza</string>
     <string name="ut_lock_screen_app_name">Uygulama adı</string>
     <string name="ut_lock_screen_everything">Ekran kilidi açıkken olduğu gibi</string>

@@ -21,5 +21,9 @@
   "ut_notify_label": { "module": "legacy/ui/legacy", "name": "account_settings_notify_label" },
   "ut_notify_summary": { "module": "legacy/ui/legacy", "name": "account_settings_notify_summary" },
   "ut_switch_on": { "module": "legacy/ui/legacy", "name": "switch_on" },
-  "ut_switch_off": { "module": "legacy/ui/legacy", "name": "switch_off" }
+  "ut_switch_off": { "module": "legacy/ui/legacy", "name": "switch_off" },
+  "ut_confirm_delete_title": { "module": "legacy/ui/legacy", "name": "dialog_confirm_delete_title" },
+  "ut_confirm_delete_one": { "module": "legacy/ui/legacy", "name": "dialog_confirm_delete_message" },
+  "ut_confirm_delete_yes": { "module": "legacy/ui/legacy", "name": "dialog_confirm_delete_confirm_button" },
+  "ut_confirm_delete_no": { "module": "legacy/ui/legacy", "name": "dialog_confirm_delete_cancel_button" }
 }

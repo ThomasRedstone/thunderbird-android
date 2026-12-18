@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">Odstrániť účet</string>
     <string name="ut_action_remove_star">Odstrániť hviezdičku</string>
     <string name="ut_action_search">Vyhľadať</string>
+    <string name="ut_confirm_delete_no">Nie</string>
+    <string name="ut_confirm_delete_one">Chcete vymazať túto správu?</string>
+    <string name="ut_confirm_delete_title">Potvrdiť vymazanie</string>
+    <string name="ut_confirm_delete_yes">Áno</string>
     <string name="ut_label_signature">Podpis</string>
     <string name="ut_lock_screen_app_name">Názov aplikácie</string>
     <string name="ut_lock_screen_everything">Rovnaké ako pri odomknutej obrazovke</string>

@@ -8,6 +8,10 @@
     <string name="ut_action_remove_account">Obriši račun</string>
     <string name="ut_action_remove_star">Ukloni zvjezdicu</string>
     <string name="ut_action_search">Pretraži</string>
+    <string name="ut_confirm_delete_no">Ne</string>
+    <string name="ut_confirm_delete_one">Da li želite obrisati ovu poruku?</string>
+    <string name="ut_confirm_delete_title">Potvrda brisanja</string>
+    <string name="ut_confirm_delete_yes">Da</string>
     <string name="ut_label_signature">Potpis</string>
     <string name="ut_lock_screen_app_name">Naziv aplikacije</string>
     <string name="ut_lock_screen_everything">Isto kao kod otključanog zaslona</string>

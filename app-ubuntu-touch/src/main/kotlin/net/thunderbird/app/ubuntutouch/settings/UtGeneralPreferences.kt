@@ -55,6 +55,9 @@ internal class UtGeneralPreferences(private val path: Path) {
                 DATE_FORMAT_KEY to value.dateTimeFormat.name,
                 SENDER_ABOVE_SUBJECT_KEY to value.senderAboveSubject.toString(),
                 SHOW_STARS_KEY to value.showStars.toString(),
+                THREADED_VIEW_KEY to value.groupConversations.toString(),
+                CONFIRM_DELETE_KEY to value.confirmDelete.toString(),
+                CONFIRM_DELETE_STARRED_KEY to value.confirmDeleteStarred.toString(),
             ),
         )
         mutableMessageList.value = value
@@ -93,6 +96,10 @@ internal class UtGeneralPreferences(private val path: Path) {
             senderAboveSubject = values[SENDER_ABOVE_SUBJECT_KEY]?.toBooleanStrictOrNull()
                 ?: defaults.senderAboveSubject,
             showStars = values[SHOW_STARS_KEY]?.toBooleanStrictOrNull() ?: defaults.showStars,
+            groupConversations = values[THREADED_VIEW_KEY]?.toBooleanStrictOrNull() ?: defaults.groupConversations,
+            confirmDelete = values[CONFIRM_DELETE_KEY]?.toBooleanStrictOrNull() ?: defaults.confirmDelete,
+            confirmDeleteStarred = values[CONFIRM_DELETE_STARRED_KEY]?.toBooleanStrictOrNull()
+                ?: defaults.confirmDeleteStarred,
         )
     }
 
@@ -115,6 +122,11 @@ internal class UtGeneralPreferences(private val path: Path) {
         const val DATE_FORMAT_KEY = "dateFormat"
         const val SENDER_ABOVE_SUBJECT_KEY = "senderAboveSubject"
         const val SHOW_STARS_KEY = "showStars"
+
+        // Thunderbird's own preference keys (DisplayInboxSettingKey, InteractionSettingKey).
+        const val THREADED_VIEW_KEY = "isThreadedViewEnabled"
+        const val CONFIRM_DELETE_KEY = "confirmDelete"
+        const val CONFIRM_DELETE_STARRED_KEY = "confirmDeleteStarred"
         const val SHARED_SYNC_KEY = "sharedSync"
     }
 }

@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Ster verwijderen</string>
     <string name="ut_action_search">Zoeken</string>
     <string name="ut_action_star">Ster</string>
+    <string name="ut_confirm_delete_no">Nee</string>
+    <string name="ut_confirm_delete_one">Wilt u dit bericht verwijderen?</string>
+    <string name="ut_confirm_delete_title">Verwijderen bevestigen</string>
+    <string name="ut_confirm_delete_yes">Ja</string>
     <string name="ut_label_signature">Handtekening</string>
     <string name="ut_lock_screen_app_name">Applicatienaam</string>
     <string name="ut_lock_screen_everything">Hetzelfde. Ook na schermontgrendeling</string>

@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">Fjern konto</string>
     <string name="ut_action_remove_star">Fjern stjerne</string>
     <string name="ut_action_search">Søk</string>
+    <string name="ut_confirm_delete_no">Nei</string>
+    <string name="ut_confirm_delete_one">Vil du sletta denne meldinga?</string>
+    <string name="ut_confirm_delete_title">Stadfest sletting</string>
+    <string name="ut_confirm_delete_yes">Ja</string>
     <string name="ut_label_signature">Signatur</string>
     <string name="ut_lock_screen_app_name">Applikasjonsnamn</string>
     <string name="ut_lock_screen_everything">Same som når skjermen er opplåst</string>

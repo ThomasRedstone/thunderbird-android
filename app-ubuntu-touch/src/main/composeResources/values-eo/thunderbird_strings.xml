@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">Forigi konton</string>
     <string name="ut_action_remove_star">Malsteletigi</string>
     <string name="ut_action_search">Serĉi</string>
+    <string name="ut_confirm_delete_no">Ne</string>
+    <string name="ut_confirm_delete_one">Ĉu vi volas forigi tiun ĉi mesaĝon?</string>
+    <string name="ut_confirm_delete_title">Konfirmi forigon</string>
+    <string name="ut_confirm_delete_yes">Jes</string>
     <string name="ut_label_signature">Subskribo</string>
     <string name="ut_lock_screen_app_name">Aplikaĵa nomo</string>
     <string name="ut_lock_screen_everything">Same kiel sur malŝlosita ekrano</string>

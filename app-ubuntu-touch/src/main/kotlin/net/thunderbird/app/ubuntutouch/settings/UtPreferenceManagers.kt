@@ -2,8 +2,12 @@ package net.thunderbird.app.ubuntutouch.settings
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import net.thunderbird.core.preference.display.inboxSettings.DisplayInboxSettings
+import net.thunderbird.core.preference.display.inboxSettings.DisplayInboxSettingsPreferenceManager
 import net.thunderbird.core.preference.display.visualSettings.message.list.DisplayMessageListSettings
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListPreferencesManager
+import net.thunderbird.core.preference.interaction.InteractionSettings
+import net.thunderbird.core.preference.interaction.InteractionSettingsPreferenceManager
 import net.thunderbird.core.preference.notification.NotificationPreference
 import net.thunderbird.core.preference.notification.NotificationPreferenceManager
 
@@ -51,4 +55,54 @@ internal class UtNotificationPreferenceManager(
     override fun getConfigFlow(): Flow<NotificationPreference> = preferences.lockScreenNotificationVisibility.map {
         NotificationPreference(lockScreenNotificationVisibility = it)
     }
+}
+
+/**
+ * Thunderbird's inbox display manager over the same file: conversation grouping, stars and sender-above-subject are
+ * stored (conversation grouping under Thunderbird's `isThreadedViewEnabled` key); the rest read as defaults.
+ */
+internal class UtDisplayInboxSettingsPreferenceManager(
+    private val preferences: UtGeneralPreferences,
+) : DisplayInboxSettingsPreferenceManager {
+    override fun save(config: DisplayInboxSettings) {
+        preferences.setMessageList(
+            preferences.messageList.value.copy(
+                groupConversations = config.isThreadedViewEnabled,
+                showStars = config.isShowMessageListStars,
+                senderAboveSubject = config.isMessageListSenderAboveSubject,
+            ),
+        )
+    }
+
+    override fun getConfig(): DisplayInboxSettings = preferences.messageList.value.toInbox()
+
+    override fun getConfigFlow(): Flow<DisplayInboxSettings> = preferences.messageList.map { it.toInbox() }
+
+    private fun UtMessageListSettings.toInbox() = DisplayInboxSettings(
+        isShowMessageListStars = showStars,
+        isMessageListSenderAboveSubject = senderAboveSubject,
+        isThreadedViewEnabled = groupConversations,
+    )
+}
+
+/**
+ * Thunderbird's interaction settings manager over the same file. The delete confirmations are stored under their
+ * original keys; everything else reads as Thunderbird's default and is not stored.
+ */
+internal class UtInteractionSettingsPreferenceManager(
+    private val preferences: UtGeneralPreferences,
+) : InteractionSettingsPreferenceManager {
+    override fun save(config: InteractionSettings) {
+        preferences.setMessageList(
+            preferences.messageList.value.copy(
+                confirmDelete = config.isConfirmDelete,
+                confirmDeleteStarred = config.isConfirmDeleteStarred,
+            ),
+        )
+    }
+
+    override fun getConfig(): InteractionSettings = preferences.messageList.value.toInteractionSettings()
+
+    override fun getConfigFlow(): Flow<InteractionSettings> =
+        preferences.messageList.map { it.toInteractionSettings() }
 }

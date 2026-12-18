@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">スターをはずす</string>
     <string name="ut_action_search">検索</string>
     <string name="ut_action_star">スター</string>
+    <string name="ut_confirm_delete_no">いいえ</string>
+    <string name="ut_confirm_delete_one">このメッセージを削除しますか？</string>
+    <string name="ut_confirm_delete_title">削除するか確認してください</string>
+    <string name="ut_confirm_delete_yes">はい</string>
     <string name="ut_label_signature">署名</string>
     <string name="ut_lock_screen_app_name">アプリケーション名</string>
     <string name="ut_lock_screen_everything">画面ロックの解除後と同様</string>

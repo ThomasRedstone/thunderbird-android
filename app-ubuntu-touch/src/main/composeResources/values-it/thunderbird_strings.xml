@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Rimuovi stella</string>
     <string name="ut_action_search">Cerca</string>
     <string name="ut_action_star">Stella</string>
+    <string name="ut_confirm_delete_no">No</string>
+    <string name="ut_confirm_delete_one">Vuoi eliminare questo messaggio?</string>
+    <string name="ut_confirm_delete_title">Conferma eliminazione</string>
+    <string name="ut_confirm_delete_yes">Sì</string>
     <string name="ut_label_signature">Firma</string>
     <string name="ut_lock_screen_app_name">Nome applicazione</string>
     <string name="ut_lock_screen_everything">Come con schermo sbloccato</string>

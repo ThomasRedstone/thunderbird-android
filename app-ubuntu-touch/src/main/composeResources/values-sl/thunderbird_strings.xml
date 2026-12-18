@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Odstrani zvezdico</string>
     <string name="ut_action_search">Poišči</string>
     <string name="ut_action_star">Zvezdica</string>
+    <string name="ut_confirm_delete_no">Ne</string>
+    <string name="ut_confirm_delete_one">Ali želite izbrisati to sporočilo?</string>
+    <string name="ut_confirm_delete_title">Potrditev brisanja</string>
+    <string name="ut_confirm_delete_yes">Da</string>
     <string name="ut_label_signature">Podpis</string>
     <string name="ut_lock_screen_app_name">Ime programa</string>
     <string name="ut_lock_screen_everything">Enako kot pri odklenjenem zaslonu</string>

@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Odebrat ☆</string>
     <string name="ut_action_search">Hledat</string>
     <string name="ut_action_star">Hvězdička</string>
+    <string name="ut_confirm_delete_no">Ne</string>
+    <string name="ut_confirm_delete_one">Chcete smazat tuto zprávu?</string>
+    <string name="ut_confirm_delete_title">Potvrzení mazání</string>
+    <string name="ut_confirm_delete_yes">Ano</string>
     <string name="ut_label_signature">Podpis</string>
     <string name="ut_lock_screen_app_name">Jméno aplikace</string>
     <string name="ut_lock_screen_everything">Stejné jako při odemčené obrazovce</string>

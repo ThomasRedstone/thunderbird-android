@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Hiqi yll</string>
     <string name="ut_action_search">Kërko</string>
     <string name="ut_action_star">Yll</string>
+    <string name="ut_confirm_delete_no">Jo</string>
+    <string name="ut_confirm_delete_one">Doni të fshihet ky mesazh?</string>
+    <string name="ut_confirm_delete_title">Ripohoni fshirjen</string>
+    <string name="ut_confirm_delete_yes">Po</string>
     <string name="ut_label_signature">Nënshkrim</string>
     <string name="ut_lock_screen_app_name">Emër aplikacioni</string>
     <string name="ut_lock_screen_everything">Njësoj si kur ekrani është i kyçur</string>

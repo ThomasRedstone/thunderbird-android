@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">Премахване на профил</string>
     <string name="ut_action_remove_star">Премахни звезда</string>
     <string name="ut_action_search">Търси</string>
+    <string name="ut_confirm_delete_no">Не</string>
+    <string name="ut_confirm_delete_one">Желаете ли да изтриете това съобщение?</string>
+    <string name="ut_confirm_delete_title">Потвърдете изтриването</string>
+    <string name="ut_confirm_delete_yes">Да</string>
     <string name="ut_label_signature">Подпис</string>
     <string name="ut_lock_screen_app_name">Име на програмата</string>
     <string name="ut_lock_screen_everything">Същото, както когато екранът е заключен</string>

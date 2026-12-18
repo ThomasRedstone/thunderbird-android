@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Ta bort stjärna</string>
     <string name="ut_action_search">Sök</string>
     <string name="ut_action_star">Stjärna</string>
+    <string name="ut_confirm_delete_no">Nej</string>
+    <string name="ut_confirm_delete_one">Vill du ta bort detta meddelande?</string>
+    <string name="ut_confirm_delete_title">Bekräfta borttagning</string>
+    <string name="ut_confirm_delete_yes">Ja</string>
     <string name="ut_label_signature">Signatur</string>
     <string name="ut_lock_screen_app_name">Applikationsnamn</string>
     <string name="ut_lock_screen_everything">Samma som när skärmen är olåst</string>

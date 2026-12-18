@@ -9,7 +9,9 @@ import net.thunderbird.app.ubuntutouch.mailDatabasePath
 import net.thunderbird.core.android.account.LegacyAccountRepository
 import net.thunderbird.core.file.MimeType
 import net.thunderbird.core.file.MimeTypeResolver
+import net.thunderbird.core.preference.display.inboxSettings.DisplayInboxSettingsPreferenceManager
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListPreferencesManager
+import net.thunderbird.core.preference.interaction.InteractionSettingsPreferenceManager
 import net.thunderbird.core.preference.notification.NotificationPreferenceManager
 import net.thunderbird.core.ui.setting.SettingViewProvider
 import net.thunderbird.core.ui.setting.dialog.DialogSettingViewProvider
@@ -32,6 +34,8 @@ internal val utSettingsDiModule = module {
 
     single { UtGeneralPreferences(mailDatabasePath().resolveSibling("general-settings")) }
     single<MessageListPreferencesManager> { UtMessageListPreferencesManager(get()) }
+    single<DisplayInboxSettingsPreferenceManager> { UtDisplayInboxSettingsPreferenceManager(get()) }
+    single<InteractionSettingsPreferenceManager> { UtInteractionSettingsPreferenceManager(get()) }
     single<NotificationPreferenceManager> { UtNotificationPreferenceManager(get()) }
     single { UtAccountSyncSettings(get()) }
     single { UtAccountNotificationSettings(get()) }

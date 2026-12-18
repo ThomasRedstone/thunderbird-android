@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Αφαίρεση αστεριού</string>
     <string name="ut_action_search">Αναζήτηση</string>
     <string name="ut_action_star">Αστέρι</string>
+    <string name="ut_confirm_delete_no">Όχι</string>
+    <string name="ut_confirm_delete_one">Θέλετε να διαγράψετε αυτό το μήνυμα;</string>
+    <string name="ut_confirm_delete_title">Επιβεβαίωση διαγραφής</string>
+    <string name="ut_confirm_delete_yes">Διαγραφή</string>
     <string name="ut_label_signature">Υπογραφή</string>
     <string name="ut_lock_screen_app_name">Όνομα εφαρμογής</string>
     <string name="ut_lock_screen_everything">Ομοίως με τότε που η οθόνη είναι ξεκλείδωτη</string>

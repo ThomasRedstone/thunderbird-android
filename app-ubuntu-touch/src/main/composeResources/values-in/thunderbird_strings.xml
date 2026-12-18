@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Hapus bintang</string>
     <string name="ut_action_search">Cari</string>
     <string name="ut_action_star">Bintang</string>
+    <string name="ut_confirm_delete_no">Tidak</string>
+    <string name="ut_confirm_delete_one">Anda ingin menghapus pesan ini?</string>
+    <string name="ut_confirm_delete_title">Konfirmasi penghapusan</string>
+    <string name="ut_confirm_delete_yes">Ya</string>
     <string name="ut_label_signature">Tanda tangan</string>
     <string name="ut_lock_screen_app_name">Nama aplikasi</string>
     <string name="ut_lock_screen_everything">Sama seperti saat layar tidak dikunci</string>

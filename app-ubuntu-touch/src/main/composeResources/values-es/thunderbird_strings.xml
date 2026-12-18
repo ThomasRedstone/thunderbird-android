@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">No marcar como destacado</string>
     <string name="ut_action_search">Buscar</string>
     <string name="ut_action_star">Destacar</string>
+    <string name="ut_confirm_delete_no">No</string>
+    <string name="ut_confirm_delete_one">¿Seguro que quieres borrar este correo?</string>
+    <string name="ut_confirm_delete_title">Confirmar borrado</string>
+    <string name="ut_confirm_delete_yes">Sí</string>
     <string name="ut_label_signature">Firma</string>
     <string name="ut_lock_screen_app_name">Nombre de la aplicación</string>
     <string name="ut_lock_screen_everything">Mismo comportamiento que al desbloquear</string>

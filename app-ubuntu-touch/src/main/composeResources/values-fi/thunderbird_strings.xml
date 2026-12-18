@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">Poista tili</string>
     <string name="ut_action_remove_star">Poista tähti</string>
     <string name="ut_action_search">Etsi</string>
+    <string name="ut_confirm_delete_no">Ei</string>
+    <string name="ut_confirm_delete_one">Haluatko poistaa tämän viestin?</string>
+    <string name="ut_confirm_delete_title">Vahvista poisto</string>
+    <string name="ut_confirm_delete_yes">Kyllä</string>
     <string name="ut_label_signature">Allekirjoitus</string>
     <string name="ut_lock_screen_app_name">Sovelluksen nimi</string>
     <string name="ut_lock_screen_everything">Sama kuin näytön ollessa lukittuna</string>

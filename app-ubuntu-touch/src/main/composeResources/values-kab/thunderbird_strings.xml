@@ -6,6 +6,8 @@
     <string name="ut_action_cancel">Sefsex</string>
     <string name="ut_action_remove_account">Kkes amiḍan-a</string>
     <string name="ut_action_search">Nadi</string>
+    <string name="ut_confirm_delete_no">Uhu</string>
+    <string name="ut_confirm_delete_yes">Ih</string>
     <string name="ut_label_signature">Azmul</string>
     <string name="ut_title_accounts">Imiḍanen</string>
     <string name="ut_title_folders">Ikaramen</string>

@@ -207,7 +207,8 @@ internal class ForegroundMailSession(
         val established = baseline.isEstablished(folder)
         backend.sync(folder, SYNC_CONFIG, listener)
         listener.throwIfFailed()
-        if (!established) {
+        // Also first-sync-like: the server rebuilt the folder (new UIDVALIDITY), so Thunderbird refetched everything.
+        if (!established || !baseline.isCurrent(folder)) {
             baseline.establish(folder)
         } else if (listener.newMessages > 0) {
             newMail(folder, listener.newMessages)

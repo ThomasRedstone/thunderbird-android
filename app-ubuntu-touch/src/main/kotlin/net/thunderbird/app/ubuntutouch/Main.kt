@@ -161,7 +161,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single<OAuthBrowser> { if (isUbuntuTouch) LomiriOAuthBrowser() else DesktopOAuthBrowser() }
             single { OAuthAccountAuthorization(get(), get(), get(), get(), identity = get()) }
             factory { AccountSetupViewModel(get(), authorization = get(), providers = get()) }
-            single<NewMailNotifier> { newMailNotifier(isUbuntuTouch, get()) }
+            single<NewMailNotifier> { newMailNotifier(isUbuntuTouch, get(), get()) }
             single {
                 ForegroundMailSessionFactory(
                     get(),

@@ -6,6 +6,11 @@ import assertk.assertions.doesNotContain
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isTrue
+import com.fsck.k9.mail.FolderType
+import java.nio.file.Files
+import net.thunderbird.app.ubuntutouch.settings.UtAccountNotificationSettings
 import net.thunderbird.core.preference.LockScreenNotificationVisibility
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.notification.api.LockscreenNotificationAppearance
@@ -161,5 +166,134 @@ class NewMailNotifierTest {
         listener.syncNewMessage("INBOX", "2", isOldMessage = false)
         listener.syncNewMessage("INBOX", "3", isOldMessage = false)
         assertThat(listener.newMessages).isEqualTo(2)
+    }
+
+    @Test
+    fun emblemTotalSurvivesARestart() {
+        val counts = NotifiedCounts.inMemory()
+        PostalNewMailNotifier(fake, counts = counts).newMail(first, "Work", 3)
+
+        // A new process: a fresh notifier over the same stored counts.
+        val restarted = PostalNewMailNotifier(fake, counts = counts)
+        restarted.newMail(second, "Home", 1)
+        assertThat(posted.last().counter).isEqualTo(4)
+    }
+
+    @Test
+    fun clearingAfterARestartRecomputesFromStoredCounts() {
+        val counts = NotifiedCounts.inMemory()
+        PostalNewMailNotifier(fake, counts = counts).apply {
+            newMail(first, "Work", 3)
+            newMail(second, "Home", 2)
+        }
+        val counters = mutableListOf<Int>()
+        val client = object : PostalClient {
+            override fun post(card: PostalCard) = Unit
+            override fun setCounter(count: Int) {
+                counters += count
+            }
+        }
+        val restarted = PostalNewMailNotifier(client, counts = counts)
+        restarted.clear(first)
+        assertThat(counters).isEqualTo(listOf(2))
+        assertThat(counts.load().size).isEqualTo(1)
+    }
+
+    @Test
+    fun brokenCountStoreDoesNotStopNotifying() {
+        val broken = object : NotifiedCounts {
+            override fun load(): Map<String, Int> = error("db down")
+            override fun set(account: String, count: Int) = error("db down")
+            override fun remove(account: String) = error("db down")
+        }
+        val notifier = PostalNewMailNotifier(fake, counts = broken)
+        notifier.newMail(first, "Work", 2)
+        assertThat(posted.single().counter).isEqualTo(2)
+        notifier.clear(first)
+    }
+
+    @Test
+    fun accountWithNotificationsOffPostsNothingAndLeavesEmblem() {
+        val notifier = PostalNewMailNotifier(fake, enabled = { it == second })
+        notifier.newMail(first, "Work", 5)
+        assertThat(posted).isEmpty()
+        notifier.newMail(second, "Home", 1)
+        assertThat(posted.single().counter).isEqualTo(1)
+    }
+
+    @Test
+    fun storedCountsAndAccountSwitchSurviveReopeningTheDatabase() {
+        val path = Files.createTempDirectory("notify-settings").resolve("mail.sqlite")
+        try {
+            MailDatabase(path).use { database ->
+                val settings = UtAccountNotificationSettings(database)
+                assertThat(settings.isEnabled(first)).isTrue()
+                settings.setEnabled(first, false)
+                settings.set(first.toString(), 3)
+                settings.set(second.toString(), 1)
+                settings.set(first.toString(), 4)
+                settings.remove(second.toString())
+            }
+            MailDatabase(path).use { database ->
+                val settings = UtAccountNotificationSettings(database)
+                assertThat(settings.isEnabled(first)).isFalse()
+                assertThat(settings.isEnabled(second)).isTrue()
+                assertThat(settings.load()).isEqualTo(mapOf(first.toString() to 4))
+            }
+        } finally {
+            Files.deleteIfExists(path)
+            Files.deleteIfExists(path.resolveSibling("mail.sqlite-wal"))
+            Files.deleteIfExists(path.resolveSibling("mail.sqlite-shm"))
+            Files.deleteIfExists(path.parent)
+        }
+    }
+
+    private fun storageWithInbox(validity: Long?): DemoBackendStorage = DemoBackendStorage().also {
+        val inbox = DemoBackendFolder("INBOX", FolderType.INBOX)
+        validity?.let { v -> inbox.setFolderExtraNumber("imapUidValidity", v) }
+        it.folders["INBOX"] = inbox
+    }
+
+    @Test
+    fun baselineIsKeptWhileUidValidityIsUnchanged() {
+        val storage = storageWithInbox(7)
+        val baseline = StoredFolderBaseline(storage)
+        assertThat(baseline.isEstablished("INBOX")).isFalse()
+        baseline.establish("INBOX")
+        assertThat(baseline.isEstablished("INBOX")).isTrue()
+        assertThat(baseline.isCurrent("INBOX")).isTrue()
+    }
+
+    @Test
+    fun baselineIsStaleWhenTheServerRebuildsTheFolder() {
+        val storage = storageWithInbox(7)
+        val baseline = StoredFolderBaseline(storage)
+        baseline.establish("INBOX")
+
+        storage.getFolder("INBOX").setFolderExtraNumber("imapUidValidity", 8)
+        assertThat(baseline.isCurrent("INBOX")).isFalse()
+
+        // The caller treats that sync as a first one and re-baselines; later syncs count again.
+        baseline.establish("INBOX")
+        assertThat(baseline.isCurrent("INBOX")).isTrue()
+    }
+
+    @Test
+    fun baselineFromBeforeValidityWasRecordedAdoptsTheCurrentValue() {
+        val storage = storageWithInbox(9)
+        storage.getFolder("INBOX").setFolderExtraNumber("utNewMailBaseline", 1)
+        val baseline = StoredFolderBaseline(storage)
+        assertThat(baseline.isEstablished("INBOX")).isTrue()
+        assertThat(baseline.isCurrent("INBOX")).isTrue()
+
+        storage.getFolder("INBOX").setFolderExtraNumber("imapUidValidity", 10)
+        assertThat(baseline.isCurrent("INBOX")).isFalse()
+    }
+
+    @Test
+    fun baselineOfAFolderNotStoredYetIsNotEstablished() {
+        val baseline = StoredFolderBaseline(DemoBackendStorage())
+        assertThat(baseline.isEstablished("INBOX")).isFalse()
+        assertThat(baseline.isCurrent("INBOX")).isTrue()
     }
 }

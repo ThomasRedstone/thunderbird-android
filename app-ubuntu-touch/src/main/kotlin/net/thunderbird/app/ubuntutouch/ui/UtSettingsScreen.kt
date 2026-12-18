@@ -46,12 +46,12 @@ import net.thunderbird.feature.account.settings.impl.ui.AccountSearchSettingsHos
 import net.thunderbird.feature.account.settings.impl.ui.AccountSendingMailSettingsHost
 import net.thunderbird.feature.account.settings.impl.ui.folders.RoleFolder
 import net.thunderbird.feature.account.settings.impl.ui.general.AccountGeneralSettingsHost
-import net.thunderbird.feature.account.settings.resources.Res as SettingsRes
 import net.thunderbird.feature.account.settings.resources.account_settings_composition
 import net.thunderbird.feature.account.settings.resources.account_settings_fetching_mail
 import net.thunderbird.feature.account.settings.resources.account_settings_reading_mail
 import net.thunderbird.feature.account.settings.resources.account_settings_search_action
 import org.jetbrains.compose.resources.stringResource
+import net.thunderbird.feature.account.settings.resources.Res as SettingsRes
 
 private sealed interface SettingsPage {
     data object Root : SettingsPage
@@ -73,7 +73,7 @@ private sealed interface SettingsPage {
  * same setting framework so the whole tree looks and behaves like Thunderbird's.
  */
 @Composable
-@Suppress("LongMethod") // One navigation host over every settings page.
+@Suppress("LongMethod", "CyclomaticComplexMethod") // One navigation host over every settings page.
 internal fun UtSettingsScreen(
     accounts: UtAccountManager,
     preferences: UtGeneralPreferences,
@@ -177,7 +177,7 @@ internal fun UtSettingsScreen(
             accountId = current.id,
             onBack = { page = SettingsPage.Account(current.id) },
             onAccountRemove = removeAccount(current.id),
-            onOpenAdvanced = { page = SettingsPage.FetchingAdvanced(current.id) },
+            onShowMore = { page = SettingsPage.FetchingAdvanced(current.id) },
             modifier = modifier,
         )
 

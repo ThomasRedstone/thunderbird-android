@@ -77,10 +77,16 @@ internal class UtAccountLegacySettings(
 
     private companion object {
         fun bool(key: String, get: (LegacyAccount) -> Boolean, set: (LegacyAccount, Boolean) -> LegacyAccount) =
-            Field(key, { get(it).toString() }, { account, text -> text.toBooleanStrictOrNull()?.let { set(account, it) } ?: account })
+            Field(key, { get(it).toString() }, { account, text ->
+                text.toBooleanStrictOrNull()?.let { set(account, it) }
+                    ?: account
+            })
 
         fun int(key: String, get: (LegacyAccount) -> Int, set: (LegacyAccount, Int) -> LegacyAccount) =
-            Field(key, { get(it).toString() }, { account, text -> text.toIntOrNull()?.let { set(account, it) } ?: account })
+            Field(key, { get(it).toString() }, { account, text ->
+                text.toIntOrNull()?.let { set(account, it) }
+                    ?: account
+            })
 
         inline fun <reified E : Enum<E>> choice(
             key: String,
@@ -95,17 +101,23 @@ internal class UtAccountLegacySettings(
         val FIELDS: List<Field> = listOf(
             // Reading mail
             choice<ShowPictures>("showPictures", { it.showPictures }, { a, v -> a.copy(showPictures = v) }),
-            bool("markAsReadOnView", { it.isMarkMessageAsReadOnView }, { a, v -> a.copy(isMarkMessageAsReadOnView = v) }),
+            bool("markAsReadOnView", {
+                it.isMarkMessageAsReadOnView
+            }, { a, v -> a.copy(isMarkMessageAsReadOnView = v) }),
             // Fetching mail
             int("displayCount", { it.displayCount }, { a, v -> a.copy(displayCount = v) }),
-            int("maximumPolledMessageAge", { it.maximumPolledMessageAge }, { a, v -> a.copy(maximumPolledMessageAge = v) }),
+            int("maximumPolledMessageAge", {
+                it.maximumPolledMessageAge
+            }, { a, v -> a.copy(maximumPolledMessageAge = v) }),
             int(
                 "maximumAutoDownloadMessageSize",
                 { it.maximumAutoDownloadMessageSize },
                 { a, v -> a.copy(maximumAutoDownloadMessageSize = v) },
             ),
             bool("syncRemoteDeletions", { it.isSyncRemoteDeletions }, { a, v -> a.copy(isSyncRemoteDeletions = v) }),
-            bool("markAsReadOnDelete", { it.isMarkMessageAsReadOnDelete }, { a, v -> a.copy(isMarkMessageAsReadOnDelete = v) }),
+            bool("markAsReadOnDelete", {
+                it.isMarkMessageAsReadOnDelete
+            }, { a, v -> a.copy(isMarkMessageAsReadOnDelete = v) }),
             choice<DeletePolicy>("deletePolicy", { it.deletePolicy }, { a, v -> a.copy(deletePolicy = v) }),
             choice<Expunge>("expungePolicy", { it.expungePolicy }, { a, v -> a.copy(expungePolicy = v) }),
             int("maxPushFolders", { it.maxPushFolders }, { a, v -> a.copy(maxPushFolders = v) }),
@@ -115,13 +127,17 @@ internal class UtAccountLegacySettings(
             bool("alwaysShowCcBcc", { it.isAlwaysShowCcBcc }, { a, v -> a.copy(isAlwaysShowCcBcc = v) }),
             bool("messageReadReceipt", { it.isMessageReadReceipt }, { a, v -> a.copy(isMessageReadReceipt = v) }),
             choice<QuoteStyle>("quoteStyle", { it.quoteStyle }, { a, v -> a.copy(quoteStyle = v) }),
-            bool("defaultQuotedTextShown", { it.isDefaultQuotedTextShown }, { a, v -> a.copy(isDefaultQuotedTextShown = v) }),
+            bool("defaultQuotedTextShown", {
+                it.isDefaultQuotedTextShown
+            }, { a, v -> a.copy(isDefaultQuotedTextShown = v) }),
             bool("replyAfterQuote", { it.isReplyAfterQuote }, { a, v -> a.copy(isReplyAfterQuote = v) }),
             bool("stripSignature", { it.isStripSignature }, { a, v -> a.copy(isStripSignature = v) }),
             Field("quotePrefix", { it.quotePrefix.orEmpty() }, { a, v -> a.copy(quotePrefix = v) }),
             bool("uploadSentMessages", { it.isUploadSentMessages }, { a, v -> a.copy(isUploadSentMessages = v) }),
             // Search
-            int("remoteSearchNumResults", { it.remoteSearchNumResults }, { a, v -> a.copy(remoteSearchNumResults = v) }),
+            int("remoteSearchNumResults", {
+                it.remoteSearchNumResults
+            }, { a, v -> a.copy(remoteSearchNumResults = v) }),
         )
     }
 }

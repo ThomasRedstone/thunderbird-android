@@ -11,6 +11,10 @@
             "apparmor": "mail-demo.apparmor",
             "desktop": "mail-demo.desktop",
             "content-hub": "mail-demo.content-hub.json"
+        },
+        "push": {
+            "apparmor": "push-apparmor.json",
+            "push-helper": "push-helper.json"
         }
     }
 }

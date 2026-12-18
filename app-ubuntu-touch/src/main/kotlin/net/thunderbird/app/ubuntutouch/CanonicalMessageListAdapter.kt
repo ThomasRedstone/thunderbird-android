@@ -6,8 +6,6 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
-import net.thunderbird.core.common.action.SwipeAction
-import net.thunderbird.core.common.action.SwipeActions
 import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.mail.message.list.domain.model.SortCriteria
 import net.thunderbird.feature.mail.message.list.domain.model.SortType
@@ -69,7 +67,7 @@ internal fun LiveMailState.canonicalMessageList(
     return MessageListState.LoadedMessages(
         metadata = MessageListMetadata(
             folder = Folder(mailFolder.id, owner, mailFolder.name, FolderType.REGULAR),
-            swipeActions = persistentMapOf(accountId to SwipeActions(SwipeAction.None, SwipeAction.None)),
+            swipeActions = persistentMapOf(accountId to utSwipeActions(accountId)),
             sortCriteriaPerAccount = persistentMapOf(accountId to criteria),
             isActive = true,
             footer = MessageListFooter(showFooter = false),

@@ -12,12 +12,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
-import net.thunderbird.core.common.action.SwipeAction
 import net.thunderbird.core.common.action.SwipeActions
 import net.thunderbird.core.preference.GeneralSettingsManager
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.list.domain.DomainContract
+import net.thunderbird.feature.mail.message.list.domain.usecase.SwipeActionAccount
+import net.thunderbird.feature.mail.message.list.domain.usecase.buildSwipeActions
 
+/** Android adapter: reads the legacy account list and settings; the mapping itself is shared in list/api. */
 internal class BuildSwipeActions(
     generalSettingsManager: GeneralSettingsManager,
     private val accountManager: LegacyAccountManager,
@@ -33,21 +35,11 @@ internal class BuildSwipeActions(
             accountManager
                 .observeAll()
                 .map { accounts ->
-                    accounts
-                        .associate { account ->
-                            account.id to SwipeActions(
-                                leftAction = buildSwipeAction(
-                                    account = account,
-                                    defaultSwipeAction = defaultSwipeActions.leftAction,
-                                    shouldShowSetupArchiveFolderDialog = shouldShowSetupArchiveFolderDialog,
-                                ),
-                                rightAction = buildSwipeAction(
-                                    account = account,
-                                    defaultSwipeAction = defaultSwipeActions.rightAction,
-                                    shouldShowSetupArchiveFolderDialog = shouldShowSetupArchiveFolderDialog,
-                                ),
-                            )
-                        }
+                    buildSwipeActions(
+                        defaults = defaultSwipeActions,
+                        accounts = accounts.map(::LegacySwipeActionAccount),
+                        shouldShowSetupArchiveFolderDialog = shouldShowSetupArchiveFolderDialog,
+                    )
                 }
         }
         .stateIn(
@@ -58,19 +50,10 @@ internal class BuildSwipeActions(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun invoke(): StateFlow<Map<AccountId, SwipeActions>> = swipeActions
+}
 
-    private fun buildSwipeAction(
-        account: LegacyAccount,
-        defaultSwipeAction: SwipeAction,
-        shouldShowSetupArchiveFolderDialog: Boolean,
-    ): SwipeAction = when (defaultSwipeAction) {
-        SwipeAction.Archive if account.isIncomingServerPop3() -> SwipeAction.ArchiveDisabled
-
-        SwipeAction.Archive if account.hasArchiveFolder().not() && shouldShowSetupArchiveFolderDialog ->
-            SwipeAction.ArchiveSetupArchiveFolder
-
-        SwipeAction.Archive if account.hasArchiveFolder().not() -> SwipeAction.ArchiveDisabled
-
-        else -> defaultSwipeAction
-    }
+private class LegacySwipeActionAccount(private val account: LegacyAccount) : SwipeActionAccount {
+    override val id: AccountId get() = account.id
+    override val isPop3: Boolean get() = account.isIncomingServerPop3()
+    override val hasArchiveFolder: Boolean get() = account.hasArchiveFolder()
 }

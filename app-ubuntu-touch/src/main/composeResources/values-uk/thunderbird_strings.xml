@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Прибрати зірочку</string>
     <string name="ut_action_search">Пошук</string>
     <string name="ut_action_star">Помітити зіркою</string>
+    <string name="ut_confirm_delete_no">Ні</string>
+    <string name="ut_confirm_delete_one">Ви хочете видалити це повідомлення?</string>
+    <string name="ut_confirm_delete_title">Підтвердьте видалення</string>
+    <string name="ut_confirm_delete_yes">Так</string>
     <string name="ut_label_signature">Підпис</string>
     <string name="ut_lock_screen_app_name">Назва застосунку</string>
     <string name="ut_lock_screen_everything">Так само як на розблокованому екрані</string>

@@ -102,6 +102,13 @@ internal fun handleLocalMailAction(
             true
         }
 
+        event is LiveMailEvent.OpenThread -> {
+            require(current.content == null && !current.searchAllFolders && current.folder != null)
+            require(current.messages.any { it.threadRoot == event.root })
+            publish(current.copy(thread = event.root, notice = null))
+            true
+        }
+
         else -> false
     }
 }

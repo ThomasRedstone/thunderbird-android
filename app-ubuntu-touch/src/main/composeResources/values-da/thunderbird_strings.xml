@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">Slet konto</string>
     <string name="ut_action_remove_star">Fjern stjernemarkering</string>
     <string name="ut_action_search">Søg</string>
+    <string name="ut_confirm_delete_no">Slet ikke</string>
+    <string name="ut_confirm_delete_one">Ønsker du at slette denne mail?</string>
+    <string name="ut_confirm_delete_title">Bekræft sletning</string>
+    <string name="ut_confirm_delete_yes">Slet</string>
     <string name="ut_label_signature">Signatur</string>
     <string name="ut_lock_screen_app_name">Programnavn</string>
     <string name="ut_lock_screen_everything">Samme som når skærmen er ulåst</string>

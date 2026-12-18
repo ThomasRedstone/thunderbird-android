@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">Kendu kontua</string>
     <string name="ut_action_remove_star">Kendu izarra</string>
     <string name="ut_action_search">Bilatu</string>
+    <string name="ut_confirm_delete_no">Ez</string>
+    <string name="ut_confirm_delete_one">Mezu hau ezabatu nahi duzu?</string>
+    <string name="ut_confirm_delete_title">Berretsi ezabatzea</string>
+    <string name="ut_confirm_delete_yes">Bai</string>
     <string name="ut_label_signature">Sinadura</string>
     <string name="ut_lock_screen_app_name">Aplikazioaren izena</string>
     <string name="ut_lock_screen_everything">Pantaila desblokeatuta dagoenean bezala</string>

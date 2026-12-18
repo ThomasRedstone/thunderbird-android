@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">刪除帳號</string>
     <string name="ut_action_remove_star">移除星號</string>
     <string name="ut_action_search">搜尋</string>
+    <string name="ut_confirm_delete_no">不要刪除</string>
+    <string name="ut_confirm_delete_one">你確定要刪除這封郵件？</string>
+    <string name="ut_confirm_delete_title">刪除確認</string>
+    <string name="ut_confirm_delete_yes">刪除</string>
     <string name="ut_label_signature">簽名</string>
     <string name="ut_lock_screen_app_name">應用程式名稱</string>
     <string name="ut_lock_screen_everything">與解除螢幕鎖定時相同</string>

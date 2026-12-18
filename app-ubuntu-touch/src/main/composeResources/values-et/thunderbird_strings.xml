@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Eemalda tärn</string>
     <string name="ut_action_search">Otsi</string>
     <string name="ut_action_star">Märgi tähega</string>
+    <string name="ut_confirm_delete_no">Ei</string>
+    <string name="ut_confirm_delete_one">Kas soovid sõnumit kustutada?</string>
+    <string name="ut_confirm_delete_title">Kinnita kustutamine</string>
+    <string name="ut_confirm_delete_yes">Jah</string>
     <string name="ut_label_signature">Allkiri</string>
     <string name="ut_lock_screen_app_name">Rakenduse nimi</string>
     <string name="ut_lock_screen_everything">Sama, kui ekraan lukustamata</string>

@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">Выдаліць акаўнт</string>
     <string name="ut_action_remove_star">Выдаліць адзнаку</string>
     <string name="ut_action_search">Пошук</string>
+    <string name="ut_confirm_delete_no">Не</string>
+    <string name="ut_confirm_delete_one">Хочаце выдаліць гэты ліст?</string>
+    <string name="ut_confirm_delete_title">Пацвердзіць выдаленне</string>
+    <string name="ut_confirm_delete_yes">Так</string>
     <string name="ut_label_signature">Подпіс</string>
     <string name="ut_lock_screen_app_name">Назва праграмы</string>
     <string name="ut_lock_screen_everything">Як без блакавання</string>

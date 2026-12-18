@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Stjer fuortsmite</string>
     <string name="ut_action_search">Sykje</string>
     <string name="ut_action_star">Stjer</string>
+    <string name="ut_confirm_delete_no">Nee</string>
+    <string name="ut_confirm_delete_one">Wolle jo dit berjocht fuortsmite?</string>
+    <string name="ut_confirm_delete_title">Fuortsmiten befêstigje</string>
+    <string name="ut_confirm_delete_yes">Ja</string>
     <string name="ut_label_signature">Hantekening</string>
     <string name="ut_lock_screen_app_name">Applikaasjenamme</string>
     <string name="ut_lock_screen_everything">Itselde. Ek nei skermûntskoatteling</string>

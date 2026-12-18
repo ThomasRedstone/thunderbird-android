@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">حذف ستاره</string>
     <string name="ut_action_search">جستجو</string>
     <string name="ut_action_star">ستاره</string>
+    <string name="ut_confirm_delete_no">خیر</string>
+    <string name="ut_confirm_delete_one">آیا این پیام حذف شود؟</string>
+    <string name="ut_confirm_delete_title">تأیید حذف</string>
+    <string name="ut_confirm_delete_yes">بله</string>
     <string name="ut_label_signature">امضا</string>
     <string name="ut_lock_screen_app_name">نام برنامه</string>
     <string name="ut_lock_screen_everything">همانند زمانی که صفحه قفل نیست</string>

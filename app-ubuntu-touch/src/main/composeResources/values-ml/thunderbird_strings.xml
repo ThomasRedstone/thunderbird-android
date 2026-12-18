@@ -7,6 +7,10 @@
     <string name="ut_action_remove_account">അക്കൗണ്ട് നീക്കംചെയ്യുക</string>
     <string name="ut_action_remove_star">നക്ഷത്രം കളയുക</string>
     <string name="ut_action_search">തിരയുക</string>
+    <string name="ut_confirm_delete_no">ഇല്ല</string>
+    <string name="ut_confirm_delete_one">ഈ സന്ദേശം ഇല്ലാതാക്കാൻ നിങ്ങൾ ആഗ്രഹിക്കുന്നുണ്ടോ?</string>
+    <string name="ut_confirm_delete_title">ഇല്ലാതാക്കൽ സ്ഥിരീകരിക്കുക</string>
+    <string name="ut_confirm_delete_yes">അതെ</string>
     <string name="ut_label_signature">ഒപ്പ്</string>
     <string name="ut_lock_screen_app_name">അപ്ലിക്കേഷന്റെ പേര്</string>
     <string name="ut_lock_screen_everything">സ്‌ക്രീൻ അൺലോക്കുചെയ്‌തതിന് സമാനമാണ്</string>

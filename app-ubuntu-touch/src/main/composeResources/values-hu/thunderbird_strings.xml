@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">Fiók eltávolítása</string>
     <string name="ut_action_remove_star">Csillag eltávolítása</string>
     <string name="ut_action_search">Keresés</string>
+    <string name="ut_confirm_delete_no">Nem</string>
+    <string name="ut_confirm_delete_one">Valóban törölni szeretné ezt az üzenetet?</string>
+    <string name="ut_confirm_delete_title">Törlés megerősítése</string>
+    <string name="ut_confirm_delete_yes">Igen</string>
     <string name="ut_label_signature">Aláírás</string>
     <string name="ut_lock_screen_app_name">Alkalmazás neve</string>
     <string name="ut_lock_screen_everything">Feloldott képernyővel megegyező</string>

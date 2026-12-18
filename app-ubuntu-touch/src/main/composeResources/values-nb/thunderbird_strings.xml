@@ -9,6 +9,10 @@
     <string name="ut_action_remove_star">Fjern stjerne</string>
     <string name="ut_action_search">Søk</string>
     <string name="ut_action_star">Favoritt</string>
+    <string name="ut_confirm_delete_no">Nei</string>
+    <string name="ut_confirm_delete_one">Vil du slette denne meldingen?</string>
+    <string name="ut_confirm_delete_title">Bekreft sletting</string>
+    <string name="ut_confirm_delete_yes">Ja</string>
     <string name="ut_label_signature">Signatur</string>
     <string name="ut_lock_screen_app_name">Programnavn</string>
     <string name="ut_lock_screen_everything">Samme som når skjermen er ulåst</string>

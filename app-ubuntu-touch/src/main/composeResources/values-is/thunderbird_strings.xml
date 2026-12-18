@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">Fjarlægja aðganginn</string>
     <string name="ut_action_remove_star">Fjarlægja stjörnu</string>
     <string name="ut_action_search">Leita</string>
+    <string name="ut_confirm_delete_no">Nei</string>
+    <string name="ut_confirm_delete_one">Viltu eyða þessum skilaboðum?</string>
+    <string name="ut_confirm_delete_title">Staðfesta eyðingu</string>
+    <string name="ut_confirm_delete_yes">Já</string>
     <string name="ut_label_signature">Undirskrift</string>
     <string name="ut_lock_screen_app_name">Nafn forritsins</string>
     <string name="ut_lock_screen_everything">Sama og þegar skjárinn er ólæstur</string>

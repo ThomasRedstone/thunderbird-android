@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">Suprimeix el compte</string>
     <string name="ut_action_remove_star">Suprimeix l\'estel</string>
     <string name="ut_action_search">Cerca</string>
+    <string name="ut_confirm_delete_no">No</string>
+    <string name="ut_confirm_delete_one">Voleu suprimir aquest missatge?</string>
+    <string name="ut_confirm_delete_title">Confirmeu l\'eliminació</string>
+    <string name="ut_confirm_delete_yes">Sí</string>
     <string name="ut_label_signature">Signatura</string>
     <string name="ut_lock_screen_app_name">Nom de l\'aplicació</string>
     <string name="ut_lock_screen_everything">El mateix que amb la pantalla desblocada</string>

@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Supprimer l’étoile</string>
     <string name="ut_action_search">Chercher</string>
     <string name="ut_action_star">Étoiler</string>
+    <string name="ut_confirm_delete_no">Non</string>
+    <string name="ut_confirm_delete_one">Voulez-vous supprimer ce courriel ?</string>
+    <string name="ut_confirm_delete_title">Confirmer la suppression</string>
+    <string name="ut_confirm_delete_yes">Oui</string>
     <string name="ut_label_signature">Signature</string>
     <string name="ut_lock_screen_app_name">Nom de l’application</string>
     <string name="ut_lock_screen_everything">Identiques à celles de l’écran déverrouillé</string>

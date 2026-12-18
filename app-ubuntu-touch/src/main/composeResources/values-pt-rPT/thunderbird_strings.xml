@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">Remover conta</string>
     <string name="ut_action_remove_star">Remover estrela</string>
     <string name="ut_action_search">Pesquisar</string>
+    <string name="ut_confirm_delete_no">Não</string>
+    <string name="ut_confirm_delete_one">Pretende eliminar esta mensagem?</string>
+    <string name="ut_confirm_delete_title">Confirmar eliminação</string>
+    <string name="ut_confirm_delete_yes">Sim</string>
     <string name="ut_label_signature">Assinatura</string>
     <string name="ut_lock_screen_app_name">Nome da aplicação</string>
     <string name="ut_lock_screen_everything">O mesmo quando o ecrã está desbloqueado</string>

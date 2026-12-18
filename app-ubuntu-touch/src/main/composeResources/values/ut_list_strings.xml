@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UT-owned: Thunderbird's plural (dialog_confirm_delete_messages) cannot be synced by sync-thunderbird-strings.mjs. English only. -->
+<resources>
+    <string name="ut_confirm_delete_many">Do you really want to delete %1$d messages?</string>
+</resources>

@@ -1,14 +1,12 @@
 package net.thunderbird.feature.mail.message.list.internal.domain.usecase
 
-import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import net.thunderbird.core.preference.display.DisplaySettingsPreferenceManager
-import net.thunderbird.core.preference.interaction.InteractionSettings
 import net.thunderbird.core.preference.interaction.InteractionSettingsPreferenceManager
 import net.thunderbird.feature.mail.message.list.domain.DomainContract
-import net.thunderbird.feature.mail.message.list.preferences.ActionRequiringUserConfirmation
 import net.thunderbird.feature.mail.message.list.preferences.MessageListPreferences
+import net.thunderbird.feature.mail.message.list.preferences.actionsRequiringUserConfirmation
 
 class GetMessageListPreferences(
     private val displayPreferenceManager: DisplaySettingsPreferenceManager,
@@ -29,30 +27,8 @@ class GetMessageListPreferences(
                 senderAboveSubject = inboxSettings.isMessageListSenderAboveSubject,
                 excerptLines = messageListSettings.previewLines,
                 dateTimeFormat = messageListSettings.dateTimeFormat,
-                actionRequiringUserConfirmation = interactionSettings.actionRequiringUserConfirmation.toImmutableSet(),
+                actionRequiringUserConfirmation = interactionSettings.actionsRequiringUserConfirmation(),
                 colorizeBackgroundWhenRead = messageListSettings.isUseBackgroundAsUnreadIndicator,
             )
-        }
-
-    private val InteractionSettings.actionRequiringUserConfirmation: Set<ActionRequiringUserConfirmation>
-        get() = buildSet {
-            if (isConfirmDelete) {
-                add(ActionRequiringUserConfirmation.Delete)
-            }
-            if (isConfirmDeleteStarred) {
-                add(ActionRequiringUserConfirmation.DeleteStarred)
-            }
-            if (isConfirmDeleteFromNotification) {
-                add(ActionRequiringUserConfirmation.DeleteFromNotification)
-            }
-            if (isConfirmSpam) {
-                add(ActionRequiringUserConfirmation.Spam)
-            }
-            if (isConfirmDiscardMessage) {
-                add(ActionRequiringUserConfirmation.DiscardMessage)
-            }
-            if (isConfirmMarkAllRead) {
-                add(ActionRequiringUserConfirmation.MarkAllRead)
-            }
         }
 }

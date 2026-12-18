@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">احذف الحساب</string>
     <string name="ut_action_remove_star">احذف النجمة</string>
     <string name="ut_action_search">ابحث</string>
+    <string name="ut_confirm_delete_no">لا</string>
+    <string name="ut_confirm_delete_one">أتريد حذف هذه الرسالة؟</string>
+    <string name="ut_confirm_delete_title">تأكيد الحذف</string>
+    <string name="ut_confirm_delete_yes">نعم</string>
     <string name="ut_label_signature">التوقيع</string>
     <string name="ut_lock_screen_app_name">اسم التطبيق</string>
     <string name="ut_lock_screen_everything">الشيء نفسه عندما تكون الشاشة غير مقفلة</string>

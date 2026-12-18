@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">Pašalinti paskyrą</string>
     <string name="ut_action_remove_star">Pašalinti žvaigždutę</string>
     <string name="ut_action_search">Ieškoti</string>
+    <string name="ut_confirm_delete_no">Ne</string>
+    <string name="ut_confirm_delete_one">Ar tikrai norite pašalinti laišką?</string>
+    <string name="ut_confirm_delete_title">Patvirtinti šalinimą</string>
+    <string name="ut_confirm_delete_yes">Taip</string>
     <string name="ut_label_signature">Parašas</string>
     <string name="ut_lock_screen_app_name">Programos pavadinimas</string>
     <string name="ut_lock_screen_everything">Tas pats, kaip ir atrakinus ekraną</string>

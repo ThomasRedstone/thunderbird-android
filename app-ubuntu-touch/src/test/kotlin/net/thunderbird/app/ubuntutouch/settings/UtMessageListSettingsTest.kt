@@ -99,6 +99,54 @@ class UtMessageListSettingsTest {
     }
 
     @Test
+    fun `conversation grouping and delete confirmations persist under Thunderbird's keys`() {
+        val path = directory.root.toPath().resolve("general-settings")
+        val chosen = UtMessageListSettings(
+            groupConversations = !UtMessageListSettings().groupConversations,
+            confirmDelete = true,
+            confirmDeleteStarred = true,
+        )
+
+        UtGeneralPreferences(path).setMessageList(chosen)
+
+        assertThat(UtGeneralPreferences(path).messageList.value).isEqualTo(chosen)
+        val text = Files.readString(path)
+        assertThat(text.contains("isThreadedViewEnabled=false")).isEqualTo(true)
+        assertThat(text.contains("confirmDelete=true")).isEqualTo(true)
+        assertThat(text.contains("confirmDeleteStarred=true")).isEqualTo(true)
+    }
+
+    @Test
+    fun `the Thunderbird preference managers read and write the same stored options`() = runTest {
+        val preferences = UtGeneralPreferences(directory.root.toPath().resolve("general-settings"))
+        val interaction = UtInteractionSettingsPreferenceManager(preferences)
+        val inbox = UtDisplayInboxSettingsPreferenceManager(preferences)
+
+        interaction.save(interaction.getConfig().copy(isConfirmDelete = true))
+        inbox.save(inbox.getConfig().copy(isThreadedViewEnabled = false))
+
+        assertThat(preferences.messageList.value.confirmDelete).isEqualTo(true)
+        assertThat(interaction.getConfig().isConfirmDelete).isEqualTo(true)
+        assertThat(interaction.getConfig().isConfirmDeleteStarred).isEqualTo(false)
+        assertThat(inbox.getConfig().isThreadedViewEnabled).isEqualTo(false)
+        assertThat(preferences.messageList.value.groupConversations).isEqualTo(false)
+    }
+
+    @Test
+    fun `changed rows update the grouping and confirmation options`() {
+        val rows = messageListSettingRows(UtMessageListSettings())
+        fun row(id: String) = rows.filterIsInstance<SettingValue<*>>().first { it.id == id } as SettingValue.Switch
+
+        var result = UtMessageListSettings().with(row(GROUP_CONVERSATIONS_ID).copy(value = false))
+        result = result.with(row(CONFIRM_DELETE_ID).copy(value = true))
+        result = result.with(row(CONFIRM_DELETE_STARRED_ID).copy(value = true))
+
+        assertThat(result).isEqualTo(
+            UtMessageListSettings(groupConversations = false, confirmDelete = true, confirmDeleteStarred = true),
+        )
+    }
+
+    @Test
     fun `the list projection reads the options`() {
         val options = UtMessageListSettings(UiDensity.Relaxed, MessageListDateTimeFormat.ISO, false, false)
 

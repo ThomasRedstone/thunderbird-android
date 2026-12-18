@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Als unwichtig markieren</string>
     <string name="ut_action_search">Suchen</string>
     <string name="ut_action_star">Favorit</string>
+    <string name="ut_confirm_delete_no">Nein</string>
+    <string name="ut_confirm_delete_one">Möchtest du diese Nachricht löschen?</string>
+    <string name="ut_confirm_delete_title">Löschen bestätigen</string>
+    <string name="ut_confirm_delete_yes">Ja</string>
     <string name="ut_label_signature">Signatur</string>
     <string name="ut_lock_screen_app_name">Anwendungsname</string>
     <string name="ut_lock_screen_everything">Wie bei entsperrtem Bildschirm</string>

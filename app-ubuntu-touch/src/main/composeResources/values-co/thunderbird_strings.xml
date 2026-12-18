@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Caccià a stella</string>
     <string name="ut_action_search">Ricercà</string>
     <string name="ut_action_star">Stella</string>
+    <string name="ut_confirm_delete_no">Nò</string>
+    <string name="ut_confirm_delete_one">Vulete squassà stu messaghju ?</string>
+    <string name="ut_confirm_delete_title">Cunfirmà a squassatura</string>
+    <string name="ut_confirm_delete_yes">Sì</string>
     <string name="ut_label_signature">Segnatura</string>
     <string name="ut_lock_screen_app_name">Nome di l’appiecazione</string>
     <string name="ut_lock_screen_everything">Listessu chè quandu u screnu hè spalancatu</string>

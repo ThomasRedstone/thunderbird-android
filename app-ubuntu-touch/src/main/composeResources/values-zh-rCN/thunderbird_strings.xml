@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">移除星标</string>
     <string name="ut_action_search">搜索</string>
     <string name="ut_action_star">星标</string>
+    <string name="ut_confirm_delete_no">否</string>
+    <string name="ut_confirm_delete_one">是否要删除此邮件？</string>
+    <string name="ut_confirm_delete_title">确认删除</string>
+    <string name="ut_confirm_delete_yes">是</string>
     <string name="ut_label_signature">签名</string>
     <string name="ut_lock_screen_app_name">应用程序名称</string>
     <string name="ut_lock_screen_everything">与屏幕解锁时相同</string>

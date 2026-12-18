@@ -9,6 +9,10 @@
     <string name="ut_action_remove_account">Loại bỏ tài khoản</string>
     <string name="ut_action_remove_star">Loại bỏ sao</string>
     <string name="ut_action_search">Tìm kiếm</string>
+    <string name="ut_confirm_delete_no">Không</string>
+    <string name="ut_confirm_delete_one">Bạn có muốn xóa tin nhắn này?</string>
+    <string name="ut_confirm_delete_title">Xác nhận xóa</string>
+    <string name="ut_confirm_delete_yes">Có</string>
     <string name="ut_label_signature">Chữ ký</string>
     <string name="ut_lock_screen_app_name">Tên ứng dụng</string>
     <string name="ut_lock_screen_everything">Giống với khi màn hình đã mở khóa</string>

@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Usuń gwiazdkę</string>
     <string name="ut_action_search">Szukaj</string>
     <string name="ut_action_star">Gwiazdka</string>
+    <string name="ut_confirm_delete_no">Nie</string>
+    <string name="ut_confirm_delete_one">Czy chcesz usunąć tę wiadomość?</string>
+    <string name="ut_confirm_delete_title">Potwierdź usunięcie</string>
+    <string name="ut_confirm_delete_yes">Tak</string>
     <string name="ut_label_signature">Podpis</string>
     <string name="ut_lock_screen_app_name">Nazwa aplikacji</string>
     <string name="ut_lock_screen_everything">Tak samo, jak przy odblokowanym ekranie</string>

@@ -8,6 +8,10 @@
     <string name="ut_action_remove_account">கணக்கு நீக்கு</string>
     <string name="ut_action_remove_star">நட்சத்திரம் கழி</string>
     <string name="ut_action_search">தேடு</string>
+    <string name="ut_confirm_delete_no">இல்லை</string>
+    <string name="ut_confirm_delete_one">இந்த செய்தியை நீக்க விரும்புகிறீர்களா?</string>
+    <string name="ut_confirm_delete_title">நீக்குதலை உறுதிப்படுத்தவும்</string>
+    <string name="ut_confirm_delete_yes">ஆம்</string>
     <string name="ut_label_signature">கையொப்பம்</string>
     <string name="ut_lock_screen_app_name">பயன்பாட்டு பெயர்</string>
     <string name="ut_lock_screen_everything">திரை திறக்கப்படும் போது</string>

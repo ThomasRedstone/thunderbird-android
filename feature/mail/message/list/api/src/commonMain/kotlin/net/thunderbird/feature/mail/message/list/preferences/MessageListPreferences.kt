@@ -3,8 +3,10 @@ package net.thunderbird.feature.mail.message.list.preferences
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableSet
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat
 import net.thunderbird.core.preference.display.visualSettings.message.list.UiDensity
+import net.thunderbird.core.preference.interaction.InteractionSettings
 
 /**
  * Represents the user's preferences for the message list view.
@@ -49,3 +51,14 @@ enum class ActionRequiringUserConfirmation {
     Spam,
     MarkAllRead,
 }
+
+/** The actions Thunderbird's interaction settings ask the user to confirm. */
+fun InteractionSettings.actionsRequiringUserConfirmation(): ImmutableSet<ActionRequiringUserConfirmation> =
+    buildSet {
+        if (isConfirmDelete) add(ActionRequiringUserConfirmation.Delete)
+        if (isConfirmDeleteStarred) add(ActionRequiringUserConfirmation.DeleteStarred)
+        if (isConfirmDeleteFromNotification) add(ActionRequiringUserConfirmation.DeleteFromNotification)
+        if (isConfirmSpam) add(ActionRequiringUserConfirmation.Spam)
+        if (isConfirmDiscardMessage) add(ActionRequiringUserConfirmation.DiscardMessage)
+        if (isConfirmMarkAllRead) add(ActionRequiringUserConfirmation.MarkAllRead)
+    }.toImmutableSet()

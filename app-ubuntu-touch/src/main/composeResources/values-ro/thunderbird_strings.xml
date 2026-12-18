@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Șterge steluța</string>
     <string name="ut_action_search">Caută</string>
     <string name="ut_action_star">Stea</string>
+    <string name="ut_confirm_delete_no">Nu</string>
+    <string name="ut_confirm_delete_one">Dorești să ștergi mesajul?</string>
+    <string name="ut_confirm_delete_title">Confirmă ștergerea</string>
+    <string name="ut_confirm_delete_yes">Da</string>
     <string name="ut_label_signature">Semnătură</string>
     <string name="ut_lock_screen_app_name">Numele aplicaţiei</string>
     <string name="ut_lock_screen_everything">La fel ca atunci când ecranul este deblocat</string>

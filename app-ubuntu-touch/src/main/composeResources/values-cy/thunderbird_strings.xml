@@ -10,6 +10,10 @@
     <string name="ut_action_remove_star">Tynnu seren</string>
     <string name="ut_action_search">Chwilio</string>
     <string name="ut_action_star">Seren</string>
+    <string name="ut_confirm_delete_no">Na</string>
+    <string name="ut_confirm_delete_one">Ydych chi eisiau dileu\'r neges hon?</string>
+    <string name="ut_confirm_delete_title">Cadarnhau dileu</string>
+    <string name="ut_confirm_delete_yes">Ydw</string>
     <string name="ut_label_signature">Llofnod</string>
     <string name="ut_lock_screen_app_name">Enw\'r ap</string>
     <string name="ut_lock_screen_everything">Yr un fath a phan nad yw\'r sgrin ar glo</string>

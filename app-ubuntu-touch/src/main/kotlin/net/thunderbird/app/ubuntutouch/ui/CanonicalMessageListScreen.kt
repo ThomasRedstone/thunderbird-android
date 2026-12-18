@@ -2,6 +2,10 @@ package net.thunderbird.app.ubuntutouch.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import net.thunderbird.app.ubuntutouch.MailMessageKey
 import net.thunderbird.app.ubuntutouch.MailSelectionAction
@@ -11,6 +15,11 @@ import net.thunderbird.app.ubuntutouch.resources.ut_action_mark_read
 import net.thunderbird.app.ubuntutouch.resources.ut_action_mark_unread
 import net.thunderbird.app.ubuntutouch.resources.ut_action_remove_star
 import net.thunderbird.app.ubuntutouch.resources.ut_action_star
+import net.thunderbird.app.ubuntutouch.resources.ut_confirm_delete_many
+import net.thunderbird.app.ubuntutouch.resources.ut_confirm_delete_no
+import net.thunderbird.app.ubuntutouch.resources.ut_confirm_delete_one
+import net.thunderbird.app.ubuntutouch.resources.ut_confirm_delete_title
+import net.thunderbird.app.ubuntutouch.resources.ut_confirm_delete_yes
 import net.thunderbird.core.common.action.SwipeAction
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
@@ -19,6 +28,9 @@ import net.thunderbird.feature.mail.message.list.ui.component.organism.MessageLi
 import net.thunderbird.feature.mail.message.list.ui.component.organism.markAsReadTarget
 import net.thunderbird.feature.mail.message.list.ui.component.organism.starTarget
 import net.thunderbird.feature.mail.message.list.ui.component.rememberMessageListScope
+import net.thunderbird.feature.mail.message.list.ui.confirmation.MessageListDeleteConfirmationDialog
+import net.thunderbird.feature.mail.message.list.ui.confirmation.MessageListDeleteConfirmationLabels
+import net.thunderbird.feature.mail.message.list.ui.confirmation.pendingDeleteConfirmation
 import net.thunderbird.feature.mail.message.list.ui.event.MessageItemEvent
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.event.RefileEvent
@@ -36,13 +48,45 @@ internal fun CanonicalMessageListScreen(
     onChooseMove: (Boolean) -> Unit = {},
     onMoveTo: (String) -> Unit = {},
 ) {
+    // Thunderbird's confirm-delete settings hold a delete (toolbar, list or swipe) until the user answers the dialog.
+    var pendingDelete by remember { mutableStateOf<MessageListEvent?>(null) }
+    val confirmedDispatch: (MessageListEvent) -> Unit = { event ->
+        if (pendingDeleteConfirmation(event, canonical.preferences) !=
+            null
+        ) {
+            pendingDelete = event
+        } else {
+            dispatchEvent(event)
+        }
+    }
+    pendingDelete?.let { held ->
+        val count = pendingDeleteConfirmation(held, canonical.preferences)?.sumOf { maxOf(it.threadCount, 1) }
+        if (count != null) {
+            val one = stringResource(Res.string.ut_confirm_delete_one)
+            val many = stringResource(Res.string.ut_confirm_delete_many, count)
+            MessageListDeleteConfirmationDialog(
+                count = count,
+                onConfirm = {
+                    pendingDelete = null
+                    dispatchEvent(held)
+                },
+                onDismiss = { pendingDelete = null },
+                labels = MessageListDeleteConfirmationLabels(
+                    title = stringResource(Res.string.ut_confirm_delete_title),
+                    message = { if (it == 1) one else many },
+                    confirm = stringResource(Res.string.ut_confirm_delete_yes),
+                    cancel = stringResource(Res.string.ut_confirm_delete_no),
+                ),
+            )
+        }
+    }
     Column(modifier) {
         // Thunderbird's selection toolbar replaces the old Select/Cancel buttons while selecting. Delete, archive and
         // move are listed per folder: each files through the move journal where the account has the folder.
         (canonical as? MessageListState.SelectingMessages)?.let { selecting ->
             MessageListSelectionBar(
                 state = selecting,
-                dispatchEvent = dispatchEvent,
+                dispatchEvent = confirmedDispatch,
                 available = filings.actions(),
                 onMove = { onChooseMove(true) },
                 labels = MessageListSelectionLabels(
@@ -59,7 +103,7 @@ internal fun CanonicalMessageListScreen(
         with(renderer) {
             rememberMessageListScope().Render(
                 state = canonical,
-                dispatchEvent = dispatchEvent,
+                dispatchEvent = confirmedDispatch,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -99,11 +143,16 @@ private fun handleMessageItemEvent(
 ) {
     when (event) {
         is MessageItemEvent.OnMessageClick -> {
-            val key = mailbox.keyFor(event.message) ?: return
-            if (mailbox.selection.active) {
-                dispatch(LiveMailEvent.Selection(MailSelectionAction.Toggle(key)))
-            } else {
-                dispatch(LiveMailEvent.OpenMessage(key.uid))
+            val keys = mailbox.keysFor(event.message)
+            val key = keys.firstOrNull() ?: return
+            when {
+                mailbox.selection.active -> mailbox.toggleSelection(listOf(event.message), dispatch)
+
+                event.message.threadCount > 1 -> mailbox.threadRootOf(event.message)?.let {
+                    dispatch(LiveMailEvent.OpenThread(it))
+                }
+
+                else -> dispatch(LiveMailEvent.OpenMessage(key.uid))
             }
         }
 
@@ -140,15 +189,7 @@ private fun LiveMailState.swipe(message: MessageItemUi, action: SwipeAction, dis
     }
 }
 
-private fun LiveMailState.toggleSelection(messages: List<MessageItemUi>, dispatch: (LiveMailEvent) -> Unit) {
-    val keys = messages.mapNotNull(::keyFor)
-    if (keys.isNotEmpty()) {
-        if (!selection.active) dispatch(LiveMailEvent.Selection(MailSelectionAction.Start))
-        keys.forEach { key -> dispatch(LiveMailEvent.Selection(MailSelectionAction.Toggle(key))) }
-    }
-}
-
-private fun LiveMailState.keyFor(message: MessageItemUi): MailMessageKey? {
+internal fun LiveMailState.keyFor(message: MessageItemUi): MailMessageKey? {
     val key = account?.let { owner -> folder?.let { MailMessageKey(owner, it.id, message.messageReference) } }
         ?: return null
     return key.takeIf { message.account.id == it.account && messages.any { row -> row.id == it.uid } }
@@ -202,9 +243,11 @@ private fun LiveMailState.selectForRowAction(
     messages: List<MessageItemUi>,
     dispatch: (LiveMailEvent) -> Unit,
 ): Set<MailMessageKey>? {
-    val wanted = messages.mapNotNull(::keyFor).toSet()
+    val perMessage = messages.map(::keysFor)
+    val wanted = perMessage.flatten().toSet()
     // While selecting, only the toolbar acts, on exactly the selection; a tap on one row is not a bulk action.
-    val allowed = wanted.isNotEmpty() && wanted.size == messages.size && (!selection.active || selection.keys == wanted)
+    val allowed = wanted.isNotEmpty() && perMessage.none { it.isEmpty() } &&
+        (!selection.active || selection.keys == wanted)
     if (allowed && !selection.active) {
         dispatch(LiveMailEvent.Selection(MailSelectionAction.Start))
         wanted.forEach { key -> dispatch(LiveMailEvent.Selection(MailSelectionAction.Toggle(key))) }

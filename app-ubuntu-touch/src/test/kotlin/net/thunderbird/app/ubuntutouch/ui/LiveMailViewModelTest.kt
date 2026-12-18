@@ -3,6 +3,7 @@ package net.thunderbird.app.ubuntutouch.ui
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
@@ -246,6 +247,30 @@ class LiveMailViewModelTest {
             assertThat(testSubject.state.value.query).isEqualTo("")
             assertThat(repository.refreshes).isEqualTo(0)
             assertThat(LiveMailEvent.Search("private words").toString()).isEqualTo("Search(redacted)")
+        }
+    }
+
+    @Test
+    fun `opening a thread scopes the list to it and back returns to the folder`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("thread.sqlite")).use { database ->
+            val manager = manager(database)
+            val repository = FakeLiveMailRepository().apply { summary = summary.copy(threadRoot = 7L) }
+            val testSubject = LiveMailViewModel(manager, repository, backgroundScope)
+            testSubject.event(LiveMailEvent.OpenAccount(manager.findAll().single().id))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenFolder(repository.folder))
+            testSubject.state.first { !it.busy }
+
+            assertThat(runCatching { testSubject.event(LiveMailEvent.OpenThread(99L)) }.isFailure).isTrue()
+            testSubject.event(LiveMailEvent.OpenThread(7L))
+            assertThat(testSubject.state.value.thread).isEqualTo(7L)
+            testSubject.event(LiveMailEvent.Back)
+            assertThat(testSubject.state.value.thread).isNull()
+            assertThat(testSubject.state.value.folder).isEqualTo(repository.folder)
+            testSubject.event(LiveMailEvent.OpenThread(7L))
+            testSubject.event(LiveMailEvent.OpenFolder(repository.folder))
+            testSubject.state.first { !it.busy }
+            assertThat(testSubject.state.value.thread).isNull()
         }
     }
 

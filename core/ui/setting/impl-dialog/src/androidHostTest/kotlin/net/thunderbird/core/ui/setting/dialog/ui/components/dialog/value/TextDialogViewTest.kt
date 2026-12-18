@@ -14,7 +14,6 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
 import kotlin.test.Test
 import net.thunderbird.core.ui.setting.SettingValue
-import net.thunderbird.core.ui.setting.dialog.R as DialogR
 
 class TextDialogViewTest : ComposeTest() {
 
@@ -95,7 +94,7 @@ class TextDialogViewTest : ComposeTest() {
         }
         onNodeWithText("foo").performTextClearance()
         onNode(hasSetTextAction()).performTextInput("bar")
-        onNodeWithTextIgnoreCase(DialogR.string.core_ui_setting_dialog_button_accept).performClick()
+        onNodeWithTextIgnoreCase("Accept").performClick()
 
         // Assert
         val result = confirmed as SettingValue.Text
@@ -122,7 +121,7 @@ class TextDialogViewTest : ComposeTest() {
                 onDismissRequest = {},
             )
         }
-        onNodeWithTextIgnoreCase(DialogR.string.core_ui_setting_dialog_button_cancel).performClick()
+        onNodeWithTextIgnoreCase("Cancel").performClick()
 
         // Assert
         assertThat(dismissedClick).isTrue()
@@ -179,7 +178,7 @@ class TextDialogViewTest : ComposeTest() {
 
         // Make it invalid (blank)
         onNodeWithText("initial").performTextClearance()
-        onNodeWithTextIgnoreCase(DialogR.string.core_ui_setting_dialog_button_accept).performClick()
+        onNodeWithTextIgnoreCase("Accept").performClick()
 
         // Assert: error shown and not confirmed
         onNodeWithText("Required").assertExists()
@@ -189,7 +188,7 @@ class TextDialogViewTest : ComposeTest() {
         onNode(hasSetTextAction()).performTextInput("valid")
         // Wait for VALIDATION_DEBOUNCE_DELAY to update confirm button enabled state
         mainClock.advanceTimeBy(400L)
-        onNodeWithTextIgnoreCase(DialogR.string.core_ui_setting_dialog_button_accept).performClick()
+        onNodeWithTextIgnoreCase("Accept").performClick()
 
         // Assert: confirmed with new value
         val result = confirmed as SettingValue.Text

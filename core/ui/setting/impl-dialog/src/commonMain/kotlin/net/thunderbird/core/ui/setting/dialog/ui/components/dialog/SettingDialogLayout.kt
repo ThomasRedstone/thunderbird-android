@@ -9,10 +9,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import net.thunderbird.components.ui.bolt.organism.AlertDialog
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
-import net.thunderbird.core.ui.setting.dialog.R
+import net.thunderbird.core.ui.setting.dialog.resources.Res
+import net.thunderbird.core.ui.setting.dialog.resources.core_ui_setting_dialog_button_accept
+import net.thunderbird.core.ui.setting.dialog.resources.core_ui_setting_dialog_button_cancel
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SettingDialogLayout(
@@ -28,9 +30,9 @@ internal fun SettingDialogLayout(
     AlertDialog(
         title = title,
         icon = icon,
-        confirmText = stringResource(id = R.string.core_ui_setting_dialog_button_accept),
+        confirmText = stringResource(Res.string.core_ui_setting_dialog_button_accept),
         onConfirmClick = onConfirmClick,
-        dismissText = stringResource(id = R.string.core_ui_setting_dialog_button_cancel),
+        dismissText = stringResource(Res.string.core_ui_setting_dialog_button_cancel),
         onDismissClick = onDismissClick,
         onDismissRequest = onDismissRequest,
         confirmButtonEnabled = confirmButtonEnabled,

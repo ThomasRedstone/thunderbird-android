@@ -20,6 +20,7 @@ import net.thunderbird.feature.mail.message.list.ui.component.organism.MESSAGE_L
 import net.thunderbird.feature.mail.message.list.ui.component.organism.MESSAGE_LIST_SELECTION_ARCHIVE_TEST_TAG
 import net.thunderbird.feature.mail.message.list.ui.component.organism.MESSAGE_LIST_SELECTION_DELETE_TEST_TAG
 import net.thunderbird.feature.mail.message.list.ui.component.organism.MESSAGE_LIST_SELECTION_EXIT_TEST_TAG
+import net.thunderbird.feature.mail.message.list.ui.component.organism.MESSAGE_LIST_SELECTION_MOVE_TEST_TAG
 import net.thunderbird.feature.mail.message.list.ui.component.organism.MESSAGE_LIST_SELECTION_READ_TEST_TAG
 import net.thunderbird.feature.mail.message.list.ui.component.organism.MESSAGE_LIST_SELECTION_STAR_TEST_TAG
 import net.thunderbird.feature.mail.message.list.ui.component.organism.MessageListSelectionAction
@@ -96,6 +97,26 @@ class MessageListSelectionBarTest : ComposeUiTestHarness() {
                 RefileEvent.DeleteMessages(listOf(read, unread)),
             ),
         )
+    }
+
+    @Test
+    fun `move asks the host for a folder instead of dispatching an event`() = runComposeTest {
+        val events = mutableListOf<MessageListEvent>()
+        var moves = 0
+        assertThat(selectionActionEvent(MessageListSelectionAction.Move, listOf(read))).isNull()
+        setContent {
+            ThunderbirdBoltTheme {
+                MessageListSelectionBar(
+                    state = state(read),
+                    dispatchEvent = events::add,
+                    available = persistentSetOf(MessageListSelectionAction.Move),
+                    onMove = { moves++ },
+                )
+            }
+        }
+        onNodeWithTag(MESSAGE_LIST_SELECTION_MOVE_TEST_TAG).performClick()
+        assertThat(moves).isEqualTo(1)
+        assertThat(events).isEqualTo(emptyList())
     }
 
     @Test

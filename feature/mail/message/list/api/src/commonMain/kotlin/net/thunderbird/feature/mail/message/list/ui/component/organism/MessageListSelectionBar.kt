@@ -1,5 +1,6 @@
 package net.thunderbird.feature.mail.message.list.ui.component.organism
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -21,9 +22,10 @@ const val MESSAGE_LIST_SELECTION_READ_TEST_TAG = "MessageListSelectionBar_ReadUn
 const val MESSAGE_LIST_SELECTION_STAR_TEST_TAG = "MessageListSelectionBar_Star"
 const val MESSAGE_LIST_SELECTION_DELETE_TEST_TAG = "MessageListSelectionBar_Delete"
 const val MESSAGE_LIST_SELECTION_ARCHIVE_TEST_TAG = "MessageListSelectionBar_Archive"
+const val MESSAGE_LIST_SELECTION_MOVE_TEST_TAG = "MessageListSelectionBar_Move"
 
 /** Bulk actions of Thunderbird's message selection toolbar that a host may offer beyond read/unread and star. */
-enum class MessageListSelectionAction { Delete, Archive }
+enum class MessageListSelectionAction { Delete, Archive, Move }
 
 /** Accessible text for the selection bar; hosts pass their localised strings. */
 data class MessageListSelectionLabels(
@@ -35,6 +37,7 @@ data class MessageListSelectionLabels(
     val unstar: String = "Remove star",
     val delete: String = "Delete",
     val archive: String = "Archive",
+    val move: String = "Move",
     val selected: (Int) -> String = { count -> "$count selected" },
 )
 
@@ -48,7 +51,8 @@ fun List<MessageItemUi>.markAsReadTarget(): Boolean = any { it.state != MessageI
 fun List<MessageItemUi>.starTarget(): Boolean = any { !it.starred }
 
 /**
- * The event a bulk [action] produces for [selected], or `null` when nothing is selected.
+ * The event a bulk [action] produces for [selected], or `null` when nothing is selected. Move has no event of its own:
+ * it needs a destination folder, which the host asks for (see `onMove` of [MessageListSelectionBar]).
  * Read/unread and star are toggles in the shared event model, so the host resolves the direction with
  * [markAsReadTarget] and [starTarget] against the same list.
  */
@@ -59,12 +63,13 @@ fun selectionActionEvent(action: MessageListSelectionAction, selected: List<Mess
         when (action) {
             MessageListSelectionAction.Delete -> RefileEvent.DeleteMessages(selected)
             MessageListSelectionAction.Archive -> RefileEvent.ArchiveMessages(selected)
+            MessageListSelectionAction.Move -> null
         }
     }
 
 /**
  * Thunderbird's selection toolbar for the shared message list: count, leave selection, select all, read/unread,
- * star and, where [available], delete and archive.
+ * star and, where [available], delete, archive and move. Move calls [onMove] so the host can ask for a folder.
  */
 @Composable
 fun MessageListSelectionBar(
@@ -73,6 +78,7 @@ fun MessageListSelectionBar(
     modifier: Modifier = Modifier,
     labels: MessageListSelectionLabels = MessageListSelectionLabels(),
     available: ImmutableSet<MessageListSelectionAction> = persistentSetOf(),
+    onMove: () -> Unit = {},
 ) {
     val selected = state.selectedMessages()
     val markRead = selected.markAsReadTarget()
@@ -109,26 +115,54 @@ fun MessageListSelectionBar(
                 enabled = selected.isNotEmpty(),
                 modifier = Modifier.testTag(MESSAGE_LIST_SELECTION_STAR_TEST_TAG),
             )
-            if (MessageListSelectionAction.Archive in available) {
-                ButtonIcon(
-                    onClick = { dispatchSelection(MessageListSelectionAction.Archive, selected, dispatchEvent) },
-                    imageVector = Icons.Outlined.Archive,
-                    contentDescription = labels.archive,
-                    enabled = selected.isNotEmpty(),
-                    modifier = Modifier.testTag(MESSAGE_LIST_SELECTION_ARCHIVE_TEST_TAG),
-                )
-            }
-            if (MessageListSelectionAction.Delete in available) {
-                ButtonIcon(
-                    onClick = { dispatchSelection(MessageListSelectionAction.Delete, selected, dispatchEvent) },
-                    imageVector = Icons.Outlined.Delete,
-                    contentDescription = labels.delete,
-                    enabled = selected.isNotEmpty(),
-                    modifier = Modifier.testTag(MESSAGE_LIST_SELECTION_DELETE_TEST_TAG),
-                )
-            }
+            FilingButtons(
+                available = available,
+                hasSelection = selected.isNotEmpty(),
+                labels = labels,
+                onFile = { dispatchSelection(it, selected, dispatchEvent) },
+                onMove = onMove,
+            )
         },
     )
+}
+
+@Composable
+private fun FilingButtons(
+    available: ImmutableSet<MessageListSelectionAction>,
+    hasSelection: Boolean,
+    labels: MessageListSelectionLabels,
+    onFile: (MessageListSelectionAction) -> Unit,
+    onMove: () -> Unit,
+) {
+    Row {
+        if (MessageListSelectionAction.Move in available) {
+            ButtonIcon(
+                onClick = onMove,
+                imageVector = Icons.Outlined.DriveFileMove,
+                contentDescription = labels.move,
+                enabled = hasSelection,
+                modifier = Modifier.testTag(MESSAGE_LIST_SELECTION_MOVE_TEST_TAG),
+            )
+        }
+        if (MessageListSelectionAction.Archive in available) {
+            ButtonIcon(
+                onClick = { onFile(MessageListSelectionAction.Archive) },
+                imageVector = Icons.Outlined.Archive,
+                contentDescription = labels.archive,
+                enabled = hasSelection,
+                modifier = Modifier.testTag(MESSAGE_LIST_SELECTION_ARCHIVE_TEST_TAG),
+            )
+        }
+        if (MessageListSelectionAction.Delete in available) {
+            ButtonIcon(
+                onClick = { onFile(MessageListSelectionAction.Delete) },
+                imageVector = Icons.Outlined.Delete,
+                contentDescription = labels.delete,
+                enabled = hasSelection,
+                modifier = Modifier.testTag(MESSAGE_LIST_SELECTION_DELETE_TEST_TAG),
+            )
+        }
+    }
 }
 
 private fun dispatchSelection(

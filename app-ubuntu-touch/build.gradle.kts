@@ -56,6 +56,7 @@ dependencies {
     // Android ships the XML pull parser that autoconfig uses; on the desktop JVM the app supplies it.
     runtimeOnly(libs.xmlpull)
     runtimeOnly(libs.kxml2)
+    implementation(libs.jetbrains.compose.components.resources)
     implementation(libs.koin.compose)
     implementation(libs.koin.compose.viewmodel)
     implementation(projects.feature.mail.message.composer.response)
@@ -180,4 +181,8 @@ tasks.register<JavaExec>("desktopDraftCloseProbe") {
     environment("XDG_SESSION_TYPE", "x11")
     environment.remove("WAYLAND_DISPLAY")
     environment.remove("DBUS_SESSION_BUS_ADDRESS")
+}
+
+compose.resources {
+    packageOfResClass = "net.thunderbird.app.ubuntutouch.resources"
 }

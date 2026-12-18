@@ -32,10 +32,15 @@ import net.thunderbird.app.ubuntutouch.DemoMessage
 import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.MaliitTextEdit
 import net.thunderbird.app.ubuntutouch.applyMaliitEdit
+import net.thunderbird.app.ubuntutouch.resources.Res
+import net.thunderbird.app.ubuntutouch.resources.ut_action_back
+import net.thunderbird.app.ubuntutouch.resources.ut_message_list_empty
+import net.thunderbird.app.ubuntutouch.resources.ut_title_folders
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun DemoMailScreen(viewModel: DemoMailViewModel, keyboard: MaliitKeyboard? = null) {
@@ -55,7 +60,9 @@ internal fun DemoMailScreen(state: DemoMailState, onEvent: (DemoMailEvent) -> Un
         TextTitleLarge("Mail demo")
         TextBodyLarge("Offline preview · Sample messages only")
         if (state.folder != null) {
-            ButtonText("Back", { onEvent(DemoMailEvent.Back) }, Modifier.heightIn(min = 48.dp))
+            ButtonText(stringResource(Res.string.ut_action_back), {
+                onEvent(DemoMailEvent.Back)
+            }, Modifier.heightIn(min = 48.dp))
         }
         val message = state.message
         when {
@@ -64,7 +71,7 @@ internal fun DemoMailScreen(state: DemoMailState, onEvent: (DemoMailEvent) -> Un
             state.folder != null -> DemoMessageList(state, onEvent, keyboard, Modifier.weight(1f))
 
             else -> {
-                TextTitleLarge("Folders")
+                TextTitleLarge(stringResource(Res.string.ut_title_folders))
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(state.folders, key = { it.id }) { item ->
                         ButtonText(
@@ -115,7 +122,7 @@ private fun DemoMessageList(
         )
         if (unavailable) TextBodyLarge("On-screen keyboard is unavailable")
         val messages = folder.messages.filter { it.subject.contains(state.query, ignoreCase = true) }
-        if (messages.isEmpty()) TextBodyLarge("No messages")
+        if (messages.isEmpty()) TextBodyLarge(stringResource(Res.string.ut_message_list_empty))
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(messages, key = { it.id }) { item ->
                 ButtonText(

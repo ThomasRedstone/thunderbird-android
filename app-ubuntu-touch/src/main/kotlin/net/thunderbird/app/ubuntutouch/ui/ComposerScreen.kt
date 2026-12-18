@@ -30,10 +30,13 @@ import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.MaliitTextEdit
 import net.thunderbird.app.ubuntutouch.OutgoingState
 import net.thunderbird.app.ubuntutouch.SentCopyState
+import net.thunderbird.app.ubuntutouch.resources.Res
+import net.thunderbird.app.ubuntutouch.resources.ut_action_back
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ComposerScreen(state: ComposerState, onEvent: (ComposerEvent) -> Unit, keyboard: MaliitKeyboard?) {
@@ -46,7 +49,7 @@ internal fun ComposerScreen(state: ComposerState, onEvent: (ComposerEvent) -> Un
     ) {
         TextTitleLarge("Drafts and outbox")
         if (state.account != null) {
-            ButtonText("Back", {
+            ButtonText(stringResource(Res.string.ut_action_back), {
                 keyboard?.focus(false)
                 onEvent(ComposerEvent.Back)
             }, enabled = !state.busy)

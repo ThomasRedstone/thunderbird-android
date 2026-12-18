@@ -24,12 +24,15 @@ import androidx.compose.ui.unit.dp
 import net.thunderbird.app.ubuntutouch.MailContent
 import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.readerAttachments
+import net.thunderbird.app.ubuntutouch.resources.Res
+import net.thunderbird.app.ubuntutouch.resources.ut_action_cancel
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPage
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPageContent
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ServerSearchScreen(
@@ -49,7 +52,9 @@ internal fun ServerSearchScreen(
         state.notice?.let { TextBodyLarge(it) }
         if (state.busy) {
             TextBodyLarge(if (state.cancelling) "Cancelling…" else "Contacting server…")
-            ButtonText("Cancel", { onEvent(ServerSearchEvent.Cancel) }, enabled = !state.cancelling)
+            ButtonText(stringResource(Res.string.ut_action_cancel), {
+                onEvent(ServerSearchEvent.Cancel)
+            }, enabled = !state.cancelling)
         }
         val content = state.content
         if (content != null) {

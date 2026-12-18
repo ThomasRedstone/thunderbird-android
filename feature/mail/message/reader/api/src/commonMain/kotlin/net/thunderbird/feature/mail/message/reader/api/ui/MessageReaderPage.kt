@@ -19,9 +19,13 @@ import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.feature.mail.message.reader.api.domain.MessageReaderAction
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderCryptoStatus
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderHeaderState
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRecipientGroup
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRemoteContent
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
 import net.thunderbird.feature.mail.message.reader.api.domain.availableReaderActions
+import net.thunderbird.feature.mail.message.reader.api.domain.contactLetter
 import net.thunderbird.feature.mail.message.reader.api.ui.attachment.AttachmentUiItem
 import net.thunderbird.feature.mail.message.reader.api.ui.component.organism.AttachmentCardContent
 
@@ -29,6 +33,8 @@ import net.thunderbird.feature.mail.message.reader.api.ui.component.organism.Att
 data class MessageReaderPageContent(
     val subject: String,
     val sender: String,
+    /** Bare address of the sender, shown under the name when it differs. */
+    val senderAddress: String? = null,
     val body: String,
     val accountName: String? = null,
     /** Collapsed recipient line such as "me, Alice, +2"; null when the host has no recipients to show. */
@@ -47,6 +53,10 @@ data class MessageReaderPageContent(
     val attachments: List<AttachmentUiItem<*>> = emptyList(),
     /** Which reply actions Thunderbird's rules offer; null when the host has not worked it out, which offers both. */
     val replyActions: ReplyActions? = null,
+    /** Encryption/signature chip; DISABLED (the default) hides it. */
+    val cryptoStatus: ReaderCryptoStatus = ReaderCryptoStatus.DISABLED,
+    /** Remote pictures in the formatted body and what the reader chose about them. */
+    val remoteContent: ReaderRemoteContent = ReaderRemoteContent(),
 ) {
     override fun toString(): String = "MessageReaderPageContent(redacted)"
 }
@@ -57,6 +67,12 @@ enum class MessageReaderPageAction {
 
     /** The host shows its action sheet: [MessageReaderPageContent.readerActions] says what to offer. */
     OPEN_ACTIONS,
+
+    /** The reader allowed remote pictures for this message. */
+    SHOW_REMOTE_IMAGES,
+
+    /** The reader chose to keep remote pictures blocked. */
+    KEEP_REMOTE_IMAGES_BLOCKED,
 }
 
 /** Reader content shared by mobile hosts; actions and message loading stay with the host. */
@@ -78,6 +94,7 @@ fun MessageReaderPage(
         }
         TextTitleLarge(content.subject)
         ReaderHeaderDetails(content)
+        ReaderRemoteContentPrompt(content.remoteContent, onAction)
         content.accountName?.let { TextBodyLarge("Account: $it") }
         if (onAction != null) {
             Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -98,17 +115,33 @@ fun MessageReaderPage(
 @Composable
 private fun ReaderHeaderDetails(content: MessageReaderPageContent) {
     var expanded by remember(content.sender, content.subject) { mutableStateOf(false) }
-    TextBodyLarge(content.sender)
-    content.date?.takeIf { it.isNotBlank() }?.let { TextBodyLarge(it) }
-    if (expanded && content.recipientGroups.isNotEmpty()) {
-        content.recipientGroups.forEach { group ->
-            TextBodyLarge("${group.kind}: ${group.names.joinToString(", ")}")
-        }
-    } else {
-        content.recipients?.takeIf { it.isNotBlank() }?.let { TextBodyLarge("To: $it") }
-    }
-    if (content.recipientGroups.isNotEmpty()) {
-        ButtonText(if (expanded) "Hide recipients" else "Show all recipients", { expanded = !expanded })
+    val header = content.headerState(expanded)
+    ReaderMessageHeader(header, { expanded = header.toggled().expanded })
+}
+
+/** The shared header state for this content; [expanded] is the host's view state. */
+fun MessageReaderPageContent.headerState(expanded: Boolean = false): ReaderHeaderState = ReaderHeaderState(
+    senderName = sender,
+    senderAddress = senderAddress,
+    avatarLetter = contactLetter(sender.takeIf { it != senderAddress }, senderAddress ?: sender),
+    date = date,
+    starred = starred,
+    recipientSummary = recipients,
+    recipientGroups = recipientGroups,
+    expanded = expanded,
+    cryptoStatus = cryptoStatus,
+)
+
+@Composable
+private fun ReaderRemoteContentPrompt(
+    remoteContent: ReaderRemoteContent,
+    onAction: ((MessageReaderPageAction) -> Unit)?,
+) {
+    if (!remoteContent.showPrompt || onAction == null) return
+    TextBodyLarge("This message has pictures that load from the internet. Loading them tells the sender you read it.")
+    Row {
+        ButtonText("Show pictures", { onAction(MessageReaderPageAction.SHOW_REMOTE_IMAGES) })
+        ButtonText("Keep blocked", { onAction(MessageReaderPageAction.KEEP_REMOTE_IMAGES_BLOCKED) })
     }
 }
 

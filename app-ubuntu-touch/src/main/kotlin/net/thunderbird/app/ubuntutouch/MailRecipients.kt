@@ -131,3 +131,8 @@ internal fun parseRecipientField(text: String): List<Address> {
     }
     return parsed.distinctByAddress()
 }
+
+/** The sender's bare address for the header's second line; null without a parsed From. */
+internal fun MailContent.readerSenderAddress(): String? = recipients.from.firstOrNull()?.address?.takeIf {
+    it.isNotBlank()
+}

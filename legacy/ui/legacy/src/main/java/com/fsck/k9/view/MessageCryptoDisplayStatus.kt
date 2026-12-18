@@ -7,6 +7,7 @@ import app.k9mail.core.ui.legacy.designsystem.atom.icon.Icons
 import com.fsck.k9.mailstore.CryptoResultAnnotation
 import com.fsck.k9.mailstore.CryptoResultAnnotation.CryptoError
 import com.fsck.k9.ui.R
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderCryptoStatus
 import org.openintents.openpgp.OpenPgpDecryptionResult.RESULT_ENCRYPTED
 import org.openintents.openpgp.OpenPgpDecryptionResult.RESULT_INSECURE
 import org.openintents.openpgp.OpenPgpDecryptionResult.RESULT_NOT_ENCRYPTED
@@ -202,31 +203,12 @@ enum class MessageCryptoDisplayStatus(
     ),
     ;
 
-    fun hasAssociatedKey(): Boolean {
-        return when (this) {
-            ENCRYPTED_SIGN_VERIFIED,
-            ENCRYPTED_SIGN_UNVERIFIED,
-            ENCRYPTED_SIGN_MISMATCH,
-            ENCRYPTED_SIGN_EXPIRED,
-            ENCRYPTED_SIGN_REVOKED,
-            ENCRYPTED_SIGN_INSECURE,
-            UNENCRYPTED_SIGN_VERIFIED,
-            UNENCRYPTED_SIGN_UNVERIFIED,
-            UNENCRYPTED_SIGN_MISMATCH,
-            UNENCRYPTED_SIGN_EXPIRED,
-            UNENCRYPTED_SIGN_REVOKED,
-            UNENCRYPTED_SIGN_INSECURE,
-            -> true
+    private val shared: ReaderCryptoStatus get() = ReaderCryptoStatus.valueOf(name)
 
-            else -> false
-        }
-    }
+    fun hasAssociatedKey(): Boolean = shared.hasAssociatedKey()
 
     val isUnknownKey: Boolean
-        get() = when (this) {
-            ENCRYPTED_SIGN_UNKNOWN, UNENCRYPTED_SIGN_UNKNOWN -> true
-            else -> false
-        }
+        get() = shared.isUnknownKey
 
     companion object {
         @JvmStatic

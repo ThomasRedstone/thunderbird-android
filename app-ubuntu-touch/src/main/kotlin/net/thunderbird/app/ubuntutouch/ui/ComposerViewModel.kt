@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch.ui
 
 import androidx.compose.ui.text.input.TextFieldValue
+import com.fsck.k9.message.QuotedTextMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +28,10 @@ import net.thunderbird.app.ubuntutouch.SentCopyFiler
 import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.applyMaliitEdit
 import net.thunderbird.core.ui.contract.mvi.BaseViewModel
+import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.message.composer.ui.CcBccVisibility
+import net.thunderbird.feature.mail.message.composer.ui.IdentityOption
+import net.thunderbird.feature.mail.message.composer.ui.initialQuotedTextMode
 
 @Suppress("TooManyFunctions") // Composer events, serialized IO and lifecycle orchestration.
 internal class ComposerViewModel(
@@ -53,7 +58,7 @@ internal class ComposerViewModel(
             cancel(current)
             return
         }
-        if (current.busy || handleFiling(event, current) || handleAttachment(event)) return
+        if (current.busy || handleSideEvents(event, current)) return
         when (event) {
             is ComposerEvent.Change -> change(event.field, event.value)
 
@@ -91,6 +96,24 @@ internal class ComposerViewModel(
         } else {
             send(retry = true, acknowledge = false)
         }
+    }
+
+    private fun handleSideEvents(event: ComposerEvent, current: ComposerState): Boolean =
+        handleFiling(event, current) || handleHeader(event, current) || handleAttachment(event)
+
+    private fun handleHeader(event: ComposerEvent, current: ComposerState): Boolean {
+        when (event) {
+            is ComposerEvent.Identity -> uiState = current.copy(
+                identity = event.index.coerceIn(0, (current.identities.size - 1).coerceAtLeast(0)),
+            )
+
+            ComposerEvent.ExpandCcBcc -> uiState = current.copy(ccBcc = current.ccBcc.expanded())
+
+            is ComposerEvent.QuotedText -> uiState = current.copy(quoteMode = event.mode)
+
+            else -> return false
+        }
+        return true
     }
 
     private fun handleFiling(event: ComposerEvent, current: ComposerState): Boolean {
@@ -177,7 +200,19 @@ internal class ComposerViewModel(
     private fun change(field: ComposeField, value: TextFieldValue) {
         val current = state.value
         if (current.selected?.state != OutgoingState.DRAFT) return
-        uiState = current.copy(fields = current.fields + (field to value), dirty = true, notice = null)
+        uiState = current.copy(
+            fields = current.fields + (field to value),
+            ccBcc = if (field == ComposeField.CC || field == ComposeField.BCC) {
+                current.ccBcc.reconciled(
+                    if (field == ComposeField.CC) value.text else "",
+                    if (field == ComposeField.BCC) value.text else "",
+                )
+            } else {
+                current.ccBcc
+            },
+            dirty = true,
+            notice = null,
+        )
         autosave?.cancel()
         autosave = scope.launch {
             delay(AUTOSAVE_DELAY_MS)
@@ -314,12 +349,24 @@ internal class ComposerViewModel(
             notice = null,
             confirmRetry = false,
             confirmCopy = false,
+            identities = identitiesOf(account),
+            identity = if (current.selected?.id == id) current.identity else 0,
+            ccBcc = (if (current.selected?.id == id) current.ccBcc else CcBccVisibility())
+                .reconciled(selected?.cc.orEmpty(), selected?.bcc.orEmpty()),
+            quoteMode = when {
+                selected == null -> QuotedTextMode.NONE
+                current.selected?.id == id && current.quoteMode != QuotedTextMode.NONE -> current.quoteMode
+                else -> initialQuotedTextMode(selected.body)
+            },
             sentFolders = filing?.folders(account).orEmpty(),
             sentTarget = filing?.target(account),
             sentCopy = selected?.let { filing?.status(account, it.id) },
             attachments = selected?.let { store.attachments(account, it.id) }.orEmpty(),
         )
     }
+
+    private fun identitiesOf(account: AccountId): List<IdentityOption> =
+        listOfNotNull(manager.findById(account)?.let { IdentityOption(it.displayName, it.address) })
 
     private fun operate(operation: MailOperation? = null, block: (ComposerState) -> ComposerState) {
         autosave?.cancel()

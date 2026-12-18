@@ -21,7 +21,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import com.fsck.k9.message.QuotedTextMode
 import net.thunderbird.app.ubuntutouch.ComposeField
 import net.thunderbird.app.ubuntutouch.ComposerEvent
 import net.thunderbird.app.ubuntutouch.ComposerState
@@ -32,10 +35,21 @@ import net.thunderbird.app.ubuntutouch.OutgoingState
 import net.thunderbird.app.ubuntutouch.SentCopyState
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_action_back
+import net.thunderbird.app.ubuntutouch.silentEngineLogger
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
+import net.thunderbird.feature.mail.message.composer.response.UserInputEmailAddressParser
+import net.thunderbird.feature.mail.message.composer.ui.CcBccExpander
+import net.thunderbird.feature.mail.message.composer.ui.IdentityPicker
+import net.thunderbird.feature.mail.message.composer.ui.QuotedTextToggle
+import net.thunderbird.feature.mail.message.composer.ui.RecipientChips
+import net.thunderbird.feature.mail.message.composer.ui.RecipientTokenizer
+import net.thunderbird.feature.mail.message.composer.ui.UserInputRecipientTokenizer
+import net.thunderbird.feature.mail.message.composer.ui.removeChip
+import net.thunderbird.feature.mail.message.composer.ui.visibleBody
+import net.thunderbird.feature.mail.message.composer.ui.withEditedBody
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -111,19 +125,7 @@ private fun ComposerEditor(
     attach: (@Composable () -> Unit)?,
 ) {
     val focus = rememberComposerFocus(state, onEvent, keyboard)
-    ComposeField.entries.forEach { field ->
-        TextFieldOutlined(
-            state.fields.getValue(field),
-            { onEvent(ComposerEvent.Change(field, it)) },
-            Modifier.fillMaxWidth().onFocusChanged { focus(field, it.isFocused) },
-            label = field.label,
-            isSingleLine = field != ComposeField.BODY,
-            isEnabled = !state.busy,
-        )
-        if (field in RECIPIENT_FIELDS) {
-            RecipientSuggestions(state.fields.getValue(field), !state.busy) { onEvent(ComposerEvent.Change(field, it)) }
-        }
-    }
+    ComposerFields(state, onEvent, focus)
     AttachmentList(state, onEvent, removable = true)
     attach?.invoke()
     TextBodyLarge(if (state.dirty) "Unsaved changes · Saving automatically…" else "Draft saved locally")
@@ -133,6 +135,68 @@ private fun ComposerEditor(
         onEvent(ComposerEvent.Queue)
     }, enabled = !state.busy)
     TextBodyLarge("Queueing saves the message offline. Use Send now in the outbox to contact the server.")
+}
+
+@Composable
+private fun ComposerFields(
+    state: ComposerState,
+    onEvent: (ComposerEvent) -> Unit,
+    focus: (ComposeField, Boolean) -> Unit,
+) {
+    val tokenizer = remember { UserInputRecipientTokenizer(UserInputEmailAddressParser(silentEngineLogger)) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        IdentityPicker(state.identities, state.identity, { onEvent(ComposerEvent.Identity(it)) }, !state.busy)
+        ComposerField(ComposeField.TO, state, onEvent, focus, tokenizer)
+        CcBccExpander(state.ccBcc, { onEvent(ComposerEvent.ExpandCcBcc) }, !state.busy)
+        if (state.ccBcc.cc) ComposerField(ComposeField.CC, state, onEvent, focus, tokenizer)
+        if (state.ccBcc.bcc) ComposerField(ComposeField.BCC, state, onEvent, focus, tokenizer)
+        ComposerField(ComposeField.SUBJECT, state, onEvent, focus, tokenizer)
+        QuotedTextToggle(state.quoteMode, { onEvent(ComposerEvent.QuotedText(it)) }, !state.busy)
+        ComposerField(ComposeField.BODY, state, onEvent, focus, tokenizer)
+    }
+}
+
+@Composable
+private fun ComposerField(
+    field: ComposeField,
+    state: ComposerState,
+    onEvent: (ComposerEvent) -> Unit,
+    focus: (ComposeField, Boolean) -> Unit,
+    tokenizer: RecipientTokenizer,
+) {
+    val value = state.fields.getValue(field)
+    val isRecipient = field in RECIPIENT_FIELDS
+    if (isRecipient) {
+        val chips = tokenizer.tokenize(value.text)
+        RecipientChips(chips, {
+            onEvent(ComposerEvent.Change(field, TextFieldValue(removeChip(chips, it))))
+        }, !state.busy)
+    }
+    val hidden = field == ComposeField.BODY && state.quoteMode == QuotedTextMode.HIDE
+    val shown = if (hidden) {
+        val text = visibleBody(value.text, QuotedTextMode.HIDE)
+        value.copy(
+            text = text,
+            selection = TextRange(
+                value.selection.start.coerceAtMost(text.length),
+                value.selection.end.coerceAtMost(text.length),
+            ),
+        )
+    } else {
+        value
+    }
+    TextFieldOutlined(
+        shown,
+        {
+            val edited = if (hidden) it.copy(text = withEditedBody(value.text, QuotedTextMode.HIDE, it.text)) else it
+            onEvent(ComposerEvent.Change(field, edited))
+        },
+        Modifier.fillMaxWidth().onFocusChanged { focus(field, it.isFocused) },
+        label = field.label,
+        isSingleLine = field != ComposeField.BODY,
+        isEnabled = !state.busy,
+    )
+    if (isRecipient) RecipientSuggestions(value, !state.busy) { onEvent(ComposerEvent.Change(field, it)) }
 }
 
 @Composable

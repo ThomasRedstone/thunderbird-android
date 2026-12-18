@@ -216,28 +216,26 @@ internal class PersistentLiveMailRepository(
     }
 
     private fun refreshShared(engine: UtSharedSync, account: AccountId, folder: String?, operation: MailOperation) {
-        engine.begin(account)
-        engine.refreshFolders(account)
-        operation.ensureActive()
-        if (folder == null || folder !in folderServerIds(account)) return
-        engine.sync(account, folder)
-        // Queued flags go through the engine only while the mailbox generation they were taken against still holds.
-        for (action in actions.list(account).filter { it.folder == folder }) {
-            operation.ensureActive()
-            if (!actions.isCurrent(account, action)) continue
-            engine.applyFlag(account, folder, action.uid, action.flag, action.enabled)
-            actions.acknowledge(account, action)
+        engine.begin(account, operation).use { engineOperation ->
+            engineOperation.refreshFolders()
+            if (folder == null || folder !in folderServerIds(account)) return
+            engineOperation.sync(folder)
+            // Queued flags go through the engine only while the mailbox generation they were taken against holds.
+            for (action in actions.list(account).filter { it.folder == folder }) {
+                engineOperation.ensureActive()
+                if (!actions.isCurrent(account, action)) continue
+                engineOperation.applyFlag(folder, action.uid, action.flag, action.enabled)
+                actions.acknowledge(account, action)
+            }
+            engineOperation.sync(folder)
         }
-        operation.ensureActive()
-        engine.sync(account, folder)
     }
 
     private fun refreshStartupShared(engine: UtSharedSync, account: AccountId, operation: MailOperation) {
-        engine.begin(account)
-        engine.refreshFolders(account)
-        operation.ensureActive()
-        inboxServerId(account)?.let { engine.sync(account, it) }
-        operation.ensureActive()
+        engine.begin(account, operation).use { engineOperation ->
+            engineOperation.refreshFolders()
+            inboxServerId(account)?.let { engineOperation.sync(it) }
+        }
     }
 
     private fun folderServerIds(account: AccountId): List<String> =

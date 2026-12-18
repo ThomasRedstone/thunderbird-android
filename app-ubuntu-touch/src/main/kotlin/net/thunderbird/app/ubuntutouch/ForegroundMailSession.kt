@@ -311,7 +311,7 @@ private class FrozenSentMessage(raw: ByteArray, id: String) : MimeMessage() {
     }
 }
 
-private object PreviewImapConfig : ImapStoreConfig {
+internal object PreviewImapConfig : ImapStoreConfig {
     override val logLabel = "UbuntuTouchMail"
     override fun isSubscribedFoldersOnly(): Boolean = false
     override fun isExpungeImmediately(): Boolean = false

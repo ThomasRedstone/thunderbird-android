@@ -156,6 +156,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single<OAuthBrowser> { if (isUbuntuTouch) LomiriOAuthBrowser() else DesktopOAuthBrowser() }
             single { OAuthAccountAuthorization(get(), get(), get(), get(), identity = get()) }
             factory { AccountSetupViewModel(get(), authorization = get(), providers = get()) }
+            single<NewMailNotifier> { newMailNotifier(isUbuntuTouch, get()) }
             single {
                 ForegroundMailSessionFactory(
                     get(),
@@ -164,11 +165,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
                     get(),
                     oauth = get(),
                     stores = get(),
-                    newMail = if (isUbuntuTouch) {
-                        PostalNewMailNotifier(DbusPostalClient(currentAppId()))
-                    } else {
-                        NewMailNotifier.None
-                    },
+                    newMail = get(),
                 )
             }
             single<LiveMailRepository> { PersistentLiveMailRepository(get(), get(), get(), get()) }
@@ -177,7 +174,9 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single { UtMessageStoreProvider(mailDatabasePath().parent, engineLogger(get())) } onClose { it?.close() }
             single { MailSortPreferences(mailDatabasePath().resolveSibling("mail-sort")) }
             single<MessageHtmlViewer> { messageHtmlViewer(isUbuntuTouch) }
-            factory { LiveMailViewModel(get(), get(), sortPreferences = get(), htmlViewer = get()) }
+            factory {
+                LiveMailViewModel(get(), get(), sortPreferences = get(), htmlViewer = get(), notifications = get())
+            }
             single { MessageSaveRuntime(get(), get(), mailDatabasePath().parent, currentAppId()) }
             single { ContentImportRuntime(currentAppId(), contentHubIncomingRoots(currentAppId())) } onClose
                 { it?.close() }

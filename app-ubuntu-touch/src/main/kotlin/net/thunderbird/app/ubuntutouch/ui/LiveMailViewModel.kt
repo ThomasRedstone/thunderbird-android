@@ -24,6 +24,7 @@ import net.thunderbird.app.ubuntutouch.MailSortPreferences
 import net.thunderbird.app.ubuntutouch.MailSourcePage
 import net.thunderbird.app.ubuntutouch.MailSummary
 import net.thunderbird.app.ubuntutouch.MessageHtmlViewer
+import net.thunderbird.app.ubuntutouch.NewMailNotifier
 import net.thunderbird.app.ubuntutouch.ResponseMode
 import net.thunderbird.app.ubuntutouch.UnavailableMessageHtmlViewer
 import net.thunderbird.app.ubuntutouch.UtAccountManager
@@ -124,6 +125,7 @@ internal class LiveMailViewModel(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
     private val sortPreferences: MailSortPreferences? = null,
     private val htmlViewer: MessageHtmlViewer = UnavailableMessageHtmlViewer,
+    private val notifications: NewMailNotifier = NewMailNotifier.None,
 ) : BaseViewModel<LiveMailState, LiveMailEvent, Nothing>(initialState = LiveMailState(emptyList())),
     AutoCloseable {
     private val selectedSort = sortPreferences?.read() ?: MailSort.NEWEST
@@ -386,6 +388,25 @@ internal class LiveMailViewModel(
         if (action.isLocalMailWrite()) localWrite = work
     }
 
+    /** Like Thunderbird, showing an Inbox (or the unified one) dismisses that account's new-mail notification. */
+    @Suppress("TooGenericExceptionCaught")
+    private fun clearOpenedInboxNotifications(shown: LiveMailState) {
+        try {
+            val accounts = when {
+                shown.searchScope == CachedSearchScope.UNIFIED_INBOX -> shown.accounts.map { it.id }
+
+                else -> {
+                    val account = shown.account ?: return
+                    val inbox = repository.folderWithRole(account, FolderRole.INBOX)
+                    if (inbox != null && shown.folder?.id == inbox.id) listOf(account) else return
+                }
+            }
+            accounts.forEach(notifications::clear)
+        } catch (_: Exception) {
+            // Dismissing a notification must never fail showing the mailbox.
+        }
+    }
+
     private fun perform(
         initial: LiveMailState,
         uid: String?,
@@ -430,7 +451,9 @@ internal class LiveMailViewModel(
             initial
         }
         val loaded = readCache(prepared, uid, operation).withFlagSyncResult(replay)
-        return if (action is LiveMailEvent.Selection) loaded.copy(selection = MailSelection()) else loaded
+        val shown = if (action is LiveMailEvent.Selection) loaded.copy(selection = MailSelection()) else loaded
+        clearOpenedInboxNotifications(shown)
+        return shown
     }
 
     private fun refreshFromServer(

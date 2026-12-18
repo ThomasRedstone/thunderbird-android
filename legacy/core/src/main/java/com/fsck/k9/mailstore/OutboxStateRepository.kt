@@ -13,9 +13,9 @@ class OutboxStateRepository
 constructor(
     private val database: LockableDatabase,
     private val clock: Clock,
-) {
+) : SyncOutboxStateRepository {
 
-    fun getOutboxState(messageId: Long): OutboxState {
+    override fun getOutboxState(messageId: Long): OutboxState {
         return database.execute(false) { db ->
             db.query(
                 TABLE_NAME,
@@ -42,7 +42,7 @@ constructor(
         }
     }
 
-    fun initializeOutboxState(messageId: Long) {
+    override fun initializeOutboxState(messageId: Long) {
         database.execute(false) { db ->
             val contentValues = ContentValues().apply {
                 put(COLUMN_MESSAGE_ID, messageId)
@@ -53,13 +53,13 @@ constructor(
         }
     }
 
-    fun removeOutboxState(messageId: Long) {
+    override fun removeOutboxState(messageId: Long) {
         database.execute(false) { db ->
             db.delete(TABLE_NAME, "$COLUMN_MESSAGE_ID = ?", arrayOf(messageId.toString()))
         }
     }
 
-    fun incrementSendAttempts(messageId: Long) {
+    override fun incrementSendAttempts(messageId: Long) {
         database.execute(false) { db ->
             db.execSQL(
                 "UPDATE $TABLE_NAME " +
@@ -70,7 +70,7 @@ constructor(
         }
     }
 
-    fun decrementSendAttempts(messageId: Long) {
+    override fun decrementSendAttempts(messageId: Long) {
         database.execute(false) { db ->
             db.execSQL(
                 "UPDATE $TABLE_NAME " +
@@ -81,7 +81,7 @@ constructor(
         }
     }
 
-    fun setSendAttemptError(messageId: Long, errorMessage: String) {
+    override fun setSendAttemptError(messageId: Long, errorMessage: String) {
         @OptIn(ExperimentalTime::class)
         val sendErrorTimestamp = clock.now().toEpochMilliseconds()
 
@@ -96,7 +96,7 @@ constructor(
         }
     }
 
-    fun setSendAttemptsExceeded(messageId: Long) {
+    override fun setSendAttemptsExceeded(messageId: Long) {
         @OptIn(ExperimentalTime::class)
         val sendErrorTimestamp = clock.now().toEpochMilliseconds()
 

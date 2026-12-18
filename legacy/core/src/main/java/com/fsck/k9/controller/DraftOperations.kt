@@ -8,8 +8,8 @@ import com.fsck.k9.controller.MessagingControllerCommands.PendingReplace
 import com.fsck.k9.mail.FetchProfile
 import com.fsck.k9.mail.Message
 import com.fsck.k9.mail.MessageDownloadState
-import com.fsck.k9.mailstore.LocalFolder
-import com.fsck.k9.mailstore.LocalMessage
+import com.fsck.k9.mailstore.SyncLocalFolder
+import com.fsck.k9.mailstore.SyncLocalMessage
 import com.fsck.k9.mailstore.SaveMessageDataCreator
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.LegacyAccountManager
@@ -132,8 +132,8 @@ internal class DraftOperations(
     private fun uploadMessage(
         backend: Backend,
         accountId: AccountId,
-        localFolder: LocalFolder,
-        localMessage: LocalMessage,
+        localFolder: SyncLocalFolder,
+        localMessage: SyncLocalMessage,
     ) {
         val folderServerId = localFolder.serverId
         logger.debug(tag = TAG) {
@@ -143,7 +143,7 @@ internal class DraftOperations(
         val fetchProfile = FetchProfile().apply {
             add(FetchProfile.Item.BODY)
         }
-        localFolder.fetch(listOf(localMessage), fetchProfile, null)
+        localFolder.fetch(listOf(localMessage), fetchProfile)
 
         val messageServerId = backend.uploadMessage(folderServerId, localMessage)
 
@@ -165,7 +165,7 @@ internal class DraftOperations(
         }
     }
 
-    private fun deleteMessage(backend: Backend, localFolder: LocalFolder, messageId: Long) {
+    private fun deleteMessage(backend: Backend, localFolder: SyncLocalFolder, messageId: Long) {
         val messageServerId = localFolder.getMessageUidById(messageId) ?: run {
             logger.info(tag = TAG) {
                 "Couldn't find local copy of message [ID: $messageId] to be deleted. Skipping delete."

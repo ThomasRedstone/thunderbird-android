@@ -7,6 +7,8 @@ import app.k9mail.legacy.message.controller.MessageCountsProvider
 import app.k9mail.legacy.message.controller.MessagingControllerRegistry
 import com.fsck.k9.backend.BackendManager
 import com.fsck.k9.mail.power.PowerManager
+import com.fsck.k9.mailstore.AndroidSyncLocalStoreProvider
+import com.fsck.k9.mailstore.AndroidSyncMessageListCacheProvider
 import com.fsck.k9.mailstore.LocalStoreProvider
 import com.fsck.k9.mailstore.SaveMessageDataCreator
 import com.fsck.k9.notification.NotificationController
@@ -32,7 +34,8 @@ internal val controllerDiModule = module {
         MessagingController(
             get<NotificationController>(),
             get<NotificationStrategy>(),
-            get<LocalStoreProvider>(),
+            AndroidSyncLocalStoreProvider(get<LocalStoreProvider>()),
+            AndroidSyncMessageListCacheProvider(),
             get<BackendManager>(),
             get<MessageStoreManager>(),
             get<SaveMessageDataCreator>(),

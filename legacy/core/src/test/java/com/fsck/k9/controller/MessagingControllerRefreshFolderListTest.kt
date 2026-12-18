@@ -46,6 +46,7 @@ class MessagingControllerRefreshFolderListTest : K9RobolectricTest() {
         mock(),
         mock(),
         mock(),
+        mock(),
         backendManager,
         mock(),
         mock(),

@@ -1,8 +1,8 @@
 package com.fsck.k9.controller
 
 import app.k9mail.legacy.message.controller.MessageReference
-import com.fsck.k9.mailstore.LocalFolder
-import com.fsck.k9.mailstore.LocalMessage
+import com.fsck.k9.mailstore.SyncLocalFolder
+import com.fsck.k9.mailstore.SyncLocalMessage
 import net.thunderbird.feature.account.AccountId
 
 /**
@@ -18,11 +18,11 @@ interface SyncNotifier {
     fun clearSendingNotification(accountId: AccountId)
     fun showSendFailedNotification(accountId: AccountId, exception: Exception)
     fun clearSendFailedNotification(accountId: AccountId)
-    fun showFetchingMailNotification(accountId: AccountId, folder: LocalFolder)
+    fun showFetchingMailNotification(accountId: AccountId, folder: SyncLocalFolder)
     fun showEmptyFetchingMailNotification(accountId: AccountId)
     fun clearFetchingMailNotification(accountId: AccountId)
     fun restoreNewMailNotifications(accounts: List<AccountId>)
-    fun addNewMailNotification(accountId: AccountId, message: LocalMessage, silent: Boolean)
+    fun addNewMailNotification(accountId: AccountId, message: SyncLocalMessage, silent: Boolean)
     fun removeNewMailNotification(accountId: AccountId, messageReference: MessageReference)
     fun clearNewMailNotifications(accountId: AccountId, selector: (List<MessageReference>) -> List<MessageReference>)
     fun clearNewMailNotifications(accountId: AccountId, clearNewMessageState: Boolean)

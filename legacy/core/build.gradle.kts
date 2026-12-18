@@ -25,6 +25,7 @@ dependencies {
     api(projects.legacy.di)
     api(projects.legacy.mailstore)
     api(projects.legacy.syncCommands)
+    api(projects.legacy.syncStore)
     api(projects.legacy.messageStore)
     api(projects.legacy.message)
     implementation(projects.feature.notification.api)

@@ -24,6 +24,7 @@ class MessagingControllerRemovedAccountTest : K9RobolectricTest() {
         mock(),
         mock(),
         mock(),
+        mock(),
         BackendManager(backendFactories = emptyMap(), accountManager = accountManager),
         mock(),
         mock(),

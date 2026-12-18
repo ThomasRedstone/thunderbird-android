@@ -641,7 +641,7 @@ class MessagingController(
             account.getEarliestPollDate(),
             account.isSyncRemoteDeletions,
             account.maximumAutoDownloadMessageSize,
-            AccountDefaultsProvider.DEFAULT_VISIBLE_LIMIT,
+            account.displayCount.takeIf { it > 0 } ?: AccountDefaultsProvider.DEFAULT_VISIBLE_LIMIT,
             SYNC_FLAGS,
         )
     }

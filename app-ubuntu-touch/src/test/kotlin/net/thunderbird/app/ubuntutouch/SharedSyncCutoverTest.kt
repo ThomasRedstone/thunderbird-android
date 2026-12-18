@@ -161,6 +161,17 @@ class SharedSyncCutoverTest {
     }
 
     @Test
+    fun `switch on syncs as many messages as the account visible limit when a folder has no limit of its own`() {
+        val testSubject = repository(engine())
+        testSubject.refresh(account.id, "INBOX")
+        // A folder with no limit of its own falls back to the sync default, which comes from the account setting.
+        stores.database(account.id).execute(false) { db -> db.execSQL("UPDATE folders SET visible_limit = -1") }
+        repeat(30) { deliver("Message $it", "Body") }
+        testSubject.refresh(account.id, "INBOX")
+        assertThat(testSubject.messages(account.id, "INBOX").size).isEqualTo(30)
+    }
+
+    @Test
     fun `switch off keeps the UT session path and never builds the engine`() {
         deliver("Actions", "Body")
         val testSubject = repository(null)

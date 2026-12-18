@@ -96,6 +96,7 @@ class StoreBackedSyncTest {
             UtMessageStoreProvider(directory.root.toPath(), TestLogger()).use { stores ->
                 val (account, manager) = createAccount(database)
                 // Rows an earlier version wrote to the older cache tables; they must never stand in for the store.
+                database.createOldCacheTables()
                 database.execute(
                     "INSERT INTO folders(account,server_id,name,type) VALUES(?,'INBOX','Inbox','INBOX')",
                     account.toString(),
@@ -165,7 +166,7 @@ class StoreBackedSyncTest {
                     ),
                     stores = stores,
                 )
-                assertThat(database.query("SELECT count(*) FROM folders") { getLong(0) }.single()).isEqualTo(0L)
+                assertThat(database.oldCacheTables()).isEqualTo(emptyList())
                 assertThat(repository.messages(account, "INBOX").map { it.subject }.toSet())
                     .isEqualTo(setOf("Stored only", "Header only"))
                 val full = repository.content(account, "INBOX", "7")

@@ -13,16 +13,16 @@ object PhoneStorageProbe {
             val path = directory.resolve("mail.sqlite")
             MailDatabase(path).use { database ->
                 database.execute(
-                    "INSERT INTO folders(account,server_id,name,type) VALUES('probe-account','INBOX','Inbox','INBOX')",
+                    "INSERT INTO credential_cleanup(key) VALUES('probe-key')",
                 )
             }
             MailDatabase(path).use { database ->
                 check(
-                    database.query("SELECT server_id FROM folders WHERE account='probe-account'") { getText(0) } ==
-                        listOf("INBOX"),
+                    database.query("SELECT key FROM credential_cleanup WHERE key='probe-key'") { getText(0) } ==
+                        listOf("probe-key"),
                 )
                 check(
-                    database.query("SELECT server_id FROM folders WHERE account='other-account'") {
+                    database.query("SELECT key FROM credential_cleanup WHERE key='other-key'") {
                         getText(0)
                     }.isEmpty(),
                 )

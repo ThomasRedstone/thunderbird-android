@@ -186,7 +186,7 @@ class OutgoingMailStoreTest {
             assertThat(OutgoingMailStore(database).list(accountId)).isEqualTo(emptyList())
             assertThat(SignonIdentityIndex(database).find("fixture")).isEqualTo(42L)
             assertThat(AccountSettingsStorage(database).all().single().id).isEqualTo(accountId)
-            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(20L)
+            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(21L)
         }
     }
 
@@ -404,6 +404,7 @@ class OutgoingMailStoreTest {
             val account = account(database)
             val store = OutgoingMailStore(database)
             val draft = queued(store, account)
+            database.createOldCacheTables()
             database.execute("DROP TABLE pending_flags")
             database.execute(
                 "CREATE TABLE pending_flags (id INTEGER PRIMARY KEY AUTOINCREMENT, " +

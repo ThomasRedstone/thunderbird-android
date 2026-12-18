@@ -335,6 +335,7 @@ class OAuthAccountOwnershipTest {
                 "<kept@fixture.invalid>",
                 "DRAFT",
             )
+            database.createOldCacheTables()
             database.execute(
                 "INSERT INTO folders(account,server_id,name,type) VALUES(?,?,?,?)",
                 id.toString(),
@@ -357,8 +358,8 @@ class OAuthAccountOwnershipTest {
             assertThat(testSubject.findById(id)).isEqualTo(passwordAccount)
             assertThat(testSubject.passwords(id).incoming).isEqualTo(passwords.incoming)
             assertThat(database.query("SELECT body FROM outgoing") { getText(0) }).isEqualTo(listOf("Kept body"))
-            assertThat(database.query("SELECT uid FROM messages") { getText(0) }).isEqualTo(listOf("1"))
-            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(20L)
+            assertThat(database.oldCacheTables()).isEqualTo(emptyList())
+            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(21L)
         }
     }
 

@@ -218,7 +218,7 @@ class ForegroundMailSessionTest {
             assertThat(body.generation > 0).isTrue()
             assertThat(body.binding).isEqualTo(mailCacheBinding(account))
             assertThat(body.toString()).isEqualTo("ServerMailResults(redacted)")
-            assertThat(database.query("SELECT count(*) FROM messages") { getLong(0) }.single()).isEqualTo(0L)
+            assertThat(stores.backendStorage(account.id).getFolderServerIds()).isEqualTo(emptyList())
             operation.close()
             assertThat(runCatching { testSubject.searchServer("INBOX", ServerMailQuery("Needle")) }.isFailure).isTrue()
         }

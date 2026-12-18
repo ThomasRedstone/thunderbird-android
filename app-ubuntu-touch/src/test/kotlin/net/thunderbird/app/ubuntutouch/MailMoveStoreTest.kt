@@ -181,7 +181,7 @@ class MailMoveStoreTest {
             assertThat(
                 MailMovePayloadStore(database, seeds(database).stores).info(account, recovered.id)?.bytes,
             ).isEqualTo(rawSize(database, account))
-            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(20L)
+            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(21L)
         }
     }
 
@@ -321,7 +321,7 @@ class MailMoveStoreTest {
     }
 
     @Test
-    fun `schema thirteen cache bytes survive upgrade and are not implicitly assigned a current origin`() {
+    fun `schema thirteen cache bytes are not implicitly assigned a current origin and are dropped`() {
         val path = directory.root.toPath().resolve("mail.sqlite")
         lateinit var account: AccountId
         MailDatabase(path).use { database ->
@@ -333,18 +333,8 @@ class MailMoveStoreTest {
             database.execute("PRAGMA user_version=13")
         }
         MailDatabase(path).use { database ->
-            assertThat(
-                database.query(
-                    """SELECT m.origin_binding FROM messages m JOIN folders f ON f.id=m.folder
-                        WHERE f.account=? AND f.server_id='INBOX' AND m.uid='1'""",
-                    account.toString(),
-                ) { getText(0) }.single(),
-            ).isEqualTo("")
-            assertThat(
-                database.query("SELECT mime FROM messages") {
-                    getBlob(0).decodeToString()
-                }.single().endsWith("Fixture"),
-            ).isTrue()
+            assertThat(database.oldCacheTables()).isEqualTo(emptyList())
+            assertThat(MessageOriginStore(database).binding(account, "INBOX", "1")).isEqualTo(null)
             assertThat(
                 runCatching {
                     MailMoveStore(
@@ -533,7 +523,7 @@ class MailMoveStoreTest {
             database.execute("PRAGMA user_version=11")
         }
         MailDatabase(path).use { database ->
-            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(20L)
+            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(21L)
             assertThat(MailSignatureStore(database).read(account).text).isEqualTo("Fixture")
             assertThat(StoreMailReads(seeds(database).stores).uids(account, "INBOX").size).isEqualTo(1)
             assertThat(MailMoveStore(database, seeds(database).stores).list(account)).isEqualTo(emptyList())
@@ -555,6 +545,8 @@ class MailMoveStoreTest {
     private fun legacyInboxMessage(database: MailDatabase, account: AccountId, validity: Long) {
         val raw = checkNotNull(StoreMailReads(seeds(database).stores).raw(account, "INBOX", "1"))
         val binding = checkNotNull(MessageOriginStore(database).binding(account, "INBOX", "1"))
+        database.createOldCacheTables()
+        database.addOriginBindingColumn()
         database.execute(
             "INSERT INTO folders(account,server_id,name,type) VALUES(?,'INBOX','Inbox','INBOX')",
             account.toString(),

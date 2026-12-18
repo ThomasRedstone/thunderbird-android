@@ -138,10 +138,11 @@ class UtAccountManagerTest {
     }
 
     @Test
-    fun `schema one upgrades without losing cached folders or sync checkpoints`() {
+    fun `schema one upgrades and drops the older cache tables`() {
         val path = directory.root.toPath().resolve("mail.sqlite")
         MailDatabase(path).use { database ->
-            // Rows the previous app versions wrote to the older cache tables, which upgrades must leave untouched.
+            // Rows the previous app versions wrote to the older cache tables, which the upgrade drops.
+            database.createOldCacheTables()
             database.execute(
                 "INSERT INTO folders(account,server_id,name,type) VALUES('existing-account','INBOX','Inbox','INBOX')",
             )
@@ -166,16 +167,8 @@ class UtAccountManagerTest {
         MailDatabase(path).use { database ->
             val testSubject = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
             assertThat(testSubject.findAll()).isEmpty()
-            assertThat(database.query("SELECT server_id FROM folders WHERE account='existing-account'") { getText(0) })
-                .isEqualTo(listOf("INBOX"))
-            assertThat(
-                database.query(
-                    "SELECT number_value FROM metadata WHERE account='existing-account' AND name='checkpoint'",
-                ) {
-                    getLong(0)
-                },
-            ).isEqualTo(listOf(42L))
-            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(20L)
+            assertThat(database.oldCacheTables()).isEqualTo(emptyList())
+            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(21L)
         }
     }
 

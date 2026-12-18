@@ -62,8 +62,6 @@ internal class AccountSettingsStorage(private val database: MailDatabase) {
         database.execute("DELETE FROM message_origins WHERE account=?", account)
         database.execute("DELETE FROM folder_roles WHERE account=?", account)
         database.execute("DELETE FROM pending_flags WHERE account=?", account)
-        database.execute("DELETE FROM metadata WHERE account=?", account)
-        database.execute("DELETE FROM folders WHERE account=?", account)
         database.execute("DELETE FROM accounts WHERE id=?", account)
     }
 

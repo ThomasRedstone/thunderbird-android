@@ -34,6 +34,8 @@ class StoreKeyedSchemaTest {
             moveId =
                 MailMoveStore(database, seeds.stores).enqueue(MailMessageKey(account.id, "INBOX", "1"), "Archive").id
             // Version nineteen kept folders and roles in the older cache tables, which this version no longer writes.
+            database.createOldCacheTables()
+            database.addOriginBindingColumn()
             val inbox = legacyFolders(database, account.id.toString(), mailCacheBinding(account))
             database.execute(
                 """INSERT INTO metadata(account,folder,name,text_value)
@@ -50,7 +52,7 @@ class StoreKeyedSchemaTest {
         registry.close()
         MailDatabase(path).use { database ->
             val stores = registry.of(database).stores
-            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(20L)
+            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(21L)
             val queued = PendingFlagStore(database, stores).list(account.id).single()
             assertThat(queued.folder).isEqualTo("INBOX")
             assertThat(queued.uid).isEqualTo("1")
@@ -61,10 +63,7 @@ class StoreKeyedSchemaTest {
                 .isEqualTo(mailCacheBinding(account))
             assertThat(MailFolderRoleStore(database, stores).read(account))
                 .isEqualTo(mapOf(MailFolderRole.ARCHIVE to "Archive"))
-            assertThat(
-                database.query("SELECT count(*) FROM metadata WHERE name LIKE 'extra:ut-mail-role-%'") { getLong(0) }
-                    .single(),
-            ).isEqualTo(0L)
+            assertThat(database.oldCacheTables()).isEqualTo(emptyList())
             assertThat(PendingFlagStore(database, stores).overlay(account.id, "INBOX", "1", emptySet()))
                 .isEqualTo(setOf(Flag.FLAGGED))
         }

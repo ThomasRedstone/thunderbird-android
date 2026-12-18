@@ -24,7 +24,8 @@ private const val MOVE_IDENTITY_SCHEMA_VERSION = 17L
 private const val PROTECTED_PAYLOAD_SCHEMA_VERSION = 18L
 private const val PROTECTED_POINTER_SCHEMA_VERSION = 19L
 private const val STORE_KEYED_SCHEMA_VERSION = 20L
-private const val CURRENT_SCHEMA_VERSION = STORE_KEYED_SCHEMA_VERSION
+private const val OLD_CACHE_DROPPED_SCHEMA_VERSION = 21L
+private const val CURRENT_SCHEMA_VERSION = OLD_CACHE_DROPPED_SCHEMA_VERSION
 
 /** One owner serialises access; callers run blocking backend operations on Dispatchers.IO. */
 @Suppress("TooGenericExceptionCaught", "TooManyFunctions") // Versioned migrations; roll back every failure unchanged.
@@ -40,6 +41,11 @@ internal class MailDatabase(path: Path) : AutoCloseable {
             val version = query("PRAGMA user_version") { getLong(0) }.single()
             check(version in 0L..CURRENT_SCHEMA_VERSION) { "Unsupported mail database version" }
             if (version == 0L) createSchema()
+            // Upgrades up to version 20 read the older cache; a database that lost those tables gets them back empty.
+            if (version in 1L until OLD_CACHE_DROPPED_SCHEMA_VERSION) {
+                createOldCacheTables()
+                if (version >= CACHE_BINDING_SCHEMA_VERSION) addOriginBindingColumn()
+            }
             if (version < 2L) createAccountSchema()
             if (version < SIGNON_SCHEMA_VERSION) createSignonSchema()
             if (version < OUTGOING_SCHEMA_VERSION) createOutgoingSchema()
@@ -58,7 +64,8 @@ internal class MailDatabase(path: Path) : AutoCloseable {
             if (version < MOVE_IDENTITY_SCHEMA_VERSION) createMoveIdentitySchema()
             if (version < PROTECTED_PAYLOAD_SCHEMA_VERSION) createProtectedPayloadSchema()
             if (version < PROTECTED_POINTER_SCHEMA_VERSION) createProtectedPointerSchema()
-            if (version < CURRENT_SCHEMA_VERSION) createStoreKeyedSchema()
+            if (version < STORE_KEYED_SCHEMA_VERSION) createStoreKeyedSchema()
+            if (version < OLD_CACHE_DROPPED_SCHEMA_VERSION) dropOldCacheSchema()
             // A process stopped before its SMTP result was committed. Never automatically resend these rows.
             execute("UPDATE outgoing SET state='UNCERTAIN',uncertain_attempt=1 WHERE state='SENDING'")
             execute("UPDATE sent_copies SET state='UNKNOWN',uncertain_attempt=1 WHERE state='WORKING'")
@@ -103,6 +110,15 @@ internal class MailDatabase(path: Path) : AutoCloseable {
 
     @Synchronized
     override fun close() = connection.close()
+
+    /**
+     * Mail lives only in Thunderbird's message store. The older cache's tables were last read by the upgrade to
+     * version 20, which carried UT-only state out of them; nothing has written them since, so they are dropped.
+     */
+    private fun dropOldCacheSchema() = transaction {
+        OLD_CACHE_TABLES.forEach { execute("DROP TABLE IF EXISTS $it") }
+        execute("PRAGMA user_version=$OLD_CACHE_DROPPED_SCHEMA_VERSION")
+    }
 
     /**
      * UT-only state is keyed by folder and message server id, not by the old cache's `folders.id`, so it no longer
@@ -232,13 +248,14 @@ internal class MailDatabase(path: Path) : AutoCloseable {
     }
 
     private fun createCacheBindingSchema() = transaction {
-        val columns = query("PRAGMA table_info(messages)") { getText(1) }
-        if ("origin_binding" !in
-            columns
-        ) {
+        addOriginBindingColumn()
+        execute("PRAGMA user_version=$CACHE_BINDING_SCHEMA_VERSION")
+    }
+
+    internal fun addOriginBindingColumn() {
+        if ("origin_binding" !in query("PRAGMA table_info(messages)") { getText(1) }) {
             execute("ALTER TABLE messages ADD COLUMN origin_binding TEXT NOT NULL DEFAULT ''")
         }
-        execute("PRAGMA user_version=$CACHE_BINDING_SCHEMA_VERSION")
     }
 
     private fun createMoveBindingSchema() = transaction {
@@ -353,32 +370,40 @@ internal class MailDatabase(path: Path) : AutoCloseable {
     }
 
     private fun createSchema() = transaction {
+        createOldCacheTables()
+        execute("PRAGMA user_version=1")
+    }
+
+    /** Version one's cache tables, which the upgrades up to version 20 read; fresh installs drop them again at 21. */
+    internal fun createOldCacheTables() {
         execute(
-            """CREATE TABLE folders (
+            """CREATE TABLE IF NOT EXISTS folders (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 account TEXT NOT NULL, server_id TEXT NOT NULL, name TEXT NOT NULL, type TEXT NOT NULL,
                 UNIQUE(account, server_id))""",
         )
         execute(
-            """CREATE TABLE messages (
+            """CREATE TABLE IF NOT EXISTS messages (
                 folder INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
                 uid TEXT NOT NULL, mime BLOB NOT NULL, effective_date INTEGER,
                 PRIMARY KEY(folder, uid))""",
         )
         execute(
-            """CREATE TABLE flags (
+            """CREATE TABLE IF NOT EXISTS flags (
                 folder INTEGER NOT NULL, uid TEXT NOT NULL, flag TEXT NOT NULL,
                 PRIMARY KEY(folder, uid, flag),
                 FOREIGN KEY(folder, uid) REFERENCES messages(folder, uid) ON DELETE CASCADE)""",
         )
         execute(
-            """CREATE TABLE metadata (
+            """CREATE TABLE IF NOT EXISTS metadata (
                 account TEXT NOT NULL, folder INTEGER NOT NULL, name TEXT NOT NULL,
                 text_value TEXT, number_value INTEGER, PRIMARY KEY(account, folder, name))""",
         )
-        execute("PRAGMA user_version=1")
     }
 }
+
+/** Children first: flags references messages, which references folders. */
+private val OLD_CACHE_TABLES = listOf("flags", "messages", "metadata", "folders")
 
 private fun SQLiteStatement.bind(values: Array<out Any?>) {
     values.forEachIndexed { index, value ->

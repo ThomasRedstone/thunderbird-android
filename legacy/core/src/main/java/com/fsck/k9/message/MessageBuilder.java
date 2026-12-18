@@ -12,7 +12,6 @@ import android.os.AsyncTask;
 
 import com.fsck.k9.CoreResourceProvider;
 import com.fsck.k9.mail.internet.AddressHeaderBuilder;
-import com.fsck.k9.mail.internet.Headers;
 import net.thunderbird.core.android.account.Identity;
 import net.thunderbird.core.android.account.QuoteStyle;
 import net.thunderbird.feature.mail.message.composer.signature.HtmlSignatureSanitizer;
@@ -25,18 +24,15 @@ import net.thunderbird.core.common.mail.Flag;
 import net.thunderbird.core.common.exception.MessagingException;
 import com.fsck.k9.mail.internet.MessageIdGenerator;
 import com.fsck.k9.mail.internet.MimeBodyPart;
-import com.fsck.k9.mail.internet.MimeHeader;
 import com.fsck.k9.mail.internet.MimeHeaderEncoder;
 import com.fsck.k9.mail.internet.MimeMessage;
 import com.fsck.k9.mail.internet.MimeMessageHelper;
 import com.fsck.k9.mail.internet.MimeMultipart;
-import com.fsck.k9.mail.internet.MimeUtility;
 import com.fsck.k9.mail.internet.TextBody;
-import com.fsck.k9.mailstore.TempFileBody;
+import net.thunderbird.feature.mail.message.composer.response.AttachmentParts;
 import net.thunderbird.feature.mail.message.composer.response.InsertableHtmlContent;
 import net.thunderbird.core.preference.GeneralSettingsManager;
 import net.thunderbird.components.core.logging.Logger;
-import org.apache.james.mime4j.util.MimeUtil;
 
 
 public abstract class MessageBuilder {
@@ -256,13 +252,8 @@ public abstract class MessageBuilder {
                 continue;
             }
 
-            Body body = new TempFileBody(attachment.getFileName());
-            MimeBodyPart bp = MimeBodyPart.create(body);
-
-            addContentType(bp, attachment.getContentType(), attachment.getName());
-            addContentDisposition(bp, "attachment", attachment.getName(), attachment.getSize());
-
-            mp.addBodyPart(bp);
+            mp.addBodyPart(AttachmentParts.INSTANCE.create(
+                new FileMessageAttachment(attachment), AttachmentParts.ATTACHMENT, null));
         }
     }
 
@@ -273,29 +264,9 @@ public abstract class MessageBuilder {
                 continue;
             }
 
-            Body body = new TempFileBody(attachment.getFileName());
-            MimeBodyPart bp = MimeBodyPart.create(body);
-
-            addContentType(bp, attachment.getContentType(), attachment.getName());
-            addContentDisposition(bp, "inline", attachment.getName(), attachment.getSize());
-            bp.addHeader(MimeHeader.HEADER_CONTENT_ID, cid);
-
-            mp.addBodyPart(bp);
+            mp.addBodyPart(AttachmentParts.INSTANCE.create(
+                new FileMessageAttachment(attachment), AttachmentParts.INLINE, cid));
         }
-    }
-
-    private void addContentType(MimeBodyPart bodyPart, String contentType, String name) throws MessagingException {
-        String value = Headers.contentType(contentType, name);
-        bodyPart.addHeader(MimeHeader.HEADER_CONTENT_TYPE, value);
-
-        if (!MimeUtil.isMessage(contentType)) {
-            bodyPart.setEncoding(MimeUtility.getEncodingforType(contentType));
-        }
-    }
-
-    private void addContentDisposition(MimeBodyPart bodyPart, String disposition, String fileName, Long size) {
-        String value = Headers.contentDisposition(disposition, fileName, size);
-        bodyPart.addHeader(MimeHeader.HEADER_CONTENT_DISPOSITION, value);
     }
 
     /**

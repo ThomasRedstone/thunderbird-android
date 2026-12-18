@@ -34,8 +34,7 @@ public fun splitQuotedText(body: String, headerSeparator: String? = null): Quote
 private fun splitHeaderQuote(lines: List<String>, headerSeparator: String?): QuotedTextSplit? {
     val separator = headerSeparator?.takeIf { it.isNotBlank() } ?: return null
     val start = lines.indexOfFirst { it.trimEnd('\r') == separator }
-    if (start < 0) return null
-    return splitAtLine(lines.joinToString("\n"), lines, start)
+    return if (start < 0) null else splitAtLine(lines.joinToString("\n"), lines, start)
 }
 
 private fun splitAtLine(body: String, lines: List<String>, start: Int): QuotedTextSplit {

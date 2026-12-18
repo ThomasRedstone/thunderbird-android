@@ -1,4 +1,4 @@
-@file:Suppress("UnstableCollections", "ModifierMissing")
+@file:Suppress("UnstableCollections", "ModifierMissing", "MatchingDeclarationName")
 
 package net.thunderbird.feature.mail.message.composer.ui
 
@@ -30,8 +30,7 @@ public fun splitRecipientText(text: String): RecipientTextSplit {
         when (text[index]) {
             '\\' -> if (inQuote) index++
             '"' -> if (!angle) inQuote = !inQuote
-            '<' -> if (!inQuote) angle = true
-            '>' -> if (!inQuote) angle = false
+            '<', '>' -> if (!inQuote) angle = text[index] == '<'
             ',', ';', '\n' -> if (!inQuote && !angle) lastSeparator = index
             else -> Unit
         }
@@ -103,7 +102,7 @@ public fun RecipientField(
         TextFieldOutlined(
             pendingValue(value),
             { onValueChange(withEditedPending(value, it)) },
-            modifier.widthIn(min = 200.dp).weight(1f),
+            Modifier.widthIn(min = 200.dp).weight(1f),
             label = label,
             isSingleLine = true,
             isEnabled = enabled,

@@ -80,8 +80,8 @@ public object IdentitySignature {
     }
 
     public fun appendTo(body: String, identity: Identity): String {
-        val block = block(identity) ?: return body
-        if (body.trimEnd().endsWith(block)) return body
+        val block = block(identity)
+        if (block == null || body.trimEnd().endsWith(block)) return body
         return body.trimEnd('\n', ' ').let { if (it.isEmpty()) "\n\n$block" else "$it\n\n$block" }
     }
 }

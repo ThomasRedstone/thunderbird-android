@@ -30,6 +30,7 @@ import net.thunderbird.app.ubuntutouch.ComposerState
 import net.thunderbird.app.ubuntutouch.MailOperationStatus
 import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.MaliitTextEdit
+import net.thunderbird.app.ubuntutouch.OutgoingMailStore
 import net.thunderbird.app.ubuntutouch.OutgoingState
 import net.thunderbird.app.ubuntutouch.SentCopyState
 import net.thunderbird.app.ubuntutouch.UtQuoteResources
@@ -41,7 +42,9 @@ import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
 import net.thunderbird.feature.mail.message.composer.response.UserInputEmailAddressParser
+import net.thunderbird.feature.mail.message.composer.ui.AttachmentStrip
 import net.thunderbird.feature.mail.message.composer.ui.CcBccExpander
+import net.thunderbird.feature.mail.message.composer.ui.ComposeAttachmentItem
 import net.thunderbird.feature.mail.message.composer.ui.IdentityPicker
 import net.thunderbird.feature.mail.message.composer.ui.QuotedTextToggle
 import net.thunderbird.feature.mail.message.composer.ui.RecipientField
@@ -213,16 +216,12 @@ private fun ComposerField(
 
 @Composable
 internal fun AttachmentList(state: ComposerState, onEvent: (ComposerEvent) -> Unit, removable: Boolean) {
-    state.attachments.forEach { attachment ->
-        TextBodyLarge("Attachment: ${attachment.name} · ${attachment.mimeType} · ${attachment.size} bytes")
-        if (removable) {
-            ButtonText(
-                "Remove ${attachment.name}",
-                { onEvent(ComposerEvent.RemoveAttachment(attachment.id)) },
-                enabled = !state.busy,
-            )
-        }
-    }
+    AttachmentStrip(
+        attachments = state.attachments.map { ComposeAttachmentItem(it.id, it.name, it.size) },
+        onRemove = if (removable) ({ id -> onEvent(ComposerEvent.RemoveAttachment(id)) }) else null,
+        enabled = !state.busy,
+        limitBytes = if (removable) OutgoingMailStore.MAX_ATTACHMENT_BYTES else null,
+    )
 }
 
 @Composable

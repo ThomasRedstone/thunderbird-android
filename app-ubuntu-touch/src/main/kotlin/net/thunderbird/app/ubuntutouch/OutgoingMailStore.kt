@@ -1,20 +1,20 @@
 package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.mail.Address
-import com.fsck.k9.mail.internet.Headers
-import com.fsck.k9.mail.internet.MimeBodyPart
 import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeMessageHelper
 import com.fsck.k9.mail.internet.MimeMultipart
 import com.fsck.k9.mail.internet.TextBody
-import com.fsck.k9.mailstore.BinaryMemoryBody
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
-import java.util.Base64
+import java.io.InputStream
 import java.util.Date
 import java.util.UUID
 import net.thunderbird.core.android.account.Identity
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.message.composer.response.AttachmentParts
 import net.thunderbird.feature.mail.message.composer.response.IdentitySignature
+import net.thunderbird.feature.mail.message.composer.response.MessageAttachment
 import net.thunderbird.feature.mail.message.composer.response.fromAddress
 import net.thunderbird.feature.mail.message.composer.response.replyToAddresses
 
@@ -250,7 +250,12 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
         database.execute("DELETE FROM outgoing_attachments WHERE outgoing=? AND id=?", id, attachmentId)
     }
 
-    private class AttachmentData(val attachment: OutgoingAttachment, val bytes: ByteArray)
+    private class AttachmentData(val attachment: OutgoingAttachment, val bytes: ByteArray) : MessageAttachment {
+        override val name: String get() = attachment.name
+        override val mimeType: String get() = attachment.mimeType
+        override val size: Long get() = attachment.size
+        override fun openStream(): InputStream = ByteArrayInputStream(bytes)
+    }
 
     private fun attachmentData(account: AccountId, id: String): List<AttachmentData> =
         attachments(account, id).map { attachment ->
@@ -262,22 +267,9 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
             )
         }
 
-    /** Thunderbird's recipe (multipart/mixed, text first, base64 attachment parts) on the shared JVM MIME classes. */
-    private fun multipartWith(text: String, files: List<AttachmentData>): MimeMultipart {
-        val multipart = MimeMultipart.newInstance()
-        multipart.addBodyPart(MimeBodyPart.create(TextBody(text), "text/plain"))
-        files.forEach { file ->
-            val encoded = Base64.getMimeEncoder(BASE64_LINE, "\r\n".toByteArray()).encode(file.bytes)
-            val part = MimeBodyPart.create(BinaryMemoryBody(encoded, "base64"))
-            part.addHeader("Content-Type", Headers.contentType(file.attachment.mimeType, file.attachment.name))
-            part.addHeader(
-                "Content-Disposition",
-                Headers.contentDisposition("attachment", file.attachment.name, file.attachment.size),
-            )
-            multipart.addBodyPart(part)
-        }
-        return multipart
-    }
+    /** Thunderbird's recipe (multipart/mixed, text first, base64 attachment parts) from the shared builder. */
+    private fun multipartWith(text: String, files: List<AttachmentData>): MimeMultipart =
+        AttachmentParts.mixed(TextBody(text), files)
 
     private fun cleanFileName(name: String): String {
         val last = name.substringAfterLast('/').substringAfterLast('\\')
@@ -296,13 +288,14 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
         require(headers.all { header -> header.none { it in "\r\n" } }) { "Invalid header input" }
     }
 
-    private companion object {
+    internal companion object {
         const val MAX_HEADER_LENGTH = 8192
         const val MAX_BODY_LENGTH = 2 * 1024 * 1024
         const val MAX_ATTACHMENTS = 20
+
+        /** Total size of one draft's attachments; the composer warns as it nears this. */
         const val MAX_ATTACHMENT_BYTES = 25L * 1024 * 1024
         const val MAX_NAME_LENGTH = 200
-        const val BASE64_LINE = 76
         val MIME_TYPE = Regex("[a-z0-9][a-z0-9!#$&^_.+-]{0,126}/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}")
     }
 }

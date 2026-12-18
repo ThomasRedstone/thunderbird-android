@@ -1,0 +1,15 @@
+{
+  "ut_action_back": { "module": "feature/account/common", "name": "account_common_button_back" },
+  "ut_action_cancel": { "module": "legacy/ui/base", "name": "cancel_action" },
+  "ut_action_add_account": { "module": "legacy/ui/legacy", "name": "add_account_action" },
+  "ut_action_remove_account": { "module": "legacy/ui/legacy", "name": "remove_account_action" },
+  "ut_action_search": { "module": "legacy/ui/legacy", "name": "search_action" },
+  "ut_action_mark_read": { "module": "feature/mail/message/list/api", "name": "swipe_action_mark_as_read" },
+  "ut_action_mark_unread": { "module": "legacy/ui/legacy", "name": "mark_as_unread_action" },
+  "ut_action_star": { "module": "legacy/ui/legacy", "name": "notification_action_star" },
+  "ut_action_remove_star": { "module": "legacy/ui/legacy", "name": "unflag_action" },
+  "ut_title_accounts": { "module": "legacy/ui/legacy", "name": "accounts_title" },
+  "ut_title_folders": { "module": "legacy/ui/legacy", "name": "account_settings_folders" },
+  "ut_label_signature": { "module": "legacy/ui/legacy", "name": "edit_identity_signature_label" },
+  "ut_message_list_empty": { "module": "legacy/ui/legacy", "name": "message_list_empty" }
+}

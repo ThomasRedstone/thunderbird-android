@@ -43,6 +43,9 @@ import net.thunderbird.app.ubuntutouch.readerRecipients
 import net.thunderbird.app.ubuntutouch.readerSender
 import net.thunderbird.app.ubuntutouch.rememberMailReaderHost
 import net.thunderbird.app.ubuntutouch.replyActions
+import net.thunderbird.app.ubuntutouch.resources.Res
+import net.thunderbird.app.ubuntutouch.resources.ut_action_back
+import net.thunderbird.app.ubuntutouch.resources.ut_action_search
 import net.thunderbird.app.ubuntutouch.responseMode
 import net.thunderbird.app.ubuntutouch.saveRequest
 import net.thunderbird.app.ubuntutouch.selectionLabel
@@ -63,6 +66,7 @@ import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPage
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPageAction
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPageContent
 import net.thunderbird.feature.mail.message.reader.api.ui.adjacentMessage
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 @Suppress("LongMethod") // Routes the mailbox, folder, reader and source views within one screen.
@@ -229,7 +233,7 @@ private fun onReaderAction(
 @Composable
 internal fun MailboxControls(state: LiveMailState, onEvent: (LiveMailEvent) -> Unit) {
     if (state.account != null) {
-        ButtonText("Back", { onEvent(LiveMailEvent.Back) }, enabled = !state.busy)
+        ButtonText(stringResource(Res.string.ut_action_back), { onEvent(LiveMailEvent.Back) }, enabled = !state.busy)
         ButtonText(
             if (state.folder == null) "Refresh folders" else "Sync folder",
             { onEvent(LiveMailEvent.Refresh) },
@@ -288,7 +292,7 @@ private fun MailMessageList(
             isEnabled = !state.busy,
         )
         Row {
-            ButtonText("Search", {
+            ButtonText(stringResource(Res.string.ut_action_search), {
                 keyboard?.focus(false)
                 onEvent(LiveMailEvent.Search(editing.text))
             }, enabled = !state.busy)

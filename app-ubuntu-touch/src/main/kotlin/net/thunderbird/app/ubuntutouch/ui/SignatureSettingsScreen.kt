@@ -22,10 +22,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import net.thunderbird.app.ubuntutouch.MaliitKeyboard
+import net.thunderbird.app.ubuntutouch.resources.Res
+import net.thunderbird.app.ubuntutouch.resources.ut_label_signature
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SignatureSettingsScreen(
@@ -73,7 +76,9 @@ private fun SignatureEditor(
         isSingleLine = false,
         isEnabled = !state.busy,
     )
-    SignaturePreference("Signature", state.signature.enabled, !state.busy) { onEvent(SignatureSettingsEvent.Enabled) }
+    SignaturePreference(stringResource(Res.string.ut_label_signature), state.signature.enabled, !state.busy) {
+        onEvent(SignatureSettingsEvent.Enabled)
+    }
     SignaturePreference("Include on replies", state.signature.replies, !state.busy) {
         onEvent(SignatureSettingsEvent.Replies)
     }

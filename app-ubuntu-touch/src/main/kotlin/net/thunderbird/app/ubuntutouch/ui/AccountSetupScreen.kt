@@ -28,11 +28,17 @@ import net.thunderbird.app.ubuntutouch.AccountSetupState
 import net.thunderbird.app.ubuntutouch.MailProviderPreset
 import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.MaliitTextEdit
+import net.thunderbird.app.ubuntutouch.resources.Res
+import net.thunderbird.app.ubuntutouch.resources.ut_action_add_account
+import net.thunderbird.app.ubuntutouch.resources.ut_action_cancel
+import net.thunderbird.app.ubuntutouch.resources.ut_action_remove_account
+import net.thunderbird.app.ubuntutouch.resources.ut_title_accounts
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlinedPassword
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AccountSetupScreen(
@@ -47,7 +53,7 @@ internal fun AccountSetupScreen(
         Modifier.fillMaxSize().padding(16.dp).padding(bottom = inset).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TextTitleLarge(if (state.editing) "Account setup" else "Accounts")
+        TextTitleLarge(if (state.editing) "Account setup" else stringResource(Res.string.ut_title_accounts))
         state.message?.let { TextBodyLarge(it) }
         if (state.busy && !state.signingIn) TextBodyLarge("Saving changes…")
         when {
@@ -57,7 +63,7 @@ internal fun AccountSetupScreen(
                 TextBodyLarge(
                     "Remove this account, its saved credentials and local cached mail? Mail on the server will remain.",
                 )
-                ButtonText("Remove account", {
+                ButtonText(stringResource(Res.string.ut_action_remove_account), {
                     onEvent(AccountSetupEvent.ConfirmRemoval)
                 }, enabled = !state.busy)
                 ButtonText("Keep account", {
@@ -91,7 +97,9 @@ private fun AccountList(state: AccountSetupState, onEvent: (AccountSetupEvent) -
             onEvent(AccountSetupEvent.RequestRemoval(account.id))
         }, enabled = !state.busy)
     }
-    ButtonText("Add account", { onEvent(AccountSetupEvent.New) }, enabled = !state.busy)
+    ButtonText(stringResource(Res.string.ut_action_add_account), {
+        onEvent(AccountSetupEvent.New)
+    }, enabled = !state.busy)
 }
 
 @Composable
@@ -175,7 +183,7 @@ private fun AccountForm(state: AccountSetupState, onEvent: (AccountSetupEvent) -
         focusManager.clearFocus()
         onEvent(AccountSetupEvent.Save)
     }, enabled = !state.busy && state.providerAvailable)
-    ButtonText("Cancel", {
+    ButtonText(stringResource(Res.string.ut_action_cancel), {
         focusManager.clearFocus()
         onEvent(AccountSetupEvent.Cancel)
     }, enabled = !state.busy || (state.signingIn && !state.cancelling))

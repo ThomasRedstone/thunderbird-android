@@ -9,12 +9,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import net.thunderbird.app.ubuntutouch.resources.Res
+import net.thunderbird.app.ubuntutouch.resources.ut_action_mark_read
+import net.thunderbird.app.ubuntutouch.resources.ut_action_mark_unread
+import net.thunderbird.app.ubuntutouch.resources.ut_action_remove_star
+import net.thunderbird.app.ubuntutouch.resources.ut_action_star
 import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.app.ubuntutouch.ui.messageLabel
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.core.common.mail.Flag
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun MailSelectionControls(state: LiveMailState, onEvent: (LiveMailEvent) -> Unit) {
@@ -31,15 +37,28 @@ internal fun MailSelectionControls(state: LiveMailState, onEvent: (LiveMailEvent
                 }, enabled = !state.busy)
             }
             Row(Modifier.horizontalScroll(rememberScrollState())) {
-                listOf(Flag.SEEN to "Mark read", Flag.FLAGGED to "Star").forEach { (flag, label) ->
+                listOf(
+                    Flag.SEEN to stringResource(Res.string.ut_action_mark_read),
+                    Flag.FLAGGED to stringResource(Res.string.ut_action_star),
+                ).forEach { (flag, label) ->
                     ButtonText(
                         label,
                         { select(MailSelectionAction.ApplyFlag(flag, true)) },
                         enabled = !state.busy && state.selection.keys.isNotEmpty(),
                     )
-                    ButtonText(if (flag == Flag.SEEN) "Mark unread" else "Remove star", {
-                        select(MailSelectionAction.ApplyFlag(flag, false))
-                    }, enabled = !state.busy && state.selection.keys.isNotEmpty())
+                    ButtonText(
+                        if (flag ==
+                            Flag.SEEN
+                        ) {
+                            stringResource(Res.string.ut_action_mark_unread)
+                        } else {
+                            stringResource(Res.string.ut_action_remove_star)
+                        },
+                        {
+                            select(MailSelectionAction.ApplyFlag(flag, false))
+                        },
+                        enabled = !state.busy && state.selection.keys.isNotEmpty(),
+                    )
                 }
             }
         }

@@ -41,6 +41,7 @@ private const val FP4_UI_DENSITY = 2.75f
 
 @Suppress("LongMethod") // The desktop entry point composes the platform window and app-specific Koin services.
 fun main() {
+    applyEnvironmentLocale()
     prepareCache()
     val isUbuntuTouch = System.getenv("APP_ID")?.startsWith("mail-demo.thomasredstone_") == true
     // Xwayland/Mir maximises the outer frame without resizing Compose's initial

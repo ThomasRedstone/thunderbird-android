@@ -13,6 +13,7 @@ import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRemoteContentChoice
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -55,6 +56,25 @@ class MessageHtmlViewerTest {
         assertThat(lines[2].endsWith("--subject Subject --has-remote-images")).isTrue()
         assertThat(opened).containsExactly(URI("https://example.com/a"), URI("http://example.org/b"))
         assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(work.toPath()))).isEqualTo("rwx------")
+    }
+
+    @Test
+    fun `reader's show-pictures choice decides the helper flags`() {
+        val record = directory.newFile()
+        val helper = script("""echo "${'$'}@" > "${record.path}"""")
+        fun flags(choice: ReaderRemoteContentChoice): String {
+            var process: Process? = null
+            val viewer = QtWebEngineMessageViewer(helper, File(directory.root, "work-$choice"), {}) {
+                ProcessBuilder(it).start().also { started -> process = started }
+            }
+            viewer.open(MessageHtmlDocument("<img src=\"https://example.com/i.png\">", "S", choice))
+            assertThat(process!!.waitFor(10, TimeUnit.SECONDS)).isTrue()
+            return record.readText().trim().substringAfter("--subject S").trim()
+        }
+
+        assertThat(flags(ReaderRemoteContentChoice.Undecided)).isEqualTo("--has-remote-images")
+        assertThat(flags(ReaderRemoteContentChoice.Allowed)).isEqualTo("--remote-images")
+        assertThat(flags(ReaderRemoteContentChoice.Blocked)).isEqualTo("")
     }
 
     @Test

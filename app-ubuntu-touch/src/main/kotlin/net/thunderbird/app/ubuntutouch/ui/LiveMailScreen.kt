@@ -15,6 +15,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -38,12 +40,7 @@ import net.thunderbird.app.ubuntutouch.MailSelectionControls
 import net.thunderbird.app.ubuntutouch.MailSort
 import net.thunderbird.app.ubuntutouch.MailSummary
 import net.thunderbird.app.ubuntutouch.MaliitKeyboard
-import net.thunderbird.app.ubuntutouch.readerDate
-import net.thunderbird.app.ubuntutouch.readerRecipientGroups
-import net.thunderbird.app.ubuntutouch.readerRecipients
-import net.thunderbird.app.ubuntutouch.readerSender
 import net.thunderbird.app.ubuntutouch.rememberMailReaderHost
-import net.thunderbird.app.ubuntutouch.replyActions
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_action_back
 import net.thunderbird.app.ubuntutouch.resources.ut_action_search
@@ -63,9 +60,10 @@ import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRemoteContent
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRemoteContentChoice
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPage
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPageAction
-import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPageContent
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderViewContract
 import net.thunderbird.feature.mail.message.reader.api.ui.adjacentMessage
 import net.thunderbird.feature.mail.message.reader.api.ui.readerActions
@@ -168,35 +166,27 @@ private fun CachedReader(
     val previous = adjacentMessage(ids, content.summary.id, -1)
     val next = adjacentMessage(ids, content.summary.id, 1)
     val saveRequest = state.saveRequest()
-    val accountAddress = state.accounts.find { it.id == state.account }?.address
     val onEffect by rememberUpdatedState { effect: MessageReaderViewContract.Effect ->
         effect.toLiveMailEvent(content, previous, next)?.let(onEvent)
     }
     val (host, hostedAttachments, showActions) = rememberMailReaderHost(content) { onEffect(it) }
-    val pageContent = MessageReaderPageContent(
-        subject = content.summary.subject,
-        sender = content.readerSender(),
-        body = content.body,
-        accountName = state.accounts.find { it.id == state.account }?.displayName,
-        recipients = content.readerRecipients(accountAddress),
-        recipientGroups = content.readerRecipientGroups(accountAddress),
-        date = content.readerDate(),
-        replyActions = content.replyActions,
-        complete = content.complete,
-        plainText = content.plainText,
-        unread = content.summary.unread,
-        starred = content.summary.starred,
-        previousAvailable = previous != null,
-        nextAvailable = next != null,
-        busy = state.busy,
-        attachments = hostedAttachments,
-    )
+    var remoteChoice by remember(content.summary.id) { mutableStateOf(ReaderRemoteContentChoice.Undecided) }
+    val hasRemoteImages by rememberHasRemoteImages(content.html)
+    val pageContent =
+        readerPageContent(
+            state,
+            content,
+            previous != null,
+            next != null,
+            hostedAttachments,
+            ReaderRemoteContent(hasRemoteImages, remoteChoice),
+        )
     Column(modifier) {
-        ReaderTools(state, onSave, onMove, onEvent)
+        ReaderTools(state, onSave, onMove, onEvent, remoteChoice)
         MessageReaderPage(
             pageContent,
             Modifier.weight(1f),
-            onAction = { action -> onReaderAction(action, content, host, onEvent) },
+            onAction = { action -> onReaderAction(action, content, host, onEvent) { remoteChoice = it } },
             onAttachment = onSave?.let { save ->
                 { index ->
                     val attachment = content.attachments.getOrNull(index)
@@ -229,11 +219,14 @@ private fun onReaderAction(
     content: MailContent,
     host: MailReaderHost,
     onEvent: (LiveMailEvent) -> Unit,
+    onRemoteImages: (ReaderRemoteContentChoice) -> Unit,
 ) {
     when (action) {
         MessageReaderPageAction.DOWNLOAD -> onEvent(LiveMailEvent.Download)
         MessageReaderPageAction.TOGGLE_READ -> onEvent(LiveMailEvent.ChangeFlag(Flag.SEEN, content.summary.unread))
         MessageReaderPageAction.OPEN_ACTIONS -> host.openActions()
+        MessageReaderPageAction.SHOW_REMOTE_IMAGES -> onRemoteImages(ReaderRemoteContentChoice.Allowed)
+        MessageReaderPageAction.KEEP_REMOTE_IMAGES_BLOCKED -> onRemoteImages(ReaderRemoteContentChoice.Blocked)
     }
 }
 

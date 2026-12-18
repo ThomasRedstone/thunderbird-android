@@ -10,10 +10,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRemoteContent
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRemoteContentChoice
 import org.jsoup.Jsoup
 
 /** One sanitized message document for the formatted view. */
-internal class MessageHtmlDocument(val html: String, val subject: String) {
+internal class MessageHtmlDocument(
+    val html: String,
+    val subject: String,
+    /** The reader's answer to the show-pictures prompt (Thunderbird's shared model); the helper only obeys it. */
+    val remoteImages: ReaderRemoteContentChoice = ReaderRemoteContentChoice.Undecided,
+) {
     /** Whether the document refers to remote pictures, which stay blocked until the reader asks for them. */
     val hasRemoteImages: Boolean by lazy { refersToRemoteImages(html) }
 
@@ -69,7 +76,12 @@ internal class QtWebEngineMessageViewer(
             add(file.toString())
             add("--subject")
             add(document.subject.ifBlank { "(No subject)" })
-            if (document.hasRemoteImages) add("--has-remote-images")
+            val remote = ReaderRemoteContent(document.hasRemoteImages, document.remoteImages)
+            if (remote.allowImages) {
+                add("--remote-images")
+            } else if (remote.offerInViewer) {
+                add("--has-remote-images")
+            }
             if (darkMode()) add("--dark")
         }
         val process = try {
@@ -161,13 +173,14 @@ internal fun showFormattedView(
     scope: CoroutineScope,
     viewer: MessageHtmlViewer,
     content: MailContent?,
+    remoteImages: ReaderRemoteContentChoice = ReaderRemoteContentChoice.Undecided,
     onFailure: (MailContent) -> Unit,
 ) {
     val html = content?.html ?: return
     scope.launch {
         val opened = withContext(Dispatchers.IO) {
             try {
-                viewer.open(MessageHtmlDocument(html, content.summary.subject))
+                viewer.open(MessageHtmlDocument(html, content.summary.subject, remoteImages))
                 true
             } catch (_: IOException) {
                 false

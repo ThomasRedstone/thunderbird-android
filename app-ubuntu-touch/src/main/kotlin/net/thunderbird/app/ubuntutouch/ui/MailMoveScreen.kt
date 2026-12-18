@@ -29,6 +29,7 @@ import net.thunderbird.app.ubuntutouch.operationTitle
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRemoteContentChoice
 
 @Composable
 internal fun MailMoveScreen(state: MailMoveUiState, onEvent: (MailMoveEvent) -> Unit) {
@@ -204,10 +205,11 @@ internal fun ReaderTools(
     onSave: ((MessageSaveEvent) -> Unit)?,
     onMove: ((MailMoveEvent.Open) -> Unit)?,
     onEvent: (LiveMailEvent) -> Unit,
+    remoteImages: ReaderRemoteContentChoice = ReaderRemoteContentChoice.Undecided,
 ) {
     Row(Modifier.horizontalScroll(rememberScrollState())) {
         if (state.content?.html != null) {
-            ButtonText("Formatted view", { onEvent(LiveMailEvent.ShowFormatted) }, enabled = !state.busy)
+            ButtonText("Formatted view", { onEvent(LiveMailEvent.ShowFormatted(remoteImages)) }, enabled = !state.busy)
         }
         ButtonText("View source", { onEvent(LiveMailEvent.Source()) }, enabled = !state.busy)
         ReaderSaveAction(state, onSave)

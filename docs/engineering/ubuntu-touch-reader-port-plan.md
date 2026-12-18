@@ -74,6 +74,12 @@ Tests: `ReaderRecipientsTest` (commonTest, run by `:feature:mail:message:reader:
 - Attachment card: the layout of androidMain `AttachmentCard` is now commonMain `AttachmentCardContent`. Android `AttachmentCard` is a thin wrapper passing its localized string resources; UT's reader draws attachments with the shared card (tap or download icon saves). The card shows no MIME type, as on Android.
 - Reader actions: `MessageReaderAction` gains Forward, Star, Unstar, Previous and Next, with new effects in `MessageReaderViewContract`. `availableReaderActions` (commonMain) decides what to offer: reply rules, Forward only with a complete plain-text body, Star or Unstar by flag state, paging only with a neighbour. UT shows `DefaultMessageReaderBottomSheet` from a "Message actions" button and maps the effects to its own reply, forward, flag and open-message events; paging ids come from the current list. Android's sheet set is unchanged (Reply, Reply all); its fragment handles the new effects but never receives paging ones.
 
+## Also moved (fifth round: header and show-pictures prompt)
+
+- `ReaderHeaderState` (commonMain) holds the header's text decisions: avatar letter (`contactLetter`, the logic of Android `ContactLetterExtractor`, which now delegates), sender name and address, collapsed recipient line, expanded groups, and the expand toggle. `ReaderMessageHeader` is the shared Compose layout (avatar, name, address, date, star, crypto chip, "To:" line, Show/Hide details); `MessageReaderPage` uses it, so UT's reader now has Thunderbird's header shape. The Android XML `MessageHeader` is unchanged and already used the moved recipient logic.
+- `ReaderCryptoStatus` is the status model of `MessageCryptoDisplayStatus` without resource ids (tone, enabled, key flags). Android keeps the enum with its resources and OpenPGP mapping and delegates `hasAssociatedKey` and `isUnknownKey`; a test keeps the names in step. UT has no OpenPGP, so it never shows the chip.
+- `ReaderRemoteContent` is the show-pictures prompt state (Undecided, Allowed, Blocked). The reader page shows "Show pictures / Keep blocked" when the message has remote pictures. UT passes the answer to the Qt helper through `MessageHtmlDocument.remoteImages`: Allowed starts it with `--remote-images`, Blocked drops `--has-remote-images` so the helper offers nothing, Undecided keeps the helper's own button. HTML rendering and blocking are unchanged. Android keeps its own remote-content bar.
+
 ## Not done
 
 - Identity matching in UT is by account address only; UT has no contact names.
@@ -81,6 +87,5 @@ Tests: `ReaderRecipientsTest` (commonTest, run by `:feature:mail:message:reader:
 
 ## Remaining steps, in order
 
-1. Crypto/status chips and the "show images" prompt: move the status model; UT's HTML viewer decides blocking.
-2. Multi-identity names and contact lookup behind an interface.
+1. Multi-identity names and contact lookup behind an interface.
 

@@ -863,7 +863,7 @@ class ForegroundMailSessionTest {
                             testSubject.event(LiveMailEvent.Download)
                             reading = testSubject.state.first { !it.busy && it.content?.complete == true }
                         }
-                        testSubject.event(LiveMailEvent.ShowFormatted)
+                        testSubject.event(LiveMailEvent.ShowFormatted())
                         kotlinx.coroutines.withTimeout(10_000) {
                             while (viewer.documents.isEmpty()) kotlinx.coroutines.delay(20)
                         }

@@ -53,6 +53,7 @@ import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.folder.FolderRole
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRemoteContentChoice
 
 internal data class ComposeRequest(val account: AccountId, val id: String, val notice: String? = null)
 
@@ -104,7 +105,10 @@ internal sealed interface LiveMailEvent {
     data class OpenSearchResult(val hit: CachedMailHit) : LiveMailEvent
     data class OpenMessage(val uid: String) : LiveMailEvent
     data class Source(val offset: Long = 0) : LiveMailEvent
-    data object ShowFormatted : LiveMailEvent
+
+    /** Opens the formatted body; [remoteImages] is the reader's answer to the show-pictures prompt. */
+    data class ShowFormatted(val remoteImages: ReaderRemoteContentChoice = ReaderRemoteContentChoice.Undecided) :
+        LiveMailEvent
     data class Respond(val mode: ResponseMode) : LiveMailEvent
     data class ChangeFlag(val flag: Flag, val enabled: Boolean) : LiveMailEvent
     data object DiscardPending : LiveMailEvent
@@ -292,7 +296,8 @@ internal class LiveMailViewModel(
             is LiveMailEvent.ChangeFlag,
             -> current.content?.let { load(current, uid = it.summary.id, action = event) }
 
-            LiveMailEvent.ShowFormatted -> showFormattedView(scope, htmlViewer, current.content, formattedViewFailed)
+            is LiveMailEvent.ShowFormatted ->
+                showFormattedView(scope, htmlViewer, current.content, event.remoteImages, formattedViewFailed)
 
             LiveMailEvent.DiscardPending -> uiState = current.copy(confirmDiscard = true)
 

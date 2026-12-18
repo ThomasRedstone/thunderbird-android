@@ -52,7 +52,7 @@ class StoreKeyedSchemaTest {
         registry.close()
         MailDatabase(path).use { database ->
             val stores = registry.of(database).stores
-            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(21L)
+            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(22L)
             val queued = PendingFlagStore(database, stores).list(account.id).single()
             assertThat(queued.folder).isEqualTo("INBOX")
             assertThat(queued.uid).isEqualTo("1")

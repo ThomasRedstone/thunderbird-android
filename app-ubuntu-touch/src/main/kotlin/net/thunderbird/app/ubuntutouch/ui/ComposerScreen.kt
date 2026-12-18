@@ -39,7 +39,12 @@ import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun ComposerScreen(state: ComposerState, onEvent: (ComposerEvent) -> Unit, keyboard: MaliitKeyboard?) {
+internal fun ComposerScreen(
+    state: ComposerState,
+    onEvent: (ComposerEvent) -> Unit,
+    keyboard: MaliitKeyboard?,
+    attach: (@Composable () -> Unit)? = null,
+) {
     val height = keyboard?.height?.collectAsState()?.value ?: 0
     val windowHeight = LocalWindowInfo.current.containerSize.height.coerceAtLeast(0)
     val inset = with(LocalDensity.current) { height.coerceIn(0, windowHeight).toDp() }
@@ -70,7 +75,7 @@ internal fun ComposerScreen(state: ComposerState, onEvent: (ComposerEvent) -> Un
         }
         state.notice?.let { TextBodyLarge(it) }
         when {
-            state.selected?.state == OutgoingState.DRAFT -> ComposerEditor(state, onEvent, keyboard)
+            state.selected?.state == OutgoingState.DRAFT -> ComposerEditor(state, onEvent, keyboard, attach)
 
             state.selected != null -> OutgoingDetails(state, onEvent)
 
@@ -99,7 +104,12 @@ internal fun ComposerScreen(state: ComposerState, onEvent: (ComposerEvent) -> Un
 }
 
 @Composable
-private fun ComposerEditor(state: ComposerState, onEvent: (ComposerEvent) -> Unit, keyboard: MaliitKeyboard?) {
+private fun ComposerEditor(
+    state: ComposerState,
+    onEvent: (ComposerEvent) -> Unit,
+    keyboard: MaliitKeyboard?,
+    attach: (@Composable () -> Unit)?,
+) {
     val focus = rememberComposerFocus(state, onEvent, keyboard)
     ComposeField.entries.forEach { field ->
         TextFieldOutlined(
@@ -114,6 +124,8 @@ private fun ComposerEditor(state: ComposerState, onEvent: (ComposerEvent) -> Uni
             RecipientSuggestions(state.fields.getValue(field), !state.busy) { onEvent(ComposerEvent.Change(field, it)) }
         }
     }
+    AttachmentList(state, onEvent, removable = true)
+    attach?.invoke()
     TextBodyLarge(if (state.dirty) "Unsaved changes · Saving automatically…" else "Draft saved locally")
     ButtonText("Save draft", { onEvent(ComposerEvent.Save) }, enabled = !state.busy)
     ButtonText("Queue message", {
@@ -121,6 +133,20 @@ private fun ComposerEditor(state: ComposerState, onEvent: (ComposerEvent) -> Uni
         onEvent(ComposerEvent.Queue)
     }, enabled = !state.busy)
     TextBodyLarge("Queueing saves the message offline. Use Send now in the outbox to contact the server.")
+}
+
+@Composable
+internal fun AttachmentList(state: ComposerState, onEvent: (ComposerEvent) -> Unit, removable: Boolean) {
+    state.attachments.forEach { attachment ->
+        TextBodyLarge("Attachment: ${attachment.name} · ${attachment.mimeType} · ${attachment.size} bytes")
+        if (removable) {
+            ButtonText(
+                "Remove ${attachment.name}",
+                { onEvent(ComposerEvent.RemoveAttachment(attachment.id)) },
+                enabled = !state.busy,
+            )
+        }
+    }
 }
 
 @Composable
@@ -132,6 +158,7 @@ private fun OutgoingDetails(state: ComposerState, onEvent: (ComposerEvent) -> Un
     if (item.bcc.isNotBlank()) TextBodyLarge("Bcc: ${item.bcc}")
     TextTitleLarge(item.subject.ifBlank { "(No subject)" })
     TextBodyLarge(item.body)
+    AttachmentList(state, onEvent, removable = false)
     if (item.hasUncertainAttempt && item.state in setOf(OutgoingState.QUEUED, OutgoingState.FAILED)) {
         UncertainDelivery(state, onEvent)
         return

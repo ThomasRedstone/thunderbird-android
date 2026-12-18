@@ -14,7 +14,11 @@ internal data class ExportDestination(val id: String, val name: String) {
 /** The adapter must pin the unique service owner, validate paths and authenticate signal senders. IO callers only. */
 internal interface ContentExportBroker {
     fun destinations(): List<ExportDestination>
+
+    /** Peers that accept [type] (a Content Hub type id such as "pictures"); brokers without typing list all peers. */
+    fun destinations(type: String): List<ExportDestination> = destinations()
     fun create(destination: ExportDestination): ExportTransferReference
+    fun create(destination: ExportDestination, type: String): ExportTransferReference = create(destination)
     fun start(reference: ExportTransferReference)
     fun charge(reference: ExportTransferReference, file: Path)
     fun state(reference: ExportTransferReference): ExportBrokerState
@@ -86,17 +90,21 @@ internal class ContentExportController(
     }
 
     @Synchronized
-    fun destinations(): List<ExportDestination> = broker.destinations()
+    fun destinations(type: String = CONTENT_TYPE_ALL): List<ExportDestination> = broker.destinations(type)
 
     @Synchronized
-    fun send(record: ExportLeaseRecord, destination: ExportDestination): ExportReconcileResult {
+    fun send(
+        record: ExportLeaseRecord,
+        destination: ExportDestination,
+        type: String = CONTENT_TYPE_ALL,
+    ): ExportReconcileResult {
         check(
             record.id in active && journal.currentRecord(record.id) == record && record.phase == ExportLeasePhase.READY,
         )
         if (!allowed(record)) return cancel(record.id)
         return preservingUncertainty(journal, record.id) {
-            require(destination in broker.destinations())
-            val reference = broker.create(destination)
+            require(destination in broker.destinations(type))
+            val reference = broker.create(destination, type)
             val attached = journal.attach(record, reference)
             broker.start(reference)
             val state = broker.state(reference)

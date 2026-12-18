@@ -9,7 +9,8 @@
     "hooks": {
         "mail-demo": {
             "apparmor": "mail-demo.apparmor",
-            "desktop": "mail-demo.desktop"
+            "desktop": "mail-demo.desktop",
+            "content-hub": "mail-demo.content-hub.json"
         }
     }
 }

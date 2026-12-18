@@ -58,9 +58,39 @@ class MessageSaveScreenTest : ComposeUiTestHarness() {
             ),
         )
         val events = mutableListOf<MessageSaveEvent>()
-        setContent { ThunderbirdBoltTheme { ReaderAttachmentAction(current, events::add) } }
+        setContent {
+            ThunderbirdBoltTheme {
+                androidx.compose.foundation.layout.Column { ReaderAttachmentAction(current, events::add) }
+            }
+        }
         onNodeWithText("Save attachments").performClick()
         assertThat(events).isEqualTo(listOf(MessageSaveEvent.Attachments(MailMessageKey(account, "Archive", "42"))))
+    }
+
+    @Test
+    fun `open attachments action asks for the open picker`() = runComposeTest {
+        val account = AccountIdFactory.create()
+        val current = LiveMailState(
+            emptyList(),
+            account = account,
+            folder = MailFolder("Archive", "Archive"),
+            content = MailContent(
+                MailSummary("42", "Fixture", "Sender", false),
+                "Body",
+                true,
+                attachments = listOf(MailAttachmentInfo("file.bin", "application/octet-stream")),
+            ),
+        )
+        val events = mutableListOf<MessageSaveEvent>()
+        setContent {
+            ThunderbirdBoltTheme {
+                androidx.compose.foundation.layout.Column { ReaderAttachmentAction(current, events::add) }
+            }
+        }
+        onNodeWithText("Open attachments").performClick()
+        assertThat(events).isEqualTo(
+            listOf(MessageSaveEvent.Attachments(MailMessageKey(account, "Archive", "42"), open = true)),
+        )
     }
 
     @Test

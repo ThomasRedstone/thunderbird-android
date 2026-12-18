@@ -19,6 +19,7 @@ import androidx.compose.ui.window.rememberWindowState
 import java.awt.Toolkit
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
+import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
 import net.thunderbird.app.composition.appCompositionDiModule
 import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
@@ -59,6 +60,9 @@ fun main() {
     initializeMailRuntime(koin.get())
     runBlocking { initializeBundledFeatureFlags(koin) }
     val keyboard = if (isUbuntuTouch) koin.get<MaliitKeyboard>() else null
+    // The hub calls our share handler only once it is registered, so connect at launch, off the UI thread.
+    val importRuntime = if (isUbuntuTouch) koin.get<ContentImportRuntime>() else null
+    importRuntime?.let { thread(isDaemon = true, name = "content-hub-import") { it.start() } }
     // A finger reaches the app as a mouse button under Xwayland; MAIL_TOUCH_INPUT=1 tries the same on a PC.
     if (isUbuntuTouch || System.getenv("MAIL_TOUCH_INPUT") == "1") TouchPointerBridge.install(koin.get())
     application {
@@ -101,6 +105,7 @@ fun main() {
                             messageListRenderer = koin.get<MessageListContract.MessageListScreenRenderer>(),
                             messageListStateMachineFactory = koin.get<MessageListContract.StateMachineFactory>(),
                             createServerSearch = { koin.get<ServerSearchViewModel>() },
+                            importRuntime = importRuntime,
                             hasAccounts = { koin.get<UtAccountManager>().findAll().isNotEmpty() },
                             settings = { onClose, openSignatures ->
                                 UtSettingsScreen(
@@ -173,6 +178,8 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single<MessageHtmlViewer> { messageHtmlViewer(isUbuntuTouch) }
             factory { LiveMailViewModel(get(), get(), sortPreferences = get(), htmlViewer = get()) }
             single { MessageSaveRuntime(get(), get(), mailDatabasePath().parent, currentAppId()) }
+            single { ContentImportRuntime(currentAppId(), contentHubIncomingRoots(currentAppId())) } onClose
+                { it?.close() }
             single<MailMoveOperations> { PersistentMailMoveOperations(get(), get(), get(), get()) }
             single { MailMoveViewModel(get()) }
             single { OutgoingMailStore(get()) }

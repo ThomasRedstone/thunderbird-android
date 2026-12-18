@@ -168,7 +168,7 @@ class UtAccountManagerTest {
             val testSubject = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
             assertThat(testSubject.findAll()).isEmpty()
             assertThat(database.oldCacheTables()).isEqualTo(emptyList())
-            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(21L)
+            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(22L)
         }
     }
 

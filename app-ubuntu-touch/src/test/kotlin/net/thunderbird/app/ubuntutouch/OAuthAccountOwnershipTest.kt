@@ -359,7 +359,7 @@ class OAuthAccountOwnershipTest {
             assertThat(testSubject.passwords(id).incoming).isEqualTo(passwords.incoming)
             assertThat(database.query("SELECT body FROM outgoing") { getText(0) }).isEqualTo(listOf("Kept body"))
             assertThat(database.oldCacheTables()).isEqualTo(emptyList())
-            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(21L)
+            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(22L)
         }
     }
 

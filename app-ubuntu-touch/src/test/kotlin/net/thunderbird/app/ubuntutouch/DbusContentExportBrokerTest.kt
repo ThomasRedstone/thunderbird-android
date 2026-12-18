@@ -82,6 +82,38 @@ class DbusContentExportBrokerTest {
     }
 
     @Test
+    fun `typed discovery is forwarded and a transfer for another type is refused`() {
+        val socket = directory.root.toPath().resolve("bus")
+        val daemon = ProcessBuilder(
+            "dbus-daemon",
+            "--session",
+            "--nofork",
+            "--print-address=1",
+            "--address=unix:path=$socket",
+        ).redirectError(directory.newFile("daemon.log")).start()
+        try {
+            val address = checkNotNull(daemon.inputStream.bufferedReader().readLine())
+            connection(address).use { server ->
+                val fixture = WireExportFixture()
+                server.exportObject("/", fixture)
+                server.exportObject(TRANSFER_PATH, fixture.transfer)
+                server.requestBusName(CONTENT_HUB_SERVICE)
+                val root = directory.newFolder("typed").toPath()
+                DbusContentExportBroker(APP_ID, root, { connection(address) }, { "unconfined" }).use { subject ->
+                    val peer = subject.destinations("pictures").single()
+                    assertThat(runCatching { subject.destinations("../etc") }.isFailure).isTrue()
+                    assertThat(runCatching { subject.create(peer, "documents") }.isFailure).isTrue()
+                    subject.create(peer, "pictures")
+                    assertThat(fixture.arguments).isEqualTo(listOf(peer.id, APP_ID, "pictures"))
+                    assertThat(fixture.typesAsked).isEqualTo(listOf("pictures"))
+                }
+            }
+        } finally {
+            stopDaemon(daemon)
+        }
+    }
+
+    @Test
     fun `previous app version is rejected and closing connection releases stalled state call`() {
         val socket = directory.root.toPath().resolve("bus")
         val daemon = ProcessBuilder(
@@ -193,11 +225,13 @@ internal class WirePeer(
 ) : Struct()
 
 internal class WireExportFixture : ContentHubServiceWire {
+    val typesAsked = mutableListOf<String>()
     var arguments = emptyList<String>()
     val transfer = WireTransferFixture()
     override fun getObjectPath(): String = "/"
     override fun knownDestinationsForType(type: String): List<Variant<*>> {
-        check(type == "all")
+        check(isContentHubType(type))
+        typesAsked += type
         return listOf(Variant(WirePeer("filemanager.fixture", "Fixture receiver", byteArrayOf(), "", false)))
     }
     override fun createExportToPeer(peer: String, app: String, type: String): DBusPath {

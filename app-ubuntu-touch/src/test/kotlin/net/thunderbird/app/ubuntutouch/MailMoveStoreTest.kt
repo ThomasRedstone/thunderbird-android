@@ -181,7 +181,7 @@ class MailMoveStoreTest {
             assertThat(
                 MailMovePayloadStore(database, seeds(database).stores).info(account, recovered.id)?.bytes,
             ).isEqualTo(rawSize(database, account))
-            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(21L)
+            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(22L)
         }
     }
 
@@ -523,7 +523,7 @@ class MailMoveStoreTest {
             database.execute("PRAGMA user_version=11")
         }
         MailDatabase(path).use { database ->
-            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(21L)
+            assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(22L)
             assertThat(MailSignatureStore(database).read(account).text).isEqualTo("Fixture")
             assertThat(StoreMailReads(seeds(database).stores).uids(account, "INBOX").size).isEqualTo(1)
             assertThat(MailMoveStore(database, seeds(database).stores).list(account)).isEqualTo(emptyList())

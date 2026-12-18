@@ -25,7 +25,7 @@ internal fun MessageSaveControls(state: MessageSaveState, onEvent: (MessageSaveE
         if (record != null) {
             TextBodyLarge(
                 if (record.phase == ExportLeasePhase.READY) {
-                    "Choose where to save this file."
+                    if (state.opening) "Choose an app to open this file with." else "Choose where to save this file."
                 } else {
                     "File transfer pending. Its private copy is retained until completion is confirmed."
                 },
@@ -97,12 +97,20 @@ private fun SaveTransferOutcome(state: MessageSaveState) {
 @Composable
 private fun AttachmentChoices(state: MessageSaveState, onEvent: (MessageSaveEvent) -> Unit) {
     if (state.attachments.isEmpty()) return
-    TextBodyLarge("Choose an attachment to save")
+    TextBodyLarge(if (state.opening) "Choose an attachment to open" else "Choose an attachment to save")
     Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
         state.attachments.forEach { attachment ->
             ButtonText(attachment.displayName, {
                 val reference = attachment.reference
-                onEvent(MessageSaveEvent.Prepare(reference.account, reference.folder, reference.uid, reference))
+                onEvent(
+                    MessageSaveEvent.Prepare(
+                        reference.account,
+                        reference.folder,
+                        reference.uid,
+                        reference,
+                        open = state.opening,
+                    ),
+                )
             }, enabled = !state.busy)
             TextBodyLarge(attachment.mimeType)
         }
@@ -115,6 +123,14 @@ internal fun ReaderAttachmentAction(state: LiveMailState, onSave: ((MessageSaveE
     if (onSave != null && request != null && state.content?.attachments?.isNotEmpty() == true) {
         ButtonText("Save attachments", {
             onSave(MessageSaveEvent.Attachments(MailMessageKey(request.account, request.folder, request.uid)))
+        }, enabled = !state.busy)
+        ButtonText("Open attachments", {
+            onSave(
+                MessageSaveEvent.Attachments(
+                    MailMessageKey(request.account, request.folder, request.uid),
+                    open = true,
+                ),
+            )
         }, enabled = !state.busy)
     }
 }

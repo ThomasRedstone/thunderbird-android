@@ -25,7 +25,8 @@ private const val PROTECTED_PAYLOAD_SCHEMA_VERSION = 18L
 private const val PROTECTED_POINTER_SCHEMA_VERSION = 19L
 private const val STORE_KEYED_SCHEMA_VERSION = 20L
 private const val OLD_CACHE_DROPPED_SCHEMA_VERSION = 21L
-private const val CURRENT_SCHEMA_VERSION = OLD_CACHE_DROPPED_SCHEMA_VERSION
+private const val OUTGOING_ATTACHMENT_SCHEMA_VERSION = 22L
+private const val CURRENT_SCHEMA_VERSION = OUTGOING_ATTACHMENT_SCHEMA_VERSION
 
 /** One owner serialises access; callers run blocking backend operations on Dispatchers.IO. */
 @Suppress("TooGenericExceptionCaught", "TooManyFunctions") // Versioned migrations; roll back every failure unchanged.
@@ -66,6 +67,7 @@ internal class MailDatabase(path: Path) : AutoCloseable {
             if (version < PROTECTED_POINTER_SCHEMA_VERSION) createProtectedPointerSchema()
             if (version < STORE_KEYED_SCHEMA_VERSION) createStoreKeyedSchema()
             if (version < OLD_CACHE_DROPPED_SCHEMA_VERSION) dropOldCacheSchema()
+            if (version < OUTGOING_ATTACHMENT_SCHEMA_VERSION) createOutgoingAttachmentSchema()
             // A process stopped before its SMTP result was committed. Never automatically resend these rows.
             execute("UPDATE outgoing SET state='UNCERTAIN',uncertain_attempt=1 WHERE state='SENDING'")
             execute("UPDATE sent_copies SET state='UNKNOWN',uncertain_attempt=1 WHERE state='WORKING'")
@@ -110,6 +112,20 @@ internal class MailDatabase(path: Path) : AutoCloseable {
 
     @Synchronized
     override fun close() = connection.close()
+
+    /** Files attached to a draft; the bytes live with the draft so queueing can freeze them into the MIME. */
+    private fun createOutgoingAttachmentSchema() = transaction {
+        execute(
+            """CREATE TABLE IF NOT EXISTS outgoing_attachments (
+                id TEXT PRIMARY KEY NOT NULL, outgoing TEXT NOT NULL REFERENCES outgoing(id) ON DELETE CASCADE,
+                position INTEGER NOT NULL, name TEXT NOT NULL, mime_type TEXT NOT NULL, size INTEGER NOT NULL,
+                data BLOB NOT NULL)""",
+        )
+        execute(
+            "CREATE INDEX IF NOT EXISTS outgoing_attachments_by_outgoing ON outgoing_attachments(outgoing,position)",
+        )
+        execute("PRAGMA user_version=$OUTGOING_ATTACHMENT_SCHEMA_VERSION")
+    }
 
     /**
      * Mail lives only in Thunderbird's message store. The older cache's tables were last read by the upgrade to

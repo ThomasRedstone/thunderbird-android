@@ -32,6 +32,8 @@ import net.thunderbird.app.ubuntutouch.AccountSetupEvent
 import net.thunderbird.app.ubuntutouch.AccountSetupState
 import net.thunderbird.app.ubuntutouch.ComposerEvent
 import net.thunderbird.app.ubuntutouch.ComposerState
+import net.thunderbird.app.ubuntutouch.ContentImportRuntime
+import net.thunderbird.app.ubuntutouch.ImportedFile
 import net.thunderbird.app.ubuntutouch.MailNavigationDrawer
 import net.thunderbird.app.ubuntutouch.MailWindowLifecycle
 import net.thunderbird.app.ubuntutouch.MaliitKeyboard
@@ -61,6 +63,7 @@ internal fun MailApplicationScreen(
     messageListRenderer: MessageListContract.MessageListScreenRenderer? = null,
     messageListStateMachineFactory: MessageListContract.StateMachineFactory? = null,
     createServerSearch: (() -> ServerSearchViewModel)? = null,
+    importRuntime: ContentImportRuntime? = null,
     hasAccounts: () -> Boolean = { true },
     settings: (@Composable (onClose: () -> Unit, openSignatures: () -> Unit) -> Unit)? = null,
 ) {
@@ -77,6 +80,14 @@ internal fun MailApplicationScreen(
         mutableStateOf(if (hasAccounts()) MailDestination.MAILBOX else MailDestination.ONBOARDING)
     }
     var composeRequest by remember { mutableStateOf<ComposeRequest?>(null) }
+    var shareRequest by remember { mutableStateOf(emptyList<ImportedFile>()) }
+    val shared = importRuntime?.inbox?.pending?.collectAsState()?.value.orEmpty()
+    LaunchedEffect(shared) {
+        if (shared.isNotEmpty() && hasAccounts()) {
+            shareRequest = importRuntime?.inbox?.take().orEmpty()
+            destination = MailDestination.COMPOSE
+        }
+    }
     when (destination) {
         // Thundermail sign-in is Android-only, so its routes fall back to the generic account setup wizard.
         MailDestination.ONBOARDING -> OnboardingNavHost(
@@ -123,8 +134,13 @@ internal fun MailApplicationScreen(
                     composeRequest?.let { composer.event(ComposerEvent.Resume(it)) }
                     composeRequest = null
                 }
+                LaunchedEffect(composer, shareRequest) {
+                    if (shareRequest.isNotEmpty()) composer.event(ComposerEvent.Share(shareRequest))
+                    shareRequest = emptyList()
+                }
+                val attach = importRuntime?.let { rememberImportAttach(it, composer) }
                 val state by composer.state.collectAsState()
-                ComposerDestination(state, composer::event, keyboard) { destination = it }
+                ComposerDestination(state, composer::event, keyboard, attach) { destination = it }
             }
         }
 
@@ -421,6 +437,7 @@ private fun ComposerDestination(
     state: ComposerState,
     onEvent: (ComposerEvent) -> Unit,
     keyboard: MaliitKeyboard?,
+    attach: (@Composable () -> Unit)?,
     navigate: (MailDestination) -> Unit,
 ) {
     Column(
@@ -430,6 +447,6 @@ private fun ComposerDestination(
         },
     ) {
         NavigationButtons(state.busy || state.dirty, navigate, keyboard)
-        ComposerScreen(state, onEvent, keyboard)
+        ComposerScreen(state, onEvent, keyboard, attach)
     }
 }

@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 import net.thunderbird.app.ubuntutouch.ComposeField
 import net.thunderbird.app.ubuntutouch.ComposerEvent
 import net.thunderbird.app.ubuntutouch.ComposerState
+import net.thunderbird.app.ubuntutouch.ImportedFile
 import net.thunderbird.app.ubuntutouch.MailOperation
 import net.thunderbird.app.ubuntutouch.MailSignatureStore
 import net.thunderbird.app.ubuntutouch.OutgoingMailSender
@@ -52,7 +53,7 @@ internal class ComposerViewModel(
             cancel(current)
             return
         }
-        if (current.busy || handleFiling(event, current)) return
+        if (current.busy || handleFiling(event, current) || handleAttachment(event)) return
         when (event) {
             is ComposerEvent.Change -> change(event.field, event.value)
 
@@ -223,6 +224,60 @@ internal class ComposerViewModel(
         }
     }
 
+    private fun handleAttachment(event: ComposerEvent): Boolean {
+        when (event) {
+            is ComposerEvent.Attach -> operate {
+                attach(it, listOf(ImportedFile(event.name, event.mimeType, event.data)))
+            }
+
+            is ComposerEvent.AttachFiles -> operate { attach(it, event.files) }
+
+            is ComposerEvent.RemoveAttachment -> operate { removeAttachment(it, event.id) }
+
+            is ComposerEvent.Share -> operate { share(it, event.files) }
+
+            else -> return false
+        }
+        return true
+    }
+
+    private fun attach(current: ComposerState, files: List<ImportedFile>): ComposerState {
+        val saved = saveDraft(current)
+        val selected = saved.selected
+        val account = saved.account
+        if (selected?.state != OutgoingState.DRAFT || account == null) return saved
+        val failed = files.count { file ->
+            try {
+                store.attach(account, selected.id, file.name, file.mimeType, file.data)
+                false
+            } catch (_: IllegalArgumentException) {
+                true
+            }
+        }
+        val notice = if (failed == 0) null else "$failed file(s) could not be attached. They may be empty or too large."
+        return reload(saved, selected.id).copy(notice = notice)
+    }
+
+    /** Files shared into the app start a new draft (never touching the open one) with the files attached. */
+    private fun share(current: ComposerState, files: List<ImportedFile>): ComposerState {
+        val saved = saveDraft(current)
+        val account = saved.account ?: manager.findAll().firstOrNull()?.id
+        if (account == null || files.isEmpty()) return saved
+        val seed = signatures?.read(account)?.apply(ResponseSeed()) ?: ResponseSeed()
+        val draft = store.create(account, seed)
+        val failed = files.count { file ->
+            runCatching { store.attach(account, draft.id, file.name, file.mimeType, file.data) }.isFailure
+        }
+        val notice = if (failed == 0) null else "$failed shared file(s) could not be attached."
+        return reload(ComposerState(manager.findAll(), account = account), draft.id).copy(notice = notice)
+    }
+
+    private fun removeAttachment(current: ComposerState, id: String): ComposerState {
+        val saved = saveDraft(current)
+        store.removeAttachment(checkNotNull(saved.account), checkNotNull(saved.selected).id, id)
+        return reload(saved, checkNotNull(saved.selected).id)
+    }
+
     private fun saveDraft(current: ComposerState): ComposerState {
         val selected = current.selected
         if (selected?.state != OutgoingState.DRAFT) return current
@@ -262,6 +317,7 @@ internal class ComposerViewModel(
             sentFolders = filing?.folders(account).orEmpty(),
             sentTarget = filing?.target(account),
             sentCopy = selected?.let { filing?.status(account, it.id) },
+            attachments = selected?.let { store.attachments(account, it.id) }.orEmpty(),
         )
     }
 

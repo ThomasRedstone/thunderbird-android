@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.thunderbird.app.ubuntutouch.AttachmentReference
+import net.thunderbird.app.ubuntutouch.CONTENT_TYPE_ALL
 import net.thunderbird.app.ubuntutouch.CachedAttachment
 import net.thunderbird.app.ubuntutouch.ContentExportController
 import net.thunderbird.app.ubuntutouch.ContentHubChange
@@ -20,6 +21,7 @@ import net.thunderbird.app.ubuntutouch.ExportLeaseRecord
 import net.thunderbird.app.ubuntutouch.ExportReconcileResult
 import net.thunderbird.app.ubuntutouch.MailMessageKey
 import net.thunderbird.app.ubuntutouch.UtAccountManager
+import net.thunderbird.app.ubuntutouch.contentHubTypeFor
 import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.account.AccountId
 
@@ -30,6 +32,10 @@ internal data class MessageSaveState(
     val notice: String? = null,
     val confirmDiscard: Boolean = false,
     val attachments: List<CachedAttachment> = emptyList(),
+    /** Attachment picker is for handing a file to another app (Open) rather than for saving it. */
+    val opening: Boolean = false,
+    /** Content Hub type used to list and create transfers for the prepared file. */
+    val contentType: String = CONTENT_TYPE_ALL,
 ) {
     override fun toString(): String = "MessageSaveState(redacted)"
 }
@@ -40,10 +46,11 @@ internal sealed interface MessageSaveEvent {
         val folder: String,
         val uid: String,
         val attachment: AttachmentReference? = null,
+        val open: Boolean = false,
     ) : MessageSaveEvent {
         override fun toString(): String = "Prepare(redacted)"
     }
-    data class Attachments(val key: MailMessageKey) : MessageSaveEvent {
+    data class Attachments(val key: MailMessageKey, val open: Boolean = false) : MessageSaveEvent {
         override fun toString(): String = "Attachments(redacted)"
     }
     data class PrepareAttachment(
@@ -51,6 +58,7 @@ internal sealed interface MessageSaveEvent {
         val ordinal: Int,
         val expectedName: String,
         val expectedMimeType: String,
+        val open: Boolean = false,
     ) : MessageSaveEvent {
         override fun toString(): String = "PrepareAttachment(redacted)"
     }
@@ -104,7 +112,7 @@ internal class MessageSaveViewModel(
         return when (event) {
             is MessageSaveEvent.Attachments -> {
                 check(record == null)
-                MessageSaveState(attachments = controller.attachments(event.key))
+                MessageSaveState(attachments = controller.attachments(event.key), opening = event.open)
             }
 
             is MessageSaveEvent.PrepareAttachment -> {
@@ -114,17 +122,36 @@ internal class MessageSaveViewModel(
                 check(attachment.displayName == event.expectedName && attachment.mimeType == event.expectedMimeType) {
                     "Cached attachment changed; reopen the message"
                 }
-                prepareAttachment(attachment.reference)
+                prepare(
+                    attachment.reference.account,
+                    attachment.reference.folder,
+                    attachment.reference.uid,
+                    attachment.reference,
+                    contentTypeFor(event.open, attachment.mimeType),
+                )
             }
 
             is MessageSaveEvent.Prepare -> {
                 check(record == null)
-                prepare(event.account, event.folder, event.uid, event.attachment)
+                prepare(
+                    event.account,
+                    event.folder,
+                    event.uid,
+                    event.attachment,
+                    contentTypeFor(
+                        event.open,
+                        initial.attachments.firstOrNull { it.reference == event.attachment }?.mimeType.also {
+                            check(!event.open || it != null) { "Attachment absent" }
+                        },
+                    ),
+                )
             }
 
             is MessageSaveEvent.Select -> {
                 check(event.destination in initial.destinations)
-                MessageSaveState(pending = controller.send(checkNotNull(record), event.destination))
+                MessageSaveState(
+                    pending = controller.send(checkNotNull(record), event.destination, initial.contentType),
+                )
             }
 
             MessageSaveEvent.Cancel -> MessageSaveState(pending = record?.let { controller.cancel(it.id) })
@@ -134,18 +161,16 @@ internal class MessageSaveViewModel(
                 MessageSaveState(pending = record?.let { controller.discardLocalCopy(it) })
             }
 
-            else -> refresh(record)
+            else -> refresh(record, initial.contentType)
         }
     }
-
-    private fun prepareAttachment(reference: AttachmentReference): MessageSaveState =
-        prepare(reference.account, reference.folder, reference.uid, reference)
 
     private fun prepare(
         accountId: AccountId,
         folder: String,
         uid: String,
         attachment: AttachmentReference?,
+        contentType: String = CONTENT_TYPE_ALL,
     ): MessageSaveState {
         val account = checkNotNull(accounts.findById(accountId))
         val ready = controller.prepare(
@@ -156,20 +181,24 @@ internal class MessageSaveViewModel(
             handoff = { send -> accounts.withCurrentAccount(account, send) },
             attachment = attachment,
         )
-        return MessageSaveState(pending = ExportReconcileResult(ready), destinations = controller.destinations())
+        return MessageSaveState(
+            pending = ExportReconcileResult(ready),
+            destinations = controller.destinations(contentType),
+            contentType = contentType,
+        )
     }
 
-    private fun refresh(record: ExportLeaseRecord?): MessageSaveState {
+    private fun refresh(record: ExportLeaseRecord?, contentType: String): MessageSaveState {
         if (record == null) return recover()
         val current = controller.poll(record.id)
         val destinations = if (current.record?.phase ==
             ExportLeasePhase.READY
         ) {
-            controller.destinations()
+            controller.destinations(contentType)
         } else {
             emptyList()
         }
-        return MessageSaveState(pending = current, destinations = destinations)
+        return MessageSaveState(pending = current, destinations = destinations, contentType = contentType)
     }
 
     private fun recover(): MessageSaveState {
@@ -203,3 +232,7 @@ internal class MessageSaveViewModel(
         scope.cancel()
     }
 }
+
+/** Saving lists every receiver; opening narrows the picker to apps Content Hub says can take this type. */
+private fun contentTypeFor(open: Boolean, mimeType: String?): String =
+    if (open) contentHubTypeFor(checkNotNull(mimeType)) else CONTENT_TYPE_ALL

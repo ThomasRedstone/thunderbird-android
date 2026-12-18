@@ -73,11 +73,12 @@ clickable build --arch arm64 --skip-review
 package=$(find "$UT_OUTPUT/build" -name '*.click' -print -quit)
 # click-reviewers-tools (bundled and upstream master, Oct 2026) maps Qt 6.10 only to 26.04-1.x, though
 # 24.04-2.x ships Qt 6.10, so the viewer built on the framework's own SDK fails qt_version_framework.
-# That one error, on that one binary, is tolerated; anything else fails the build.
+# The contacts policy group (address book suggestions in the composer) is reserved: OpenStore reviews it by hand,
+# while a sideloaded click installs with it. Those two errors are tolerated; anything else fails the build.
 review=$(clickable review --arch arm64 2>&1) || {
     errors=$(sed -n '/^Errors/,/: FAIL/p' <<<"$review" | grep -E '^ - |^\t')
-    expected=$(printf ' - functional:qt_version_framework\n\tLinked Qt version too new for framework used: viewer/mail-html-viewer')
+    expected=$(printf ' - functional:qt_version_framework\n\tLinked Qt version too new for framework used: viewer/mail-html-viewer\n - security:policy_groups_safe:mail-demo:contacts\n\t(NEEDS REVIEW) reserved policy group '"'"'contacts'"'"': vetted applications only')
     [[ "$errors" == "$expected" ]] || { printf '%s\n' "$review" >&2; exit 1; }
-    echo "click-review: only the known stale qt_version_framework rule failed (viewer/mail-html-viewer)"
+    echo "click-review: only the known qt_version_framework and reserved contacts group findings"
 }
 "$HERE/verify-click.sh" "$package"

@@ -4,11 +4,10 @@ import androidx.compose.ui.graphics.Color
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
+import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.core.common.action.SwipeAction
 import net.thunderbird.core.common.action.SwipeActions
-import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat
-import net.thunderbird.core.preference.display.visualSettings.message.list.UiDensity
 import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.mail.message.list.domain.model.SortCriteria
 import net.thunderbird.feature.mail.message.list.domain.model.SortType
@@ -24,8 +23,13 @@ import net.thunderbird.feature.mail.message.list.ui.state.MessageListMetadata
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
 import net.thunderbird.feature.mail.message.list.ui.state.PaginationUi
 
-/** Projects the existing protected cache's current folder into the canonical mobile list model. */
-internal fun LiveMailState.canonicalMessageList(): MessageListState.LoadedMessages? {
+/**
+ * Projects the existing protected cache's current folder into the canonical mobile list model, applying the
+ * user's message list [options].
+ */
+internal fun LiveMailState.canonicalMessageList(
+    options: UtMessageListSettings = UtMessageListSettings(),
+): MessageListState.LoadedMessages? {
     val context = account?.let { owner -> folder?.let { owner to it } }
     if (context == null || content != null || searchAllFolders) return null
     val (accountId, mailFolder) = context
@@ -47,7 +51,9 @@ internal fun LiveMailState.canonicalMessageList(): MessageListState.LoadedMessag
             ),
             subject = summary.subject,
             excerpt = "",
-            formattedReceivedAt = summary.effectiveDate?.let { formatMessageListDate(it) }.orEmpty(),
+            formattedReceivedAt = summary.effectiveDate?.let {
+                formatMessageListDate(it, options.dateTimeFormat)
+            }.orEmpty(),
             hasAttachments = false,
             starred = summary.starred,
             encrypted = false,
@@ -70,14 +76,14 @@ internal fun LiveMailState.canonicalMessageList(): MessageListState.LoadedMessag
             paging = PaginationUi(endReached = true),
         ),
         preferences = MessageListPreferences(
-            density = UiDensity.Default,
+            density = options.density,
             groupConversations = false,
             showCorrespondentNames = true,
             showMessageAvatar = false,
-            showFavouriteButton = true,
-            senderAboveSubject = true,
+            showFavouriteButton = options.showStars,
+            senderAboveSubject = options.senderAboveSubject,
             excerptLines = 0,
-            dateTimeFormat = MessageListDateTimeFormat.Contextual,
+            dateTimeFormat = options.dateTimeFormat,
         ),
         messages = items,
     )

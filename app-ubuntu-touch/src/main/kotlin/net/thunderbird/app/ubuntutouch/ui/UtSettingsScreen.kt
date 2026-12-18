@@ -4,20 +4,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import net.thunderbird.app.ubuntutouch.UtAccountManager
+import net.thunderbird.app.ubuntutouch.settings.UtAccountSyncSettings
 import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
+import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
+import net.thunderbird.app.ubuntutouch.settings.messageListSettingRows
+import net.thunderbird.app.ubuntutouch.settings.with
 import net.thunderbird.core.preference.AppTheme
 import net.thunderbird.core.ui.setting.Setting
 import net.thunderbird.core.ui.setting.SettingDecoration
 import net.thunderbird.core.ui.setting.SettingValue
 import net.thunderbird.core.ui.setting.SettingViewProvider
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.account.settings.impl.ui.fetchingMail.AccountSyncIntervalSetting
 import net.thunderbird.feature.account.settings.impl.ui.general.AccountGeneralSettingsHost
 
 private sealed interface SettingsPage {
@@ -37,6 +47,8 @@ internal fun UtSettingsScreen(
     accounts: UtAccountManager,
     preferences: UtGeneralPreferences,
     provider: SettingViewProvider,
+    syncSettings: UtAccountSyncSettings,
+    syncInterval: AccountSyncIntervalSetting,
     onClose: () -> Unit,
     onOpenSignatures: () -> Unit,
     onOpenMailbox: () -> Unit,
@@ -44,6 +56,7 @@ internal fun UtSettingsScreen(
 ) {
     var page by remember { mutableStateOf<SettingsPage>(SettingsPage.Root) }
     val theme by preferences.theme.collectAsState()
+    val messageList by preferences.messageList.collectAsState()
     val accountList by accounts.observeAll().collectAsState(accounts.findAll())
 
     when (val current = page) {
@@ -51,6 +64,7 @@ internal fun UtSettingsScreen(
             title = "Settings",
             settings = rootSettings(
                 theme = theme,
+                messageList = messageList,
                 accounts = accountList.map { it.id to it.displayName },
                 onAccount = { page = SettingsPage.Account(it) },
             ),
@@ -58,22 +72,26 @@ internal fun UtSettingsScreen(
                 val selected = (setting as? SettingValue.Select)?.value
                 if (setting.id == THEME_ID && selected != null) {
                     preferences.setTheme(AppTheme.valueOf(selected.id))
+                } else {
+                    val updated = messageList.with(setting)
+                    if (updated != messageList) preferences.setMessageList(updated)
                 }
             },
             onBack = onClose,
             modifier = modifier,
         )
 
-        is SettingsPage.Account -> provider.SettingView(
+        is SettingsPage.Account -> AccountPage(
             title = accountList.firstOrNull { it.id == current.id }?.displayName ?: "Account",
-            settings = accountSettings(
-                onProfile = { page = SettingsPage.Profile(current.id) },
-                onSignature = onOpenSignatures,
-                onFolders = onOpenMailbox,
-            ),
-            onSettingValueChange = {},
-            onBack = { page = SettingsPage.Root },
+            id = current.id,
+            provider = provider,
+            syncSettings = syncSettings,
+            syncInterval = syncInterval,
             modifier = modifier,
+            onBack = { page = SettingsPage.Root },
+            onProfile = { page = SettingsPage.Profile(current.id) },
+            onSignature = onOpenSignatures,
+            onFolders = onOpenMailbox,
         )
 
         is SettingsPage.Profile -> AccountGeneralSettingsHost(
@@ -98,6 +116,7 @@ private fun themeOption(theme: AppTheme) = SettingValue.Select.SelectOption(them
 
 private fun rootSettings(
     theme: AppTheme,
+    messageList: UtMessageListSettings,
     accounts: List<Pair<AccountId, String>>,
     onAccount: (AccountId) -> Unit,
 ): ImmutableList<Setting> = buildList<Setting> {
@@ -111,6 +130,8 @@ private fun rootSettings(
             options = AppTheme.entries.map(::themeOption).toImmutableList(),
         ),
     )
+    add(SettingDecoration.SectionDivider("message_list_divider"))
+    addAll(messageListSettingRows(messageList))
     // Notifications need a push and notification service the client does not have, so they stay hidden.
     add(SettingDecoration.SectionDivider("accounts_divider"))
     add(SettingDecoration.SectionHeader("accounts_header", { "Accounts" }))
@@ -126,7 +147,40 @@ private fun rootSettings(
     }
 }.toImmutableList()
 
+@Composable
+private fun AccountPage(
+    title: String,
+    id: AccountId,
+    provider: SettingViewProvider,
+    syncSettings: UtAccountSyncSettings,
+    syncInterval: AccountSyncIntervalSetting,
+    onBack: () -> Unit,
+    onProfile: () -> Unit,
+    onSignature: () -> Unit,
+    onFolders: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    val minutes by produceState(UtAccountSyncSettings.NEVER, id) {
+        value = withContext(Dispatchers.IO) { syncSettings.intervalMinutes(id) }
+    }
+    var chosen by remember(id, minutes) { mutableStateOf(minutes) }
+    provider.SettingView(
+        title = title,
+        settings = accountSettings(syncInterval.setting(chosen), onProfile, onSignature, onFolders),
+        onSettingValueChange = { setting ->
+            syncInterval.minutes(setting)?.let { picked ->
+                chosen = picked
+                scope.launch(Dispatchers.IO) { syncSettings.setIntervalMinutes(id, picked) }
+            }
+        },
+        onBack = onBack,
+        modifier = modifier,
+    )
+}
+
 private fun accountSettings(
+    syncInterval: SettingValue.Select,
     onProfile: () -> Unit,
     onSignature: () -> Unit,
     onFolders: () -> Unit,
@@ -151,11 +205,5 @@ private fun accountSettings(
         value = "",
         onClick = onFolders,
     ),
-    SettingValue.ActionText(
-        id = "sync_interval",
-        title = { "Sync interval" },
-        description = { "Not configurable yet" },
-        value = "Manual",
-        onClick = {},
-    ),
+    syncInterval,
 )

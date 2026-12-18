@@ -14,12 +14,14 @@ import net.thunderbird.feature.account.AccountId
 
 /**
  * Periodic mail check driven by a coroutine timer in [scope]. Ubuntu Touch suspends background apps, so checks only
- * run while the app is alive in the foreground. Each account uses its own `automaticCheckIntervalMinutes`; a value
- * of zero or less means never, as with Thunderbird's WorkManager scheduler.
+ * run while the app is alive in the foreground. Each account uses its own interval, by default
+ * `automaticCheckIntervalMinutes`; the host passes [intervalMinutes] to use the stored setting. A value of zero or
+ * less means never, as with Thunderbird's WorkManager scheduler.
  */
 internal class UtSyncScheduler(
     private val scope: CoroutineScope,
     private val lastSyncTime: (LegacyAccount) -> Long = { 0L },
+    private val intervalMinutes: (LegacyAccount) -> Int = { it.automaticCheckIntervalMinutes },
     private val now: () -> Long = System::currentTimeMillis,
     private val sync: suspend (LegacyAccount) -> Unit,
 ) : SyncScheduler {
@@ -27,7 +29,7 @@ internal class UtSyncScheduler(
 
     override fun scheduleMailSync(account: LegacyAccount) {
         cancelMailSync(account)
-        val minutes = account.automaticCheckIntervalMinutes
+        val minutes = intervalMinutes(account)
         if (minutes <= 0) return
         val interval = minutes.minutes
         val initialDelay = initialDelayMillis(lastSyncTime(account), interval.inWholeMilliseconds)

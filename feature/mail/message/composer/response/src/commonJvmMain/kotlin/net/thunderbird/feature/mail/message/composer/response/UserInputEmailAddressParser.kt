@@ -1,4 +1,4 @@
-package com.fsck.k9.view
+package net.thunderbird.feature.mail.message.composer.response
 
 import com.fsck.k9.mail.Address
 import net.thunderbird.components.core.logging.Logger
@@ -14,16 +14,19 @@ private const val TAG = "UserInputEmailAddressParser"
  * TODO: Build a custom implementation that can deal with typical inputs from users who are not familiar with the
  *  RFC 5322 address-list syntax. See (ignored) tests in `UserInputEmailAddressParserTest`.
  */
-internal class UserInputEmailAddressParser(private val logger: Logger) {
+public class UserInputEmailAddressParser(private val logger: Logger) {
 
     @Throws(NonAsciiEmailAddressException::class)
-    fun parse(input: String): List<Address> {
+    public fun parse(input: String): List<Address> {
         return Address.parseUnencoded(input)
             .mapNotNull { address ->
                 when {
                     address.isIncomplete() -> null
+
                     address.isNonAsciiAddress() -> throw NonAsciiEmailAddressException(address.address)
+
                     address.isInvalidDomainPart() -> null
+
                     else -> Address.tryParse(address.toEncodedString()).fold(
                         onSuccess = { it },
                         onFailure = { error ->
@@ -42,4 +45,7 @@ internal class UserInputEmailAddressParser(private val logger: Logger) {
     private fun Address.isInvalidDomainPart() = HostNameUtils.isLegalHostNameOrIP(hostname) == null
 }
 
-internal class NonAsciiEmailAddressException(message: String) : Exception(message)
+public class NonAsciiEmailAddressException(message: String) : Exception(message)
+
+/** Drops repeated addresses (compared case-insensitively on the address part), keeping the first of each. */
+public fun List<Address>.distinctByAddress(): List<Address> = distinctBy { it.address.orEmpty().lowercase() }

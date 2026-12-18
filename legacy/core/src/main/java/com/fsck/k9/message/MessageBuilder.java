@@ -33,7 +33,7 @@ import com.fsck.k9.mail.internet.MimeMultipart;
 import com.fsck.k9.mail.internet.MimeUtility;
 import com.fsck.k9.mail.internet.TextBody;
 import com.fsck.k9.mailstore.TempFileBody;
-import com.fsck.k9.message.quote.InsertableHtmlContent;
+import net.thunderbird.feature.mail.message.composer.response.InsertableHtmlContent;
 import net.thunderbird.core.preference.GeneralSettingsManager;
 import net.thunderbird.components.core.logging.Logger;
 import org.apache.james.mime4j.util.MimeUtil;

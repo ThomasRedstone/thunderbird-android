@@ -94,14 +94,7 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
         val draft = get(account.id, id)
         check(draft.state == OutgoingState.DRAFT)
         val recipients = mapOf("To" to draft.recipients, "Cc" to draft.cc, "Bcc" to draft.bcc)
-            .mapValues { (_, text) ->
-                Address.parse(text).also { addresses ->
-                    require(text.isBlank() || addresses.isNotEmpty()) { "Valid recipients are required" }
-                    require(addresses.all { '@' in it.address && it.hostname?.isNotBlank() == true }) {
-                        "Valid recipients are required"
-                    }
-                }
-            }
+            .mapValues { (_, text) -> parseRecipientField(text) }
         require(recipients.values.any { it.isNotEmpty() }) { "At least one recipient is required" }
         val message = MimeMessage().apply {
             setFrom(Address(account.address))

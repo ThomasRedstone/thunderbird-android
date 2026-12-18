@@ -2,7 +2,7 @@ package com.fsck.k9.message
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
-import com.fsck.k9.message.quote.InsertableHtmlContent
+import net.thunderbird.feature.mail.message.composer.response.InsertableHtmlContent
 import com.fsck.k9.notification.FakePlatformConfigProvider
 import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.preference.GeneralSettings
@@ -175,8 +175,9 @@ class TextBodyBuilderTest(val testData: TestData) {
             StringBuilder(QUOTED_HTML_TAGS_START + QUOTED_HTML_BODY + QUOTED_HTML_TAGS_END),
         )
         quotedHtmlContent.setHeaderInsertionPoint(QUOTED_HTML_TAGS_START.length)
-        quotedHtmlContent.footerInsertionPoint =
-            QUOTED_HTML_TAGS_START.length + QUOTED_HTML_BODY.length
+        quotedHtmlContent.setFooterInsertionPoint(
+            QUOTED_HTML_TAGS_START.length + QUOTED_HTML_BODY.length,
+        )
         toTest.setQuotedTextHtml(quotedHtmlContent)
         toTest.setSignature(SIGNATURE_TEXT)
     }

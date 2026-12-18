@@ -1,4 +1,6 @@
-package com.fsck.k9.view
+@file:Suppress("FunctionNaming", "TooManyFunctions")
+
+package net.thunderbird.feature.mail.message.composer.response
 
 import assertk.assertFailure
 import assertk.assertThat

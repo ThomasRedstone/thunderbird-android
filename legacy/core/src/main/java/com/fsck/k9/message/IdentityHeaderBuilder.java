@@ -8,7 +8,7 @@ import android.net.Uri.Builder;
 import com.fsck.k9.K9;
 import app.k9mail.legacy.message.controller.MessageReference;
 import com.fsck.k9.mail.internet.TextBody;
-import com.fsck.k9.message.quote.InsertableHtmlContent;
+import net.thunderbird.feature.mail.message.composer.response.InsertableHtmlContent;
 import net.thunderbird.core.android.account.Identity;
 import net.thunderbird.core.android.account.QuoteStyle;
 import net.thunderbird.components.core.logging.Logger;

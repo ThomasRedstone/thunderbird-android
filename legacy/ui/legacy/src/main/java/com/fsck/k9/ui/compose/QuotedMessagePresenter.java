@@ -23,14 +23,13 @@ import com.fsck.k9.message.QuotedTextMode;
 import com.fsck.k9.message.SimpleMessageFormat;
 import com.fsck.k9.message.extractors.BodyTextExtractor;
 import com.fsck.k9.message.html.HtmlConverter;
-import com.fsck.k9.message.quote.HtmlQuoteCreator;
-import com.fsck.k9.message.quote.InsertableHtmlContent;
+import net.thunderbird.feature.mail.message.composer.response.HtmlQuoteCreator;
+import net.thunderbird.feature.mail.message.composer.response.InsertableHtmlContent;
 import net.thunderbird.feature.mail.message.composer.response.TextQuoteCreator;
 import com.fsck.k9.message.signature.HtmlSignatureRemover;
 import com.fsck.k9.message.signature.TextSignatureRemover;
 import net.thunderbird.core.android.account.QuoteStyle;
 import net.thunderbird.components.core.logging.Logger;
-import net.thunderbird.core.preference.GeneralSettingsManager;
 
 
 public class QuotedMessagePresenter implements QuotedTextState {
@@ -44,7 +43,7 @@ public class QuotedMessagePresenter implements QuotedTextState {
     private static final int UNKNOWN_LENGTH = 0;
 
     private final TextQuoteCreator textQuoteCreator = DI.get(TextQuoteCreator.class);
-    private final GeneralSettingsManager generalSettingsManager = DI.get(GeneralSettingsManager.class);
+    private final HtmlQuoteCreator htmlQuoteCreator = DI.get(HtmlQuoteCreator.class);
     private final QuotedMessageMvpView view;
     private final MessageCompose messageCompose;
     private final BodyTextExtractor bodyTextExtractor;
@@ -121,8 +120,7 @@ public class QuotedMessagePresenter implements QuotedTextState {
             }
 
             // Add the HTML reply header to the top of the content.
-            quotedHtmlContent = HtmlQuoteCreator.quoteOriginalHtmlMessage(messageViewInfo.message, content, quoteStyle, generalSettingsManager,
-                logger);
+            quotedHtmlContent = htmlQuoteCreator.quoteOriginalHtmlMessage(messageViewInfo.message, content, quoteStyle);
 
             // Load the message with the reply header.
             view.setQuotedHtml(quotedHtmlContent.getQuotedContent(), messageViewInfo.attachmentResolver);

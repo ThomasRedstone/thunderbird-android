@@ -29,6 +29,12 @@ kotlin {
             api(projects.core.android.account)
             api(projects.feature.mail.message.reader.html)
             implementation(projects.core.preference.api)
+            implementation(projects.core.common)
+            implementation(libs.mime4j.core)
+        }
+        getByName("commonJvmTest").dependencies {
+            implementation(libs.tb.mobile.components.core.logging.testing)
+            implementation(projects.core.common)
         }
     }
 }

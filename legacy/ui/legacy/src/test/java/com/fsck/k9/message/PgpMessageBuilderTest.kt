@@ -41,7 +41,7 @@ import com.fsck.k9.mail.testing.assertk.mimeType
 import com.fsck.k9.mail.testing.assertk.parameter
 import com.fsck.k9.mail.testing.assertk.value
 import com.fsck.k9.message.MessageBuilder.Callback
-import com.fsck.k9.message.quote.InsertableHtmlContent
+import net.thunderbird.feature.mail.message.composer.response.InsertableHtmlContent
 import com.fsck.k9.view.RecipientSelectView
 import java.io.OutputStream
 import java.util.Date

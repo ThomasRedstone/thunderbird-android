@@ -42,11 +42,16 @@ import net.thunderbird.app.ubuntutouch.searchAccounts
 import net.thunderbird.app.ubuntutouch.showFormattedView
 import net.thunderbird.app.ubuntutouch.sortContext
 import net.thunderbird.app.ubuntutouch.sortedForDisplay
+import net.thunderbird.app.ubuntutouch.spansAccounts
 import net.thunderbird.app.ubuntutouch.syncQueuedFlags
+import net.thunderbird.app.ubuntutouch.unifiedInboxAvailable
+import net.thunderbird.app.ubuntutouch.unifiedInboxSearch
+import net.thunderbird.app.ubuntutouch.unifiedMessages
 import net.thunderbird.app.ubuntutouch.withFlagSyncResult
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderRole
 
 internal data class ComposeRequest(val account: AccountId, val id: String, val notice: String? = null)
 
@@ -88,6 +93,9 @@ internal sealed interface LiveMailEvent {
     data class OpenAccount(val id: AccountId, val startup: Boolean = false, val folder: MailFolder? = null) :
         LiveMailEvent
     data class OpenFolder(val folder: MailFolder) : LiveMailEvent
+
+    /** Lists every account's Inbox together; needs two accounts, as Thunderbird's unified inbox does. */
+    data object OpenUnifiedInbox : LiveMailEvent
     data class Search(val query: String) : LiveMailEvent {
         override fun toString(): String = "Search(redacted)"
     }
@@ -157,6 +165,8 @@ internal class LiveMailViewModel(
 
             is LiveMailEvent.OpenAccount -> openAccount(event)
 
+            LiveMailEvent.OpenUnifiedInbox -> openUnifiedInbox()
+
             is LiveMailEvent.OpenFolder -> {
                 require(event.folder in current.folders)
                 load(
@@ -189,6 +199,23 @@ internal class LiveMailViewModel(
         }
     }
 
+    private fun openUnifiedInbox() {
+        val accounts = manager.findAll()
+        require(unifiedInboxAvailable(accounts.size))
+        // The first account carries the list: its id keeps the screen's account-bound parts valid, and the
+        // synthetic folder is never read. Rows come from every account's Inbox, each with its own account.
+        load(
+            LiveMailState(
+                accounts,
+                account = accounts.first().id,
+                folder = UNIFIED_CARRIER_FOLDER,
+                searchScope = CachedSearchScope.UNIFIED_INBOX,
+                sort = selectedSort,
+            ),
+            network = accounts.any { repository.folderWithRole(it.id, FolderRole.INBOX) == null },
+        )
+    }
+
     /** An account whose folder list was never fetched has nothing cached to show, so it syncs on open. */
     private fun openAccount(event: LiveMailEvent.OpenAccount) {
         require(manager.findById(event.id) != null)
@@ -210,6 +237,9 @@ internal class LiveMailViewModel(
         )
         when {
             current.content != null && restored.account != current.account -> load(restored)
+
+            current.content == null && current.searchScope == CachedSearchScope.UNIFIED_INBOX ->
+                uiState = LiveMailState(manager.findAll(), sort = selectedSort)
 
             current.content != null -> uiState = restored
 
@@ -240,7 +270,9 @@ internal class LiveMailViewModel(
 
             is LiveMailEvent.Search -> search(current, event.query)
 
-            is LiveMailEvent.SearchScope -> if (current.folder != null && current.content == null) {
+            is LiveMailEvent.SearchScope -> if (current.folder != null && current.content == null &&
+                current.searchScope != CachedSearchScope.UNIFIED_INBOX
+            ) {
                 load(
                     current.copy(searchScope = event.scope, messages = emptyList(), searchHits = emptyList()),
                 )
@@ -279,7 +311,7 @@ internal class LiveMailViewModel(
     private fun openSearchResult(current: LiveMailState, hit: CachedMailHit) {
         require(current.searchAllFolders && current.content == null)
         require(hit in current.searchHits && manager.findById(hit.account) != null)
-        require(current.searchScope == CachedSearchScope.ALL_ACCOUNTS || hit.account == current.account)
+        require(current.searchScope.spansAccounts || hit.account == current.account)
         load(
             current.copy(
                 account = hit.account,
@@ -403,22 +435,43 @@ internal class LiveMailViewModel(
     ) {
         if (action is LiveMailEvent.OpenAccount && action.startup) {
             repository.refreshStartup(account, operation)
+        } else if (initial.searchScope == CachedSearchScope.UNIFIED_INBOX && initial.content == null) {
+            refreshUnified(initial, operation)
         } else {
             repository.refresh(account, initial.folder?.id, operation)
         }
     }
 
+    /** Syncs every account's Inbox; one failing account does not stop the others, and its failure is reported. */
+    private fun refreshUnified(initial: LiveMailState, operation: MailOperation) {
+        var failure: Exception? = null
+        for (account in initial.accounts) {
+            operation.ensureActive()
+            try {
+                repository.refresh(account.id, repository.folderWithRole(account.id, FolderRole.INBOX)?.id, operation)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                operation.ensureActive()
+                failure = failure ?: exception
+            }
+        }
+        failure?.let { throw it }
+    }
+
     private fun readCache(initial: LiveMailState, uid: String?, operation: MailOperation? = null): LiveMailState {
         val account = checkNotNull(initial.account)
         val folders = repository.folders(account)
-        val folder = initial.folder?.let { old -> folders.find { it.id == old.id } }
+        val folder = initial.folder?.let { old ->
+            if (old == UNIFIED_CARRIER_FOLDER) old else folders.find { it.id == old.id }
+        }
         return initial.copy(
             accounts = manager.findAll(),
             sort = initial.sortContext()?.let { context ->
                 scopedSorts.getOrPut(context) { sortPreferences?.read(context) ?: selectedSort }
             } ?: selectedSort,
             folders = folders,
-            pendingActions = if (initial.searchScope == CachedSearchScope.ALL_ACCOUNTS) {
+            pendingActions = if (initial.searchScope.spansAccounts) {
                 manager.findAll().sumOf { repository.pendingFlags(it.id) }
             } else {
                 repository.pendingFlags(account)
@@ -439,6 +492,12 @@ internal class LiveMailViewModel(
                 }
 
                 CachedSearchScope.ALL_ACCOUNTS -> repository.searchAccounts(
+                    manager.findAll().map { it.id },
+                    initial.query,
+                ) { operation?.ensureActive() }
+
+                CachedSearchScope.UNIFIED_INBOX -> repository.unifiedMessages(
+                    unifiedInboxSearch(),
                     manager.findAll().map { it.id },
                     initial.query,
                 ) { operation?.ensureActive() }
@@ -465,6 +524,9 @@ internal class LiveMailViewModel(
         scope.cancel()
     }
 }
+
+/** Stands in for the folder of a unified list, which has no single folder; never read from a store. */
+private val UNIFIED_CARRIER_FOLDER = MailFolder("unified_inbox", "Unified Inbox")
 
 private fun failureNotice(action: LiveMailEvent?): String = if (action is LiveMailEvent.Sort) {
     "Unable to save sort order. Your selection applies until this mailbox closes. Try again."

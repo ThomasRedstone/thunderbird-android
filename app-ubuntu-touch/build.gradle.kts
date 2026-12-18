@@ -40,6 +40,7 @@ dependencies {
     implementation(projects.feature.account.api)
     implementation(projects.feature.mail.account.api)
     implementation(projects.feature.mail.folder.api)
+    implementation(projects.feature.search.implLegacy)
     implementation(projects.legacy.messageStore)
     implementation(projects.legacy.mailstore)
     implementation(projects.legacy.sqlite)

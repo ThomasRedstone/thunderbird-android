@@ -64,7 +64,7 @@ internal data class MailSortContext(
             when (scope) {
                 CachedSearchScope.FOLDER -> account != null && folder != null
                 CachedSearchScope.ACCOUNT -> account != null && folder == null
-                CachedSearchScope.ALL_ACCOUNTS -> account == null && folder == null
+                CachedSearchScope.ALL_ACCOUNTS, CachedSearchScope.UNIFIED_INBOX -> account == null && folder == null
             },
         )
     }
@@ -77,7 +77,7 @@ internal fun LiveMailState.sortContext(): MailSortContext? {
     return when (searchScope) {
         CachedSearchScope.FOLDER -> MailSortContext(searchScope, checkNotNull(account), folder.id)
         CachedSearchScope.ACCOUNT -> MailSortContext(searchScope, checkNotNull(account))
-        CachedSearchScope.ALL_ACCOUNTS -> MailSortContext(searchScope)
+        CachedSearchScope.ALL_ACCOUNTS, CachedSearchScope.UNIFIED_INBOX -> MailSortContext(searchScope)
     }
 }
 

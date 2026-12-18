@@ -47,7 +47,7 @@ internal fun LiveMailEvent?.syncQueuedFlags(
     state: LiveMailState,
     operation: MailOperation?,
 ): FlagSyncResult? = if (this == LiveMailEvent.SyncQueuedFlags) {
-    val accounts = if (state.searchScope == CachedSearchScope.ALL_ACCOUNTS) {
+    val accounts = if (state.searchScope.spansAccounts) {
         state.accounts.map { it.id }
     } else {
         listOf(checkNotNull(state.account))

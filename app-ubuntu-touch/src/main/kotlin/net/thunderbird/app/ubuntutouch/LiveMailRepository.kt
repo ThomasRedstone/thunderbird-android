@@ -3,6 +3,7 @@ package net.thunderbird.app.ubuntutouch
 import app.k9mail.legacy.mailstore.FolderDetailsAccessor
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderRole
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
 
 internal data class MailFolder(val id: String, val name: String)
@@ -52,6 +53,16 @@ internal interface LiveMailRepository {
     // A folder the server has never been checked for has an empty cache, so opening it must sync.
     fun neverChecked(account: AccountId, folder: String): Boolean = false
     fun folders(account: AccountId): List<MailFolder>
+
+    /** The account's special folder with [role], or null. Fakes only recognise the Inbox, by its name. */
+    fun folderWithRole(account: AccountId, role: FolderRole): MailFolder? =
+        if (role ==
+            FolderRole.INBOX
+        ) {
+            folders(account).firstOrNull { it.id.equals("INBOX", ignoreCase = true) }
+        } else {
+            null
+        }
     fun messages(account: AccountId, folder: String): List<MailSummary>
     fun content(account: AccountId, folder: String, uid: String): MailContent
     fun refresh(account: AccountId, folder: String?)
@@ -97,6 +108,10 @@ internal class PersistentLiveMailRepository(
         // An empty store means nothing has been fetched yet; the older cache never stands in.
         return stores.foldersInDisplayOrder(account).map { it.second }
     }
+
+    override fun folderWithRole(account: AccountId, role: FolderRole): MailFolder? =
+        stores.get(account).getFolders(excludeLocalOnly = true) { MailFolder(it.serverIdOrThrow(), it.name) to it.type }
+            .firstOrNull { (_, type) -> type.toDisplayType().name == role.name }?.first
 
     override fun neverChecked(account: AccountId, folder: String): Boolean {
         val store = stores.get(account)

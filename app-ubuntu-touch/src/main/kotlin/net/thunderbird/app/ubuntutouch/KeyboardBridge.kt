@@ -31,7 +31,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.SetComposingTextCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -86,6 +85,12 @@ internal class KeyboardInterceptor(
     private var current: PlatformTextInputMethodRequest? = null
     private var pendingHide: Job? = null
 
+    // The keyboard's edits are a single-reader stream: one reader for the life of the app, applying each edit to
+    // whichever field holds the session now, so an edit typed while focus moves between fields is never lost.
+    private val reader: Job = scope.launch {
+        keyboard.events.collect { edit -> current?.let { apply(it, edit) } }
+    }
+
     override suspend fun interceptStartInputMethod(
         request: PlatformTextInputMethodRequest,
         nextHandler: PlatformTextInputSession,
@@ -97,12 +102,7 @@ internal class KeyboardInterceptor(
         val type = request.imeOptions.keyboardType
         keyboard.focus(true, hiddenText = type == KeyboardType.Password || type == KeyboardType.NumberPassword)
         try {
-            coroutineScope {
-                launch {
-                    keyboard.events.collect { edit -> if (current === request) apply(request, edit) }
-                }
-                nextHandler.startInputMethod(request)
-            }
+            nextHandler.startInputMethod(request)
         } finally {
             sessions--
             if (current === request) current = null
@@ -112,6 +112,7 @@ internal class KeyboardInterceptor(
 
     /** The app is going away: hide the keyboard now. */
     fun release() {
+        reader.cancel()
         pendingHide?.cancel()
         pendingHide = null
         keyboard.focus(false)

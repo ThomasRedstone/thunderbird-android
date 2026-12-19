@@ -72,8 +72,17 @@ internal interface LiveMailRepository {
     /** The folder a bulk delete or archive files into for [kind], or null when the account has none. */
     fun refileTarget(account: AccountId, kind: RefileKind): String? = null
 
-    /** Files every key (one account and folder) into [target] through the move journal, then syncs both folders. */
-    fun refile(keys: List<MailMessageKey>, target: String, operation: MailOperation): RefileResult {
+    /**
+     * Files every key (one account and folder) into [target], then syncs both folders. On the shared engine the
+     * change is applied locally at once and queued as Thunderbird's own command; otherwise it goes through the move
+     * journal.
+     */
+    fun refile(
+        keys: List<MailMessageKey>,
+        target: String,
+        operation: MailOperation,
+        kind: RefileKind = RefileKind.MOVE,
+    ): RefileResult {
         error("Bulk filing is unavailable")
     }
 
@@ -123,6 +132,10 @@ internal class PersistentLiveMailRepository(
     private val attachmentRoot: Path? = null,
 ) : LiveMailRepository {
     private val actions by lazy { PendingFlagStore(database, stores) }
+    private val migration = shared?.let { LegacyWriteMigration(database, stores, it) }
+
+    /** The shared engine, after the account's unsent UT changes have been handed to it (once); null on the old path. */
+    private fun engine(account: AccountId): UtSharedSync? = shared?.also { migration?.migrate(account) }
 
     override fun source(account: AccountId, folder: String, uid: String, offset: Long): MailSourcePage =
         storedMessageSource(stores, account, folder, uid, offset)
@@ -131,20 +144,36 @@ internal class PersistentLiveMailRepository(
         ResponseDraftFactory(database, stores, attachmentRoot?.let { CachedAttachmentStore(stores, it) })
             .create(account, folder, uid, mode)
 
-    override fun changeFlag(account: AccountId, folder: String, uid: String, flag: Flag, value: Boolean) =
-        actions.enqueue(account, folder, uid, flag, value)
+    override fun changeFlag(account: AccountId, folder: String, uid: String, flag: Flag, value: Boolean) {
+        val engine = engine(account) ?: return actions.enqueue(account, folder, uid, flag, value)
+        require(flag == Flag.SEEN || flag == Flag.FLAGGED)
+        engine.setFlags(account, folder, listOf(uid), flag, value)
+    }
 
-    override fun changeFlags(keys: List<MailMessageKey>, flag: Flag, value: Boolean) =
-        actions.enqueueAll(keys, flag, value)
+    override fun changeFlags(keys: List<MailMessageKey>, flag: Flag, value: Boolean) {
+        if (shared == null) return actions.enqueueAll(keys, flag, value)
+        require(keys.isNotEmpty() && keys.size <= MAX_MAIL_SELECTION && keys.distinct().size == keys.size)
+        require(flag == Flag.SEEN || flag == Flag.FLAGGED)
+        keys.groupBy { it.account to it.folder }.forEach { (place, group) ->
+            engine(place.first)?.setFlags(place.first, place.second, group.map { it.uid }, flag, value)
+        }
+    }
 
-    override fun discardFlags(account: AccountId) = actions.discard(account)
+    override fun discardFlags(account: AccountId) {
+        // Both stores: the engine's queued flag commands, and any the old journal still holds.
+        engine(account)?.discardFlagCommands(account)
+        actions.discard(account)
+    }
 
-    override fun pendingFlags(account: AccountId): Int = actions.list(account).size
+    override fun pendingFlags(account: AccountId): Int =
+        actions.list(account).size + (engine(account)?.pendingCount(account) ?: 0)
 
     override fun markAllRead(account: AccountId, folder: String): Int =
-        actions.markFolderRead(account, folder, messages(account, folder).filter { it.unread }.map { it.id })
+        engine(account)?.markFolderRead(account, folder)
+            ?: actions.markFolderRead(account, folder, messages(account, folder).filter { it.unread }.map { it.id })
 
     override fun emptyFolder(account: AccountId, folder: String, operation: MailOperation) {
+        engine(account)?.let { return emptyFolderShared(it, account, folder, operation) }
         val validity = checkNotNull(StoreMailReads(stores).uidValidity(account, folder)) { "Sync this folder first" }
         sessions.open(account, operation).use { it.emptyFolder(folder, validity) }
         // Queued changes to messages that no longer exist would only fail at the next sync.
@@ -159,8 +188,41 @@ internal class PersistentLiveMailRepository(
         return if (role == null || owner == null) null else MailFolderRoleStore(database, stores).read(owner)[role]
     }
 
-    override fun refile(keys: List<MailMessageKey>, target: String, operation: MailOperation): RefileResult {
+    private fun emptyFolderShared(engine: UtSharedSync, account: AccountId, folder: String, operation: MailOperation) {
+        val owner = checkNotNull(accounts?.findById(account)) { "Account not found" }
+        val roles = MailFolderRoleStore(database, stores).read(owner)
+        val role = listOf(MailFolderRole.TRASH, MailFolderRole.SPAM).firstOrNull { roles[it] == folder }
+        checkNotNull(role) { "Only Trash and Spam can be emptied" }
+        engine.emptyFolder(account, folder, role)
+        operation.ensureActive()
+        // Send it now if there is a connection; a command the server does not take stays queued for the next sync.
+        sendQueued(engine, account, listOf(folder), operation)
+    }
+
+    /** Sends the engine's queued commands, then reads [folders] back. False when something stays queued. */
+    private fun sendQueued(
+        engine: UtSharedSync,
+        account: AccountId,
+        folders: List<String>,
+        op: MailOperation,
+    ): Boolean =
+        engine.begin(account, op).use { engineOperation ->
+            val flushed = engineOperation.flush()
+            for (folder in folders) {
+                engineOperation.ensureActive()
+                if (folder in folderServerIds(account)) engineOperation.sync(folder)
+            }
+            flushed
+        }
+
+    override fun refile(
+        keys: List<MailMessageKey>,
+        target: String,
+        operation: MailOperation,
+        kind: RefileKind,
+    ): RefileResult {
         val first = keys.firstOrNull() ?: error("Nothing selected")
+        engine(first.account)?.let { return refileShared(it, keys, target, kind, operation) }
         val result = sessions.open(first.account, operation).use { session ->
             BulkRefile(MailMoveStore(database, stores)).refile(
                 keys,
@@ -181,6 +243,33 @@ internal class PersistentLiveMailRepository(
             }
         }
         return result
+    }
+
+    // Applied to the cache at once; the server hears of it on the next connection, in the order it was asked.
+    private fun refileShared(
+        engine: UtSharedSync,
+        keys: List<MailMessageKey>,
+        target: String,
+        kind: RefileKind,
+        operation: MailOperation,
+    ): RefileResult {
+        val first = keys.first()
+        require(keys.size <= MAX_MAIL_SELECTION && keys.distinct().size == keys.size)
+        require(
+            keys.all {
+                it.account == first.account && it.folder == first.folder
+            },
+        ) { "Select messages from one folder" }
+        engine.refile(first.account, first.folder, keys.map { it.uid }, kind, target)
+        operation.ensureActive()
+        val sent = try {
+            sendQueued(engine, first.account, listOf(first.folder, target), operation)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
+            false
+        }
+        return if (sent) RefileResult(moved = keys.size) else RefileResult(pending = keys.size, engineQueued = true)
     }
 
     override fun folders(account: AccountId): List<MailFolder> {
@@ -286,6 +375,17 @@ internal class PersistentLiveMailRepository(
     }
 
     override fun syncQueuedFlags(accounts: List<AccountId>, operation: MailOperation): FlagSyncResult =
+        if (shared != null) {
+            syncPendingFlagFolders(
+                accounts,
+                operation,
+                { account -> if (engine(account)?.pendingCount(account) == 0) emptyList() else listOf("") },
+            ) { account, _, active -> sendQueued(shared, account, emptyList(), active) }
+        } else {
+            syncQueuedSessionFlags(accounts, operation)
+        }
+
+    private fun syncQueuedSessionFlags(accounts: List<AccountId>, operation: MailOperation): FlagSyncResult =
         syncPendingFlagFolders(accounts, operation, { account -> actions.list(account).map { it.folder } }) {
                 account,
                 folder,
@@ -299,7 +399,8 @@ internal class PersistentLiveMailRepository(
         download(account, folder, uid, MailOperation())
 
     override fun download(account: AccountId, folder: String, uid: String, operation: MailOperation) {
-        sessions.open(account, operation).use { it.downloadMessage(folder, uid) }
+        val engine = engine(account) ?: return sessions.open(account, operation).use { it.downloadMessage(folder, uid) }
+        engine.begin(account, operation).use { it.downloadMessage(folder, uid) }
     }
 
     private fun refreshShared(engine: UtSharedSync, account: AccountId, folder: String?, operation: MailOperation) {
@@ -307,14 +408,7 @@ internal class PersistentLiveMailRepository(
             engineOperation.refreshFolders()
             if (folder == null || folder !in folderServerIds(account)) return
             engineOperation.sync(folder)
-            // Queued flags go through the engine only while the mailbox generation they were taken against holds.
-            for (action in actions.list(account).filter { it.folder == folder }) {
-                engineOperation.ensureActive()
-                if (!actions.isCurrent(account, action)) continue
-                engineOperation.applyFlag(folder, action.uid, action.flag, action.enabled, action.uidValidity)
-                actions.acknowledge(account, action)
-            }
-            engineOperation.sync(folder)
+            // Sync already sends the engine's queued commands before it reads the folder back.
         }
     }
 

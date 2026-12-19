@@ -53,6 +53,13 @@ class SharedSyncCutoverTest {
     private val engines = mutableListOf<UtSharedSync>()
     private val arrivals = mutableListOf<Int>()
 
+    @Volatile private var offline = false
+    private val flaky by lazy {
+        RecordingSockets(JvmTrustedSocketFactory(systemTrustManager(trustedCertificates))) {
+            if (offline) throw java.io.IOException("offline fixture")
+        }
+    }
+
     @Before
     fun setupAccount() {
         server.purgeEmailFromAllMailboxes()
@@ -103,6 +110,7 @@ class SharedSyncCutoverTest {
         ),
         stores,
         shared = shared,
+        accounts = accounts,
     )
 
     @Test
@@ -149,25 +157,6 @@ class SharedSyncCutoverTest {
             assertThat(folder.messages.single().isSet(jakarta.mail.Flags.Flag.FLAGGED)).isTrue()
         }
         assertThat(testSubject.content(account.id, "INBOX", uid).summary.starred).isTrue()
-    }
-
-    @Test
-    fun `switch on keeps a queued flag whose mailbox generation changed`() {
-        deliver("Reused", "Body")
-        val testSubject = repository(engine())
-        testSubject.refresh(account.id, "INBOX")
-        val uid = testSubject.messages(account.id, "INBOX").single().id
-        testSubject.changeFlag(account.id, "INBOX", uid, Flag.SEEN, true)
-        // The action was queued against a mailbox generation the server no longer reports.
-        database.execute(
-            "UPDATE pending_flags SET uid_validity = uid_validity + 1 WHERE account = ?",
-            account.id.toString(),
-        )
-        testSubject.refresh(account.id, "INBOX")
-        assertThat(testSubject.pendingFlags(account.id)).isEqualTo(1)
-        withOracleInbox { folder ->
-            assertThat(folder.messages.all { !it.isSet(jakarta.mail.Flags.Flag.SEEN) }).isTrue()
-        }
     }
 
     @Test
@@ -233,7 +222,7 @@ class SharedSyncCutoverTest {
         val operation = shared.begin(account.id)
         accounts.delete(account.id)
         failsWith<MailOperationCancelledException> { operation.sync("INBOX") }
-        failsWith<MailOperationCancelledException> { operation.applyFlag("INBOX", "1", Flag.SEEN, true, 1L) }
+        failsWith<MailOperationCancelledException> { operation.flush() }
         operation.close()
         assertThat(sockets.created).isEmpty()
     }
@@ -250,26 +239,282 @@ class SharedSyncCutoverTest {
     }
 
     @Test
-    fun `a flag is refused when the server's live UIDVALIDITY differs from the one it was queued against`() {
+    fun `a queued flag is dropped when the mailbox was replaced and applied while it still holds`() {
         deliver("Live", "Body")
         val shared = engine()
         val testSubject = repository(shared)
         testSubject.refresh(account.id, "INBOX")
         val uid = testSubject.messages(account.id, "INBOX").single().id
         testSubject.changeFlag(account.id, "INBOX", uid, Flag.SEEN, true)
-        val queued = PendingFlagStore(database, stores).list(account.id).single()
-        shared.begin(account.id).use { operation ->
-            val failure = failsWith<IllegalStateException> {
-                operation.applyFlag("INBOX", uid, Flag.SEEN, true, queued.uidValidity + 1)
-            }
-            assertThat(failure.message).isEqualTo("Mailbox identity changed; action retained for review")
-            withOracleInbox { folder ->
-                assertThat(folder.messages.all { !it.isSet(jakarta.mail.Flags.Flag.SEEN) }).isTrue()
-            }
-            operation.applyFlag("INBOX", uid, Flag.SEEN, true, queued.uidValidity)
-        }
+        // At once, locally; nothing has reached the server and the change is queued with the controller.
+        assertThat(testSubject.messages(account.id, "INBOX").single().unread).isFalse()
+        assertThat(testSubject.pendingFlags(account.id)).isEqualTo(1)
         withOracleInbox { folder ->
-            assertThat(folder.messages.single().isSet(jakarta.mail.Flags.Flag.SEEN)).isTrue()
+            assertThat(folder.messages.none { it.isSet(jakarta.mail.Flags.Flag.SEEN) }).isTrue()
+        }
+        val stored = checkNotNull(StoreMailReads(stores).uidValidity(account.id, "INBOX"))
+        setStoredValidity(stored + 1)
+        shared.begin(account.id).use { operation -> assertThat(operation.flush()).isTrue() }
+        // The command was dropped, not sent.
+        assertThat(testSubject.pendingFlags(account.id)).isEqualTo(0)
+        withOracleInbox { folder ->
+            assertThat(folder.messages.none { it.isSet(jakarta.mail.Flags.Flag.SEEN) }).isTrue()
+        }
+        setStoredValidity(stored)
+        testSubject.changeFlag(account.id, "INBOX", uid, Flag.FLAGGED, true)
+        shared.begin(account.id).use { operation -> assertThat(operation.flush()).isTrue() }
+        withOracleInbox { folder ->
+            assertThat(folder.messages.single().isSet(jakarta.mail.Flags.Flag.FLAGGED)).isTrue()
+        }
+    }
+
+    @Test
+    fun `mark all read applies locally at once and is sent with the next connection`() {
+        deliver("One", "Body")
+        deliver("Two", "Body")
+        val testSubject = repository(engine())
+        testSubject.refresh(account.id, "INBOX")
+        assertThat(testSubject.markAllRead(account.id, "INBOX")).isEqualTo(2)
+        assertThat(testSubject.messages(account.id, "INBOX").none { it.unread }).isTrue()
+        withOracleFolder("INBOX") { folder ->
+            assertThat(folder.messages.none { it.isSet(jakarta.mail.Flags.Flag.SEEN) }).isTrue()
+        }
+        testSubject.refresh(account.id, "INBOX")
+        assertThat(testSubject.pendingFlags(account.id)).isEqualTo(0)
+        withOracleFolder("INBOX") { folder ->
+            assertThat(folder.messages.all { it.isSet(jakarta.mail.Flags.Flag.SEEN) }).isTrue()
+        }
+    }
+
+    @Test
+    fun `a queued flag survives a restart of the engine and is sent after it`() {
+        deliver("Restart", "Body")
+        val first = engine()
+        val before = repository(first)
+        before.refresh(account.id, "INBOX")
+        val uid = before.messages(account.id, "INBOX").single().id
+        before.changeFlag(account.id, "INBOX", uid, Flag.FLAGGED, true)
+        first.close()
+        engines.remove(first)
+        val after = repository(engine())
+        assertThat(after.pendingFlags(account.id)).isEqualTo(1)
+        assertThat(after.messages(account.id, "INBOX").single().starred).isTrue()
+        after.refresh(account.id, "INBOX")
+        assertThat(after.pendingFlags(account.id)).isEqualTo(0)
+        withOracleFolder("INBOX") { folder ->
+            assertThat(folder.messages.single().isSet(jakarta.mail.Flags.Flag.FLAGGED)).isTrue()
+        }
+    }
+
+    @Test
+    fun `delete files into Trash locally at once and on the server with the next connection`() {
+        deliver("Doomed", "Body")
+        val testSubject = repository(engine(flaky))
+        prepareFolders(testSubject)
+        val key = MailMessageKey(account.id, "INBOX", testSubject.messages(account.id, "INBOX").single().id)
+        val result = withNoConnection { testSubject.refile(listOf(key), "Trash", MailOperation(), RefileKind.DELETE) }
+        assertThat(result).isEqualTo(RefileResult(pending = 1, engineQueued = true))
+        assertThat(testSubject.messages(account.id, "INBOX")).isEmpty()
+        assertThat(testSubject.messages(account.id, "Trash").map { it.subject }).isEqualTo(listOf("Doomed"))
+        assertThat(serverSubjects("INBOX")).isEqualTo(listOf("Doomed"))
+        testSubject.refresh(account.id, "INBOX")
+        assertThat(serverSubjects("INBOX")).isEmpty()
+        assertThat(serverSubjects("Trash")).isEqualTo(listOf("Doomed"))
+        assertThat(testSubject.pendingFlags(account.id)).isEqualTo(0)
+        assertThat(testSubject.messages(account.id, "Trash").map { it.subject }).isEqualTo(listOf("Doomed"))
+    }
+
+    @Test
+    fun `archive and spam go to the account's own special folders`() {
+        deliver("Keep", "Body")
+        deliver("Junk", "Body")
+        val testSubject = repository(engine())
+        prepareFolders(testSubject)
+        val byName = testSubject.messages(account.id, "INBOX").associateBy { it.subject }
+        val archived = testSubject.refile(
+            listOf(MailMessageKey(account.id, "INBOX", byName.getValue("Keep").id)),
+            "Archive",
+            MailOperation(),
+            RefileKind.ARCHIVE,
+        )
+        val spam = testSubject.refile(
+            listOf(MailMessageKey(account.id, "INBOX", byName.getValue("Junk").id)),
+            "Spam",
+            MailOperation(),
+            RefileKind.SPAM,
+        )
+        assertThat(archived).isEqualTo(RefileResult(moved = 1))
+        assertThat(spam).isEqualTo(RefileResult(moved = 1))
+        assertThat(serverSubjects("Archive")).isEqualTo(listOf("Keep"))
+        assertThat(serverSubjects("Spam")).isEqualTo(listOf("Junk"))
+        assertThat(serverSubjects("INBOX")).isEmpty()
+    }
+
+    @Test
+    fun `delete is refused when the target is not the account's Trash`() {
+        deliver("Stay", "Body")
+        val testSubject = repository(engine())
+        prepareFolders(testSubject)
+        val key = MailMessageKey(account.id, "INBOX", testSubject.messages(account.id, "INBOX").single().id)
+        failsWith<IllegalStateException> {
+            testSubject.refile(listOf(key), "Archive", MailOperation(), RefileKind.DELETE)
+        }
+        assertThat(testSubject.messages(account.id, "INBOX").size).isEqualTo(1)
+    }
+
+    @Test
+    fun `empty trash clears the cache at once and the server once the mailbox is the one that was read`() {
+        val testSubject = repository(engine())
+        prepareFolders(testSubject)
+        putOnServer("Trash", "Old one")
+        putOnServer("Trash", "Old two")
+        testSubject.refresh(account.id, "Trash")
+        assertThat(testSubject.messages(account.id, "Trash").size).isEqualTo(2)
+        testSubject.emptyFolder(account.id, "Trash", MailOperation())
+        assertThat(testSubject.messages(account.id, "Trash")).isEmpty()
+        assertThat(serverSubjects("Trash")).isEmpty()
+        assertThat(testSubject.pendingFlags(account.id)).isEqualTo(0)
+    }
+
+    @Test
+    fun `empty is refused before the folder has synced and for folders that are not Trash or Spam`() {
+        val testSubject = repository(engine())
+        prepareFolders(testSubject)
+        putOnServer("Trash", "Unseen")
+        failsWith<IllegalStateException> { testSubject.emptyFolder(account.id, "Trash", MailOperation()) }
+        failsWith<IllegalStateException> { testSubject.emptyFolder(account.id, "INBOX", MailOperation()) }
+        assertThat(serverSubjects("Trash")).isEqualTo(listOf("Unseen"))
+    }
+
+    @Test
+    fun `empty leaves the server alone when the mailbox was replaced after it was read`() {
+        val testSubject = repository(engine())
+        prepareFolders(testSubject)
+        putOnServer("Trash", "Precious")
+        testSubject.refresh(account.id, "Trash")
+        setStoredValidity(checkNotNull(StoreMailReads(stores).uidValidity(account.id, "Trash")) + 1, "Trash")
+        testSubject.emptyFolder(account.id, "Trash", MailOperation())
+        assertThat(serverSubjects("Trash")).isEqualTo(listOf("Precious"))
+        assertThat(testSubject.pendingFlags(account.id)).isEqualTo(0)
+    }
+
+    @Test
+    fun `download fetches the whole message through the engine`() {
+        deliver("Whole", "Complete body")
+        val testSubject = repository(engine())
+        testSubject.refresh(account.id, "INBOX")
+        val uid = testSubject.messages(account.id, "INBOX").single().id
+        testSubject.download(account.id, "INBOX", uid, MailOperation())
+        assertThat(testSubject.content(account.id, "INBOX", uid).complete).isTrue()
+    }
+
+    @Test
+    fun `the old journals are handed to the controller exactly once`() {
+        deliver("Journaled", "Body")
+        deliver("Moved", "Body")
+        // Cache and journals as the UT session path left them.
+        val session = repository(null)
+        session.refresh(account.id, "INBOX")
+        session.refresh(account.id, null)
+        val byName = session.messages(account.id, "INBOX").associateBy { it.subject }
+        session.changeFlag(account.id, "INBOX", byName.getValue("Journaled").id, Flag.SEEN, true)
+        assertThat(session.pendingFlags(account.id)).isEqualTo(1)
+        val journal = MailMoveStore(database, stores)
+        prepareFoldersOnServer()
+        session.refresh(account.id, null)
+        session.refresh(account.id, "Archive")
+        journal.enqueue(
+            MailMessageKey(account.id, "INBOX", byName.getValue("Moved").id),
+            "Archive",
+        )
+        val testSubject = repository(engine())
+        assertThat(testSubject.pendingFlags(account.id) >= 2).isTrue()
+        // The journals are empty, the controller holds the changes, nothing was applied to the server yet.
+        assertThat(PendingFlagStore(database, stores).list(account.id)).isEmpty()
+        assertThat(journal.list(account.id).filter { it.state == MailMoveState.QUEUED }).isEmpty()
+        testSubject.refresh(account.id, "INBOX")
+        assertThat(testSubject.pendingFlags(account.id)).isEqualTo(0)
+        assertThat(serverSubjects("Archive")).isEqualTo(listOf("Moved"))
+        withOracleFolder("INBOX") { folder ->
+            assertThat(
+                folder.messages.single {
+                    it.subject == "Journaled"
+                }.isSet(jakarta.mail.Flags.Flag.SEEN),
+            ).isTrue()
+        }
+        // A second start (and a second repository) hands nothing over and applies nothing twice.
+        val again = repository(engine())
+        assertThat(again.pendingFlags(account.id)).isEqualTo(0)
+        again.refresh(account.id, "INBOX")
+        assertThat(serverSubjects("Archive")).isEqualTo(listOf("Moved"))
+    }
+
+    @Test
+    fun `a journal entry from another mailbox generation is kept for review, not handed over`() {
+        deliver("Stale", "Body")
+        val session = repository(null)
+        session.refresh(account.id, "INBOX")
+        val uid = session.messages(account.id, "INBOX").single().id
+        session.changeFlag(account.id, "INBOX", uid, Flag.SEEN, true)
+        setStoredValidity(checkNotNull(StoreMailReads(stores).uidValidity(account.id, "INBOX")) + 1)
+        val testSubject = repository(engine())
+        assertThat(testSubject.pendingFlags(account.id)).isEqualTo(1)
+        assertThat(PendingFlagStore(database, stores).list(account.id).size).isEqualTo(1)
+    }
+
+    private fun setStoredValidity(value: Long, folder: String = "INBOX") {
+        stores.backendStorage(account.id).getFolder(folder).setFolderExtraNumber("imapUidValidity", value)
+    }
+
+    private fun prepareFoldersOnServer() {
+        withOracleStore { store ->
+            for (name in listOf("Trash", "Archive", "Spam")) {
+                val folder = store.getFolder(name)
+                if (!folder.exists()) folder.create(jakarta.mail.Folder.HOLDS_MESSAGES)
+            }
+        }
+    }
+
+    /** Creates the special folders on the server, loads them into the cache and makes them the account's roles. */
+    private fun prepareFolders(repository: PersistentLiveMailRepository) {
+        prepareFoldersOnServer()
+        repository.refresh(account.id, "INBOX")
+        val roles = MailFolderRoleStore(database, stores)
+        roles.configure(account, MailFolderRole.TRASH, "Trash")
+        roles.configure(account, MailFolderRole.ARCHIVE, "Archive")
+        roles.configure(account, MailFolderRole.SPAM, "Spam")
+    }
+
+    private fun putOnServer(folderName: String, subject: String) {
+        withOracleStore { store ->
+            val folder = store.getFolder(folderName)
+            val message = JakartaMessage(
+                JakartaSession.getInstance(Properties()),
+                (
+                    "From: $EMAIL\r\nTo: $EMAIL\r\nSubject: $subject\r\n" +
+                        "Message-ID: <${UUID.randomUUID()}@example.invalid>\r\n" +
+                        "Content-Type: text/plain; charset=utf-8\r\n\r\nBody\r\n"
+                    ).byteInputStream(),
+            )
+            folder.appendMessages(arrayOf(message))
+        }
+    }
+
+    private fun serverSubjects(folderName: String): List<String> {
+        var subjects = emptyList<String>()
+        withOracleFolder(folderName) { folder ->
+            subjects = folder.messages.filterNot { it.isSet(jakarta.mail.Flags.Flag.DELETED) }.map { it.subject }
+        }
+        return subjects
+    }
+
+    /** Runs [block] with every new connection refused, as when the phone is offline. */
+    private fun <T> withNoConnection(block: () -> T): T {
+        offline = true
+        try {
+            return block()
+        } finally {
+            offline = false
         }
     }
 
@@ -340,7 +585,19 @@ class SharedSyncCutoverTest {
         server.userManager.getUser("fixture").deliver(message)
     }
 
-    private fun withOracleInbox(block: (jakarta.mail.Folder) -> Unit) {
+    private fun withOracleInbox(block: (jakarta.mail.Folder) -> Unit) = withOracleFolder("INBOX", block)
+
+    private fun withOracleFolder(name: String, block: (jakarta.mail.Folder) -> Unit) = withOracleStore { store ->
+        val folder = store.getFolder(name)
+        folder.open(jakarta.mail.Folder.READ_WRITE)
+        try {
+            block(folder)
+        } finally {
+            folder.close(false)
+        }
+    }
+
+    private fun withOracleStore(block: (jakarta.mail.Store) -> Unit) {
         val context = javax.net.ssl.SSLContext.getInstance("TLS").apply {
             init(null, arrayOf(systemTrustManager(trustedCertificates)), null)
         }
@@ -350,13 +607,7 @@ class SharedSyncCutoverTest {
         }
         JakartaSession.getInstance(properties).getStore("imaps").use { store ->
             store.connect("localhost", server.imaps.port, "fixture", PASSWORD)
-            val folder = store.getFolder("INBOX")
-            folder.open(jakarta.mail.Folder.READ_WRITE)
-            try {
-                block(folder)
-            } finally {
-                folder.close(false)
-            }
+            block(store)
         }
     }
 

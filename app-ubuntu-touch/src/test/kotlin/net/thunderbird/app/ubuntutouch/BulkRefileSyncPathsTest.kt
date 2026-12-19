@@ -148,8 +148,9 @@ class BulkRefileSyncPathsTest {
                 it.subject
             }.toSet(),
         ).isEqualTo(setOf("One", "Two"))
+        // The legacy path journals each move; the shared engine queues Thunderbird's own command and keeps no journal.
         assertThat(MailMoveStore(database, stores).list(account.id).map { it.state }.distinct())
-            .isEqualTo(listOf(MailMoveState.COMPLETE))
+            .isEqualTo(if (shared) emptyList() else listOf(MailMoveState.COMPLETE))
     }
 
     private fun bulkArchiveAndDelete(shared: Boolean) {
@@ -160,9 +161,9 @@ class BulkRefileSyncPathsTest {
         assertThat(repository.refileTarget(account.id, RefileKind.ARCHIVE)).isEqualTo("Archive")
         assertThat(repository.refileTarget(account.id, RefileKind.DELETE)).isEqualTo("Trash")
 
-        assertThat(repository.refile(keysFor(repository, "Old"), "Archive", MailOperation()))
+        assertThat(repository.refile(keysFor(repository, "Old"), "Archive", MailOperation(), RefileKind.ARCHIVE))
             .isEqualTo(RefileResult(moved = 1))
-        assertThat(repository.refile(keysFor(repository, "Junk"), "Trash", MailOperation()))
+        assertThat(repository.refile(keysFor(repository, "Junk"), "Trash", MailOperation(), RefileKind.DELETE))
             .isEqualTo(RefileResult(moved = 1))
 
         assertThat(serverSubjects("INBOX")).isEqualTo(setOf("Keep"))

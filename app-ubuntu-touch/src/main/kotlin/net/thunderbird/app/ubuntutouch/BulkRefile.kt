@@ -17,13 +17,19 @@ internal data class RefileResult(
     val skipped: Int = 0,
     val pending: Int = 0,
     val unknown: Int = 0,
+    /** [pending] are queued with the mail engine, not in the Move journal. */
+    val engineQueued: Boolean = false,
 ) {
     fun notice(kind: RefileKind): String {
         val parts = buildList {
             add("${kind.title} $moved ${if (moved == 1) "message" else "messages"}.")
             if (skipped > 0) add("$skipped could not be queued; sync and try again.")
             if (unknown > 0) add("$unknown have an unknown result; review them in Move before retrying.")
-            if (pending > 0) add("$pending are still queued in Move.")
+            if (pending > 0 && engineQueued) {
+                add("$pending are queued and will be sent on the next sync.")
+            } else if (pending > 0) {
+                add("$pending are still queued in Move.")
+            }
         }
         return parts.joinToString(" ")
     }
@@ -32,6 +38,10 @@ internal data class RefileResult(
 }
 
 /**
+ * Serves only the previous (UT session) sync path, used when there is no UtSharedSync. On the shared engine, writes
+ * go through Thunderbird's MessagingController and its pending commands, and LegacyWriteMigration hands whatever
+ * is still journaled here to it once. Removed with that path.
+ *
  * Bulk filing through the single-message move journal. Each message gets its own [MailMoveStore] intent record before
  * anything touches the server, so a crash between the journal write and the server operation leaves a QUEUED record
  * (nothing lost, nothing sent twice); a crash after the claim is UNKNOWN on the next start, never replayed.

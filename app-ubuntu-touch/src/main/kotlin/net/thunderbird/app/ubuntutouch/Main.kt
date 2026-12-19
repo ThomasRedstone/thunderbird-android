@@ -201,7 +201,9 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single { MessageSaveRuntime(get(), get(), mailDatabasePath().parent, currentAppId()) }
             single { ContentImportRuntime(currentAppId(), contentHubIncomingRoots(currentAppId())) } onClose
                 { it?.close() }
-            single<MailMoveOperations> { PersistentMailMoveOperations(get(), get(), get(), get()) }
+            single<MailMoveOperations> {
+                PersistentMailMoveOperations(get(), get(), get(), get(), if (sharedSync) get() else null)
+            }
             single { MailMoveViewModel(get()) }
             single { OutgoingMailStore(get()) }
             single<OutgoingTransport> { SessionOutgoingTransport(get()) }

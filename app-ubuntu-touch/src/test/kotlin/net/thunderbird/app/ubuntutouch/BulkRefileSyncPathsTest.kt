@@ -87,19 +87,21 @@ class BulkRefileSyncPathsTest {
         }
         return PersistentLiveMailRepository(
             database,
-            ForegroundMailSessionFactory(
-                accounts,
-                database,
-                JvmTrustedSocketFactory(systemTrustManager(trustedCertificates)),
-                logger,
-                directory.root.toPath().resolve("mime"),
-                stores = stores,
-            ),
+            sessions(),
             stores,
             shared = engine,
             accounts = accounts,
         )
     }
+
+    private fun sessions() = ForegroundMailSessionFactory(
+        accounts,
+        database,
+        JvmTrustedSocketFactory(systemTrustManager(trustedCertificates)),
+        logger,
+        directory.root.toPath().resolve("mime"),
+        stores = stores,
+    )
 
     private fun prepared(shared: Boolean, vararg subjects: String): PersistentLiveMailRepository {
         subjects.forEach(::deliver)
@@ -114,7 +116,9 @@ class BulkRefileSyncPathsTest {
         repository.messages(account.id, "INBOX").filter { it.subject in subjects }
             .map { MailMessageKey(account.id, "INBOX", it.id) }
 
-    private fun serverSubjects(folder: String): Set<String> {
+    private fun serverSubjects(folder: String): Set<String> = serverSubjectList(folder).toSet()
+
+    private fun serverSubjectList(folder: String): List<String> {
         val context = javax.net.ssl.SSLContext.getInstance("TLS").apply {
             init(null, arrayOf(systemTrustManager(trustedCertificates)), null)
         }
@@ -127,7 +131,7 @@ class BulkRefileSyncPathsTest {
             val mailbox = store.getFolder(folder)
             mailbox.open(jakarta.mail.Folder.READ_ONLY)
             try {
-                mailbox.messages.map { it.subject }.toSet()
+                mailbox.messages.map { it.subject }
             } finally {
                 mailbox.close(false)
             }
@@ -182,6 +186,36 @@ class BulkRefileSyncPathsTest {
 
     @Test
     fun `shared engine path archives and deletes into the role folders`() = bulkArchiveAndDelete(shared = true)
+
+    private fun moveScreenFiles(kind: MailMoveKind) {
+        val repository = prepared(true, "One", "Two")
+        val operations = PersistentMailMoveOperations(database, accounts, sessions(), stores, engines.last())
+        val key = keysFor(repository, "One").single()
+        val overview = operations.overview(key)
+        // The controller needs no session binding: the source and every destination are usable at once.
+        assertThat(overview.source?.verified).isEqualTo(true)
+        assertThat(overview.destinations.all { it.ready }).isEqualTo(true)
+
+        val result = operations.file(key, "Projects", null, kind, MailOperation())
+
+        assertThat(result).isEqualTo(RefileResult(moved = 1))
+        val expectedInbox = if (kind == MailMoveKind.COPY) listOf("One", "Two") else listOf("Two")
+        assertThat(serverSubjectList("INBOX").sorted()).isEqualTo(expectedInbox)
+        // As lists: a copy sent to the server twice must show.
+        assertThat(serverSubjectList("Projects")).isEqualTo(listOf("One"))
+        assertThat(repository.messages(account.id, "Projects").map { it.subject }).isEqualTo(listOf("One"))
+        assertThat(repository.messages(account.id, "INBOX").map { it.subject }.sorted()).isEqualTo(expectedInbox)
+        // Nothing is journaled: Thunderbird's pending commands carry it.
+        assertThat(MailMoveStore(database, stores).list(account.id)).isEqualTo(emptyList())
+    }
+
+    @Test
+    fun `move screen moves one message through the controller without a journal`() =
+        moveScreenFiles(MailMoveKind.MOVE)
+
+    @Test
+    fun `move screen copies one message through the controller and keeps the original`() =
+        moveScreenFiles(MailMoveKind.COPY)
 
     private fun deliver(subject: String) {
         val message = JakartaMessage(

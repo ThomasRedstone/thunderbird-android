@@ -438,7 +438,8 @@ internal class UtEngineConnections(val sockets: TrustedSocketFactory) {
  * [MailOperation], and is retired by [UtAccountManager] when the account is removed or its credentials change,
  * exactly as a [ForegroundMailSession] is.
  */
-@Suppress("LongParameterList")
+// One engine facade: each controller operation the UT repositories use.
+@Suppress("LongParameterList", "TooManyFunctions")
 internal class UtSharedSync(
     private val controller: MessagingController,
     private val accounts: UtLegacyAccounts,
@@ -644,11 +645,7 @@ internal class UtSharedSync(
     fun refile(id: AccountId, folder: String, uids: List<String>, kind: RefileKind, target: String) {
         val folderId = folderId(id, folder)
         val targetId = folderId(id, target)
-        check(folderId != targetId) { "Source and destination are the same folder" }
-        val local = localStores.getInstance(id).getFolder(folderId)
-        local.open()
-        check(local.getMessagesByUids(uids).size == uids.distinct().size) { "Message absent from cache" }
-        val references = uids.map { MessageReference(id, folderId, it) }
+        val references = cachedReferences(id, folderId, targetId, uids)
         val account = checkNotNull(accounts.findById(id)) { "Account not found" }
         when (kind) {
             RefileKind.DELETE -> {
@@ -664,6 +661,44 @@ internal class UtSharedSync(
             RefileKind.SPAM, RefileKind.MOVE -> controller.moveMessages(id, folderId, references, targetId)
         }
         awaitLocalWork()
+    }
+
+    /**
+     * Copies [uids] of [folder] into [target] with Thunderbird's own copy: the copies appear in the cache at once and
+     * the server is told by a pending command, like [refile]. The originals stay where they are.
+     */
+    fun copy(id: AccountId, folder: String, uids: List<String>, target: String) {
+        val folderId = folderId(id, folder)
+        val targetId = folderId(id, target)
+        controller.copyMessages(id, folderId, cachedReferences(id, folderId, targetId, uids), targetId)
+        awaitLocalWork()
+    }
+
+    /**
+     * Sends what is queued for [id] now (when there is a connection), then reads [folders] back. False when
+     * something stays queued for the next sync.
+     */
+    fun sendQueued(id: AccountId, folders: List<String>, operation: MailOperation): Boolean =
+        begin(id, operation).use { engineOperation ->
+            val flushed = engineOperation.flush()
+            for (folder in folders) {
+                engineOperation.ensureActive()
+                if (stores.get(id).getFolderId(folder) != null) engineOperation.sync(folder)
+            }
+            flushed
+        }
+
+    private fun cachedReferences(
+        id: AccountId,
+        folderId: Long,
+        targetId: Long,
+        uids: List<String>,
+    ): List<MessageReference> {
+        check(folderId != targetId) { "Source and destination are the same folder" }
+        val local = localStores.getInstance(id).getFolder(folderId)
+        local.open()
+        check(local.getMessagesByUids(uids).size == uids.distinct().size) { "Message absent from cache" }
+        return uids.map { MessageReference(id, folderId, it) }
     }
 
     /**
@@ -693,11 +728,18 @@ internal class UtSharedSync(
     private fun folderId(id: AccountId, folder: String): Long =
         checkNotNull(stores.get(id).getFolderId(folder)) { "Folder absent from cache" }
 
-    /** Returns once the controller thread has run what was queued before this call: local changes are in the store. */
+    /**
+     * Returns once the controller thread has run what was queued before this call: local changes are in the store.
+     * A move or copy queues its own "processPendingCommands" job as it runs, so the barrier is queued twice: the
+     * second passes only after that job has finished. Otherwise it could run beside the caller's flush and send a
+     * copy to the server twice.
+     */
     private fun awaitLocalWork() {
-        val done = CountDownLatch(1)
-        controller.putBackground("barrier", null) { done.countDown() }
-        check(done.await(BARRIER_TIMEOUT_SECONDS, TimeUnit.SECONDS)) { "The mail engine did not respond" }
+        repeat(2) {
+            val done = CountDownLatch(1)
+            controller.putBackground("barrier", null) { done.countDown() }
+            check(done.await(BARRIER_TIMEOUT_SECONDS, TimeUnit.SECONDS)) { "The mail engine did not respond" }
+        }
     }
 
     override fun close() {

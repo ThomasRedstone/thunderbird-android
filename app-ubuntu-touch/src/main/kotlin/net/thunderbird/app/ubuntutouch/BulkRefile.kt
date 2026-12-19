@@ -20,9 +20,12 @@ internal data class RefileResult(
     /** [pending] are queued with the mail engine, not in the Move journal. */
     val engineQueued: Boolean = false,
 ) {
-    fun notice(kind: RefileKind): String {
+    fun notice(kind: RefileKind): String = notice(kind.title)
+
+    /** [title] is the past-tense verb the notice starts with, such as "Moved" or "Copied". */
+    fun notice(title: String): String {
         val parts = buildList {
-            add("${kind.title} $moved ${if (moved == 1) "message" else "messages"}.")
+            add("$title $moved ${if (moved == 1) "message" else "messages"}.")
             if (skipped > 0) add("$skipped could not be queued; sync and try again.")
             if (unknown > 0) add("$unknown have an unknown result; review them in Move before retrying.")
             if (pending > 0 && engineQueued) {

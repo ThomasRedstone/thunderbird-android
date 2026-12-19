@@ -12,13 +12,11 @@ import kotlinx.coroutines.withContext
 import net.thunderbird.app.ubuntutouch.MailContent
 import net.thunderbird.app.ubuntutouch.MailFolder
 import net.thunderbird.app.ubuntutouch.MailOperation
-import net.thunderbird.app.ubuntutouch.MaliitTextEdit
 import net.thunderbird.app.ubuntutouch.ServerMailQuery
 import net.thunderbird.app.ubuntutouch.ServerMailResults
 import net.thunderbird.app.ubuntutouch.ServerSearchOperations
 import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.UtMailAccount
-import net.thunderbird.app.ubuntutouch.applyMaliitEdit
 import net.thunderbird.app.ubuntutouch.mailCacheBinding
 import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.account.AccountId
@@ -42,9 +40,6 @@ internal sealed interface ServerSearchEvent {
     data class Open(val account: AccountId, val folder: MailFolder) : ServerSearchEvent
     data class Text(val value: TextFieldValue) : ServerSearchEvent {
         override fun toString(): String = "ServerSearchEvent.Text(redacted)"
-    }
-    data class Keyboard(val edit: MaliitTextEdit) : ServerSearchEvent {
-        override fun toString(): String = "ServerSearchEvent.Keyboard(redacted)"
     }
     data class Read(val uid: String) : ServerSearchEvent
     data object FullText : ServerSearchEvent
@@ -97,12 +92,6 @@ internal class ServerSearchViewModel(
             is ServerSearchEvent.Open -> open(event)
 
             is ServerSearchEvent.Text -> edit(event.value)
-
-            is ServerSearchEvent.Keyboard -> if (event.edit == MaliitTextEdit.Enter) {
-                search(current)
-            } else {
-                edit(applyMaliitEdit(current.input, event.edit))
-            }
 
             ServerSearchEvent.FullText -> uiState = current.copy(
                 fullText = !current.fullText,

@@ -70,7 +70,6 @@ class AccountEntryNavigationTest : ComposeUiTestHarness() {
             val lifecycle = remember { MailWindowLifecycle(scope) }
             ThunderbirdBoltTheme {
                 MailApplicationScreen(
-                    keyboard = null,
                     createMailbox = { LiveMailViewModel(manager, EmptyMailRepository()) },
                     createComposer = { error("Composer should not open") },
                     lifecycle = lifecycle,

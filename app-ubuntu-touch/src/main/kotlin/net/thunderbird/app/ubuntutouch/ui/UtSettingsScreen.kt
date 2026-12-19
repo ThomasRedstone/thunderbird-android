@@ -19,7 +19,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.UtIdentityStore
 import net.thunderbird.app.ubuntutouch.resources.Res
@@ -99,7 +98,6 @@ internal fun UtSettingsScreen(
     folderSettings: FolderSettingsSources,
     onClose: () -> Unit,
     identityStore: UtIdentityStore,
-    keyboard: MaliitKeyboard?,
     onPushContentChange: () -> Unit,
     modifier: Modifier = Modifier,
     fixPasswordOf: AccountId? = null,
@@ -264,7 +262,6 @@ internal fun UtSettingsScreen(
                 IdentitySettingsScreen(
                     identityStore,
                     owner,
-                    keyboard,
                     onBack = { page = SettingsPage.Sending(current.id) },
                     modifier = modifier,
                 )

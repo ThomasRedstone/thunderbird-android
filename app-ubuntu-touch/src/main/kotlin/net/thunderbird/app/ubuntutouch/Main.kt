@@ -92,37 +92,38 @@ fun main() {
                 val systemDark = remember { systemPrefersDark(isUbuntuTouch) } ?: isSystemInDarkTheme()
                 ThunderbirdBoltTheme(darkTheme = appTheme.isDark(systemDark)) {
                     Surface(Modifier.fillMaxSize()) {
-                        MailApplicationScreen(
-                            keyboard,
-                            createMailbox = { koin.get<LiveMailViewModel>() },
-                            createComposer = { koin.get<ComposerViewModel>() },
-                            lifecycle = lifecycle,
-                            createSave = { koin.get<MessageSaveRuntime>() },
-                            createMoves = { koin.get<MailMoveViewModel>() },
-                            messageListRenderer = koin.get<MessageListContract.MessageListScreenRenderer>(),
-                            messageListStateMachineFactory = koin.get<MessageListContract.StateMachineFactory>(),
-                            messageListOptions = preferences.messageList,
-                            // With the shared engine the list itself searches the server; this screen is the fallback.
-                            createServerSearch = if (sharedSync) null else ({ koin.get<ServerSearchViewModel>() }),
-                            importRuntime = importRuntime,
-                            hasAccounts = { koin.get<UtAccountManager>().findAll().isNotEmpty() },
-                            settings = { onClose, fixPasswordOf ->
-                                UtSettingsScreen(
-                                    accounts = koin.get(),
-                                    preferences = preferences,
-                                    provider = koin.get(),
-                                    notificationSettings = koin.get(),
-                                    onClose = onClose,
-                                    identityStore = koin.get(),
-                                    keyboard = keyboard,
-                                    folderSettings = FolderSettingsSources(koin.get(), koin.get(), koin.get()),
-                                    onPushContentChange = {
-                                        if (isUbuntuTouch) registerPushRelayInBackground(koin.get(), koin.get())
-                                    },
-                                    fixPasswordOf = fixPasswordOf,
-                                )
-                            },
-                        )
+                        KeyboardBridge(keyboard) {
+                            MailApplicationScreen(
+                                createMailbox = { koin.get<LiveMailViewModel>() },
+                                createComposer = { koin.get<ComposerViewModel>() },
+                                lifecycle = lifecycle,
+                                createSave = { koin.get<MessageSaveRuntime>() },
+                                createMoves = { koin.get<MailMoveViewModel>() },
+                                messageListRenderer = koin.get<MessageListContract.MessageListScreenRenderer>(),
+                                messageListStateMachineFactory =
+                                koin.get<MessageListContract.StateMachineFactory>(),
+                                messageListOptions = preferences.messageList,
+                                // With the shared engine the list searches the server; this screen is the fallback.
+                                createServerSearch = if (sharedSync) null else ({ koin.get<ServerSearchViewModel>() }),
+                                importRuntime = importRuntime,
+                                hasAccounts = { koin.get<UtAccountManager>().findAll().isNotEmpty() },
+                                settings = { onClose, fixPasswordOf ->
+                                    UtSettingsScreen(
+                                        accounts = koin.get(),
+                                        preferences = preferences,
+                                        provider = koin.get(),
+                                        notificationSettings = koin.get(),
+                                        onClose = onClose,
+                                        identityStore = koin.get(),
+                                        folderSettings = FolderSettingsSources(koin.get(), koin.get(), koin.get()),
+                                        onPushContentChange = {
+                                            if (isUbuntuTouch) registerPushRelayInBackground(koin.get(), koin.get())
+                                        },
+                                        fixPasswordOf = fixPasswordOf,
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
             }

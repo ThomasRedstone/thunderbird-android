@@ -6,29 +6,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.fsck.k9.message.QuotedTextMode
 import net.thunderbird.app.ubuntutouch.ComposeField
 import net.thunderbird.app.ubuntutouch.ComposerEvent
 import net.thunderbird.app.ubuntutouch.ComposerState
 import net.thunderbird.app.ubuntutouch.MailOperationStatus
-import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.MaliitTextEdit
 import net.thunderbird.app.ubuntutouch.OutgoingMailStore
 import net.thunderbird.app.ubuntutouch.OutgoingState
@@ -59,20 +53,15 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ComposerScreen(
     state: ComposerState,
     onEvent: (ComposerEvent) -> Unit,
-    keyboard: MaliitKeyboard?,
     attach: (@Composable () -> Unit)? = null,
 ) {
-    val height = keyboard?.height?.collectAsState()?.value ?: 0
-    val windowHeight = LocalWindowInfo.current.containerSize.height.coerceAtLeast(0)
-    val inset = with(LocalDensity.current) { height.coerceIn(0, windowHeight).toDp() }
     Column(
-        Modifier.fillMaxSize().padding(16.dp).padding(bottom = inset).verticalScroll(rememberScrollState()),
+        Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TextTitleLarge("Drafts and outbox")
         if (state.account != null) {
             ButtonText(stringResource(Res.string.ut_action_back), {
-                keyboard?.focus(false)
                 onEvent(ComposerEvent.Back)
             }, enabled = !state.busy)
         }
@@ -92,7 +81,7 @@ internal fun ComposerScreen(
         }
         state.notice?.let { TextBodyLarge(it) }
         when {
-            state.selected?.state == OutgoingState.DRAFT -> ComposerEditor(state, onEvent, keyboard, attach)
+            state.selected?.state == OutgoingState.DRAFT -> ComposerEditor(state, onEvent, attach)
 
             state.selected != null -> OutgoingDetails(state, onEvent)
 
@@ -124,38 +113,29 @@ internal fun ComposerScreen(
 private fun ComposerEditor(
     state: ComposerState,
     onEvent: (ComposerEvent) -> Unit,
-    keyboard: MaliitKeyboard?,
     attach: (@Composable () -> Unit)?,
 ) {
-    val focus = rememberComposerFocus(state, onEvent, keyboard)
-    ComposerFields(state, onEvent, focus)
+    ComposerFields(state, onEvent)
     AttachmentList(state, onEvent, removable = true)
     attach?.invoke()
     TextBodyLarge(if (state.dirty) "Unsaved changes · Saving automatically…" else "Draft saved locally")
     ButtonText("Save draft", { onEvent(ComposerEvent.Save) }, enabled = !state.busy)
-    ButtonText("Queue message", {
-        keyboard?.focus(false)
-        onEvent(ComposerEvent.Queue)
-    }, enabled = !state.busy)
+    ButtonText("Queue message", { onEvent(ComposerEvent.Queue) }, enabled = !state.busy)
     TextBodyLarge("Queueing saves the message offline. Use Send now in the outbox to contact the server.")
 }
 
 @Composable
-private fun ComposerFields(
-    state: ComposerState,
-    onEvent: (ComposerEvent) -> Unit,
-    focus: (ComposeField, Boolean) -> Unit,
-) {
+private fun ComposerFields(state: ComposerState, onEvent: (ComposerEvent) -> Unit) {
     val tokenizer = remember { UserInputRecipientTokenizer(UserInputEmailAddressParser(silentEngineLogger)) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         IdentityPicker(state.identities, state.identity, { onEvent(ComposerEvent.Identity(it)) }, !state.busy)
-        ComposerField(ComposeField.TO, state, onEvent, focus, tokenizer)
+        ComposerField(ComposeField.TO, state, onEvent, tokenizer)
         CcBccExpander(state.ccBcc, { onEvent(ComposerEvent.ExpandCcBcc) }, !state.busy)
-        if (state.ccBcc.cc) ComposerField(ComposeField.CC, state, onEvent, focus, tokenizer)
-        if (state.ccBcc.bcc) ComposerField(ComposeField.BCC, state, onEvent, focus, tokenizer)
-        ComposerField(ComposeField.SUBJECT, state, onEvent, focus, tokenizer)
+        if (state.ccBcc.cc) ComposerField(ComposeField.CC, state, onEvent, tokenizer)
+        if (state.ccBcc.bcc) ComposerField(ComposeField.BCC, state, onEvent, tokenizer)
+        ComposerField(ComposeField.SUBJECT, state, onEvent, tokenizer)
         QuotedTextToggle(state.quoteMode, { onEvent(ComposerEvent.QuotedText(it)) }, !state.busy)
-        ComposerField(ComposeField.BODY, state, onEvent, focus, tokenizer)
+        ComposerField(ComposeField.BODY, state, onEvent, tokenizer)
     }
 }
 
@@ -164,19 +144,20 @@ private fun ComposerField(
     field: ComposeField,
     state: ComposerState,
     onEvent: (ComposerEvent) -> Unit,
-    focus: (ComposeField, Boolean) -> Unit,
     tokenizer: RecipientTokenizer,
 ) {
     val value = state.fields.getValue(field)
     val isRecipient = field in RECIPIENT_FIELDS
+    val focusManager = LocalFocusManager.current
     if (isRecipient) {
         RecipientField(
             value,
             { onEvent(ComposerEvent.Change(field, it)) },
             tokenizer,
             field.label,
-            Modifier.onFocusChanged { focus(field, it.isFocused) },
             enabled = !state.busy,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            keyboardActions = KeyboardActions(onNext = { recipientEnter(field, value, onEvent, focusManager) }),
         )
         RecipientSuggestions(value, !state.busy) { onEvent(ComposerEvent.Change(field, it)) }
         return
@@ -206,7 +187,7 @@ private fun ComposerField(
             }
             onEvent(ComposerEvent.Change(field, edited))
         },
-        Modifier.fillMaxWidth().onFocusChanged { focus(field, it.isFocused) },
+        Modifier.fillMaxWidth(),
         label = field.label,
         isSingleLine = field != ComposeField.BODY,
         isEnabled = !state.busy,
@@ -337,41 +318,19 @@ internal fun outgoingLabel(state: OutgoingState): String = when (state) {
     OutgoingState.UNCERTAIN -> "Uncertain delivery"
 }
 
-@Composable
-private fun rememberComposerFocus(
-    state: ComposerState,
+/**
+ * Enter in a recipient field: an address being typed becomes a recipient; with nothing pending it ends the editing.
+ */
+private fun recipientEnter(
+    field: ComposeField,
+    value: TextFieldValue,
     onEvent: (ComposerEvent) -> Unit,
-    keyboard: MaliitKeyboard?,
-): (ComposeField, Boolean) -> Unit {
-    var focused by remember { mutableStateOf<ComposeField?>(null) }
-    val latest by rememberUpdatedState(state)
-    val focusManager = LocalFocusManager.current
-    DisposableEffect(keyboard) { onDispose { keyboard?.focus(false) } }
-    LaunchedEffect(keyboard) {
-        keyboard?.events?.collect { edit ->
-            val field = focused
-            if (field != null && keyboard.focused && !latest.busy) {
-                val pending = field in RECIPIENT_FIELDS &&
-                    splitRecipientText(latest.fields[field]?.text.orEmpty()).pending.isNotBlank()
-                if (edit == MaliitTextEdit.Enter && pending) {
-                    onEvent(ComposerEvent.Keyboard(field, MaliitTextEdit.Commit(", ")))
-                } else if (edit == MaliitTextEdit.Enter && field != ComposeField.BODY) {
-                    focusManager.clearFocus()
-                    keyboard.focus(false)
-                } else {
-                    val input = if (edit == MaliitTextEdit.Enter) MaliitTextEdit.Commit("\n") else edit
-                    onEvent(ComposerEvent.Keyboard(field, input))
-                }
-            }
-        }
-    }
-    return { field, hasFocus ->
-        if (hasFocus) {
-            focused = field
-        } else if (focused == field) {
-            focused = null
-        }
-        keyboard?.focus(hasFocus)
+    focusManager: FocusManager,
+) {
+    if (splitRecipientText(value.text).pending.isNotBlank()) {
+        onEvent(ComposerEvent.Keyboard(field, MaliitTextEdit.Commit(", ")))
+    } else {
+        focusManager.clearFocus()
     }
 }
 

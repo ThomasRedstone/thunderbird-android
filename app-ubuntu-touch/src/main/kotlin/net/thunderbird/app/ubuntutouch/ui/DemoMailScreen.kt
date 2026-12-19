@@ -12,26 +12,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import net.thunderbird.app.ubuntutouch.DemoMessage
-import net.thunderbird.app.ubuntutouch.MaliitKeyboard
-import net.thunderbird.app.ubuntutouch.MaliitTextEdit
-import net.thunderbird.app.ubuntutouch.applyMaliitEdit
+import net.thunderbird.app.ubuntutouch.LocalOnScreenKeyboard
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_action_back
 import net.thunderbird.app.ubuntutouch.resources.ut_message_list_empty
@@ -43,18 +33,15 @@ import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun DemoMailScreen(viewModel: DemoMailViewModel, keyboard: MaliitKeyboard? = null) {
+internal fun DemoMailScreen(viewModel: DemoMailViewModel) {
     val state by viewModel.state.collectAsState()
-    DemoMailScreen(state, viewModel::event, keyboard)
+    DemoMailScreen(state, viewModel::event)
 }
 
 @Composable
-internal fun DemoMailScreen(state: DemoMailState, onEvent: (DemoMailEvent) -> Unit, keyboard: MaliitKeyboard?) {
-    val height = keyboard?.height?.collectAsState()?.value ?: 0
-    val windowHeight = LocalWindowInfo.current.containerSize.height.coerceAtLeast(0)
-    val keyboardInset = with(LocalDensity.current) { height.coerceIn(0, windowHeight).toDp() }
+internal fun DemoMailScreen(state: DemoMailState, onEvent: (DemoMailEvent) -> Unit) {
     Column(
-        Modifier.fillMaxSize().padding(16.dp).padding(bottom = keyboardInset),
+        Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TextTitleLarge("Mail demo")
@@ -68,7 +55,7 @@ internal fun DemoMailScreen(state: DemoMailState, onEvent: (DemoMailEvent) -> Un
         when {
             message != null -> DemoReader(message, Modifier.weight(1f))
 
-            state.folder != null -> DemoMessageList(state, onEvent, keyboard, Modifier.weight(1f))
+            state.folder != null -> DemoMessageList(state, onEvent, Modifier.weight(1f))
 
             else -> {
                 TextTitleLarge(stringResource(Res.string.ut_title_folders))
@@ -101,14 +88,11 @@ private fun DemoReader(message: DemoMessage, modifier: Modifier = Modifier) {
 private fun DemoMessageList(
     state: DemoMailState,
     onEvent: (DemoMailEvent) -> Unit,
-    keyboard: MaliitKeyboard?,
     modifier: Modifier = Modifier,
 ) {
     val folder = checkNotNull(state.folder)
-    var editing by rememberMaliitEditor(folder.id, state.query, keyboard) {
-        onEvent(DemoMailEvent.Search(it))
-    }
-    val unavailable = keyboard?.unavailable?.collectAsState()?.value ?: false
+    var editing by remember(folder.id) { mutableStateOf(TextFieldValue(state.query)) }
+    val unavailable = LocalOnScreenKeyboard.current?.unavailable?.collectAsState()?.value ?: false
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TextTitleLarge(folder.name)
         TextFieldOutlined(
@@ -118,7 +102,7 @@ private fun DemoMessageList(
                 onEvent(DemoMailEvent.Search(it.text))
             },
             label = "Filter subjects",
-            modifier = Modifier.fillMaxWidth().onFocusChanged { keyboard?.focus(it.isFocused) },
+            modifier = Modifier.fillMaxWidth(),
         )
         if (unavailable) TextBodyLarge("On-screen keyboard is unavailable")
         val messages = folder.messages.filter { it.subject.contains(state.query, ignoreCase = true) }
@@ -133,33 +117,4 @@ private fun DemoMessageList(
             }
         }
     }
-}
-
-@Composable
-internal fun rememberMaliitEditor(
-    folderId: String,
-    query: String,
-    keyboard: MaliitKeyboard?,
-    onQueryChange: (String) -> Unit,
-): MutableState<TextFieldValue> {
-    val editing = remember(folderId) { mutableStateOf(TextFieldValue(query)) }
-    val updateQuery by rememberUpdatedState(onQueryChange)
-    val focusManager = LocalFocusManager.current
-    DisposableEffect(keyboard) {
-        onDispose { keyboard?.focus(false) }
-    }
-    LaunchedEffect(keyboard) {
-        keyboard?.events?.collect { event ->
-            if (keyboard.focused) {
-                if (event == MaliitTextEdit.Enter) {
-                    focusManager.clearFocus()
-                    keyboard.focus(false)
-                } else {
-                    editing.value = applyMaliitEdit(editing.value, event)
-                    updateQuery(editing.value.text)
-                }
-            }
-        }
-    }
-    return editing
 }

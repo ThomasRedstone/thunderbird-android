@@ -69,7 +69,6 @@ class PasswordRejectedRoutingTest : ComposeUiTestHarness() {
             val lifecycle = remember { MailWindowLifecycle(scope) }
             ThunderbirdBoltTheme {
                 MailApplicationScreen(
-                    keyboard = null,
                     createMailbox = { LiveMailViewModel(manager, repository) },
                     createComposer = { error("Composer should not open") },
                     lifecycle = lifecycle,

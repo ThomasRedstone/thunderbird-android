@@ -284,6 +284,28 @@ class SharedSendPathTest {
     }
 
     @Test
+    fun `two offline saves leave one draft on the server once the phone is back online`() {
+        withOracleStore {
+            it.getFolder("Drafts").takeUnless { f -> f.exists() }?.create(jakarta.mail.Folder.HOLDS_MESSAGES)
+        }
+        val (shared, outbox) = ready()
+        MailFolderRoleStore(database, stores).seed(account, MailFolderRole.DRAFTS, "Drafts")
+        val draft = drafts.create(account.id, ResponseSeed(to = RECIPIENT, subject = "Plan", body = "First"))
+
+        offline = true
+        assertThat(outbox.saveDraftCopy(account, draft.id, null)).isEqualTo(true)
+        drafts.save(account.id, draft.id, RECIPIENT, "Plan", "Second")
+        assertThat(outbox.saveDraftCopy(account, draft.id, null)).isEqualTo(true)
+        assertThat(localDrafts()).isEqualTo(1)
+        offline = false
+        shared.begin(account.id).use { it.flush() }
+
+        assertThat(remoteDrafts()).isEqualTo(listOf("Plan"))
+        assertThat(localDrafts()).isEqualTo(1)
+        assertThat(shared.pendingCount(account.id)).isEqualTo(0)
+    }
+
+    @Test
     fun `an account with no Drafts folder keeps the draft on the phone only`() {
         val (shared, outbox) = ready()
         assertThat(shared.hasDraftsFolder(account.id)).isEqualTo(false)

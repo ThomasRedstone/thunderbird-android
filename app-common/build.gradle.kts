@@ -31,6 +31,8 @@ dependencies {
     implementation(libs.tb.mobile.components.core.logging.file)
     implementation(libs.filekit.core)
     implementation(projects.core.logging.internal)
+    implementation(projects.core.oauth.api)
+    implementation(projects.core.oauth.internal)
     implementation(projects.core.configstore.api)
     implementation(projects.core.configstore.implBackend)
 

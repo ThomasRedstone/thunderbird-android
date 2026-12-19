@@ -216,6 +216,8 @@ include(
     ":core:featureflag",
     ":core:logging:api",
     ":core:logging:internal",
+    ":core:oauth:api",
+    ":core:oauth:internal",
     ":core:file",
     ":core:mail:mailserver",
     ":core:preference:api",

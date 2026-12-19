@@ -25,12 +25,15 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.preferencex)
     implementation(libs.appauth)
+    implementation(projects.core.oauth.api)
 
     implementation(libs.glide)
     annotationProcessor(libs.glide.compiler)
 
     testImplementation(projects.core.android.account.fake)
     testImplementation(libs.robolectric)
+    testImplementation(projects.core.oauth.internal)
+    testImplementation(libs.tb.mobile.components.core.logging.testing)
     testImplementation(projects.feature.account.fake)
 }
 

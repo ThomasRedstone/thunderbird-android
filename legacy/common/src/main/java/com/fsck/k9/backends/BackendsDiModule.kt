@@ -31,6 +31,7 @@ internal val backendsDiModule = module {
                     context = get(),
                     authStateStorage = AccountAuthStateStorage(get(), accountId),
                     logger = get(),
+                    engineFactory = get(),
                 )
             },
             clientInfoAppName = get(named("ClientInfoAppName")),
@@ -49,5 +50,5 @@ internal val backendsDiModule = module {
             logger = get(),
         )
     }
-    single<OAuth2TokenProviderFactory> { RealOAuth2TokenProviderFactory(context = get(), logger = get()) }
+    single<OAuth2TokenProviderFactory> { RealOAuth2TokenProviderFactory(context = get(), logger = get(), engineFactory = get()) }
 }

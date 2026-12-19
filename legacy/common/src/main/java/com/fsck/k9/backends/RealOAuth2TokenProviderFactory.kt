@@ -5,12 +5,14 @@ import com.fsck.k9.mail.oauth.AuthStateStorage
 import com.fsck.k9.mail.oauth.OAuth2TokenProvider
 import com.fsck.k9.mail.oauth.OAuth2TokenProviderFactory
 import net.thunderbird.components.core.logging.Logger
+import net.thunderbird.core.oauth.OAuthRefreshEngineFactory
 
 class RealOAuth2TokenProviderFactory(
     private val context: Context,
     private val logger: Logger,
+    private val engineFactory: OAuthRefreshEngineFactory,
 ) : OAuth2TokenProviderFactory {
     override fun create(authStateStorage: AuthStateStorage): OAuth2TokenProvider {
-        return RealOAuth2TokenProvider(context, authStateStorage, logger)
+        return RealOAuth2TokenProvider(context, authStateStorage, logger, engineFactory)
     }
 }

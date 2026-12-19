@@ -7,36 +7,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import net.thunderbird.app.ubuntutouch.FolderActions
 import net.thunderbird.app.ubuntutouch.MailMessageKey
 import net.thunderbird.app.ubuntutouch.MailSelectionAction
 import net.thunderbird.app.ubuntutouch.RefileKind
-import net.thunderbird.app.ubuntutouch.resources.Res
-import net.thunderbird.app.ubuntutouch.resources.ut_action_mark_read
-import net.thunderbird.app.ubuntutouch.resources.ut_action_mark_unread
-import net.thunderbird.app.ubuntutouch.resources.ut_action_remove_star
-import net.thunderbird.app.ubuntutouch.resources.ut_action_star
-import net.thunderbird.app.ubuntutouch.resources.ut_confirm_delete_many
-import net.thunderbird.app.ubuntutouch.resources.ut_confirm_delete_no
-import net.thunderbird.app.ubuntutouch.resources.ut_confirm_delete_one
-import net.thunderbird.app.ubuntutouch.resources.ut_confirm_delete_title
-import net.thunderbird.app.ubuntutouch.resources.ut_confirm_delete_yes
+import net.thunderbird.app.ubuntutouch.event
 import net.thunderbird.core.common.action.SwipeAction
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.component.organism.MessageListSelectionBar
-import net.thunderbird.feature.mail.message.list.ui.component.organism.MessageListSelectionLabels
 import net.thunderbird.feature.mail.message.list.ui.component.organism.markAsReadTarget
 import net.thunderbird.feature.mail.message.list.ui.component.organism.starTarget
 import net.thunderbird.feature.mail.message.list.ui.component.rememberMessageListScope
-import net.thunderbird.feature.mail.message.list.ui.confirmation.MessageListDeleteConfirmationDialog
-import net.thunderbird.feature.mail.message.list.ui.confirmation.MessageListDeleteConfirmationLabels
-import net.thunderbird.feature.mail.message.list.ui.confirmation.pendingDeleteConfirmation
 import net.thunderbird.feature.mail.message.list.ui.event.MessageItemEvent
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.event.RefileEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageItemUi
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
-import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun CanonicalMessageListScreen(
@@ -47,40 +34,20 @@ internal fun CanonicalMessageListScreen(
     filings: CanonicalFilings = CanonicalFilings(),
     onChooseMove: (Boolean) -> Unit = {},
     onMoveTo: (String) -> Unit = {},
+    folderActions: FolderActions = FolderActions(),
+    onFolderAction: (LiveMailEvent) -> Unit = {},
 ) {
-    // Thunderbird's confirm-delete settings hold a delete (toolbar, list or swipe) until the user answers the dialog.
-    var pendingDelete by remember { mutableStateOf<MessageListEvent?>(null) }
+    // Thunderbird confirm-delete and confirm-spam settings hold such an event (toolbar, list or swipe) until answered.
+    var held by remember { mutableStateOf<MessageListEvent?>(null) }
     val confirmedDispatch: (MessageListEvent) -> Unit = { event ->
-        if (pendingDeleteConfirmation(event, canonical.preferences) !=
-            null
-        ) {
-            pendingDelete = event
-        } else {
-            dispatchEvent(event)
-        }
+        if (holdsForConfirmation(event, canonical.preferences)) held = event else dispatchEvent(event)
     }
-    pendingDelete?.let { held ->
-        val count = pendingDeleteConfirmation(held, canonical.preferences)?.sumOf { maxOf(it.threadCount, 1) }
-        if (count != null) {
-            val one = stringResource(Res.string.ut_confirm_delete_one)
-            val many = stringResource(Res.string.ut_confirm_delete_many, count)
-            MessageListDeleteConfirmationDialog(
-                count = count,
-                onConfirm = {
-                    pendingDelete = null
-                    dispatchEvent(held)
-                },
-                onDismiss = { pendingDelete = null },
-                labels = MessageListDeleteConfirmationLabels(
-                    title = stringResource(Res.string.ut_confirm_delete_title),
-                    message = { if (it == 1) one else many },
-                    confirm = stringResource(Res.string.ut_confirm_delete_yes),
-                    cancel = stringResource(Res.string.ut_confirm_delete_no),
-                ),
-            )
-        }
+    HeldEventDialog(held, canonical.preferences) { confirmed ->
+        held?.takeIf { confirmed }?.let(dispatchEvent)
+        held = null
     }
     Column(modifier) {
+        FolderActionBar(folderActions, canonical.preferences, onFolderAction)
         // Thunderbird's selection toolbar replaces the old Select/Cancel buttons while selecting. Delete, archive and
         // move are listed per folder: each files through the move journal where the account has the folder.
         (canonical as? MessageListState.SelectingMessages)?.let { selecting ->
@@ -89,12 +56,7 @@ internal fun CanonicalMessageListScreen(
                 dispatchEvent = confirmedDispatch,
                 available = filings.actions(),
                 onMove = { onChooseMove(true) },
-                labels = MessageListSelectionLabels(
-                    markRead = stringResource(Res.string.ut_action_mark_read),
-                    markUnread = stringResource(Res.string.ut_action_mark_unread),
-                    star = stringResource(Res.string.ut_action_star),
-                    unstar = stringResource(Res.string.ut_action_remove_star),
-                ),
+                labels = selectionLabels(),
             )
         }
         if (filings.picking) {
@@ -133,6 +95,7 @@ internal fun handleCanonicalMessageListEvent(
         MessageListEvent.Refresh -> dispatch(LiveMailEvent.Refresh)
         is RefileEvent.DeleteMessages -> mailbox.file(event.messages, RefileKind.DELETE, null, dispatch)
         is RefileEvent.ArchiveMessages -> mailbox.file(event.messages, RefileKind.ARCHIVE, null, dispatch)
+        is RefileEvent.SpamMessages -> mailbox.file(event.messages, RefileKind.SPAM, null, dispatch)
         else -> Unit
     }
 }
@@ -185,6 +148,7 @@ private fun LiveMailState.swipe(message: MessageItemUi, action: SwipeAction, dis
         SwipeAction.ToggleStar -> queueFlag(listOf(message), Flag.FLAGGED, listOf(message).starTarget(), dispatch)
         SwipeAction.Delete -> file(listOf(message), RefileKind.DELETE, null, dispatch)
         SwipeAction.Archive -> file(listOf(message), RefileKind.ARCHIVE, null, dispatch)
+        SwipeAction.Spam -> file(listOf(message), RefileKind.SPAM, null, dispatch)
         SwipeAction.Move -> chooseMoveFor(message, dispatch)
         else -> Unit
     }
@@ -225,6 +189,7 @@ private fun LiveMailState.file(
     val destination = when (kind) {
         RefileKind.DELETE -> trashFolder
         RefileKind.ARCHIVE -> archiveFolder
+        RefileKind.SPAM -> spamFolder?.takeIf { it !in moveBlocked }
         RefileKind.MOVE -> target
     }
     if (destination == null || destination == open) return

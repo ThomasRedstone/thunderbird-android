@@ -12,6 +12,7 @@ import net.thunderbird.feature.mail.message.list.domain.model.SortCriteria
 import net.thunderbird.feature.mail.message.list.domain.model.SortType
 import net.thunderbird.feature.mail.message.list.preferences.MessageListPreferences
 import net.thunderbird.feature.mail.message.list.preferences.actionsRequiringUserConfirmation
+import net.thunderbird.feature.mail.message.list.ui.confirmation.canReportSpam
 import net.thunderbird.feature.mail.message.list.ui.format.formatMessageListDate
 import net.thunderbird.feature.mail.message.list.ui.state.Account
 import net.thunderbird.feature.mail.message.list.ui.state.ComposedAddressStyle
@@ -132,5 +133,6 @@ private fun MailSort.toCanonicalSortType(): SortType = when (this) {
 private fun LiveMailState.swipeFilings(openFolder: String) = UtSwipeFilings(
     archive = archiveFolder != null && archiveFolder != openFolder,
     delete = trashFolder != null && trashFolder != openFolder,
+    spam = canReportSpam(openFolder, spamFolder) && spamFolder !in moveBlocked,
     move = folders.any { it.id != openFolder },
 )

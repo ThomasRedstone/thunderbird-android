@@ -3,16 +3,27 @@
 <resources>
     <string name="ut_action_add_account">Legg til konto</string>
     <string name="ut_action_cancel">Avbryt</string>
+    <string name="ut_action_empty_spam">Tøm søppelpost</string>
+    <string name="ut_action_empty_trash">Tøm søppel</string>
+    <string name="ut_action_mark_all_read">Merk alle som lest</string>
     <string name="ut_action_mark_read">Marker som lest</string>
     <string name="ut_action_mark_unread">Merk uleste</string>
     <string name="ut_action_remove_account">Fjern konto</string>
     <string name="ut_action_remove_star">Fjern stjerne</string>
     <string name="ut_action_search">Søk</string>
+    <string name="ut_action_spam">Søppelpost</string>
     <string name="ut_action_star">Favoritt</string>
     <string name="ut_confirm_delete_no">Nei</string>
     <string name="ut_confirm_delete_one">Vil du slette denne meldingen?</string>
     <string name="ut_confirm_delete_title">Bekreft sletting</string>
     <string name="ut_confirm_delete_yes">Ja</string>
+    <string name="ut_confirm_empty_spam_message">Vil du tømme søppelpostmappen?</string>
+    <string name="ut_confirm_empty_spam_title">Bekreft tømming av søppelpost</string>
+    <string name="ut_confirm_empty_trash_message">Vil du tømme papirkurv-mapen?</string>
+    <string name="ut_confirm_empty_trash_title">Bekreft tømming av papirkurv</string>
+    <string name="ut_confirm_mark_all_read_message">Vil du markere alle meldinger som lest?</string>
+    <string name="ut_confirm_mark_all_read_title">Bekreft merking av alle som lest</string>
+    <string name="ut_confirm_spam_title">Bekreft flytting til søppelpost-mappe</string>
     <string name="ut_label_signature">Signatur</string>
     <string name="ut_lock_screen_app_name">Programnavn</string>
     <string name="ut_lock_screen_everything">Samme som når skjermen er ulåst</string>

@@ -3,11 +3,15 @@
 <resources>
     <string name="ut_action_add_account">Աւելացնել հաշիւ</string>
     <string name="ut_action_cancel">Չեղարկել</string>
+    <string name="ut_action_empty_trash">Մաքրել աղբը</string>
+    <string name="ut_action_mark_all_read">Նշել բոլոր ընթերցուածները</string>
     <string name="ut_action_mark_unread">Նշել չընթերցուածները</string>
     <string name="ut_action_remove_account">Հեռացնել հաշիւը</string>
     <string name="ut_action_remove_star">Հեռացնել աստղ</string>
     <string name="ut_action_search">Փնտրել</string>
+    <string name="ut_action_spam">Լցօն</string>
     <string name="ut_confirm_delete_no">Ոչ</string>
+    <string name="ut_confirm_spam_title">Հաստատել տեղափոխումը՝ լցօնների պանակ</string>
     <string name="ut_label_signature">Ստորագրութիւն</string>
     <string name="ut_lock_screen_app_name">Ծրագրի անունը</string>
     <string name="ut_lock_screen_everything">Նոյնն ինչպէս երբ էկրանն արգելափակուած է</string>

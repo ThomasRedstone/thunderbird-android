@@ -77,6 +77,9 @@ internal class PendingFlagStore(
         reads.isPresent(account, action.folder, action.uid) &&
             reads.uidValidity(account, action.folder) == action.uidValidity
 
+    fun discardFolder(account: AccountId, folder: String) =
+        database.execute("DELETE FROM pending_flags WHERE account=? AND folder=?", account.toString(), folder)
+
     fun discard(account: AccountId) =
         database.execute("DELETE FROM pending_flags WHERE account=?", account.toString())
 

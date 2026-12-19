@@ -5,8 +5,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.organism.BasicDialog
+import net.thunderbird.core.common.action.SwipeAction
 import net.thunderbird.feature.mail.message.list.preferences.ActionRequiringUserConfirmation
 import net.thunderbird.feature.mail.message.list.preferences.MessageListPreferences
+import net.thunderbird.feature.mail.message.list.ui.event.MessageItemEvent
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.event.RefileEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageItemUi
@@ -48,8 +50,12 @@ fun MessageListPreferences?.needsSpamConfirmation(): Boolean = confirms(ActionRe
 fun MessageListPreferences?.needsMarkAllReadConfirmation(): Boolean =
     confirms(ActionRequiringUserConfirmation.MarkAllRead)
 
-/** The messages [this] event would report as spam, or `null` when it is not a spam event. */
-fun MessageListEvent.spammedMessages(): List<MessageItemUi>? = (this as? RefileEvent.SpamMessages)?.messages
+/** The messages [this] event would report as spam (toolbar or spam swipe), or `null` when it is not a spam event. */
+fun MessageListEvent.spammedMessages(): List<MessageItemUi>? = when (this) {
+    is RefileEvent.SpamMessages -> messages
+    is MessageItemEvent.OnSwipeMessage -> listOf(message).takeIf { swipeAction == SwipeAction.Spam }
+    else -> null
+}
 
 /** The spam [event] must wait for confirmation under [preferences]: the messages it would report, else `null`. */
 fun pendingSpamConfirmation(event: MessageListEvent, preferences: MessageListPreferences?): List<MessageItemUi>? =

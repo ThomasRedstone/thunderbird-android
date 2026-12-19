@@ -3,14 +3,22 @@
 <resources>
     <string name="ut_action_add_account">അക്കൗണ്ട് ചേർക്കുക</string>
     <string name="ut_action_cancel">റദ്ദാക്കുക</string>
+    <string name="ut_action_empty_trash">ചവറ്റുകുട്ട ശൂന്യമാക്കുക</string>
+    <string name="ut_action_mark_all_read">എല്ലാത്തിലും വായന അടയാളപ്പെടുത്തുക</string>
     <string name="ut_action_mark_unread">വായിക്കാത്തതായി അടയാളപ്പെടുത്തുക</string>
     <string name="ut_action_remove_account">അക്കൗണ്ട് നീക്കംചെയ്യുക</string>
     <string name="ut_action_remove_star">നക്ഷത്രം കളയുക</string>
     <string name="ut_action_search">തിരയുക</string>
+    <string name="ut_action_spam">സ്പാം</string>
     <string name="ut_confirm_delete_no">ഇല്ല</string>
     <string name="ut_confirm_delete_one">ഈ സന്ദേശം ഇല്ലാതാക്കാൻ നിങ്ങൾ ആഗ്രഹിക്കുന്നുണ്ടോ?</string>
     <string name="ut_confirm_delete_title">ഇല്ലാതാക്കൽ സ്ഥിരീകരിക്കുക</string>
     <string name="ut_confirm_delete_yes">അതെ</string>
+    <string name="ut_confirm_empty_trash_message">ചവറ്റുകൂട്ട ഫോൾഡർ ശൂന്യമാക്കാൻ നിങ്ങൾ ആഗ്രഹിക്കുന്നുണ്ടോ?</string>
+    <string name="ut_confirm_empty_trash_title">ചവറ്റുകുട്ട ശൂന്യമാക്കൽ സ്ഥിരീകരിക്കുക</string>
+    <string name="ut_confirm_mark_all_read_message">എല്ലാ സന്ദേശങ്ങളും വായിച്ചതായി അടയാളപ്പെടുത്താൻ നിങ്ങൾ ആഗ്രഹിക്കുന്നുണ്ടോ?</string>
+    <string name="ut_confirm_mark_all_read_title">എല്ലാം വായിച്ചതായി അടയാളപ്പെടുത്തുക</string>
+    <string name="ut_confirm_spam_title">സ്പാം ഫോൾഡറിലേക്കുള്ള നീക്കം സ്ഥിരീകരിക്കുക</string>
     <string name="ut_label_signature">ഒപ്പ്</string>
     <string name="ut_lock_screen_app_name">അപ്ലിക്കേഷന്റെ പേര്</string>
     <string name="ut_lock_screen_everything">സ്‌ക്രീൻ അൺലോക്കുചെയ്‌തതിന് സമാനമാണ്</string>

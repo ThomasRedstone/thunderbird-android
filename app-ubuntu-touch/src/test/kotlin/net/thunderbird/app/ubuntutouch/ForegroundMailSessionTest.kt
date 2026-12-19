@@ -1491,6 +1491,74 @@ class ForegroundMailSessionTest {
         }
     }
 
+    @Test
+    fun `empty folder deletes every message of that folder on the server and in the cache and nothing else`() {
+        deliver("Keep", "Inbox body")
+        fillFolder("Trash", "Gone one", "Gone two")
+        val repository = PersistentLiveMailRepository(database, factory(), stores)
+        repository.refresh(account.id, null)
+        repository.refresh(account.id, "INBOX")
+        repository.refresh(account.id, "Trash")
+        assertThat(repository.messages(account.id, "Trash").size).isEqualTo(2)
+        val queuedBefore = PendingFlagStore(database, stores)
+        queuedBefore.enqueue(account.id, "Trash", repository.messages(account.id, "Trash").first().id, Flag.SEEN, true)
+
+        repository.emptyFolder(account.id, "Trash", MailOperation())
+
+        assertThat(repository.messages(account.id, "Trash").size).isEqualTo(0)
+        assertThat(repository.messages(account.id, "INBOX").map { it.subject }).isEqualTo(listOf("Keep"))
+        assertThat(repository.pendingFlags(account.id)).isEqualTo(0)
+        withOracleFolder("Trash") { assertThat(it.messageCount).isEqualTo(0) }
+        withOracleInbox { assertThat(it.messageCount).isEqualTo(1) }
+    }
+
+    @Test
+    fun `mark all read queues the unread messages of only the open folder`() {
+        deliver("Inbox unread", "Inbox body")
+        fillFolder("Trash", "Trash one", "Trash two")
+        val repository = PersistentLiveMailRepository(database, factory(), stores)
+        repository.refresh(account.id, null)
+        repository.refresh(account.id, "INBOX")
+        repository.refresh(account.id, "Trash")
+        val read = repository.messages(account.id, "Trash").first().id
+        PendingFlagStore(database, stores).enqueue(account.id, "Trash", read, Flag.SEEN, true)
+        PendingFlagStore(
+            database,
+            stores,
+        ).acknowledge(account.id, PendingFlagStore(database, stores).list(account.id).single())
+
+        assertThat(repository.markAllRead(account.id, "Trash")).isEqualTo(1)
+
+        val queued = PendingFlagStore(database, stores).list(account.id)
+        assertThat(queued.map { it.folder }).isEqualTo(listOf("Trash"))
+        assertThat(queued.single().flag).isEqualTo(Flag.SEEN)
+        assertThat(queued.single().enabled).isTrue()
+        assertThat(repository.messages(account.id, "Trash").none { it.unread }).isTrue()
+        assertThat(repository.messages(account.id, "INBOX").single().unread).isTrue()
+        assertThat(repository.markAllRead(account.id, "Trash")).isEqualTo(0)
+    }
+
+    private fun fillFolder(name: String, vararg subjects: String) {
+        withOracleInbox { inbox ->
+            val folder = inbox.store.getFolder(name)
+            if (!folder.exists()) check(folder.create(jakarta.mail.Folder.HOLDS_MESSAGES))
+            val messages = subjects.map {
+                JakartaMessage(
+                    JakartaSession.getInstance(Properties()),
+                    raw(it, "Body of $it", EMAIL).byteInputStream(),
+                )
+            }
+            folder.appendMessages(messages.toTypedArray())
+        }
+    }
+
+    private fun withOracleFolder(name: String, block: (jakarta.mail.Folder) -> Unit) = withOracleInbox { inbox ->
+        inbox.store.getFolder(name).use { folder ->
+            folder.open(jakarta.mail.Folder.READ_WRITE)
+            block(folder)
+        }
+    }
+
     private fun deliver(subject: String, body: String) {
         val message =
             JakartaMessage(JakartaSession.getInstance(Properties()), raw(subject, body, EMAIL).byteInputStream())

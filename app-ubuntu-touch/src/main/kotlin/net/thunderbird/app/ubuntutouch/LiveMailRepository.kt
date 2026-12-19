@@ -54,6 +54,16 @@ internal interface LiveMailRepository {
     }
     fun pendingFlags(account: AccountId): Int = 0
 
+    /** Queues SEEN for every unread message of [folder] only; returns how many. Synced later like any flag change. */
+    fun markAllRead(account: AccountId, folder: String): Int {
+        error("Message actions are unavailable")
+    }
+
+    /** Deletes every message of the Trash or Spam [folder] on the server, then syncs it. */
+    fun emptyFolder(account: AccountId, folder: String, operation: MailOperation) {
+        error("Message actions are unavailable")
+    }
+
     /** The folder a bulk delete or archive files into for [kind], or null when the account has none. */
     fun refileTarget(account: AccountId, kind: RefileKind): String? = null
 
@@ -125,6 +135,18 @@ internal class PersistentLiveMailRepository(
     override fun discardFlags(account: AccountId) = actions.discard(account)
 
     override fun pendingFlags(account: AccountId): Int = actions.list(account).size
+
+    override fun markAllRead(account: AccountId, folder: String): Int =
+        actions.markFolderRead(account, folder, messages(account, folder).filter { it.unread }.map { it.id })
+
+    override fun emptyFolder(account: AccountId, folder: String, operation: MailOperation) {
+        val validity = checkNotNull(StoreMailReads(stores).uidValidity(account, folder)) { "Sync this folder first" }
+        sessions.open(account, operation).use { it.emptyFolder(folder, validity) }
+        // Queued changes to messages that no longer exist would only fail at the next sync.
+        actions.discardFolder(account, folder)
+        operation.ensureActive()
+        refresh(account, folder, operation)
+    }
 
     override fun refileTarget(account: AccountId, kind: RefileKind): String? {
         val role = kind.role

@@ -25,5 +25,16 @@
   "ut_confirm_delete_title": { "module": "legacy/ui/legacy", "name": "dialog_confirm_delete_title" },
   "ut_confirm_delete_one": { "module": "legacy/ui/legacy", "name": "dialog_confirm_delete_message" },
   "ut_confirm_delete_yes": { "module": "legacy/ui/legacy", "name": "dialog_confirm_delete_confirm_button" },
-  "ut_confirm_delete_no": { "module": "legacy/ui/legacy", "name": "dialog_confirm_delete_cancel_button" }
+  "ut_confirm_delete_no": { "module": "legacy/ui/legacy", "name": "dialog_confirm_delete_cancel_button" },
+  "ut_action_mark_all_read": { "module": "legacy/ui/legacy", "name": "notification_action_mark_all_as_read" },
+  "ut_action_spam": { "module": "legacy/ui/legacy", "name": "notification_action_spam" },
+  "ut_action_empty_trash": { "module": "legacy/ui/legacy", "name": "empty_trash_action" },
+  "ut_action_empty_spam": { "module": "legacy/ui/legacy", "name": "empty_spam_action" },
+  "ut_confirm_mark_all_read_title": { "module": "legacy/ui/legacy", "name": "dialog_confirm_mark_all_as_read_title" },
+  "ut_confirm_mark_all_read_message": { "module": "legacy/ui/legacy", "name": "dialog_confirm_mark_all_as_read_message" },
+  "ut_confirm_empty_trash_title": { "module": "legacy/ui/legacy", "name": "dialog_confirm_empty_trash_title" },
+  "ut_confirm_empty_trash_message": { "module": "legacy/ui/legacy", "name": "dialog_confirm_empty_trash_message" },
+  "ut_confirm_empty_spam_title": { "module": "legacy/ui/legacy", "name": "dialog_confirm_empty_spam_title" },
+  "ut_confirm_empty_spam_message": { "module": "legacy/ui/legacy", "name": "dialog_confirm_empty_spam_message" },
+  "ut_confirm_spam_title": { "module": "legacy/ui/legacy", "name": "dialog_confirm_spam_title" }
 }

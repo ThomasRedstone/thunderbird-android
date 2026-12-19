@@ -32,6 +32,8 @@ import net.thunderbird.app.ubuntutouch.UnavailableMessageHtmlViewer
 import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.UtMailAccount
 import net.thunderbird.app.ubuntutouch.canDiscardAccountChanges
+import net.thunderbird.app.ubuntutouch.emptyKind
+import net.thunderbird.app.ubuntutouch.folderActionNotice
 import net.thunderbird.app.ubuntutouch.forMailEvent
 import net.thunderbird.app.ubuntutouch.foregroundMailNotice
 import net.thunderbird.app.ubuntutouch.handleLocalMailAction
@@ -88,6 +90,8 @@ internal data class LiveMailState(
     /** The open account's Archive and Trash folders, when it has them; bulk archive and delete file there. */
     val archiveFolder: String? = null,
     val trashFolder: String? = null,
+    /** The open account's Spam folder, when it has one; reporting spam files there. */
+    val spamFolder: String? = null,
     /** The thread root whose messages the list shows instead of the folder's conversations; null shows the folder. */
     val thread: Long? = null,
     /** The password account whose server rejected its password on the last sync; Thunderbird's edit screen fixes it. */
@@ -130,6 +134,12 @@ internal sealed interface LiveMailEvent {
     data object DiscardPending : LiveMailEvent
     data object ConfirmDiscard : LiveMailEvent
     data object CancelDiscard : LiveMailEvent
+
+    /** Thunderbird's mark all read for the open folder; queued in the flag journal like any read change. */
+    data object MarkAllRead : LiveMailEvent
+
+    /** Empty Trash or Empty Spam: deletes every message of the open folder (only those two offer it). */
+    data object EmptyFolder : LiveMailEvent
     data object SyncQueuedFlags : LiveMailEvent
     data object ReloadCached : LiveMailEvent
     data object Refresh : LiveMailEvent
@@ -356,7 +366,8 @@ internal class LiveMailViewModel(
     }
 
     private fun usesTransport(network: Boolean, download: Boolean, action: LiveMailEvent?) =
-        network || download || action == LiveMailEvent.SyncQueuedFlags || action.isRefile()
+        network || download || action == LiveMailEvent.SyncQueuedFlags || action.isRefile() ||
+            action == LiveMailEvent.EmptyFolder
 
     private fun load(
         initial: LiveMailState,
@@ -444,6 +455,44 @@ internal class LiveMailViewModel(
         }
     }
 
+    /** Queues the flag change [action] asks for, on the open message or on the selection. */
+    private fun writeFlags(initial: LiveMailState, uid: String?, action: LiveMailEvent?) {
+        if (action is LiveMailEvent.ChangeFlag && uid != null) {
+            repository.changeFlag(
+                checkNotNull(initial.account),
+                checkNotNull(initial.folder).id,
+                uid,
+                action.flag,
+                action.enabled,
+            )
+        }
+        if (action is LiveMailEvent.Selection && action.action is MailSelectionAction.ApplyFlag) {
+            repository.changeFlags(initial.selection.keys.toList(), action.action.flag, action.action.enabled)
+        }
+    }
+
+    /** Mark all read and Empty Trash or Spam on the open folder; the notice says what was done. */
+    private fun performFolderAction(
+        initial: LiveMailState,
+        action: LiveMailEvent?,
+        operation: MailOperation?,
+    ): String? {
+        val account = checkNotNull(initial.account)
+        val folder = initial.folder?.id
+        return when (action) {
+            LiveMailEvent.MarkAllRead ->
+                folderActionNotice(action, repository.markAllRead(account, checkNotNull(folder)), null)
+
+            LiveMailEvent.EmptyFolder -> {
+                val kind = checkNotNull(initial.emptyKind())
+                repository.emptyFolder(account, checkNotNull(folder), checkNotNull(operation))
+                folderActionNotice(action, 0, kind)
+            }
+
+            else -> null
+        }
+    }
+
     private fun perform(
         initial: LiveMailState,
         uid: String?,
@@ -455,23 +504,13 @@ internal class LiveMailViewModel(
         val account = checkNotNull(initial.account)
         operation?.ensureActive()
         val replay = action.syncQueuedFlags(repository, initial, operation)
-        if (action is LiveMailEvent.ChangeFlag && uid != null) {
-            repository.changeFlag(
-                account,
-                checkNotNull(initial.folder).id,
-                uid,
-                action.flag,
-                action.enabled,
-            )
-        }
-        if (action is LiveMailEvent.Selection && action.action is MailSelectionAction.ApplyFlag) {
-            repository.changeFlags(initial.selection.keys.toList(), action.action.flag, action.action.enabled)
-        }
+        writeFlags(initial, uid, action)
         val refiled = (action as? LiveMailEvent.Selection)?.action as? MailSelectionAction.Refile
         val refileNotice = refiled?.let {
             val target = checkNotNull(initial.refileTarget(it)) { "No folder to file into" }
             repository.refile(initial.selection.keys.toList(), target, checkNotNull(operation)).notice(it.kind)
         }
+        val folderNotice = performFolderAction(initial, action, operation)
         if (action is LiveMailEvent.Sort) sortPreferences?.save(action.sort, initial.sortContext())
         if (action == LiveMailEvent.ConfirmDiscard) repository.discardFlags(account)
         if (network) refreshFromServer(account, initial, action, checkNotNull(operation))
@@ -495,6 +534,8 @@ internal class LiveMailViewModel(
         val loaded = readCache(prepared, uid, operation).withFlagSyncResult(replay)
         val shown = if (action is LiveMailEvent.Selection) {
             loaded.copy(selection = MailSelection(), notice = refileNotice)
+        } else if (folderNotice != null) {
+            loaded.copy(notice = folderNotice)
         } else {
             loaded
         }
@@ -570,6 +611,7 @@ internal class LiveMailViewModel(
             moveBlocked = folders.filterNot { repository.canAcceptMoves(account, it.id) }.map { it.id }.toSet(),
             archiveFolder = repository.refileTarget(account, RefileKind.ARCHIVE),
             trashFolder = repository.refileTarget(account, RefileKind.DELETE),
+            spamFolder = repository.refileTarget(account, RefileKind.SPAM),
             pendingActions = if (initial.searchScope.spansAccounts) {
                 manager.findAll().sumOf { repository.pendingFlags(it.id) }
             } else {

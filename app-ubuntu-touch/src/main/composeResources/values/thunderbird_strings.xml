@@ -35,6 +35,8 @@
     <string name="ut_message_list_empty">No messages</string>
     <string name="ut_notify_label">New mail notifications</string>
     <string name="ut_notify_summary">Notify in status bar when mail arrives</string>
+    <string name="ut_notify_self_label">Include outgoing mail</string>
+    <string name="ut_notify_self_summary">Show a notification for messages I sent</string>
     <string name="ut_switch_off">Off</string>
     <string name="ut_switch_on">On</string>
     <string name="ut_title_accounts">Accounts</string>

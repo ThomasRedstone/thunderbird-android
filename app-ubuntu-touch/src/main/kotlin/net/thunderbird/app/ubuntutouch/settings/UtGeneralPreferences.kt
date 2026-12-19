@@ -37,6 +37,7 @@ internal class UtGeneralPreferences(private val path: Path) {
         LockScreenNotificationVisibility.entries.firstOrNull { it.name == values[LOCK_SCREEN_KEY] }
             ?: NOTIFICATION_PREFERENCE_DEFAULT_LOCK_SCREEN_NOTIFICATION_VISIBILITY,
     )
+    private val mutableQuietTime = MutableStateFlow(readQuietTime())
     private val mutableSharedSync = MutableStateFlow(values[SHARED_SYNC_KEY]?.toBooleanStrictOrNull() ?: true)
     val theme: StateFlow<AppTheme> = mutableTheme
 
@@ -46,6 +47,9 @@ internal class UtGeneralPreferences(private val path: Path) {
 
     /** The navigation drawer options: unified inbox, starred counts and expanded folders. */
     val drawer: StateFlow<UtDrawerSettings> = mutableDrawer
+
+    /** Thunderbird's Quiet Time: a window in which notifications are off (or only silenced). */
+    val quietTime: StateFlow<UtQuietTime> = mutableQuietTime
 
     /** What new-mail notifications may show on the lock screen. */
     val lockScreenNotificationVisibility: StateFlow<LockScreenNotificationVisibility> = mutableLockScreen
@@ -97,6 +101,19 @@ internal class UtGeneralPreferences(private val path: Path) {
     }
 
     @Synchronized
+    fun setQuietTime(value: UtQuietTime) {
+        write(
+            mapOf(
+                QUIET_TIME_ENABLED_KEY to value.enabled.toString(),
+                QUIET_TIME_STARTS_KEY to value.starts,
+                QUIET_TIME_ENDS_KEY to value.ends,
+                QUIET_TIME_NOTIFICATIONS_KEY to value.notificationsDuring.toString(),
+            ),
+        )
+        mutableQuietTime.value = value
+    }
+
+    @Synchronized
     fun setSharedSync(value: Boolean) {
         write(mapOf(SHARED_SYNC_KEY to value.toString()))
         mutableSharedSync.value = value
@@ -124,6 +141,19 @@ internal class UtGeneralPreferences(private val path: Path) {
         } finally {
             Files.deleteIfExists(temporary)
         }
+    }
+
+    /** Unreadable times read as Thunderbird's defaults, so a hand-edited file cannot break the notifier. */
+    private fun readQuietTime(): UtQuietTime {
+        val defaults = UtQuietTime()
+        fun time(key: String, default: String) = values[key]?.takeIf { TIME.matches(it) } ?: default
+        return UtQuietTime(
+            enabled = values[QUIET_TIME_ENABLED_KEY]?.toBooleanStrictOrNull() ?: defaults.enabled,
+            starts = time(QUIET_TIME_STARTS_KEY, defaults.starts),
+            ends = time(QUIET_TIME_ENDS_KEY, defaults.ends),
+            notificationsDuring = values[QUIET_TIME_NOTIFICATIONS_KEY]?.toBooleanStrictOrNull()
+                ?: defaults.notificationsDuring,
+        )
     }
 
     private fun readMessageList(): UtMessageListSettings {
@@ -177,6 +207,11 @@ internal class UtGeneralPreferences(private val path: Path) {
     private companion object {
         const val THEME_KEY = "theme"
         const val LOCK_SCREEN_KEY = "lockScreenNotificationVisibility"
+        const val QUIET_TIME_ENABLED_KEY = "quietTimeEnabled"
+        const val QUIET_TIME_STARTS_KEY = "quietTimeStarts"
+        const val QUIET_TIME_ENDS_KEY = "quietTimeEnds"
+        const val QUIET_TIME_NOTIFICATIONS_KEY = "notificationDuringQuietTimeEnabled"
+        val TIME = Regex("""([01]?\d|2[0-3]):[0-5]\d""")
         const val DENSITY_KEY = "messageListDensity"
         const val DATE_FORMAT_KEY = "messageListDateTimeFormat"
         const val SENDER_ABOVE_SUBJECT_KEY = "messageListSenderAboveSubject"

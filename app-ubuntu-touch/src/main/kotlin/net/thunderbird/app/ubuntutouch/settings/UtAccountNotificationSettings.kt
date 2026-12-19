@@ -18,6 +18,10 @@ internal class UtAccountNotificationSettings(private val database: MailDatabase)
                 "account TEXT PRIMARY KEY NOT NULL, enabled INTEGER NOT NULL)",
         )
         database.execute(
+            "CREATE TABLE IF NOT EXISTS account_notify_self(" +
+                "account TEXT PRIMARY KEY NOT NULL, enabled INTEGER NOT NULL)",
+        )
+        database.execute(
             "CREATE TABLE IF NOT EXISTS account_push_content(" +
                 "account TEXT PRIMARY KEY NOT NULL, enabled INTEGER NOT NULL)",
         )
@@ -35,6 +39,23 @@ internal class UtAccountNotificationSettings(private val database: MailDatabase)
     fun setEnabled(id: AccountId, enabled: Boolean) {
         database.execute(
             """INSERT INTO account_notify(account,enabled) VALUES(?,?)
+                ON CONFLICT(account) DO UPDATE SET enabled=excluded.enabled""",
+            id.toString(),
+            if (enabled) 1 else 0,
+        )
+    }
+
+    /**
+     * Thunderbird's account setting "Include outgoing mail" (`isNotifySelfNewMail`): whether mail from one of the
+     * account's own addresses is announced. On unless turned off, as in Thunderbird. Blocking; IO callers only.
+     */
+    fun notifiesForOwnMessages(id: AccountId): Boolean =
+        database.query("SELECT enabled FROM account_notify_self WHERE account=?", id.toString(), read = { getLong(0) })
+            .firstOrNull()?.let { it != 0L } ?: true
+
+    fun setNotifiesForOwnMessages(id: AccountId, enabled: Boolean) {
+        database.execute(
+            """INSERT INTO account_notify_self(account,enabled) VALUES(?,?)
                 ON CONFLICT(account) DO UPDATE SET enabled=excluded.enabled""",
             id.toString(),
             if (enabled) 1 else 0,

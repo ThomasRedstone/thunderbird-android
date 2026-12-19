@@ -5,6 +5,8 @@ import assertk.assertions.contains
 import assertk.assertions.doesNotContain
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isNotNull
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import java.nio.file.Files
 import net.thunderbird.core.preference.AppTheme
@@ -85,6 +87,10 @@ class UtSharedGeneralSettingsTest {
         assertThat(ids).contains("confirm_actions/mark_all_read")
         assertThat(ids).doesNotContain("confirm_actions/discard")
         assertThat(ids).doesNotContain(GeneralSettingKeys.LOCK_SCREEN_NOTIFICATION_VISIBILITY)
+        assertThat(ids).contains(GeneralSettingKeys.QUIET_TIME_ENABLED)
+        assertThat(ids).contains(GeneralSettingKeys.DISABLE_NOTIFICATIONS_DURING_QUIET_TIME)
+        assertThat(ids).contains(GeneralSettingKeys.QUIET_TIME_STARTS)
+        assertThat(ids).contains(GeneralSettingKeys.QUIET_TIME_ENDS)
     }
 
     @Test
@@ -154,5 +160,55 @@ class UtSharedGeneralSettingsTest {
         // The other options are left as they were.
         assertThat(UtGeneralPreferences(path).messageList.value.copy(fixedWidthFont = false))
             .isEqualTo(UtMessageListSettings())
+    }
+
+    @Test
+    fun `quiet time rows show Thunderbird's defaults and are stored under its keys`() {
+        val preferences = UtGeneralPreferences(path)
+        val rows = preferences.rows().associateBy { it.id }
+        assertThat((rows.getValue(GeneralSettingKeys.QUIET_TIME_ENABLED) as SettingValue.Switch).value).isFalse()
+        assertThat((rows.getValue(GeneralSettingKeys.QUIET_TIME_STARTS) as SettingValue.Text).value).isEqualTo("21:00")
+        assertThat((rows.getValue(GeneralSettingKeys.QUIET_TIME_ENDS) as SettingValue.Text).value).isEqualTo("7:00")
+        // Thunderbird's "Disable notifications" is on by default: notifications stay on unless the user turns it on.
+        assertThat(
+            (rows.getValue(GeneralSettingKeys.DISABLE_NOTIFICATIONS_DURING_QUIET_TIME) as SettingValue.Switch).value,
+        ).isFalse()
+
+        val definitions = definitions(preferences)
+        assertThat(
+            definitions.apply(
+                (rows.getValue(GeneralSettingKeys.QUIET_TIME_ENABLED) as SettingValue.Switch).copy(value = true),
+            ),
+        ).isTrue()
+        assertThat(
+            definitions.apply(
+                (rows.getValue(GeneralSettingKeys.DISABLE_NOTIFICATIONS_DURING_QUIET_TIME) as SettingValue.Switch)
+                    .copy(value = true),
+            ),
+        ).isTrue()
+        assertThat(
+            definitions.apply(
+                (rows.getValue(GeneralSettingKeys.QUIET_TIME_STARTS) as SettingValue.Text).copy(value = "22:30"),
+            ),
+        ).isTrue()
+        assertThat(
+            definitions.apply(
+                (rows.getValue(GeneralSettingKeys.QUIET_TIME_ENDS) as SettingValue.Text).copy(value = "06:45"),
+            ),
+        ).isTrue()
+
+        assertThat(UtGeneralPreferences(path).quietTime.value)
+            .isEqualTo(UtQuietTime(enabled = true, starts = "22:30", ends = "06:45", notificationsDuring = false))
+    }
+
+    @Test
+    fun `a quiet time that is not a time of day is refused and not stored`() {
+        val preferences = UtGeneralPreferences(path)
+        val row = preferences.rows().first { it.id == GeneralSettingKeys.QUIET_TIME_STARTS } as SettingValue.Text
+        assertThat(row.validate("25:00")).isNotNull()
+        assertThat(row.validate("9pm")).isNotNull()
+        assertThat(row.validate("21:00")).isNull()
+        assertThat(definitions(preferences).apply(row.copy(value = "9pm"))).isFalse()
+        assertThat(UtGeneralPreferences(path).quietTime.value.starts).isEqualTo("21:00")
     }
 }

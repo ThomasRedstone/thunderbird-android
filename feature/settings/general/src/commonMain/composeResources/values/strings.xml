@@ -59,6 +59,11 @@
     <string name="general_settings_post_remove_action_show_previous_message">Show previous message</string>
     <string name="general_settings_post_remove_action_show_next_message">Show next message</string>
     <string name="notifications_title">Notifications</string>
+    <string name="quiet_time">Quiet Time</string>
+    <string name="quiet_time_notification">Disable notifications</string>
+    <string name="quiet_time_starts">Quiet Time starts</string>
+    <string name="quiet_time_ends">Quiet Time ends</string>
+    <string name="time_of_day_invalid">Enter a time as HH:MM, for example 21:00</string>
     <string name="global_settings_lock_screen_notification_visibility_title">Lock Screen Notifications</string>
     <string name="global_settings_lock_screen_notification_visibility_nothing">No lock screen notifications</string>
     <string name="global_settings_lock_screen_notification_visibility_app_name">Application name</string>

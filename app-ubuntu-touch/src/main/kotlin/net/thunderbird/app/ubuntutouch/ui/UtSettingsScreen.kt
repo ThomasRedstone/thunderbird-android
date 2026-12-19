@@ -30,6 +30,8 @@ import net.thunderbird.app.ubuntutouch.resources.ut_lock_screen_nothing
 import net.thunderbird.app.ubuntutouch.resources.ut_lock_screen_senders
 import net.thunderbird.app.ubuntutouch.resources.ut_lock_screen_title
 import net.thunderbird.app.ubuntutouch.resources.ut_notify_label
+import net.thunderbird.app.ubuntutouch.resources.ut_notify_self_label
+import net.thunderbird.app.ubuntutouch.resources.ut_notify_self_summary
 import net.thunderbird.app.ubuntutouch.resources.ut_notify_summary
 import net.thunderbird.app.ubuntutouch.resources.ut_switch_off
 import net.thunderbird.app.ubuntutouch.resources.ut_switch_on
@@ -280,6 +282,7 @@ internal fun UtSettingsScreen(
 private const val LOCK_SCREEN_ID = "lock_screen_notifications"
 private const val SYNC_ENGINE_ID = "sync_engine"
 private const val NOTIFY_ID = "account_notify"
+private const val NOTIFY_SELF_ID = "account_notify_self"
 private const val PUSH_CONTENT_ID = "account_push_content"
 
 /** The lock screen privacy row: Thunderbird's title and option strings, resolved before the non-composable builder. */
@@ -313,9 +316,16 @@ private fun lockScreenSetting(row: LockScreenRow): SettingValue.Select {
 }
 
 /** Thunderbird's per account "New mail notifications" switch, as an on/off choice like the theme row. */
-private fun notifySetting(enabled: Boolean, title: String, summary: String, on: String, off: String) =
+private fun notifySetting(
+    enabled: Boolean,
+    title: String,
+    summary: String,
+    on: String,
+    off: String,
+    id: String = NOTIFY_ID,
+) =
     SettingValue.Select(
-        id = NOTIFY_ID,
+        id = id,
         title = { title },
         description = { summary },
         displayValueAsSecondaryText = true,
@@ -428,6 +438,7 @@ private fun rememberPushContent(
     }
 }
 
+@Suppress("LongMethod")
 @Composable
 private fun AccountPage(
     title: String,
@@ -446,7 +457,19 @@ private fun AccountPage(
         value = withContext(Dispatchers.IO) { notificationSettings.isEnabled(id) }
     }
     var notifyChosen by remember(id, notify) { mutableStateOf(notify) }
+    val notifySelf by produceState(true, id) {
+        value = withContext(Dispatchers.IO) { notificationSettings.notifiesForOwnMessages(id) }
+    }
+    var notifySelfChosen by remember(id, notifySelf) { mutableStateOf(notifySelf) }
     val pushContent = rememberPushContent(id, notificationSettings, onPushContentChange)
+    val notifySelfRow = notifySetting(
+        notifySelfChosen,
+        stringResource(Res.string.ut_notify_self_label),
+        stringResource(Res.string.ut_notify_self_summary),
+        stringResource(Res.string.ut_switch_on),
+        stringResource(Res.string.ut_switch_off),
+        id = NOTIFY_SELF_ID,
+    )
     val notifyRow = notifySetting(
         notifyChosen,
         stringResource(Res.string.ut_notify_label),
@@ -458,6 +481,7 @@ private fun AccountPage(
         title = title,
         settings = accountSettings(
             notifyRow,
+            notifySelfRow,
             pushContent.row,
             onProfile,
             onFolders,
@@ -472,6 +496,11 @@ private fun AccountPage(
         onSettingValueChange = { setting ->
             if (setting.id == PUSH_CONTENT_ID) {
                 pushContent.choose(setting)
+            } else if (setting.id == NOTIFY_SELF_ID) {
+                (setting as? SettingValue.Select)?.value?.id?.toBooleanStrictOrNull()?.let { picked ->
+                    notifySelfChosen = picked
+                    scope.launch(Dispatchers.IO) { notificationSettings.setNotifiesForOwnMessages(id, picked) }
+                }
             } else if (setting.id == NOTIFY_ID) {
                 (setting as? SettingValue.Select)?.value?.id?.toBooleanStrictOrNull()?.let { picked ->
                     notifyChosen = picked
@@ -501,6 +530,7 @@ private class AccountScreens(
 
 private fun accountSettings(
     notify: SettingValue.Select,
+    notifySelf: SettingValue.Select,
     pushContent: SettingValue.Select,
     onProfile: () -> Unit,
     onFolders: () -> Unit,
@@ -545,6 +575,7 @@ private fun accountSettings(
             )
         },
         notify,
+        notifySelf,
         pushContent,
     )
     ).toImmutableList()

@@ -56,12 +56,17 @@ import net.thunderbird.feature.settings.general.resources.messagelist_preference
 import net.thunderbird.feature.settings.general.resources.messageview_preferences
 import net.thunderbird.feature.settings.general.resources.navigation_drawer_preferences
 import net.thunderbird.feature.settings.general.resources.notifications_title
+import net.thunderbird.feature.settings.general.resources.quiet_time
+import net.thunderbird.feature.settings.general.resources.quiet_time_ends
+import net.thunderbird.feature.settings.general.resources.quiet_time_notification
+import net.thunderbird.feature.settings.general.resources.quiet_time_starts
 import net.thunderbird.feature.settings.general.resources.setting_theme_dark
 import net.thunderbird.feature.settings.general.resources.setting_theme_follow_system
 import net.thunderbird.feature.settings.general.resources.setting_theme_light
 import net.thunderbird.feature.settings.general.resources.settings_theme_label
 import net.thunderbird.feature.settings.general.resources.show_starred_count_title
 import net.thunderbird.feature.settings.general.resources.show_unified_inbox_title
+import net.thunderbird.feature.settings.general.resources.time_of_day_invalid
 import org.jetbrains.compose.resources.StringResource
 
 /** Id prefix of the per-action switches that stand in for the multi-select `confirm_actions` preference. */
@@ -69,6 +74,10 @@ private const val CONFIRM_ACTION_ID_PREFIX = "confirm_actions/"
 
 /** The key to list in `visibleKeys` to show the confirmation switch for [action] (a `ConfirmAction` value). */
 fun confirmActionKey(action: String): String = CONFIRM_ACTION_ID_PREFIX + action
+
+private val TIME_OF_DAY = Regex("""([01]?\d|2[0-3]):[0-5]\d""")
+
+private fun isTimeOfDay(text: String) = TIME_OF_DAY.matches(text)
 
 private class Choice(val value: String, val label: StringResource)
 
@@ -84,6 +93,11 @@ private class SwitchRow(val key: String, val title: StringResource) : Row {
 }
 
 private class SelectRow(val key: String, val title: StringResource, val choices: List<Choice>) : Row {
+    override val keys = listOf(key)
+}
+
+/** A time of day as `H:MM` or `HH:MM` text, like Thunderbird's Quiet Time start and end. */
+private class TimeRow(val key: String, val title: StringResource) : Row {
     override val keys = listOf(key)
 }
 
@@ -138,6 +152,9 @@ class GeneralSettingsDefinitions(
 
         setting is SettingValue.Select -> mapping.putString(setting.id, setting.value.id)
 
+        // Never stores a time Thunderbird could not read back.
+        setting is SettingValue.Text -> isTimeOfDay(setting.value) && mapping.putString(setting.id, setting.value)
+
         else -> false
     }
 
@@ -158,8 +175,18 @@ class GeneralSettingsDefinitions(
 
         is SelectRow -> listOf(select(row))
 
+        is TimeRow -> listOf(time(row))
+
         is ConfirmRow -> confirmActions(row, visibleKeys)
     }
+
+    private fun time(row: TimeRow): Setting = SettingValue.Text(
+        id = row.key,
+        title = { string(row.title) },
+        value = mapping.getString(row.key).orEmpty(),
+        validate = { text -> if (isTimeOfDay(text.trim())) null else string(Res.string.time_of_day_invalid) },
+        transform = { it.trim() },
+    )
 
     private fun select(row: SelectRow): Setting {
         val options = row.choices.map { choice ->
@@ -340,6 +367,13 @@ class GeneralSettingsDefinitions(
                 id = "notifications",
                 title = Res.string.notifications_title,
                 rows = listOf(
+                    SwitchRow(GeneralSettingKeys.QUIET_TIME_ENABLED, Res.string.quiet_time),
+                    SwitchRow(
+                        GeneralSettingKeys.DISABLE_NOTIFICATIONS_DURING_QUIET_TIME,
+                        Res.string.quiet_time_notification,
+                    ),
+                    TimeRow(GeneralSettingKeys.QUIET_TIME_STARTS, Res.string.quiet_time_starts),
+                    TimeRow(GeneralSettingKeys.QUIET_TIME_ENDS, Res.string.quiet_time_ends),
                     SelectRow(
                         GeneralSettingKeys.LOCK_SCREEN_NOTIFICATION_VISIBILITY,
                         Res.string.global_settings_lock_screen_notification_visibility_title,

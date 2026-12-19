@@ -11,11 +11,14 @@ import assertk.assertions.isTrue
 import com.fsck.k9.mail.FolderType
 import java.nio.file.Files
 import net.thunderbird.app.ubuntutouch.settings.UtAccountNotificationSettings
+import net.thunderbird.app.ubuntutouch.settings.UtQuietTime
+import net.thunderbird.app.ubuntutouch.settings.suppressesAt
 import net.thunderbird.core.preference.LockScreenNotificationVisibility
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.notification.api.LockscreenNotificationAppearance
 import org.junit.Test
 
+@OptIn(kotlin.time.ExperimentalTime::class)
 class NewMailNotifierTest {
     private val posted = mutableListOf<PostalCard>()
     private val fake = PostalClient { posted += it }
@@ -295,5 +298,66 @@ class NewMailNotifierTest {
         val baseline = StoredFolderBaseline(DemoBackendStorage())
         assertThat(baseline.isEstablished("INBOX")).isFalse()
         assertThat(baseline.isCurrent("INBOX")).isTrue()
+    }
+
+    @Test
+    fun quietTimePostsNothingInsideTheWindowAndResumesAfter() {
+        var inside = true
+        val notifier = PostalNewMailNotifier(fake, quietTime = { inside })
+        notifier.newMail(first, "Work", 2)
+        assertThat(posted).isEmpty()
+        inside = false
+        notifier.newMail(first, "Work", 2)
+        assertThat(posted).hasSize(1)
+    }
+
+    @Test
+    fun accountWithNotificationsOffPostsNothing() {
+        val notifier = PostalNewMailNotifier(fake, enabled = { it == second })
+        notifier.newMail(first, "Work", 2)
+        assertThat(posted).isEmpty()
+        notifier.newMail(second, "Home", 2)
+        assertThat(posted).hasSize(1)
+    }
+
+    @Test
+    fun includeOutgoingMailIsOnUnlessTurnedOffAndIsKept() {
+        val path = Files.createTempDirectory("notify-self").resolve("mail.sqlite")
+        try {
+            MailDatabase(path).use { database ->
+                val settings = UtAccountNotificationSettings(database)
+                assertThat(settings.notifiesForOwnMessages(first)).isTrue()
+                settings.setNotifiesForOwnMessages(first, false)
+            }
+            MailDatabase(path).use { database ->
+                val settings = UtAccountNotificationSettings(database)
+                assertThat(settings.notifiesForOwnMessages(first)).isFalse()
+                assertThat(settings.notifiesForOwnMessages(second)).isTrue()
+            }
+        } finally {
+            Files.deleteIfExists(path)
+            Files.deleteIfExists(path.resolveSibling("mail.sqlite-wal"))
+            Files.deleteIfExists(path.resolveSibling("mail.sqlite-shm"))
+            Files.deleteIfExists(path.parent)
+        }
+    }
+
+    @Test
+    fun quietTimeWindowAcrossMidnightFollowsTheStoredSetting() {
+        fun clockAt(hour: Int, minute: Int) = object : kotlin.time.Clock {
+            override fun now(): kotlin.time.Instant {
+                val calendar = java.util.Calendar.getInstance()
+                calendar.set(java.util.Calendar.HOUR_OF_DAY, hour)
+                calendar.set(java.util.Calendar.MINUTE, minute)
+                return kotlin.time.Instant.fromEpochMilliseconds(calendar.timeInMillis)
+            }
+        }
+        val quiet = UtQuietTime(enabled = true, starts = "21:00", ends = "7:00", notificationsDuring = false)
+
+        assertThat(quiet.suppressesAt(clockAt(23, 30))).isTrue()
+        assertThat(quiet.suppressesAt(clockAt(3, 0))).isTrue()
+        assertThat(quiet.suppressesAt(clockAt(12, 0))).isFalse()
+        assertThat(quiet.copy(enabled = false).suppressesAt(clockAt(23, 30))).isFalse()
+        assertThat(UtQuietTime().suppressesAt(clockAt(23, 30))).isFalse()
     }
 }

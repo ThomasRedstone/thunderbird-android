@@ -1,9 +1,12 @@
 package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.backend.api.BackendStorage
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.runBlocking
 import net.thunderbird.app.ubuntutouch.settings.UtAccountNotificationSettings
 import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
+import net.thunderbird.app.ubuntutouch.settings.suppressesAt
 import net.thunderbird.core.preference.LockScreenNotificationVisibility
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.notification.api.LockscreenNotificationAppearance
@@ -76,6 +79,7 @@ internal class PostalNewMailNotifier(
     private val appName: String = "Mail",
     private val counts: NotifiedCounts = NotifiedCounts.inMemory(),
     private val enabled: (AccountId) -> Boolean = { true },
+    private val quietTime: () -> Boolean = { false },
 ) : NewMailNotifier {
     // What each account currently has posted; the emblem shows the total. Read from the store so a restart keeps it.
     private val pending: MutableMap<String, Int> by lazy {
@@ -85,7 +89,8 @@ internal class PostalNewMailNotifier(
 
     override fun newMail(account: AccountId, accountName: String, count: Int) {
         // Per account switch, Thunderbird's "New mail notifications": off posts no card and leaves the emblem alone.
-        if (count <= 0 || storeSafely { enabled(account) } == false) return
+        // Thunderbird's Quiet Time with "Disable notifications" posts nothing inside the window either.
+        if (count <= 0 || storeSafely { enabled(account) } == false || storeSafely { quietTime() } == true) return
         val card = when (appearance()) {
             LockscreenNotificationAppearance.None -> return
 
@@ -225,10 +230,12 @@ internal class StoredFolderBaseline(private val storage: BackendStorage) : Folde
 }
 
 /** Posts through Lomiri's Postal on the phone; the desktop build has nothing to post to. */
+@OptIn(ExperimentalTime::class)
 internal fun newMailNotifier(
     isUbuntuTouch: Boolean,
     preferences: UtGeneralPreferences,
     accountNotifications: UtAccountNotificationSettings,
+    clock: Clock = Clock.System,
 ): NewMailNotifier =
     if (isUbuntuTouch) {
         PostalNewMailNotifier(
@@ -236,6 +243,7 @@ internal fun newMailNotifier(
             appearance = { preferences.lockScreenNotificationVisibility.value.toAppearance() },
             counts = accountNotifications,
             enabled = accountNotifications::isEnabled,
+            quietTime = { preferences.quietTime.value.suppressesAt(clock) },
         )
     } else {
         NewMailNotifier.None

@@ -17,7 +17,6 @@ import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
 import net.thunderbird.components.core.logging.LogSink
-import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountIdFactory
 
 /** Opt-in installed-runtime probe; all accounts/mail live only in its own private disposable fixture. */
@@ -35,7 +34,7 @@ object ConfinedSearchProbe {
         } finally {
             check(directory.toFile().deleteRecursively())
         }
-        println("Confined unified cached search, account-safe reader/flags/reply and Back: PASS")
+        println("Confined unified cached search, account-safe reader/reply and Back: PASS")
     }
 }
 
@@ -60,21 +59,10 @@ internal object SearchRuntimeFixture {
         MailDatabase(path).use { database ->
             val stores = UtMessageStoreProvider(directory, logger)
             val manager = UtAccountManager(AccountSettingsStorage(database), noSecrets)
-            val sessions =
-                ForegroundMailSessionFactory(
-                    manager,
-                    database,
-                    JvmTrustedSocketFactory(),
-                    logger,
-                    directory.resolve("mime"),
-                    stores = stores,
-                )
-            val repository = PersistentLiveMailRepository(database, sessions, stores)
+            val repository = localRepository(database, manager, stores, logger)
             val model = withContext(Dispatchers.Main) { LiveMailViewModel(manager, repository) }
             try {
                 withContext(Dispatchers.Main) { navigate(model, primary, secondary) }
-                check(PendingFlagStore(database, stores).list(primary.id).isEmpty())
-                check(PendingFlagStore(database, stores).list(secondary.id).single().folder == "INBOX")
                 check(OutgoingMailStore(database).list(primary.id).isEmpty())
                 check(OutgoingMailStore(database).list(secondary.id).single().state == OutgoingState.DRAFT)
                 val attachments = CachedAttachmentStore(stores, directory.resolve("exports"))
@@ -108,8 +96,6 @@ internal object SearchRuntimeFixture {
         model.state.first { !it.busy }
         check(model.state.value.notice == null)
         check(model.state.value.content?.body?.trim() == "Body Secondary λ")
-        model.event(LiveMailEvent.ChangeFlag(Flag.FLAGGED, true))
-        check(model.flushForClose())
         model.event(LiveMailEvent.Respond(ResponseMode.REPLY))
         check(model.flushForClose())
         check(model.state.value.composeRequest?.account == secondary.id)

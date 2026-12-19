@@ -5,7 +5,7 @@ import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.feature.account.AccountId
 
-internal data class FlagSyncResult(val completedFolders: Int, val failedFolders: Int) {
+internal data class QueuedSyncResult(val completedFolders: Int, val failedFolders: Int) {
     fun notice(): String = if (completedFolders + failedFolders == 0) {
         "No queued flag changes to sync."
     } else {
@@ -21,7 +21,7 @@ internal fun syncPendingFlagFolders(
     operation: MailOperation,
     folders: (AccountId) -> List<String>,
     sync: (AccountId, String, MailOperation) -> Boolean,
-): FlagSyncResult {
+): QueuedSyncResult {
     operation.ensureActive()
     val targets = accounts.distinct().flatMap { account -> folders(account).distinct().map { account to it } }
     var completed = 0
@@ -39,14 +39,14 @@ internal fun syncPendingFlagFolders(
         operation.ensureActive()
         if (applied) completed++ else failed++
     }
-    return FlagSyncResult(completed, failed)
+    return QueuedSyncResult(completed, failed)
 }
 
 internal fun LiveMailEvent?.syncQueuedFlags(
     repository: LiveMailRepository,
     state: LiveMailState,
     operation: MailOperation?,
-): FlagSyncResult? = if (this == LiveMailEvent.SyncQueuedFlags) {
+): QueuedSyncResult? = if (this == LiveMailEvent.SyncQueuedFlags) {
     val accounts = if (state.searchScope.spansAccounts) {
         state.accounts.map { it.id }
     } else {
@@ -57,7 +57,7 @@ internal fun LiveMailEvent?.syncQueuedFlags(
     null
 }
 
-internal fun LiveMailState.withFlagSyncResult(result: FlagSyncResult?): LiveMailState =
+internal fun LiveMailState.withFlagSyncResult(result: QueuedSyncResult?): LiveMailState =
     if (result == null) this else copy(notice = result.notice())
 
 internal fun foregroundMailNotice(operation: MailOperation?, loaded: LiveMailState, action: LiveMailEvent?): String? =

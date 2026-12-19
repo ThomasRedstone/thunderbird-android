@@ -2,8 +2,6 @@ package net.thunderbird.app.ubuntutouch
 
 import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
-import net.thunderbird.core.common.mail.Flag
-import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.list.preferences.MessageListPreferences
 import net.thunderbird.feature.mail.message.list.ui.confirmation.EmptyFolderKind
 import net.thunderbird.feature.mail.message.list.ui.confirmation.emptyFolderKind
@@ -41,14 +39,6 @@ internal fun LiveMailState.folderActions() = FolderActions(canMarkAllRead(), emp
 
 internal fun LiveMailEvent?.isFolderAction(): Boolean =
     this == LiveMailEvent.MarkAllRead || this == LiveMailEvent.EmptyFolder
-
-/** Queues SEEN for every unread message of exactly [folder] through the flag journal; returns the count. */
-internal fun PendingFlagStore.markFolderRead(account: AccountId, folder: String, unread: List<String>): Int {
-    unread.chunked(MAX_MAIL_SELECTION).forEach { chunk ->
-        enqueueAll(chunk.map { MailMessageKey(account, folder, it) }, Flag.SEEN, true)
-    }
-    return unread.size
-}
 
 internal fun folderActionNotice(event: LiveMailEvent?, count: Int, kind: EmptyFolderKind?): String? = when (event) {
     LiveMailEvent.MarkAllRead ->

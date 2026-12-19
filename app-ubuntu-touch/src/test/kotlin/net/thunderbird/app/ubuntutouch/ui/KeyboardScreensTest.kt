@@ -11,7 +11,6 @@ import net.thunderbird.app.ubuntutouch.ComposerEvent
 import net.thunderbird.app.ubuntutouch.ComposerState
 import net.thunderbird.app.ubuntutouch.FakeKeyboard
 import net.thunderbird.app.ubuntutouch.KeyboardBridge
-import net.thunderbird.app.ubuntutouch.MailFolder
 import net.thunderbird.app.ubuntutouch.MaliitTextEdit
 import net.thunderbird.app.ubuntutouch.OutgoingMail
 import net.thunderbird.app.ubuntutouch.OutgoingState
@@ -22,33 +21,6 @@ import org.junit.Test
 
 /** Screens driven by the one app-root keyboard bridge, with no keyboard code of their own. */
 class KeyboardScreensTest : ComposeUiTestHarness() {
-    @Test
-    fun `server search takes typing and runs the search on enter`() = runComposeTest {
-        val keyboard = FakeKeyboard()
-        val state = mutableStateOf(
-            ServerSearchState(AccountIdFactory.create(), "Fixture", MailFolder("INBOX", "Inbox"), TextFieldValue("")),
-        )
-        val events = mutableListOf<ServerSearchEvent>()
-        setContent {
-            ThunderbirdBoltTheme {
-                KeyboardBridge(keyboard) {
-                    ServerSearchScreen(state.value, { event ->
-                        events += event
-                        if (event is ServerSearchEvent.Text) state.value = state.value.copy(input = event.value)
-                    })
-                }
-            }
-        }
-        onNodeWithText("Server search query").performClick()
-        waitForIdle()
-        keyboard.sent.emit(MaliitTextEdit.Commit("invoice"))
-        waitForIdle()
-        keyboard.sent.emit(MaliitTextEdit.Enter)
-        waitForIdle()
-        assertThat(state.value.input.text).isEqualTo("invoice")
-        assertThat(events.last()).isEqualTo(ServerSearchEvent.Search)
-    }
-
     @Test
     fun `composer recipient enter commits the address and a blank one only closes the keyboard`() = runComposeTest {
         val keyboard = FakeKeyboard()

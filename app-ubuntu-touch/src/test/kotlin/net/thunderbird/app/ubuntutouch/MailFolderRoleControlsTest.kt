@@ -17,7 +17,7 @@ import org.junit.Test
 
 class MailFolderRoleControlsTest : ComposeUiTestHarness() {
     @Test
-    fun `queue requires configured role target and selecting a folder only offers configuration`() = runComposeTest {
+    fun `filing requires configured role target and selecting a folder only offers configuration`() = runComposeTest {
         val key = MailMessageKey(AccountIdFactory.create(), "INBOX", "1")
         val current = mutableStateOf(
             MailMoveUiState(
@@ -32,7 +32,7 @@ class MailFolderRoleControlsTest : ComposeUiTestHarness() {
         )
         val events = mutableListOf<MailMoveEvent>()
         setContent { ThunderbirdBoltTheme { MailMoveScreen(current.value, events::add) } }
-        onNodeWithText("Queue move").assertIsNotEnabled()
+        onNodeWithText("Move").assertIsNotEnabled()
         onNodeWithText("Use selected folder for Trash").performClick()
         assertThat(events).isEqualTo(listOf(MailMoveEvent.ConfigureRole))
         current.value = current.value.copy(
@@ -40,7 +40,7 @@ class MailFolderRoleControlsTest : ComposeUiTestHarness() {
                 roles = mapOf(MailFolderRole.TRASH to "Archive"),
             ),
         )
-        onNodeWithText("Queue move").assertIsEnabled()
+        onNodeWithText("Move").assertIsEnabled()
         onNodeWithText("Clear Trash destination").performClick()
         assertThat(events.last()).isEqualTo(MailMoveEvent.ClearRole)
     }

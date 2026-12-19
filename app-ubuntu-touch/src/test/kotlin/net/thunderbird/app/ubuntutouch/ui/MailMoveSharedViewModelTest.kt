@@ -5,7 +5,6 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
-import assertk.assertions.isTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import net.thunderbird.app.ubuntutouch.MailFolder
@@ -31,8 +30,7 @@ class MailMoveSharedViewModelTest {
         val operations = SharedMoveFixture()
         val testSubject = MailMoveViewModel(operations, backgroundScope)
         testSubject.event(MailMoveEvent.Open(operations.key))
-        val opened = testSubject.state.first { !it.busy }
-        assertThat(opened.shared).isTrue()
+        testSubject.state.first { !it.busy }
         testSubject.event(MailMoveEvent.Target("Archive"))
         testSubject.event(MailMoveEvent.Queue)
         val done = testSubject.state.first { !it.busy && it.notice != null }
@@ -121,8 +119,6 @@ private class SharedMoveFixture : MailMoveOperations {
     var result = RefileResult(moved = 1)
     var history = emptyList<MailMove>()
 
-    override val shared = true
-
     override fun file(
         source: MailMessageKey,
         target: String,
@@ -141,20 +137,7 @@ private class SharedMoveFixture : MailMoveOperations {
         roles.toMap(),
     )
 
-    override fun verify(source: MailMessageKey, operation: MailOperation) = error("not needed")
-    override fun syncDestination(source: MailMessageKey, target: String, operation: MailOperation) =
-        error("not needed")
     override fun configureRole(source: MailMessageKey, role: MailFolderRole, target: String?) = error("not needed")
-    override fun enqueue(
-        source: MailMessageKey,
-        target: String,
-        role: MailFolderRole?,
-        kind: MailMoveKind,
-        acknowledgeDuplicateRisk: Boolean,
-    ): MailMove = error("The journal is not used on the shared engine")
-    override fun submit(move: MailMove, operation: MailOperation, acknowledgeDuplicateRisk: Boolean): MailMove =
-        error("not needed")
-    override fun reconcile(move: MailMove, operation: MailOperation) = true
     override fun cancelQueued(move: MailMove) = Unit
     override fun retained(move: MailMove, offset: Long) = MailSourcePage(0, 7, true, "Fixture".toByteArray())
 }

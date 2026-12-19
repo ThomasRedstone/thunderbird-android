@@ -94,10 +94,6 @@ private fun MoveSetup(state: MailMoveUiState, onEvent: (MailMoveEvent) -> Unit) 
     TextBodyLarge(source.subject.ifBlank { "(No subject)" })
     TextBodyLarge("From folder: ${source.key.folder}")
     FolderRoleControls(state, onEvent)
-    if (!source.verified) {
-        TextBodyLarge("This cached message needs verification with the current account connection.")
-        ButtonText("Verify source message", { onEvent(MailMoveEvent.Verify) }, enabled = !state.busy)
-    }
     ChooseFolderRows(
         folders = state.overview.destinations.map {
             FolderChoice(it.folder.id, it.folder.name, isReady = it.ready, isHidden = it.folder.hidden)
@@ -109,10 +105,6 @@ private fun MoveSetup(state: MailMoveUiState, onEvent: (MailMoveEvent) -> Unit) 
         chooseUnready = true,
         recentIds = state.recent.toImmutableList(),
     )
-    val target = state.overview.destinations.find { it.folder.id == state.target }
-    if (target != null && !target.ready) {
-        ButtonText("Sync selected destination", { onEvent(MailMoveEvent.SyncDestination) }, enabled = !state.busy)
-    }
     FilingQueueControls(state, onEvent)
 }
 
@@ -123,10 +115,10 @@ private fun MoveDetails(state: MailMoveUiState, view: MoveView, onEvent: (MailMo
     CopySourceNotice(view.move.kind)
     TextBodyLarge(
         when (view.move.state) {
-            MailMoveState.QUEUED -> "Queued locally; not submitted."
-            MailMoveState.WORKING -> "An attempt is in progress. Reopen the app to review an interrupted result."
-            MailMoveState.UNKNOWN -> "Server outcome unknown. Inspect source and destination before retrying."
-            MailMoveState.COMPLETE -> "Server acknowledged the command. Sync folders to verify the destination cache."
+            MailMoveState.QUEUED -> "Queued by an earlier version; not submitted."
+            MailMoveState.WORKING -> "An attempt by an earlier version was interrupted. Check both folders."
+            MailMoveState.UNKNOWN -> "Server outcome unknown. Check the source and destination folders."
+            MailMoveState.COMPLETE -> "Server acknowledged the command."
         },
     )
     if (!view.sameConnection) TextBodyLarge("Account connection changed. The retained copy can still be read.")
@@ -140,57 +132,12 @@ private fun MoveDetails(state: MailMoveUiState, view: MoveView, onEvent: (MailMo
     } else {
         TextBodyLarge("No retained cached copy is available.")
     }
-    when (view.move.state) {
-        MailMoveState.QUEUED -> {
-            ButtonText(
-                "${view.move.kind.title} now",
-                { onEvent(MailMoveEvent.Submit) },
-                enabled =
-                !state.busy && view.sameConnection,
-            )
-            ButtonText("Cancel queued operation", { onEvent(MailMoveEvent.CancelQueued) }, enabled = !state.busy)
-        }
-
-        MailMoveState.UNKNOWN -> MoveRetryControls(state, view, onEvent)
-
-        else -> Unit
-    }
-    if (view.move.state in setOf(MailMoveState.UNKNOWN, MailMoveState.COMPLETE)) {
-        ButtonText(
-            "Sync source and destination",
-            { onEvent(MailMoveEvent.Reconcile) },
-            enabled =
-            !state.busy && view.sameConnection,
-        )
-        TextBodyLarge("Sync never repeats an operation. Unverified retained copies are kept.")
+    if (view.move.state == MailMoveState.QUEUED) {
+        ButtonText("Cancel queued operation", { onEvent(MailMoveEvent.CancelQueued) }, enabled = !state.busy)
     }
     if (view.move.uncertain) {
         TextBodyLarge(
             "An earlier attempt was uncertain; check the destination for duplicate copies.",
-        )
-    }
-}
-
-@Composable
-private fun MoveRetryControls(state: MailMoveUiState, view: MoveView, onEvent: (MailMoveEvent) -> Unit) {
-    if (state.confirmRetry) {
-        TextBodyLarge(
-            "Retrying may create a second copy or repeat only part of the operation. " +
-                "Continue only after checking both folders.",
-        )
-        ButtonText(
-            "Retry ${view.move.kind.title.lowercase()} despite risk",
-            { onEvent(MailMoveEvent.ConfirmRetry) },
-            enabled =
-            !state.busy && view.sameConnection,
-        )
-        ButtonText("Keep for review", { onEvent(MailMoveEvent.Keep) }, enabled = !state.busy)
-    } else {
-        ButtonText(
-            "Review retry risk",
-            { onEvent(MailMoveEvent.ReviewRetry) },
-            enabled =
-            !state.busy && view.sameConnection,
         )
     }
 }

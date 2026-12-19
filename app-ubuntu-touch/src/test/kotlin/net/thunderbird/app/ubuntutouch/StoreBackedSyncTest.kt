@@ -65,18 +65,7 @@ class StoreBackedSyncTest {
 
                 assertThat(stores.get(account).getMessageServerIds(1L)).isEqualTo(setOf("1", "2"))
 
-                val repository = PersistentLiveMailRepository(
-                    database,
-                    ForegroundMailSessionFactory(
-                        manager,
-                        database,
-                        JvmTrustedSocketFactory(),
-                        TestLogger(),
-                        directory.root.toPath().resolve("mime"),
-                        stores = stores,
-                    ),
-                    stores = stores,
-                )
+                val repository = localRepository(database, manager, stores, TestLogger())
                 // Thunderbird's display order, as the drawer shows it: Inbox, special folders, then the rest.
                 assertThat(repository.folders(account).map { it.id to it.name })
                     .containsExactly("INBOX" to "Inbox", "Sent" to "Sent", "Alpha" to "Alpha")
@@ -105,18 +94,7 @@ class StoreBackedSyncTest {
                     "INSERT INTO messages(folder,uid,mime) SELECT id,'1',x'00' FROM folders WHERE account=?",
                     account.toString(),
                 )
-                val repository = PersistentLiveMailRepository(
-                    database,
-                    ForegroundMailSessionFactory(
-                        manager,
-                        database,
-                        JvmTrustedSocketFactory(),
-                        TestLogger(),
-                        directory.root.toPath().resolve("mime"),
-                        stores = stores,
-                    ),
-                    stores = stores,
-                )
+                val repository = localRepository(database, manager, stores, TestLogger())
 
                 assertThat(repository.folders(account)).isEqualTo(emptyList())
                 assertThat(repository.neverChecked(account, "INBOX")).isTrue()
@@ -154,18 +132,7 @@ class StoreBackedSyncTest {
                     "From: sender@example.invalid\r\nSubject: Header only\r\n\r\n",
                     state = MessageDownloadState.ENVELOPE,
                 )
-                val repository = PersistentLiveMailRepository(
-                    database,
-                    ForegroundMailSessionFactory(
-                        manager,
-                        database,
-                        JvmTrustedSocketFactory(),
-                        TestLogger(),
-                        directory.root.toPath().resolve("mime"),
-                        stores = stores,
-                    ),
-                    stores = stores,
-                )
+                val repository = localRepository(database, manager, stores, TestLogger())
                 assertThat(database.oldCacheTables()).isEqualTo(emptyList())
                 assertThat(repository.messages(account, "INBOX").map { it.subject }.toSet())
                     .isEqualTo(setOf("Stored only", "Header only"))

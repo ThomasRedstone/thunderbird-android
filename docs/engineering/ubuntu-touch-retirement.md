@@ -48,12 +48,26 @@ them); the user-visible Send, draft, attachment, identity, cancel and uncertain-
 
 ### Remove: old sync path
 
-`ForegroundMailSession`/`ForegroundMailSessionFactory` and their server-search users (`ServerMailSearch`,
-`ServerResultFetch`, `ServerSearchOperations`, `ui/ServerSearchViewModel`, `ui/ServerSearchPanel`,
-`ui/ServerSearchScreen`; shared mode already passes no server search), `PendingFlagStore`, `FlagSyncResult` (old
-flag sync), `MailMoveRunner`, the journal-submission branches of `PersistentMailMoveOperations`, the non-shared
-branches of `PersistentLiveMailRepository`, `CachedMailSearch` and `CachedMessageListBridge` where only the old cache
-used them.
+`ForegroundMailSession`/`ForegroundMailSessionFactory`, `PendingFlagStore`, `MailMoveRunner` (with `AccountHandoff`,
+`MailMoveTransport`, `SessionMailMoveTransport`), `BulkRefile`, `ServerMailSearch`, `ServerResultFetch`,
+`ServerSearchOperations`, `ui/ServerSearchViewModel`, `ui/ServerSearchPanel`, `ui/ServerSearchScreen`, and the
+non-shared branches of `PersistentLiveMailRepository` and `PersistentMailMoveOperations`.
+
+**Done.** `PersistentLiveMailRepository` and `PersistentMailMoveOperations` take the `UtSharedSync` engine as a required
+argument and run `LegacyWriteMigration` before the first use of an account. Search on the server is Thunderbird's
+(`ui/ServerSearchControls`: the button and failure text under the local list). `PreviewImapConfig` moved out of
+`ForegroundMailSession` because the engine's validity store still uses it. `FlagSyncResult` stays under the name
+`QueuedSyncResult` (it is the count the sync-all path reports, not old-path state). The Move screen keeps the
+journal view of earlier moves and the "Cancel queued operation" button; Verify, Sync destination, Submit, Retry and
+Reconcile are gone. Left on disk and unused by new code: `pending_flags` rows the migration refused (another mailbox
+generation), `mail_moves` WORKING/UNKNOWN rows and payloads, `sent_copies`. The write methods of `MailMoveStore`
+(`enqueue`, `claim`, `finish`) and `MailMovePayloadStore`'s writers have no caller in main now and go in a later pass
+with the tables. Tests: the old session, bulk-refile, server-search and journal-runner cases are deleted (the engine
+owns them; GreenMail `SharedSyncCutoverTest` covers refresh, flags, moves, search on the server and the legacy
+hand-over). `ConfinedMoveProtocolProbe` is deleted (it drove the old move runner; `ubuntu-touch-device-protocol.md` and
+`ubuntu-touch-m2-evidence.md` still describe it as history). `ConfinedProtocolProbe` and `ConfinedSearchProbe` now drive
+the shared engine; the search probe lost its flag-change step, because a flag change through Thunderbird's engine needs
+the server and credentials and is no longer a local-only write. Repository tests build the real engine over the real stores with `localRepository`/`fixtureEngine`.
 
 ### Keep: UT adapters and shared-mode support
 

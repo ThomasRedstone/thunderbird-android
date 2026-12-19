@@ -52,18 +52,7 @@ class MailSummaryDateTest {
                 )
                 raw.locked = true
                 val logger = silentLogger()
-                val testSubject = PersistentLiveMailRepository(
-                    database,
-                    ForegroundMailSessionFactory(
-                        manager,
-                        database,
-                        JvmTrustedSocketFactory(),
-                        logger,
-                        directory.root.toPath().resolve("mime"),
-                        stores = fixtures.stores,
-                    ),
-                    fixtures.stores,
-                )
+                val testSubject = localRepository(database, manager, fixtures.stores, logger = logger)
                 val expected = Instant.parse("2026-10-27T01:00:00Z").toEpochMilli()
                 assertThat(testSubject.messages(id, "INBOX").single().effectiveDate).isEqualTo(expected)
                 assertThat(testSubject.content(id, "INBOX", "1").summary.effectiveDate).isEqualTo(expected)

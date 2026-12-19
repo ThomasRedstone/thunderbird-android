@@ -85,9 +85,13 @@ object ConfinedCancellationProbe {
         )
         withContext(Dispatchers.IO) { manager.createWithPasswords(account, AccountPasswords("fixture", "fixture")) }
         val stores = UtMessageStoreProvider(directory, logger)
-        val sessions =
-            ForegroundMailSessionFactory(manager, database, sockets, logger, directory.resolve("mime"), stores = stores)
-        val model = LiveMailViewModel(manager, PersistentLiveMailRepository(database, sessions, stores))
+        val repository = PersistentLiveMailRepository(
+            database,
+            stores,
+            shared = fixtureEngine(manager, stores, database, sockets, logger),
+            accounts = manager,
+        )
+        val model = LiveMailViewModel(manager, repository)
         try {
             withContext(Dispatchers.Main) { model.event(LiveMailEvent.OpenAccount(account.id)) }
             withTimeout(10000) { model.state.first { !it.busy } }

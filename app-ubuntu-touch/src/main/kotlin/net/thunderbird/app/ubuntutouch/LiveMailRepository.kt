@@ -70,7 +70,7 @@ internal interface LiveMailRepository {
     fun discardFlags(account: AccountId) {
         error("Message actions are unavailable")
     }
-    fun syncQueuedFlags(accounts: List<AccountId>, operation: MailOperation): FlagSyncResult {
+    fun syncQueuedFlags(accounts: List<AccountId>, operation: MailOperation): QueuedSyncResult {
         error("Queued sync is unavailable")
     }
     fun pendingFlags(account: AccountId): Int = 0
@@ -160,21 +160,19 @@ internal interface LiveMailRepository {
 @Suppress("TooManyFunctions") // Repository contract plus store projections.
 internal class PersistentLiveMailRepository(
     private val database: MailDatabase,
-    private val sessions: ForegroundMailSessionFactory,
     private val stores: UtMessageStoreProvider,
     private val bodyHtml: MessageBodyHtml? = null,
-    /** The shared Thunderbird sync engine; null (the default) keeps the UT session path. */
-    private val shared: UtSharedSync? = null,
+    /** The shared Thunderbird sync engine: Thunderbird's controller, stores and pending commands. */
+    private val shared: UtSharedSync,
     /** Needed for the account's special folder roles; without it bulk delete and archive are unavailable. */
     private val accounts: UtAccountManager? = null,
     /** A private directory for reading cached attachments when a forward copies them; null forwards without them. */
     private val attachmentRoot: Path? = null,
 ) : LiveMailRepository {
-    private val actions by lazy { PendingFlagStore(database, stores) }
-    private val migration = shared?.let { LegacyWriteMigration(database, stores, it, accounts) }
+    private val migration = LegacyWriteMigration(database, stores, shared, accounts)
 
-    /** The shared engine, after the account's unsent UT changes have been handed to it (once); null on the old path. */
-    private fun engine(account: AccountId): UtSharedSync? = shared?.also { migration?.migrate(account) }
+    /** The shared engine, after the account's unsent changes from the retired UT path have been handed to it (once). */
+    private fun engine(account: AccountId): UtSharedSync = shared.also { migration.migrate(account) }
 
     override fun source(account: AccountId, folder: String, uid: String, offset: Long): MailSourcePage =
         storedMessageSource(stores, account, folder, uid, offset)
@@ -182,54 +180,43 @@ internal class PersistentLiveMailRepository(
     override fun respond(account: AccountId, folder: String, uid: String, mode: ResponseMode): String {
         val factory = ResponseDraftFactory(database, stores, attachmentRoot?.let { CachedAttachmentStore(stores, it) })
         if (mode != ResponseMode.EDIT_DRAFT) return factory.create(account, folder, uid, mode)
-        val mirror = ComposerDraftMirror(database, checkNotNull(shared) { "Drafts are edited on the shared engine" })
+        val mirror = ComposerDraftMirror(database, shared)
         val (draft, messageId) = factory.openDraft(account, folder, uid) { mirror.outgoingFor(account, it) }
         mirror.link(account, draft, messageId)
         return draft
     }
 
     override fun editableDraftsFolder(account: AccountId): String? =
-        shared?.let { folderWithRole(account, FolderRole.DRAFTS)?.id }
+        folderWithRole(account, FolderRole.DRAFTS)?.id
 
     override fun isDownloaded(account: AccountId, folder: String, uid: String): Boolean =
         stores.withStoredMessage(account, folder, uid) { isStoredMessageComplete(it) }
 
     override fun changeFlag(account: AccountId, folder: String, uid: String, flag: Flag, value: Boolean) {
-        val engine = engine(account) ?: return actions.enqueue(account, folder, uid, flag, value)
         require(flag == Flag.SEEN || flag == Flag.FLAGGED)
-        engine.setFlags(account, folder, listOf(uid), flag, value)
+        engine(account).setFlags(account, folder, listOf(uid), flag, value)
     }
 
     override fun changeFlags(keys: List<MailMessageKey>, flag: Flag, value: Boolean) {
-        if (shared == null) return actions.enqueueAll(keys, flag, value)
         require(keys.isNotEmpty() && keys.size <= MAX_MAIL_SELECTION && keys.distinct().size == keys.size)
         require(flag == Flag.SEEN || flag == Flag.FLAGGED)
         keys.groupBy { it.account to it.folder }.forEach { (place, group) ->
-            engine(place.first)?.setFlags(place.first, place.second, group.map { it.uid }, flag, value)
+            engine(place.first).setFlags(place.first, place.second, group.map { it.uid }, flag, value)
         }
     }
 
     override fun discardFlags(account: AccountId) {
-        // Both stores: the engine's queued flag commands, and any the old journal still holds.
-        engine(account)?.discardFlagCommands(account)
-        actions.discard(account)
+        engine(account).discardFlagCommands(account)
     }
 
     override fun pendingFlags(account: AccountId): Int =
-        actions.list(account).size + (engine(account)?.pendingCount(account) ?: 0)
+        engine(account).pendingCount(account)
 
     override fun markAllRead(account: AccountId, folder: String): Int =
-        engine(account)?.markFolderRead(account, folder)
-            ?: actions.markFolderRead(account, folder, messages(account, folder).filter { it.unread }.map { it.id })
+        engine(account).markFolderRead(account, folder)
 
     override fun emptyFolder(account: AccountId, folder: String, operation: MailOperation) {
-        engine(account)?.let { return emptyFolderShared(it, account, folder, operation) }
-        val validity = checkNotNull(StoreMailReads(stores).uidValidity(account, folder)) { "Sync this folder first" }
-        sessions.open(account, operation).use { it.emptyFolder(folder, validity) }
-        // Queued changes to messages that no longer exist would only fail at the next sync.
-        actions.discardFolder(account, folder)
-        operation.ensureActive()
-        refresh(account, folder, operation)
+        emptyFolderShared(engine(account), account, folder, operation)
     }
 
     override fun refileTarget(account: AccountId, kind: RefileKind): String? {
@@ -272,27 +259,7 @@ internal class PersistentLiveMailRepository(
         kind: RefileKind,
     ): RefileResult {
         val first = keys.firstOrNull() ?: error("Nothing selected")
-        engine(first.account)?.let { return refileShared(it, keys, target, kind, operation) }
-        val result = sessions.open(first.account, operation).use { session ->
-            BulkRefile(MailMoveStore(database, stores)).refile(
-                keys,
-                target,
-                operation,
-                MailMoveTransport { move, _, beforeSubmit -> session.move(move, beforeSubmit) },
-            )
-        }
-        // The moves are journaled and confirmed; a failed read-back only leaves the cache stale until the next sync.
-        for (folder in listOf(first.folder, target)) {
-            operation.ensureActive()
-            try {
-                refresh(first.account, folder, operation)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
-                break
-            }
-        }
-        return result
+        return refileShared(engine(first.account), keys, target, kind, operation)
     }
 
     // Applied to the cache at once; the server hears of it on the next connection, in the order it was asked.
@@ -460,7 +427,7 @@ internal class PersistentLiveMailRepository(
             if (message.isStarred) add(Flag.FLAGGED)
             if (message.isAnswered) add(Flag.ANSWERED)
             if (message.isForwarded) add(Flag.FORWARDED)
-        }.let { actions.overlay(account, folder, message.messageServerId, it) }
+        }
         return MailSummary(
             message.messageServerId,
             message.subject ?: "(No subject)",
@@ -506,58 +473,28 @@ internal class PersistentLiveMailRepository(
     override fun refresh(account: AccountId, folder: String?) = refresh(account, folder, MailOperation())
 
     override fun refresh(account: AccountId, folder: String?, operation: MailOperation) {
-        if (shared != null) return refreshShared(shared, account, folder, operation)
-        sessions.open(account, operation).use {
-            it.refreshFolders()
-            operation.ensureActive()
-            if (folder != null && folder in folderServerIds(account)) {
-                it.sync(folder)
-                for (action in actions.list(account).filter { action -> action.folder == folder }) {
-                    operation.ensureActive()
-                    it.setFlag(folder, action.uid, action.flag, action.enabled, action.uidValidity)
-                    actions.acknowledge(account, action)
-                }
-                // Read back acknowledged server flags, including changes made by another client.
-                it.sync(folder)
-            }
-        }
+        refreshShared(shared, account, folder, operation)
     }
 
-    override fun syncQueuedFlags(accounts: List<AccountId>, operation: MailOperation): FlagSyncResult =
-        if (shared != null) {
-            syncPendingFlagFolders(
-                accounts,
-                operation,
-                { account -> if (engine(account)?.pendingCount(account) == 0) emptyList() else listOf("") },
-            ) { account, _, active -> sendQueued(shared, account, emptyList(), active) }
-        } else {
-            syncQueuedSessionFlags(accounts, operation)
-        }
+    override fun syncQueuedFlags(accounts: List<AccountId>, operation: MailOperation): QueuedSyncResult =
+        syncPendingFlagFolders(
+            accounts,
+            operation,
+            { account -> if (engine(account).pendingCount(account) == 0) emptyList() else listOf("") },
+        ) { account, _, active -> sendQueued(shared, account, emptyList(), active) }
 
-    private fun syncQueuedSessionFlags(accounts: List<AccountId>, operation: MailOperation): FlagSyncResult =
-        syncPendingFlagFolders(accounts, operation, { account -> actions.list(account).map { it.folder } }) {
-                account,
-                folder,
-                active,
-            ->
-            refresh(account, folder, active)
-            actions.list(account).none { it.folder == folder }
-        }
-
-    override fun canSearchOnServer(account: AccountId): Boolean = shared != null
+    override fun canSearchOnServer(account: AccountId): Boolean = true
 
     override fun searchOnServer(account: AccountId, folder: String, query: String, operation: MailOperation) {
         require(query.isNotBlank() && query.length <= MAX_SEARCH_LENGTH) { "Search text is not valid" }
-        val engine = engine(account) ?: throw UnsupportedOperationException("Server search needs the shared engine")
-        engine.begin(account, operation).use { it.searchRemote(folder, query.trim()) }
+        engine(account).begin(account, operation).use { it.searchRemote(folder, query.trim()) }
     }
 
     override fun download(account: AccountId, folder: String, uid: String) =
         download(account, folder, uid, MailOperation())
 
     override fun download(account: AccountId, folder: String, uid: String, operation: MailOperation) {
-        val engine = engine(account) ?: return sessions.open(account, operation).use { it.downloadMessage(folder, uid) }
-        engine.begin(account, operation).use { it.downloadMessage(folder, uid) }
+        engine(account).begin(account, operation).use { it.downloadMessage(folder, uid) }
     }
 
     private fun refreshShared(engine: UtSharedSync, account: AccountId, folder: String?, operation: MailOperation) {
@@ -584,15 +521,7 @@ internal class PersistentLiveMailRepository(
             .firstOrNull { it.second == com.fsck.k9.mail.FolderType.INBOX }?.first
 
     override fun refreshStartup(account: AccountId, operation: MailOperation) {
-        if (shared != null) return refreshStartupShared(shared, account, operation)
-        sessions.open(account, operation).use {
-            it.refreshFolders()
-            operation.ensureActive()
-            inboxServerId(account)?.let { inbox ->
-                it.sync(inbox)
-                operation.ensureActive()
-            }
-        }
+        refreshStartupShared(shared, account, operation)
     }
 }
 

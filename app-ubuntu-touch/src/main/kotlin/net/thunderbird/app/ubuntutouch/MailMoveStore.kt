@@ -29,8 +29,9 @@ internal data class MailMove(
 /**
  * Intent and attempt journal; cache bytes remain untouched. Never infer an uncertain move is safe to replay.
  *
- * Used by the Move screen, and by bulk filing on the previous (UT session) sync path only; on the shared engine bulk
- * filing is queued with the MessagingController instead (see LegacyWriteMigration for the hand-over).
+ * Only the journal of moves an earlier version left is still read, by the Move screen's saved operations and by
+ * LegacyWriteMigration, which hands QUEUED rows to the MessagingController. Moves and copies themselves are queued
+ * with the MessagingController.
  */
 @Suppress("MagicNumber") // Fixed SQL projection indices.
 internal class MailMoveStore(private val database: MailDatabase, private val stores: UtMessageStoreProvider) {
@@ -45,9 +46,6 @@ internal class MailMoveStore(private val database: MailDatabase, private val sto
     ): MailMove = database.transaction {
         require(key.folder != target)
         check(reads.isPresent(key.account, key.folder, key.uid))
-        check(
-            PendingFlagStore(database, stores).list(key.account).none { it.folder == key.folder && it.uid == key.uid },
-        ) { "Sync pending message changes before moving" }
         val sourceValidity = checkNotNull(reads.uidValidity(key.account, key.folder))
         val targetValidity = checkNotNull(reads.uidValidity(key.account, target))
         require(sourceValidity > 0 && targetValidity > 0)

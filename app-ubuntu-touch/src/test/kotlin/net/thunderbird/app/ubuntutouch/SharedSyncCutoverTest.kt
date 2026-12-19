@@ -64,6 +64,7 @@ class SharedSyncCutoverTest {
     fun setupAccount() {
         server.purgeEmailFromAllMailboxes()
         previousMimeDirectory = BinaryTempFileBody.getTempDirectory()
+        BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
         database = MailDatabase(directory.root.toPath().resolve("mail.sqlite"))
         accounts = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
         account = UtMailAccount(
@@ -98,20 +99,13 @@ class SharedSyncCutoverTest {
         newMail = NewMailNotifier { _, _, count -> arrivals += count },
     ).also { engines += it }
 
-    private fun repository(shared: UtSharedSync?) = PersistentLiveMailRepository(
-        database,
-        ForegroundMailSessionFactory(
-            accounts,
-            database,
-            JvmTrustedSocketFactory(systemTrustManager(trustedCertificates)),
-            logger,
-            directory.root.toPath().resolve("mime"),
-            stores = stores,
-        ),
-        stores,
-        shared = shared,
-        accounts = accounts,
-    )
+    private fun legacyPendingFlags(): Long =
+        database.query("SELECT COUNT(*) FROM pending_flags WHERE account=?", account.id.toString()) {
+            getLong(0)
+        }.single()
+
+    private fun repository(shared: UtSharedSync) =
+        PersistentLiveMailRepository(database, stores, shared = shared, accounts = accounts)
 
     @Test
     fun `switch on refresh downloads server messages through the shared controller`() {
@@ -467,55 +461,20 @@ class SharedSyncCutoverTest {
     }
 
     @Test
-    fun `server search is not offered without the shared engine`() {
-        val testSubject = repository(null)
-        assertThat(testSubject.canSearchOnServer(account.id)).isFalse()
-        failsWith<UnsupportedOperationException> {
-            testSubject.searchOnServer(account.id, "INBOX", "x", MailOperation())
-        }
-    }
-
-    /** Every folder of the server with each message's subject and flags: what a read-only search must not change. */
-    private fun serverState(): List<String> {
-        val state = mutableListOf<String>()
-        withOracleStore { store ->
-            store.defaultFolder.list("*").map { it.fullName }.sorted().forEach { name ->
-                val folder = store.getFolder(name)
-                if (folder.type and jakarta.mail.Folder.HOLDS_MESSAGES == 0) return@forEach
-                folder.open(jakarta.mail.Folder.READ_ONLY)
-                try {
-                    folder.messages.forEach { state += "$name|${it.subject}|${it.flags}" }
-                } finally {
-                    folder.close(false)
-                }
-            }
-        }
-        return state
-    }
-
-    @Test
     fun `the old journals are handed to the controller exactly once`() {
         deliver("Journaled", "Body")
         deliver("Moved", "Body")
-        // Cache and journals as the UT session path left them.
-        val session = repository(null)
-        session.refresh(account.id, "INBOX")
-        session.refresh(account.id, null)
-        val byName = session.messages(account.id, "INBOX").associateBy { it.subject }
-        session.changeFlag(account.id, "INBOX", byName.getValue("Journaled").id, Flag.SEEN, true)
-        assertThat(session.pendingFlags(account.id)).isEqualTo(1)
-        val journal = MailMoveStore(database, stores)
+        // Cache and journals as the earlier UT session path left them.
         prepareFoldersOnServer()
-        session.refresh(account.id, null)
-        session.refresh(account.id, "Archive")
-        journal.enqueue(
-            MailMessageKey(account.id, "INBOX", byName.getValue("Moved").id),
-            "Archive",
-        )
+        val byName = syncedInbox(withArchive = true)
+        legacyFlagRow(byName.getValue("Journaled"))
+        assertThat(legacyPendingFlags()).isEqualTo(1L)
+        val journal = MailMoveStore(database, stores)
+        journal.enqueue(MailMessageKey(account.id, "INBOX", byName.getValue("Moved")), "Archive")
         val testSubject = repository(engine())
         assertThat(testSubject.pendingFlags(account.id) >= 2).isTrue()
         // The journals are empty, the controller holds the changes, nothing was applied to the server yet.
-        assertThat(PendingFlagStore(database, stores).list(account.id)).isEmpty()
+        assertThat(legacyPendingFlags()).isEqualTo(0L)
         assertThat(journal.list(account.id).filter { it.state == MailMoveState.QUEUED }).isEmpty()
         testSubject.refresh(account.id, "INBOX")
         assertThat(testSubject.pendingFlags(account.id)).isEqualTo(0)
@@ -537,15 +496,49 @@ class SharedSyncCutoverTest {
     @Test
     fun `a journal entry from another mailbox generation is kept for review, not handed over`() {
         deliver("Stale", "Body")
-        val session = repository(null)
-        session.refresh(account.id, "INBOX")
-        val uid = session.messages(account.id, "INBOX").single().id
-        session.changeFlag(account.id, "INBOX", uid, Flag.SEEN, true)
+        legacyFlagRow(syncedInbox().getValue("Stale"))
         setStoredValidity(checkNotNull(StoreMailReads(stores).uidValidity(account.id, "INBOX")) + 1)
         val testSubject = repository(engine())
-        assertThat(testSubject.pendingFlags(account.id)).isEqualTo(1)
-        assertThat(PendingFlagStore(database, stores).list(account.id).size).isEqualTo(1)
+        assertThat(testSubject.pendingFlags(account.id)).isEqualTo(0)
+        assertThat(legacyPendingFlags()).isEqualTo(1L)
     }
+
+    /** Every folder of the server with each message's subject and flags: what a read-only search must not change. */
+    private fun serverState(): List<String> {
+        val state = mutableListOf<String>()
+        withOracleStore { store ->
+            store.defaultFolder.list("*").map { it.fullName }.sorted().forEach { name ->
+                val folder = store.getFolder(name)
+                if (folder.type and jakarta.mail.Folder.HOLDS_MESSAGES == 0) return@forEach
+                folder.open(jakarta.mail.Folder.READ_ONLY)
+                try {
+                    folder.messages.forEach { state += "$name|${it.subject}|${it.flags}" }
+                } finally {
+                    folder.close(false)
+                }
+            }
+        }
+        return state
+    }
+
+    /** Downloads the INBOX (and Archive) through the engine alone, so no legacy row is handed over yet. */
+    private fun syncedInbox(withArchive: Boolean = false): Map<String, String> {
+        engine().begin(account.id).use {
+            it.refreshFolders()
+            it.sync("INBOX")
+            if (withArchive) it.sync("Archive")
+        }
+        val reads = StoreMailReads(stores)
+        return reads.uids(account.id, "INBOX").associateBy { checkNotNull(reads.subject(account.id, "INBOX", it)) }
+    }
+
+    /** A queued flag as the earlier session path kept it. */
+    private fun legacyFlagRow(uid: String) = database.execute(
+        "INSERT INTO pending_flags(account,folder,uid,flag,enabled,uid_validity) VALUES(?,'INBOX',?,'SEEN',1,?)",
+        account.id.toString(),
+        uid,
+        checkNotNull(StoreMailReads(stores).uidValidity(account.id, "INBOX")),
+    )
 
     private fun setStoredValidity(value: Long, folder: String = "INBOX") {
         stores.backendStorage(account.id).getFolder(folder).setFolderExtraNumber("imapUidValidity", value)
@@ -618,25 +611,6 @@ class SharedSyncCutoverTest {
         deliver("Third", "Body")
         testSubject.refreshStartup(account.id, MailOperation())
         assertThat(arrivals).isEqualTo(listOf(1))
-    }
-
-    @Test
-    fun `switch off keeps the UT session path and never builds the engine`() {
-        deliver("Actions", "Body")
-        val testSubject = repository(null)
-        testSubject.refresh(account.id, "INBOX")
-        val uid = testSubject.messages(account.id, "INBOX").single().id
-        testSubject.changeFlag(account.id, "INBOX", uid, Flag.SEEN, true)
-        testSubject.refresh(account.id, "INBOX")
-        assertThat(testSubject.pendingFlags(account.id)).isEqualTo(0)
-        withOracleInbox { folder ->
-            assertThat(folder.messages.single().isSet(jakarta.mail.Flags.Flag.SEEN)).isTrue()
-        }
-        assertThat(engines.isEmpty()).isTrue()
-        assertThat(sharedSyncEnabled(stored = true) { null }).isTrue()
-        assertThat(sharedSyncEnabled(stored = false) { null }).isFalse()
-        assertThat(sharedSyncEnabled(stored = false) { "1" }).isTrue()
-        assertThat(sharedSyncEnabled(stored = true) { "0" }).isFalse()
     }
 
     /** Records every socket the engine opens; [onCreate] runs as each is created. */

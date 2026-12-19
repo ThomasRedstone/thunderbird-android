@@ -9,7 +9,6 @@ import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.ServerSettings
 import java.nio.file.Files
-import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.After
 import org.junit.Rule
@@ -53,19 +52,17 @@ class StoreKeyedSchemaTest {
         MailDatabase(path).use { database ->
             val stores = registry.of(database).stores
             assertThat(database.query("PRAGMA user_version") { getLong(0) }.single()).isEqualTo(22L)
-            val queued = PendingFlagStore(database, stores).list(account.id).single()
-            assertThat(queued.folder).isEqualTo("INBOX")
-            assertThat(queued.uid).isEqualTo("1")
-            assertThat(queued.flag).isEqualTo(Flag.FLAGGED)
-            assertThat(queued.uidValidity).isEqualTo(1L)
+            val queued = database.query(
+                "SELECT folder,uid,flag,uid_validity FROM pending_flags WHERE account=?",
+                account.id.toString(),
+            ) { listOf(getText(0), getText(1), getText(2), getLong(3)) }.single()
+            assertThat(queued).isEqualTo(listOf("INBOX", "1", "FLAGGED", 1L))
             assertThat(MailMoveStore(database, stores).get(account.id, moveId).state).isEqualTo(MailMoveState.QUEUED)
             assertThat(MessageOriginStore(database).binding(account.id, "INBOX", "1"))
                 .isEqualTo(mailCacheBinding(account))
             assertThat(MailFolderRoleStore(database, stores).read(account))
                 .isEqualTo(mapOf(MailFolderRole.ARCHIVE to "Archive"))
             assertThat(database.oldCacheTables()).isEqualTo(emptyList())
-            assertThat(PendingFlagStore(database, stores).overlay(account.id, "INBOX", "1", emptySet()))
-                .isEqualTo(setOf(Flag.FLAGGED))
         }
     }
 
@@ -133,7 +130,11 @@ class StoreKeyedSchemaTest {
             val other = seed(database)
             val stores = registry.of(database).stores
             MailFolderRoleStore(database, stores).configure(account, MailFolderRole.ARCHIVE, "Archive")
-            PendingFlagStore(database, stores).enqueue(account.id, "INBOX", "1", Flag.SEEN, true)
+            database.execute(
+                "INSERT INTO pending_flags(account,folder,uid,flag,enabled,uid_validity) " +
+                    "VALUES(?,'INBOX','1','SEEN',1,1)",
+                account.id.toString(),
+            )
             MailFolderRoleStore(database, stores).configure(other, MailFolderRole.ARCHIVE, "Archive")
             val storeDirectory = directory.root.toPath().resolve("thunderbird-store")
             fun files(id: String) = Files.list(storeDirectory).use { list ->

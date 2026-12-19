@@ -9,6 +9,7 @@ import assertk.assertions.isTrue
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
+import com.fsck.k9.mail.internet.BinaryTempFileBody
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetup
 import jakarta.mail.internet.MimeMessage
@@ -38,10 +39,13 @@ class UtAccountRemovalTest {
     private lateinit var accounts: UtAccountManager
     private lateinit var first: UtMailAccount
     private lateinit var second: UtMailAccount
+    private var previousMime: java.io.File? = null
 
     @Before
     fun setUp() {
         server.purgeEmailFromAllMailboxes()
+        previousMime = BinaryTempFileBody.getTempDirectory()
+        BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
         database = MailDatabase(directory.root.toPath().resolve("mail.sqlite"))
         credentials = FakeCredentialStore()
         stores = UtMessageStoreProvider(directory.root.toPath(), TestLogger())
@@ -60,6 +64,7 @@ class UtAccountRemovalTest {
     fun tearDown() {
         stores.close()
         database.close()
+        BinaryTempFileBody.setTempDirectory(previousMime)
     }
 
     @Test
@@ -109,25 +114,23 @@ class UtAccountRemovalTest {
     }
 
     private fun subjectOf(account: UtMailAccount, uid: String): String =
-        PersistentLiveMailRepository(database, factory(), stores).messages(account.id, "INBOX")
+        localRepository(database, accounts, stores).messages(account.id, "INBOX")
             .first { it.id == uid }.subject
 
     private fun sync(account: UtMailAccount) {
-        factory().open(account.id).use {
+        val engine =
+            fixtureEngine(
+                accounts,
+                stores,
+                database,
+                JvmTrustedSocketFactory(systemTrustManager(ControlledTlsFixture.trust)),
+            )
+        engine.begin(account.id).use {
             it.refreshFolders()
             it.sync("INBOX")
         }
+        engine.close()
     }
-
-    private fun factory() = ForegroundMailSessionFactory(
-        accounts,
-        database,
-        JvmTrustedSocketFactory(systemTrustManager(ControlledTlsFixture.trust)),
-        TestLogger(),
-        directory.root.toPath().resolve("mime"),
-        stores = stores,
-        newMail = NewMailNotifier.None,
-    )
 
     private fun account(address: String, user: String) = UtMailAccount(
         AccountIdFactory.create(),

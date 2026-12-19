@@ -261,29 +261,6 @@ class MailMoveStoreTest {
     }
 
     @Test
-    fun `failed snapshot write rolls back claim and retained data and prevents network submission`() = fixture {
-            database,
-            account,
-            store,
-        ->
-        seeds(database).folder(account, "INBOX").setMessageFlag("1", Flag.SEEN, true)
-        database.execute(
-            "CREATE TRIGGER fail_payload BEFORE INSERT ON move_payload_flags " +
-                "BEGIN SELECT RAISE(ABORT,'sensitive'); END",
-        )
-        val queued = store.enqueue(MailMessageKey(account, "INBOX", "1"), "Archive")
-        var calls = 0
-        val runner = MailMoveRunner(store) { _, _, submit ->
-            submit()
-            calls++
-        }
-        assertThat(runner.run(queued, MailOperation())).isEqualTo(queued)
-        assertThat(calls).isEqualTo(0)
-        assertThat(MailMovePayloadStore(database, seeds(database).stores).info(account, queued.id)).isEqualTo(null)
-        assertThat(StoreMailReads(seeds(database).stores).isPresent(account, "INBOX", "1")).isTrue()
-    }
-
-    @Test
     fun `schema fourteen backfills only provable original source generations for existing attempts`() {
         listOf(false, true).forEach { changedGeneration ->
             val path = directory.root.toPath().resolve("legacy-$changedGeneration.sqlite")
@@ -392,52 +369,6 @@ class MailMoveStoreTest {
     }
 
     @Test
-    fun `runner distinguishes preflight failure from submitted uncertainty and never retries implicitly`() = fixture {
-            _,
-            account,
-            store,
-        ->
-        val queued = store.enqueue(MailMessageKey(account, "INBOX", "1"), "Archive")
-        val preflight = MailMoveRunner(store) { _, _, _ -> error("Sensitive preflight details") }
-        assertThat(preflight.run(queued, MailOperation())).isEqualTo(queued)
-        var attempts = 0
-        val testSubject = MailMoveRunner(store) { _, _, submit ->
-            submit()
-            attempts++
-            error("Sensitive lost reply")
-        }
-        val unknown = testSubject.run(queued, MailOperation())
-        assertThat(unknown.state).isEqualTo(MailMoveState.UNKNOWN)
-        assertThat(runCatching { testSubject.run(unknown, MailOperation()) }.isFailure).isTrue()
-        assertThat(attempts).isEqualTo(1)
-        val retry = MailMoveRunner(store) { _, _, submit ->
-            submit()
-            attempts++
-        }
-        val completed = retry.run(unknown, MailOperation(), acknowledgeDuplicateRisk = true)
-        assertThat(completed.state).isEqualTo(MailMoveState.COMPLETE)
-        assertThat(completed.uncertain).isTrue()
-        assertThat(attempts).isEqualTo(2)
-    }
-
-    @Test
-    fun `connection replacement blocks runner before transport even with matching folder generations`() = fixture {
-            database,
-            account,
-            store,
-        ->
-        val queued = store.enqueue(MailMessageKey(account, "INBOX", "1"), "Archive")
-        val settings = AccountSettingsStorage(database)
-        val original = settings.all().single()
-        settings.update(original.copy(incoming = original.incoming.copy(host = "other.example.invalid")))
-        var calls = 0
-        val testSubject = MailMoveRunner(store) { _, _, _ -> calls++ }
-        assertThat(runCatching { testSubject.run(queued, MailOperation()) }.isFailure).isTrue()
-        assertThat(calls).isEqualTo(0)
-        assertThat(store.get(account, queued.id).state).isEqualTo(MailMoveState.QUEUED)
-    }
-
-    @Test
     fun `confirmed move cannot be queued again from unchanged source cache`() = fixture { _, account, testSubject ->
         val key = MailMessageKey(account, "INBOX", "1")
         val queued = testSubject.enqueue(key, "Archive")
@@ -475,7 +406,7 @@ class MailMoveStoreTest {
     }
 
     @Test
-    fun `same source conflicts and mailbox generation changes prevent submission without changing cache`() = fixture {
+    fun `same source conflicts and mailbox generation changes prevent claiming without changing cache`() = fixture {
             database,
             account,
             testSubject,
@@ -483,17 +414,10 @@ class MailMoveStoreTest {
         val key = MailMessageKey(account, "INBOX", "1")
         val queued = testSubject.enqueue(key, "Archive")
         assertThat(runCatching { testSubject.enqueue(key, "Archive") }.isFailure).isTrue()
-        assertThat(
-            runCatching {
-                PendingFlagStore(database, seeds(database).stores).enqueue(account, "INBOX", "1", Flag.SEEN, true)
-            }.isFailure,
-        ).isTrue()
         seeds(database).folder(account, "Archive").setFolderExtraNumber("imapUidValidity", 99)
         assertThat(runCatching { testSubject.claim(queued) }.isFailure).isTrue()
         assertThat(testSubject.get(account, queued.id).state).isEqualTo(MailMoveState.QUEUED)
         testSubject.cancelQueued(queued)
-        PendingFlagStore(database, seeds(database).stores).enqueue(account, "INBOX", "1", Flag.SEEN, true)
-        assertThat(runCatching { testSubject.enqueue(key, "Archive") }.isFailure).isTrue()
         assertThat(StoreMailReads(seeds(database).stores).uids(account, "INBOX").size).isEqualTo(1)
     }
 

@@ -363,7 +363,7 @@ private class CachedRepository(private val first: AccountId) : LiveMailRepositor
     var blockSync = false
     val syncEntered = java.util.concurrent.CountDownLatch(1)
     private val syncReleased = java.util.concurrent.CountDownLatch(1)
-    override fun syncQueuedFlags(accounts: List<AccountId>, operation: MailOperation): FlagSyncResult {
+    override fun syncQueuedFlags(accounts: List<AccountId>, operation: MailOperation): QueuedSyncResult {
         syncAccounts = accounts
         if (blockSync) {
             val resource = AutoCloseable { syncReleased.countDown() }
@@ -377,7 +377,7 @@ private class CachedRepository(private val first: AccountId) : LiveMailRepositor
         }
         operation.ensureActive()
         batchKeys = batchKeys.filterNot { it.account in accounts }
-        return FlagSyncResult(accounts.size, 0)
+        return QueuedSyncResult(accounts.size, 0)
     }
     var discardCalls = 0
     override fun discardFlags(account: AccountId) {

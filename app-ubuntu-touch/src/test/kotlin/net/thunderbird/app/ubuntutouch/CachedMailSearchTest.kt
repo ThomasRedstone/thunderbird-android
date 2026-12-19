@@ -76,15 +76,13 @@ class CachedMailSearchTest {
                     override val level = LogLevel.VERBOSE
                     override fun log(event: LogEvent) = error("Search must not log mail")
                 })
-                val sessions = ForegroundMailSessionFactory(
-                    UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore()),
-                    database,
-                    JvmTrustedSocketFactory(),
-                    logger,
-                    directory.root.toPath(),
-                    stores = stores,
-                )
-                val testSubject = PersistentLiveMailRepository(database, sessions, stores)
+                val testSubject =
+                    localRepository(
+                        database,
+                        UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore()),
+                        stores,
+                        logger = logger,
+                    )
                 // Thunderbird's quick search: the text is one substring of a header, or full-text terms of the body.
                 assertThat(testSubject.search(account, "INBOX", "alice", {}).map { it.id }).isEqualTo(listOf("1"))
                 assertThat(testSubject.search(account, "INBOX", "project café", {}).map { it.id })

@@ -94,15 +94,7 @@ object ConfinedProtocolProbe {
                 val manager = manager(database)
                 val passwords = manager.passwords(id)
                 check(passwords.incoming == PASSWORD && passwords.outgoing == PASSWORD)
-                val sessions = ForegroundMailSessionFactory(
-                    manager,
-                    database,
-                    JvmTrustedSocketFactory(),
-                    logger,
-                    directory.resolve("mime"),
-                    stores = stores,
-                )
-                val repository = PersistentLiveMailRepository(database, sessions, stores)
+                val repository = localRepository(database, manager, stores, logger)
                 checkCachedSearch(repository, id)
                 val message = repository.messages(id, "INBOX").single()
                 if (Files.exists(directory.resolve("flags.fixture"))) {
@@ -130,15 +122,6 @@ object ConfinedProtocolProbe {
         check(directory.toFile().deleteRecursively())
     }
 
-    private fun factory(
-        manager: UtAccountManager,
-        database: MailDatabase,
-        sockets: JvmTrustedSocketFactory,
-        logger: DefaultLogger,
-        mime: Path,
-        stores: UtMessageStoreProvider,
-    ) = ForegroundMailSessionFactory(manager, database, sockets, logger, mime, stores = stores)
-
     private fun checkNetwork(
         directory: Path,
         account: UtMailAccount,
@@ -161,17 +144,24 @@ object ConfinedProtocolProbe {
         MailDatabase(path).use { database ->
             val manager = manager(database)
             manager.createWithPasswords(account, AccountPasswords(PASSWORD, PASSWORD))
-            val untrusted = factory(manager, database, JvmTrustedSocketFactory(), logger, mime, stores)
-            val rejection = runCatching { untrusted.open(account.id).use { it.checkSettings() } }.exceptionOrNull()
-            check(rejection is CertificateValidationException) { "Unknown fixture certificate must be rejected" }
-            val sessions =
-                factory(manager, database, JvmTrustedSocketFactory(systemTrustManager(trust)), logger, mime, stores)
-            sessions.open(account.id).use {
-                it.checkSettings()
+            val untrusted = fixtureEngine(manager, stores, database, JvmTrustedSocketFactory(), logger)
+            val rejection = runCatching { untrusted.begin(account.id).use { it.refreshFolders() } }.exceptionOrNull()
+            untrusted.close()
+            check(generateSequence(rejection) { it.cause }.any { it is CertificateValidationException }) {
+                "Unknown fixture certificate must be rejected"
+            }
+            val sessions = fixtureEngine(
+                manager,
+                stores,
+                database,
+                JvmTrustedSocketFactory(systemTrustManager(trust)),
+                logger,
+            )
+            sessions.begin(account.id).use {
                 it.refreshFolders()
                 it.sync("INBOX")
             }
-            val repository = PersistentLiveMailRepository(database, sessions, stores)
+            val repository = PersistentLiveMailRepository(database, stores, shared = sessions, accounts = manager)
             checkCachedSearch(repository, account.id)
             if (flags) checkFlagActions(repository, account.id)
             val message = repository.messages(account.id, "INBOX").single()
@@ -188,8 +178,7 @@ object ConfinedProtocolProbe {
         MailDatabase(path).use { database ->
             val manager = manager(database)
             check(manager.passwords(account.id).incoming == PASSWORD)
-            val sessions = factory(manager, database, JvmTrustedSocketFactory(), logger, mime, stores)
-            val repository = PersistentLiveMailRepository(database, sessions, stores)
+            val repository = localRepository(database, manager, stores, logger)
             val message = repository.messages(account.id, "INBOX").single()
             check(repository.content(account.id, "INBOX", message.id).body.trim() == "Controlled incoming body")
             check(OutgoingMailStore(database).list(account.id).isEmpty())
@@ -211,12 +200,7 @@ object ConfinedProtocolProbe {
     ) {
         val outgoing = OutgoingMailStore(database)
         val draft = if (reply) {
-            val repository =
-                PersistentLiveMailRepository(
-                    database,
-                    factory(manager, database, sockets, logger, mime, stores),
-                    stores,
-                )
+            val repository = localRepository(database, manager, stores, logger)
             val uid = repository.messages(account.id, "INBOX").single().id
             val id = repository.respond(account.id, "INBOX", uid, ResponseMode.REPLY)
             outgoing.get(account.id, id).also {

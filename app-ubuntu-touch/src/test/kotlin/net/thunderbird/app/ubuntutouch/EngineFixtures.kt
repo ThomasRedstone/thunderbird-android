@@ -4,6 +4,7 @@ import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
 import java.util.UUID
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountIdFactory
 
 /** IMAP settings for a fixture server; the matching SMTP settings are [ServerSettings.copy] with type "smtp". */
@@ -47,3 +48,41 @@ internal fun sendFixtureMail(
     val queued = outbox.queue(account, drafts.create(account.id, seed).id, null)
     return outbox.send(account.id, queued.id, MailOperation(), false, false)
 }
+
+/**
+ * A repository over [stores] for tests that read the local cache. Its engine is real but is never asked to connect,
+ * so nothing here touches a network.
+ */
+internal fun localRepository(
+    database: MailDatabase,
+    manager: UtAccountManager,
+    stores: UtMessageStoreProvider,
+    logger: net.thunderbird.components.core.logging.Logger = TestLogger(),
+    bodyHtml: MessageBodyHtml? = null,
+): PersistentLiveMailRepository = PersistentLiveMailRepository(
+    database,
+    stores,
+    bodyHtml,
+    shared = fixtureEngine(manager, stores, database, JvmTrustedSocketFactory(), logger),
+    accounts = manager,
+)
+
+/** The shared engine over [stores], with new-mail notifications ignored and every feature flag off. */
+internal fun fixtureEngine(
+    manager: UtAccountManager,
+    stores: UtMessageStoreProvider,
+    database: MailDatabase,
+    sockets: com.fsck.k9.mail.ssl.TrustedSocketFactory,
+    logger: net.thunderbird.components.core.logging.Logger = TestLogger(),
+): UtSharedSync = buildUtSharedSync(
+    ut = manager,
+    stores = stores,
+    database = database,
+    sockets = sockets,
+    oauth = null,
+    logger = logger,
+    featureFlags = net.thunderbird.core.featureflag.FeatureFlagProvider {
+        net.thunderbird.core.featureflag.FeatureFlagResult.Disabled
+    },
+    newMail = NewMailNotifier { _, _, _ -> },
+)

@@ -78,15 +78,12 @@ class SearchWideStoreTest {
                     override val level = LogLevel.VERBOSE
                     override fun log(event: LogEvent) = error("Search must not log mail")
                 })
-                val sessions = ForegroundMailSessionFactory(
-                    UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore()),
+                localRepository(
                     database,
-                    JvmTrustedSocketFactory(),
-                    logger,
-                    directory.root.toPath(),
-                    stores = stores,
-                )
-                PersistentLiveMailRepository(database, sessions, stores).block()
+                    UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore()),
+                    stores,
+                    logger = logger,
+                ).block()
             }
             stores.close()
         } finally {

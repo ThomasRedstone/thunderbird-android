@@ -32,7 +32,6 @@ import net.thunderbird.app.ubuntutouch.ui.LiveMailViewModel
 import net.thunderbird.app.ubuntutouch.ui.LocalContactSuggestions
 import net.thunderbird.app.ubuntutouch.ui.MailApplicationScreen
 import net.thunderbird.app.ubuntutouch.ui.MailMoveViewModel
-import net.thunderbird.app.ubuntutouch.ui.ServerSearchViewModel
 import net.thunderbird.app.ubuntutouch.ui.UtSettingsScreen
 import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.Logger
@@ -63,7 +62,6 @@ fun main() {
     if (isUbuntuTouch) registerPushRelayInBackground(koin.get(), koin.get())
     runBlocking { initializeBundledFeatureFlags(koin) }
     val keyboard = if (isUbuntuTouch) koin.get<MaliitKeyboard>() else null
-    val sharedSync = koin.getOrNull<UtSharedSync>() != null
     // The hub calls our share handler only once it is registered, so connect at launch, off the UI thread.
     val importRuntime = if (isUbuntuTouch) koin.get<ContentImportRuntime>() else null
     importRuntime?.let { thread(isDaemon = true, name = "content-hub-import") { it.start() } }
@@ -103,8 +101,6 @@ fun main() {
                                 messageListStateMachineFactory =
                                 koin.get<MessageListContract.StateMachineFactory>(),
                                 messageListOptions = preferences.messageList,
-                                // With the shared engine the list searches the server; this screen is the fallback.
-                                createServerSearch = if (sharedSync) null else ({ koin.get<ServerSearchViewModel>() }),
                                 importRuntime = importRuntime,
                                 hasAccounts = { koin.get<UtAccountManager>().findAll().isNotEmpty() },
                                 settings = { onClose, fixPasswordOf ->
@@ -139,11 +135,6 @@ private fun AppTheme.isDark(systemDark: Boolean) = when (this) {
 
 @Suppress("LongMethod") // One flat list of Koin definitions.
 private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
-    // Read once. The shared Thunderbird sync engine is on unless the General setting
-    // or MAIL_DEMO_SHARED_SYNC=0 turns it off.
-    val sharedSync = sharedSyncEnabled(
-        stored = UtGeneralPreferences(mailDatabasePath().resolveSibling("general-settings")).sharedSync.value,
-    )
     modules(
         appCompositionDiModule,
         messageHtmlDiModule,
@@ -172,30 +163,16 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single<OAuthBrowser> { if (isUbuntuTouch) LomiriOAuthBrowser() else DesktopOAuthBrowser() }
             single { OAuthAccountAuthorization(get(), get(), get(), get(), identity = get()) }
             single<NewMailNotifier> { newMailNotifier(isUbuntuTouch, get(), get()) }
-            single {
-                ForegroundMailSessionFactory(
-                    get(),
-                    get(),
-                    JvmTrustedSocketFactory(),
-                    get(),
-                    oauth = get(),
-                    stores = get(),
-                    newMail = get(),
-                )
-            }
             single<LiveMailRepository> {
                 PersistentLiveMailRepository(
                     get(),
                     get(),
                     get(),
-                    get(),
-                    shared = if (sharedSync) get() else null,
+                    shared = get(),
                     accounts = get(),
                     attachmentRoot = privateExportDirectory(mailDatabasePath().parent.resolve("forward-attachments")),
                 )
             }
-            single<ServerSearchOperations> { PersistentServerSearchOperations(get(), get(), get(), get()) }
-            factory { ServerSearchViewModel(get(), get()) }
             single { UtMessageStoreProvider(mailDatabasePath().parent, engineLogger(get())) } onClose { it?.close() }
             single { MailSortPreferences(mailDatabasePath().resolveSibling("mail-sort")) }
             single<MessageHtmlViewer> { messageHtmlViewer(isUbuntuTouch) }
@@ -205,9 +182,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single { MessageSaveRuntime(get(), get(), mailDatabasePath().parent, currentAppId()) }
             single { ContentImportRuntime(currentAppId(), contentHubIncomingRoots(currentAppId())) } onClose
                 { it?.close() }
-            single<MailMoveOperations> {
-                PersistentMailMoveOperations(get(), get(), get(), get(), if (sharedSync) get() else null)
-            }
+            single<MailMoveOperations> { PersistentMailMoveOperations(get(), get(), get(), get()) }
             single { MailMoveViewModel(get()) }
             single { OutgoingMailStore(get()) }
             single { SentCopyStore(get(), get()) }

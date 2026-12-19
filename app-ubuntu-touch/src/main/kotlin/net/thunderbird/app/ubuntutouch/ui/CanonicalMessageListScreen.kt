@@ -98,14 +98,15 @@ internal fun CanonicalMessageListScreen(
             )
         }
         if (filings.picking) {
-            MoveTargetPicker(filings.targets, onMoveTo) { onChooseMove(false) }
-        }
-        with(renderer) {
-            rememberMessageListScope().Render(
-                state = canonical,
-                dispatchEvent = confirmedDispatch,
-                modifier = Modifier.weight(1f),
-            )
+            MoveTargetPicker(filings.targets, onMoveTo, { onChooseMove(false) }, Modifier.weight(1f))
+        } else {
+            with(renderer) {
+                rememberMessageListScope().Render(
+                    state = canonical,
+                    dispatchEvent = confirmedDispatch,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }

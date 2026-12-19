@@ -66,6 +66,9 @@ internal interface LiveMailRepository {
     fun neverChecked(account: AccountId, folder: String): Boolean = false
     fun folders(account: AccountId): List<MailFolder>
 
+    /** Whether [folder] can accept a moved message now: synced against this account connection. Fakes accept any. */
+    fun canAcceptMoves(account: AccountId, folder: String): Boolean = true
+
     /** The account's special folder with [role], or null. Fakes only recognise the Inbox, by its name. */
     fun folderWithRole(account: AccountId, role: FolderRole): MailFolder? =
         if (role ==
@@ -156,6 +159,13 @@ internal class PersistentLiveMailRepository(
     override fun folders(account: AccountId): List<MailFolder> {
         // An empty store means nothing has been fetched yet; the older cache never stands in.
         return stores.foldersInDisplayOrder(account).map { it.second }
+    }
+
+    override fun canAcceptMoves(account: AccountId, folder: String): Boolean {
+        val owner = accounts?.findById(account) ?: return false
+        val reads = StoreMailReads(stores)
+        return reads.folderBinding(account, folder) == mailCacheBinding(owner) &&
+            (reads.uidValidity(account, folder) ?: 0L) > 0L
     }
 
     override fun folderWithRole(account: AccountId, role: FolderRole): MailFolder? =

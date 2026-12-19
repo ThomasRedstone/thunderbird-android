@@ -96,4 +96,22 @@ class MailMoveScreenTest : ComposeUiTestHarness() {
         onNodeWithText("Move message").performScrollTo().performClick()
         assertThat(events).isEqualTo(listOf(MailMoveEvent.Open(MailMessageKey(account, "Archive", "42"))))
     }
+
+    @Test
+    fun `a destination that cannot accept a move is shown disabled and never chosen`() = runComposeTest {
+        val key = MailMessageKey(AccountIdFactory.create(), "INBOX", "1")
+        val overview = MoveOverview(
+            MoveSource(key, "Fixture", true),
+            listOf(
+                MoveDestination(MailFolder("Archive", "Archive"), true),
+                MoveDestination(MailFolder("Fresh", "Fresh"), false),
+            ),
+        )
+        val events = mutableListOf<MailMoveEvent>()
+        setContent { ThunderbirdBoltTheme { MailMoveScreen(MailMoveUiState(overview = overview), events::add) } }
+        onNodeWithText("Fresh (sync first)").assertIsNotEnabled()
+        onNodeWithText("Fresh (sync first)").performClick()
+        onNodeWithText("Archive").performClick()
+        assertThat(events).isEqualTo(listOf(MailMoveEvent.Target("Archive")))
+    }
 }

@@ -47,6 +47,7 @@ dependencies {
     implementation(projects.feature.notification.api)
     implementation(projects.feature.mail.account.api)
     implementation(projects.feature.mail.folder.api)
+    implementation(projects.feature.mail.folder.picker)
     implementation(projects.feature.search.implLegacy)
     implementation(projects.legacy.messageStore)
     implementation(projects.legacy.mailstore)

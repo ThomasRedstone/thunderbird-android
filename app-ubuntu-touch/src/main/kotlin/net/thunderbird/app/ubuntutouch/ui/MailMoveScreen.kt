@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toImmutableList
 import net.thunderbird.app.ubuntutouch.CopySourceNotice
 import net.thunderbird.app.ubuntutouch.FilingQueueControls
 import net.thunderbird.app.ubuntutouch.FolderRoleControls
@@ -29,6 +30,8 @@ import net.thunderbird.app.ubuntutouch.operationTitle
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
+import net.thunderbird.feature.mail.folder.picker.FolderChoice
+import net.thunderbird.feature.mail.folder.picker.ui.ChooseFolderRows
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRemoteContentChoice
 
 @Composable
@@ -93,11 +96,13 @@ private fun MoveSetup(state: MailMoveUiState, onEvent: (MailMoveEvent) -> Unit) 
         TextBodyLarge("This cached message needs verification with the current account connection.")
         ButtonText("Verify source message", { onEvent(MailMoveEvent.Verify) }, enabled = !state.busy)
     }
-    state.overview.destinations.forEach { target ->
-        ButtonText("${if (state.target == target.folder.id) "Selected: " else ""}${target.folder.name}", {
-            onEvent(MailMoveEvent.Target(target.folder.id))
-        }, enabled = !state.busy)
-    }
+    ChooseFolderRows(
+        folders = state.overview.destinations.map { FolderChoice(it.folder.id, it.folder.name, isReady = it.ready) }
+            .toImmutableList(),
+        onChoose = { onEvent(MailMoveEvent.Target(it.id)) },
+        selectedId = state.target,
+        enabled = !state.busy,
+    )
     val target = state.overview.destinations.find { it.folder.id == state.target }
     if (target != null && !target.ready) {
         ButtonText("Sync selected destination", { onEvent(MailMoveEvent.SyncDestination) }, enabled = !state.busy)

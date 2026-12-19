@@ -65,6 +65,8 @@ internal data class LiveMailState(
     val accounts: List<UtMailAccount>,
     val account: AccountId? = null,
     val folders: List<MailFolder> = emptyList(),
+    /** Folders of the open account that cannot take a moved message yet (never synced); a move never offers them. */
+    val moveBlocked: Set<String> = emptySet(),
     val folder: MailFolder? = null,
     val messages: List<MailSummary> = emptyList(),
     val content: MailContent? = null,
@@ -565,6 +567,7 @@ internal class LiveMailViewModel(
                 scopedSorts.getOrPut(context) { sortPreferences?.read(context) ?: selectedSort }
             } ?: selectedSort,
             folders = folders,
+            moveBlocked = folders.filterNot { repository.canAcceptMoves(account, it.id) }.map { it.id }.toSet(),
             archiveFolder = repository.refileTarget(account, RefileKind.ARCHIVE),
             trashFolder = repository.refileTarget(account, RefileKind.DELETE),
             pendingActions = if (initial.searchScope.spansAccounts) {

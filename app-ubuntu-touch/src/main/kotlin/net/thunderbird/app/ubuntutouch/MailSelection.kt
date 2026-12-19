@@ -140,8 +140,12 @@ internal fun LiveMailState.canDiscardAccountChanges(): Boolean =
 /** The target folder for [action]: Trash, Archive or the picked folder, or null when it cannot be filed. */
 internal fun LiveMailState.refileTarget(action: MailSelectionAction.Refile): String? = when (action.kind) {
     RefileKind.DELETE -> trashFolder
+
     RefileKind.ARCHIVE -> archiveFolder
-    RefileKind.MOVE -> action.target?.takeIf { target -> folders.any { it.id == target } }
+
+    RefileKind.MOVE -> action.target?.takeIf { target ->
+        folders.any { it.id == target } && target !in moveBlocked
+    }
 }
 
 /** A bulk filing needs a selection of listed messages from one folder and a different target folder. */

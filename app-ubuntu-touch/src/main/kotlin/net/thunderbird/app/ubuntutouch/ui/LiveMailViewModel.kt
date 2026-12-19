@@ -97,6 +97,10 @@ internal data class LiveMailState(
     val thread: Long? = null,
     /** The password account whose server rejected its password on the last sync; Thunderbird's edit screen fixes it. */
     val passwordRejected: AccountId? = null,
+    /** The open account can search its server (Thunderbird's "Search on server"). */
+    val serverSearch: Boolean = false,
+    /** The last server search failed; the screen says so with Thunderbird's own string. */
+    val serverSearchFailed: Boolean = false,
 ) {
     val searchAllFolders: Boolean get() = searchScope != CachedSearchScope.FOLDER
     override fun toString(): String = "LiveMailState(redacted)"
@@ -122,6 +126,9 @@ internal sealed interface LiveMailEvent {
     data class Search(val query: String) : LiveMailEvent {
         override fun toString(): String = "Search(redacted)"
     }
+
+    /** Thunderbird's "Search on server" for the open query, read-only: it stores the matches and lists them. */
+    data object SearchOnServer : LiveMailEvent
     data class SearchScope(val scope: CachedSearchScope) : LiveMailEvent
     data class OpenSearchResult(val hit: CachedMailHit) : LiveMailEvent
     data class OpenMessage(val uid: String) : LiveMailEvent
@@ -229,6 +236,8 @@ internal class LiveMailViewModel(
             }
 
             LiveMailEvent.Refresh -> load(current, network = true)
+
+            LiveMailEvent.SearchOnServer -> if (current.canSearchOnServer()) load(current, action = event)
 
             LiveMailEvent.Download -> load(current, uid = current.content?.summary?.id, download = true)
 
@@ -378,7 +387,8 @@ internal class LiveMailViewModel(
     }
 
     private fun usesTransport(network: Boolean, download: Boolean, action: LiveMailEvent?) =
-        network || download || action == LiveMailEvent.SyncQueuedFlags || action.isRefile() ||
+        network || download || action == LiveMailEvent.SearchOnServer || action == LiveMailEvent.SyncQueuedFlags ||
+            action.isRefile() ||
             action == LiveMailEvent.EmptyFolder
 
     /** Shows the result of [action]; a change that asks to return to the list also closes the open message. */
@@ -408,6 +418,7 @@ internal class LiveMailViewModel(
             canCancel = operation != null,
             cancelling = false,
             notice = null,
+            serverSearchFailed = false,
             passwordRejected = null,
         )
         if (action.isLocalMailWrite()) localWriteFailed = false
@@ -442,9 +453,13 @@ internal class LiveMailViewModel(
                         "Cancelled. Cached mail is retained."
                     } else if (rejected != null) {
                         PASSWORD_REJECTED_NOTICE
+                    } else if (action == LiveMailEvent.SearchOnServer) {
+                        null
                     } else {
                         failureNotice(action)
                     },
+                    serverSearchFailed = action == LiveMailEvent.SearchOnServer &&
+                        operation?.cancellationRequested != true && rejected == null,
                     passwordRejected = rejected.takeIf { operation?.cancellationRequested != true },
                 )
             } finally {
@@ -528,6 +543,16 @@ internal class LiveMailViewModel(
         if (action is LiveMailEvent.Sort) sortPreferences?.save(action.sort, initial.sortContext())
         if (action == LiveMailEvent.ConfirmDiscard) repository.discardFlags(account)
         if (network) refreshFromServer(account, initial, action, checkNotNull(operation))
+        if (action == LiveMailEvent.SearchOnServer) {
+            rejectingPassword(account) {
+                repository.searchOnServer(
+                    account,
+                    checkNotNull(initial.folder).id,
+                    initial.query,
+                    checkNotNull(operation),
+                )
+            }
+        }
         if (download && uid != null) {
             repository.download(account, checkNotNull(initial.folder).id, uid, checkNotNull(operation))
         }
@@ -647,6 +672,8 @@ internal class LiveMailViewModel(
                 repository.pendingFlags(account)
             },
             folder = folder,
+            serverSearch = repository.canSearchOnServer(account),
+            serverSearchFailed = false,
             messages = if (initial.searchAllFolders) {
                 emptyList()
             } else {
@@ -705,6 +732,11 @@ private fun failureNotice(action: LiveMailEvent?): String = if (action is LiveMa
 } else {
     "Unable to complete the operation. Cached mail is retained. Check connection and account settings."
 }
+
+/** The server search runs on one folder's typed query, never on a message, a thread or a cross-folder search. */
+private fun LiveMailState.canSearchOnServer(): Boolean =
+    serverSearch && folder != null && content == null && !searchAllFolders && thread == null && query.isNotBlank() &&
+        !busy
 
 private fun LiveMailState.searchingFor(action: LiveMailEvent?): Boolean =
     action !is LiveMailEvent.Source && (query.isNotBlank() || searchAllFolders)

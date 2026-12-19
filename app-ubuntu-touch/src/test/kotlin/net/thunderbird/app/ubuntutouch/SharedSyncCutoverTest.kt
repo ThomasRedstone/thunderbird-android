@@ -409,6 +409,91 @@ class SharedSyncCutoverTest {
     }
 
     @Test
+    fun `server search stores the matches the cache lacked and lists them with the local search`() {
+        deliver("Alpha needle", "Held already")
+        deliver("Unrelated", "Nothing")
+        val testSubject = repository(engine())
+        testSubject.refresh(account.id, "INBOX")
+        deliver("Beta needle", "Only on the server")
+        assertThat(testSubject.canSearchOnServer(account.id)).isTrue()
+        assertThat(
+            testSubject.search(account.id, "INBOX", "needle") {
+            }.map { it.subject },
+        ).isEqualTo(listOf("Alpha needle"))
+
+        testSubject.searchOnServer(account.id, "INBOX", "needle", MailOperation())
+
+        val found = testSubject.search(account.id, "INBOX", "needle") {}.map { it.subject }
+        assertThat(found.toSet()).isEqualTo(setOf("Alpha needle", "Beta needle"))
+    }
+
+    @Test
+    fun `server search is read only on the server and queues nothing`() {
+        deliver("Alpha needle", "Held already")
+        val testSubject = repository(engine())
+        testSubject.refresh(account.id, "INBOX")
+        deliver("Beta needle", "Only on the server")
+        val before = serverState()
+
+        testSubject.searchOnServer(account.id, "INBOX", "needle", MailOperation())
+
+        assertThat(serverState()).isEqualTo(before)
+        assertThat(testSubject.pendingFlags(account.id)).isEqualTo(0)
+        val result = testSubject.syncQueuedFlags(listOf(account.id), MailOperation())
+        assertThat(result.failedFolders).isEqualTo(0)
+        assertThat(serverState()).isEqualTo(before)
+        // Opening a result may download it, as Thunderbird does; that still does not touch a flag.
+        val beta = testSubject.search(account.id, "INBOX", "Beta") {}.single()
+        testSubject.download(account.id, "INBOX", beta.id, MailOperation())
+        assertThat(testSubject.content(account.id, "INBOX", beta.id).complete).isTrue()
+        assertThat(serverState()).isEqualTo(before)
+    }
+
+    @Test
+    fun `server search reports the engine failure and leaves the cache alone`() {
+        deliver("Alpha needle", "Held already")
+        val good = repository(engine())
+        good.refresh(account.id, "INBOX")
+        val sockets = RecordingSockets(JvmTrustedSocketFactory(systemTrustManager(trustedCertificates))) {
+            throw java.io.IOException("unreachable fixture")
+        }
+        val testSubject = repository(engine(sockets))
+        failsWith<Exception> { testSubject.searchOnServer(account.id, "INBOX", "needle", MailOperation()) }
+        assertThat(
+            testSubject.search(account.id, "INBOX", "needle") {
+            }.map { it.subject },
+        ).isEqualTo(listOf("Alpha needle"))
+        assertThat(testSubject.pendingFlags(account.id)).isEqualTo(0)
+    }
+
+    @Test
+    fun `server search is not offered without the shared engine`() {
+        val testSubject = repository(null)
+        assertThat(testSubject.canSearchOnServer(account.id)).isFalse()
+        failsWith<UnsupportedOperationException> {
+            testSubject.searchOnServer(account.id, "INBOX", "x", MailOperation())
+        }
+    }
+
+    /** Every folder of the server with each message's subject and flags: what a read-only search must not change. */
+    private fun serverState(): List<String> {
+        val state = mutableListOf<String>()
+        withOracleStore { store ->
+            store.defaultFolder.list("*").map { it.fullName }.sorted().forEach { name ->
+                val folder = store.getFolder(name)
+                if (folder.type and jakarta.mail.Folder.HOLDS_MESSAGES == 0) return@forEach
+                folder.open(jakarta.mail.Folder.READ_ONLY)
+                try {
+                    folder.messages.forEach { state += "$name|${it.subject}|${it.flags}" }
+                } finally {
+                    folder.close(false)
+                }
+            }
+        }
+        return state
+    }
+
+    @Test
     fun `the old journals are handed to the controller exactly once`() {
         deliver("Journaled", "Body")
         deliver("Moved", "Body")

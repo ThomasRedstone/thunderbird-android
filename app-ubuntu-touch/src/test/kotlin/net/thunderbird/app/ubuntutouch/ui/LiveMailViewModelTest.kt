@@ -123,6 +123,58 @@ class LiveMailViewModelTest {
     }
 
     @Test
+    fun `search on server runs only for a typed folder query and lists the stored matches`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            val manager = manager(database)
+            val repository = FakeLiveMailRepository()
+            val testSubject = LiveMailViewModel(manager, repository, backgroundScope)
+            testSubject.event(LiveMailEvent.OpenAccount(manager.findAll().single().id))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenFolder(repository.folder))
+            testSubject.state.first { !it.busy }
+
+            testSubject.event(LiveMailEvent.SearchOnServer)
+            assertThat(repository.serverSearches).isEqualTo(emptyList())
+
+            testSubject.event(LiveMailEvent.Search("Fixture"))
+            testSubject.state.first { !it.busy }
+            assertThat(testSubject.state.value.serverSearch).isTrue()
+            testSubject.event(LiveMailEvent.SearchOnServer)
+            val shown = testSubject.state.first { !it.busy }
+
+            assertThat(repository.serverSearches).isEqualTo(listOf("INBOX:Fixture"))
+            assertThat(shown.query).isEqualTo("Fixture")
+            assertThat(shown.serverSearchFailed).isFalse()
+            assertThat(shown.messages.map { it.id }).isEqualTo(listOf("1"))
+        }
+    }
+
+    @Test
+    fun `a failed search on server says so with Thunderbirds own string and keeps the cache`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            val manager = manager(database)
+            val repository = FakeLiveMailRepository().apply { failServerSearch = true }
+            val testSubject = LiveMailViewModel(manager, repository, backgroundScope)
+            testSubject.event(LiveMailEvent.OpenAccount(manager.findAll().single().id))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenFolder(repository.folder))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.Search("Fixture"))
+            testSubject.state.first { !it.busy }
+
+            testSubject.event(LiveMailEvent.SearchOnServer)
+            val shown = testSubject.state.first { !it.busy }
+
+            assertThat(shown.serverSearchFailed).isTrue()
+            assertThat(shown.notice).isNull()
+            assertThat(shown.query).isEqualTo("Fixture")
+            assertThat(shown.messages.map { it.id }).isEqualTo(listOf("1"))
+            testSubject.event(LiveMailEvent.Search("Fixture"))
+            assertThat(testSubject.state.first { !it.busy }.serverSearchFailed).isFalse()
+        }
+    }
+
+    @Test
     fun `cached navigation is offline and failed refresh preserves readable mail`() = runTest {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val manager = manager(database)
@@ -540,6 +592,14 @@ private class FakeLiveMailRepository : LiveMailRepository {
     override fun refresh(account: AccountId, folder: String?) {
         refreshes++
         error("sensitive-server-response")
+    }
+    var serverSearchable = true
+    var failServerSearch = false
+    val serverSearches = mutableListOf<String>()
+    override fun canSearchOnServer(account: AccountId) = serverSearchable
+    override fun searchOnServer(account: AccountId, folder: String, query: String, operation: MailOperation) {
+        serverSearches += "$folder:$query"
+        if (failServerSearch) error("sensitive-server-response")
     }
     override fun download(account: AccountId, folder: String, uid: String) {
         downloaded = true

@@ -628,6 +628,28 @@ internal class UtSharedSync(
             failure?.let { throw it }
         }
 
+        /**
+         * Thunderbird's "Search on server": the engine's own searchRemoteMessages asks the server (IMAP SEARCH, which
+         * leaves every flag and folder as it is), stores the matches it did not hold as messages of [folder] and
+         * fetches their structure. Throws the engine's failure text; the matches are then read from the store.
+         */
+        fun searchRemote(folder: String, query: String) {
+            ensureActive()
+            val folderId = checkNotNull(stores.get(id).getFolderId(folder)) { "Folder absent from cache" }
+            var failure: String? = null
+            var failed = false
+            val listener = messagingListener("UtSharedSync remote search") { method, args ->
+                if (method == "remoteSearchFailed") {
+                    failed = true
+                    failure = args.getOrNull(1) as? String
+                }
+            }
+            controller.searchRemoteMessagesSynchronous(id, folderId, query, null, null, listener)
+            // A cancelled or retired operation reports that, not the connection error its closed sockets caused.
+            ensureActive()
+            if (failed) throw RemoteSearchFailedException(failure)
+        }
+
         override fun close() {
             connections.active.remove(id, active)
             backends.removeBackend(id)
@@ -957,6 +979,9 @@ internal fun utSharedSyncDiModule() = module {
         )
     } onClose { it?.close() }
 }
+
+/** The engine's remote search failed; [reason] is its message, which may name the server, so it is never shown. */
+internal class RemoteSearchFailedException(reason: String?) : java.io.IOException(reason ?: "Remote search failed")
 
 /** A [MessagingListener] that reports each callback's name and arguments to [handle] and ignores the rest. */
 private fun messagingListener(description: String, handle: (method: String, args: Array<Any?>) -> Unit) =

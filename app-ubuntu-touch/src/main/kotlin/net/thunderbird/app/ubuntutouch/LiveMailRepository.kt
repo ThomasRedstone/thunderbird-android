@@ -115,6 +115,13 @@ internal interface LiveMailRepository {
     /** The messages of [folder] matching [query]; blank lists them all. Stores run Thunderbird's own quick search. */
     fun search(account: AccountId, folder: String, query: String, checkActive: () -> Unit): List<MailSummary> =
         searchCachedMail(this, account, folder, query, checkActive)
+
+    /** Whether [account] can ask its server to search, as Thunderbird's "Search on server" does. */
+    fun canSearchOnServer(account: AccountId): Boolean = false
+
+    /** Thunderbird's remote search: stores the server's matches in [folder], where [search] then lists them. */
+    fun searchOnServer(account: AccountId, folder: String, query: String, operation: MailOperation): Unit =
+        throw UnsupportedOperationException("Server search is not available")
     fun content(account: AccountId, folder: String, uid: String): MailContent
     fun refresh(account: AccountId, folder: String?)
     fun refresh(account: AccountId, folder: String?, operation: MailOperation) = refresh(account, folder)
@@ -444,6 +451,14 @@ internal class PersistentLiveMailRepository(
             refresh(account, folder, active)
             actions.list(account).none { it.folder == folder }
         }
+
+    override fun canSearchOnServer(account: AccountId): Boolean = shared != null
+
+    override fun searchOnServer(account: AccountId, folder: String, query: String, operation: MailOperation) {
+        require(query.isNotBlank() && query.length <= MAX_SEARCH_LENGTH) { "Search text is not valid" }
+        val engine = engine(account) ?: throw UnsupportedOperationException("Server search needs the shared engine")
+        engine.begin(account, operation).use { it.searchRemote(folder, query.trim()) }
+    }
 
     override fun download(account: AccountId, folder: String, uid: String) =
         download(account, folder, uid, MailOperation())

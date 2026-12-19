@@ -102,6 +102,23 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
     }
 
     @Test
+    fun `search on server is offered for a typed query and reports a failure with Thunderbirds string`() = runComposeTest {
+        var event: LiveMailEvent? = null
+        val state = LiveMailState(
+            emptyList(),
+            account = AccountIdFactory.create(),
+            folder = MailFolder("INBOX", "Inbox"),
+            query = "needle",
+            serverSearch = true,
+            serverSearchFailed = true,
+        )
+        setContent { ThunderbirdBoltTheme { LiveMailScreen(state) { event = it } } }
+        onNodeWithText("Remote search failed").assertIsDisplayed()
+        onNodeWithTag("mail-search-on-server").performClick()
+        assertThat(event).isEqualTo(LiveMailEvent.SearchOnServer)
+    }
+
+    @Test
     fun `cancel requests teardown but keeps navigation disabled until the worker settles`() = runComposeTest {
         val state = mutableStateOf(
             LiveMailState(

@@ -80,6 +80,14 @@ Tests: `ReaderRecipientsTest` (commonTest, run by `:feature:mail:message:reader:
 - `ReaderCryptoStatus` is the status model of `MessageCryptoDisplayStatus` without resource ids (tone, enabled, key flags). Android keeps the enum with its resources and OpenPGP mapping and delegates `hasAssociatedKey` and `isUnknownKey`; a test keeps the names in step. UT has no OpenPGP, so it never shows the chip.
 - `ReaderRemoteContent` is the show-pictures prompt state (Undecided, Allowed, Blocked). The reader page shows "Show pictures / Keep blocked" when the message has remote pictures. UT passes the answer to the Qt helper through `MessageHtmlDocument.remoteImages`: Allowed starts it with `--remote-images`, Blocked drops `--has-remote-images` so the helper offers nothing, Undecided keeps the helper's own button. HTML rendering and blocking are unchanged. Android keeps its own remote-content bar.
 
+## Also moved (sixth round: display settings and refile actions)
+
+- Fixed-width font: the Thunderbird setting `isUseMessageViewFixedWidthFont` (key `messageViewFixedWidthFont` in the UT file) is now stored and shown on the shared settings screen. Plain-text bodies that UT renders in the Qt viewer go through `HtmlProcessorFactory` with `HtmlSettings.useFixedWidthFont`, so the `<pre>` gets Thunderbird's `font-family: monospace` rule; `MessageBodyHtml` reads the setting at each render. The cached-text reader page draws the plain body in a monospace font when it is set.
+- Auto-fit width stays hidden. Android implements it as `WebSettings.loadWithOverviewMode`; the Qt web viewer runs with JavaScript off and has no overview or zoom setting, so there is nothing to honour it with.
+- Reader menu: `ReaderMessageMenu.kt` (commonMain) holds Thunderbird's `message_view_option_menu` split: delete, mark read/unread, archive and move in that order, with only delete in the bar by default and archive and move behind "More" (Thunderbird's refile submenu). It also holds the `MessageViewFragment.onDelete` rule for asking first (confirm delete, or confirm delete starred on a starred message). `MessageReaderPage` draws the bar and overflow and reports Delete, Archive and Move page actions. Star stays in "Message actions", copy and spam are not offered.
+- UT adapters: `LiveMailEvent.RefileOpen` files the open message through the same `repository.refile` and `BulkRefile` move journal as the list's selection bar (no new sync path), then returns to the folder. Move uses the shared `ChooseFolderScreen` through `MoveTargetPicker`; delete asks with the list's `MessageListDeleteConfirmationDialog`. Targets follow the list's rules (not the open folder, not a folder never synced).
+- Which refile actions sit in the bar is Thunderbird's `isMessageViewDeleteActionVisible` family. The shared settings screen has no row for it yet, so UT uses Thunderbird's defaults and the row stays hidden.
+
 ## Not done
 
 - Identity matching in UT is by account address only; UT has no contact names.
@@ -87,5 +95,6 @@ Tests: `ReaderRecipientsTest` (commonTest, run by `:feature:mail:message:reader:
 
 ## Remaining steps, in order
 
+0. A shared settings row for the reader's visible refile actions, then pass the stored choice to `readerMenu`.
 1. Multi-identity names and contact lookup behind an interface.
 

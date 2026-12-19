@@ -23,9 +23,10 @@ const val MESSAGE_LIST_SELECTION_STAR_TEST_TAG = "MessageListSelectionBar_Star"
 const val MESSAGE_LIST_SELECTION_DELETE_TEST_TAG = "MessageListSelectionBar_Delete"
 const val MESSAGE_LIST_SELECTION_ARCHIVE_TEST_TAG = "MessageListSelectionBar_Archive"
 const val MESSAGE_LIST_SELECTION_MOVE_TEST_TAG = "MessageListSelectionBar_Move"
+const val MESSAGE_LIST_SELECTION_SPAM_TEST_TAG = "MessageListSelectionBar_Spam"
 
 /** Bulk actions of Thunderbird's message selection toolbar that a host may offer beyond read/unread and star. */
-enum class MessageListSelectionAction { Delete, Archive, Move }
+enum class MessageListSelectionAction { Delete, Archive, Move, Spam }
 
 /** Accessible text for the selection bar; hosts pass their localised strings. */
 data class MessageListSelectionLabels(
@@ -38,6 +39,7 @@ data class MessageListSelectionLabels(
     val delete: String = "Delete",
     val archive: String = "Archive",
     val move: String = "Move",
+    val spam: String = "Spam",
     val selected: (Int) -> String = { count -> "$count selected" },
 )
 
@@ -63,6 +65,7 @@ fun selectionActionEvent(action: MessageListSelectionAction, selected: List<Mess
         when (action) {
             MessageListSelectionAction.Delete -> RefileEvent.DeleteMessages(selected)
             MessageListSelectionAction.Archive -> RefileEvent.ArchiveMessages(selected)
+            MessageListSelectionAction.Spam -> RefileEvent.SpamMessages(selected)
             MessageListSelectionAction.Move -> null
         }
     }
@@ -151,6 +154,15 @@ private fun FilingButtons(
                 contentDescription = labels.archive,
                 enabled = hasSelection,
                 modifier = Modifier.testTag(MESSAGE_LIST_SELECTION_ARCHIVE_TEST_TAG),
+            )
+        }
+        if (MessageListSelectionAction.Spam in available) {
+            ButtonIcon(
+                onClick = { onFile(MessageListSelectionAction.Spam) },
+                imageVector = Icons.Outlined.Report,
+                contentDescription = labels.spam,
+                enabled = hasSelection,
+                modifier = Modifier.testTag(MESSAGE_LIST_SELECTION_SPAM_TEST_TAG),
             )
         }
         if (MessageListSelectionAction.Delete in available) {

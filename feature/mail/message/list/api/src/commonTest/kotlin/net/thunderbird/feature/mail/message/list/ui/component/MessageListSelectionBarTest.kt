@@ -64,6 +64,8 @@ class MessageListSelectionBarTest : ComposeUiTestHarness() {
             .isEqualTo(RefileEvent.DeleteMessages(listOf(read)))
         assertThat(selectionActionEvent(MessageListSelectionAction.Archive, listOf(read)))
             .isEqualTo(RefileEvent.ArchiveMessages(listOf(read)))
+        assertThat(selectionActionEvent(MessageListSelectionAction.Spam, listOf(read)))
+            .isEqualTo(RefileEvent.SpamMessages(listOf(read)))
     }
 
     @Test

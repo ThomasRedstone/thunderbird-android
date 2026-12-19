@@ -97,6 +97,16 @@ internal fun handleLocalMailAction(
             true
         }
 
+        event == LiveMailEvent.MarkAllRead -> {
+            if (current.canMarkAllRead()) apply()
+            true
+        }
+
+        event == LiveMailEvent.EmptyFolder -> {
+            if (current.emptyKind() != null) apply()
+            true
+        }
+
         event is LiveMailEvent.Selection -> {
             handleSelectionAction(event.action, current, publish, apply)
             true
@@ -142,6 +152,9 @@ internal fun LiveMailState.refileTarget(action: MailSelectionAction.Refile): Str
     RefileKind.DELETE -> trashFolder
 
     RefileKind.ARCHIVE -> archiveFolder
+
+    // Only a Spam folder this connection has synced can take a message, as in the folder picker.
+    RefileKind.SPAM -> spamFolder?.takeIf { it !in moveBlocked }
 
     RefileKind.MOVE -> action.target?.takeIf { target ->
         folders.any { it.id == target } && target !in moveBlocked

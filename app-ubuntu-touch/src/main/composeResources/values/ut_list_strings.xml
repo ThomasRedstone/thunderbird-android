@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- UT-owned: Thunderbird's plural (dialog_confirm_delete_messages) cannot be synced by sync-thunderbird-strings.mjs. English only. -->
+<!-- UT-owned: Thunderbird's plurals (dialog_confirm_delete_messages, dialog_confirm_spam_message) cannot be synced by sync-thunderbird-strings.mjs. English only. -->
 <resources>
     <string name="ut_confirm_delete_many">Do you really want to delete %1$d messages?</string>
+    <string name="ut_confirm_spam_one">Do you really want to move this message to the spam folder?</string>
+    <string name="ut_confirm_spam_many">Do you really want to move %1$d messages to the spam folder?</string>
 </resources>

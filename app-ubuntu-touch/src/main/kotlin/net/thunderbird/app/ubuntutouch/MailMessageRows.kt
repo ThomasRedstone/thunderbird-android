@@ -40,6 +40,8 @@ internal fun MailMessageRows(
                 onMoveTo = { target ->
                     onEvent(LiveMailEvent.Selection(MailSelectionAction.Refile(RefileKind.MOVE, target)))
                 },
+                folderActions = if (state.selection.active) FolderActions() else state.folderActions(),
+                onFolderAction = onEvent,
             )
         }
     } else {

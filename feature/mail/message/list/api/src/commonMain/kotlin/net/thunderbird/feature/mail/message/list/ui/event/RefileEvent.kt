@@ -31,6 +31,15 @@ sealed interface RefileEvent : MessageListEvent.UserEvent {
     }
 
     /**
+     * Event to report one or more messages as spam: they are moved to the account's Spam folder.
+     *
+     * @param messages The list of [MessageItemUi] to be reported.
+     */
+    data class SpamMessages(val messages: List<MessageItemUi>) : RefileEvent {
+        constructor(message: MessageItemUi) : this(messages = listOf(message))
+    }
+
+    /**
      * Event to move one or more messages to a different folder.
      *
      * @param messages The list of [MessageItemUi]s to be moved.

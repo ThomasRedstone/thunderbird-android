@@ -95,8 +95,8 @@ internal class UtDisplayInboxSettingsPreferenceManager(
 }
 
 /**
- * Thunderbird's interaction settings manager over the same file. The delete confirmations are stored under their
- * original keys; everything else reads as Thunderbird's default and is not stored.
+ * Thunderbird's interaction settings manager over the same file. The delete, spam and mark all read confirmations are
+ * stored under their original keys; everything else reads as Thunderbird's default and is not stored.
  */
 internal class UtInteractionSettingsPreferenceManager(
     private val preferences: UtGeneralPreferences,
@@ -106,6 +106,8 @@ internal class UtInteractionSettingsPreferenceManager(
             preferences.messageList.value.copy(
                 confirmDelete = config.isConfirmDelete,
                 confirmDeleteStarred = config.isConfirmDeleteStarred,
+                confirmSpam = config.isConfirmSpam,
+                confirmMarkAllRead = config.isConfirmMarkAllRead,
             ),
         )
     }

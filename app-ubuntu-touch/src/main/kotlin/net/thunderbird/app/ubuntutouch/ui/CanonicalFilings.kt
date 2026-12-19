@@ -11,17 +11,20 @@ import net.thunderbird.app.ubuntutouch.MailFolder
 import net.thunderbird.feature.mail.folder.picker.FolderChoice
 import net.thunderbird.feature.mail.folder.picker.ui.ChooseFolderScreen
 import net.thunderbird.feature.mail.message.list.ui.component.organism.MessageListSelectionAction
+import net.thunderbird.feature.mail.message.list.ui.confirmation.canReportSpam
 
 /** What the open folder lets the selection bar and swipes do, and the folders a bulk move can pick. */
 internal data class CanonicalFilings(
     val archive: Boolean = false,
     val delete: Boolean = false,
+    val spam: Boolean = false,
     val targets: ImmutableList<MailFolder> = persistentListOf(),
     val picking: Boolean = false,
 ) {
     fun actions(): ImmutableSet<MessageListSelectionAction> = buildSet {
         if (archive) add(MessageListSelectionAction.Archive)
         if (delete) add(MessageListSelectionAction.Delete)
+        if (spam) add(MessageListSelectionAction.Spam)
         if (targets.isNotEmpty()) add(MessageListSelectionAction.Move)
     }.toImmutableSet()
 }
@@ -52,6 +55,7 @@ internal fun LiveMailState.canonicalFilings(): CanonicalFilings {
     return CanonicalFilings(
         archive = archiveFolder != null && archiveFolder != open,
         delete = trashFolder != null && trashFolder != open,
+        spam = canReportSpam(open, spamFolder) && spamFolder !in moveBlocked,
         targets = folders.filter { it.id != open && it.id !in moveBlocked }.toImmutableList(),
         picking = selection.choosingMove,
     )

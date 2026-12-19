@@ -15,10 +15,14 @@ private val BaseSwipeActions = setOf(
     SwipeAction.ToggleStar,
 )
 
-/** What filing the open folder allows: archive needs an archive folder, delete a Trash folder, move another folder. */
+/**
+ * What filing the open folder allows: archive needs an archive folder, delete a Trash folder, spam a Spam folder,
+ * move another folder.
+ */
 internal data class UtSwipeFilings(
     val archive: Boolean = false,
     val delete: Boolean = false,
+    val spam: Boolean = false,
     val move: Boolean = false,
 )
 
@@ -42,6 +46,7 @@ internal fun utSwipeActions(
     val allowed = BaseSwipeActions + setOfNotNull(
         SwipeAction.Archive.takeIf { filings.archive },
         SwipeAction.Delete.takeIf { filings.delete },
+        SwipeAction.Spam.takeIf { filings.spam },
         SwipeAction.Move.takeIf { filings.move },
     )
     fun SwipeAction.orNone() = if (this in allowed) this else SwipeAction.None

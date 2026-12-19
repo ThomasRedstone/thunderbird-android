@@ -138,6 +138,7 @@ internal class ForegroundMailSessionFactory(
     )
 }
 
+@Suppress("TooManyFunctions") // One owner for the foreground session's server operations.
 internal class ForegroundMailSession(
     private val backend: ImapBackend,
     private val imap: ImapStore,
@@ -185,6 +186,29 @@ internal class ForegroundMailSession(
             } finally {
                 target.close()
             }
+        }
+    }
+
+    /**
+     * Deletes every message of [folder] (Thunderbird's Empty Trash and Empty Spam), only while the server mailbox is
+     * still the generation the cache was read from, and only inside the account handoff that guards other writes.
+     */
+    fun emptyFolder(folder: String, uidValidity: Long) {
+        resources.ensureActive()
+        operation?.ensureActive()
+        val remote = imap.getFolder(folder)
+        try {
+            remote.open(OpenMode.READ_WRITE)
+            check(remote.getUidValidity() == uidValidity) { "Mailbox changed; sync before emptying" }
+        } finally {
+            remote.close()
+        }
+        handoff.authorize {
+            resources.ensureActive()
+            operation?.ensureActive()
+            backend.deleteAllMessages(folder)
+            // UT never expunges on its own; emptying a folder means the messages are gone, as the user was told.
+            backend.expunge(folder)
         }
     }
 

@@ -4,9 +4,11 @@
     <string name="ut_action_add_account">Hesab əlavə et</string>
     <string name="ut_action_back">Geri</string>
     <string name="ut_action_cancel">Ləğv et</string>
+    <string name="ut_action_empty_trash">Zibil qutusunu boşalt</string>
     <string name="ut_action_mark_unread">Oxunmamış olaraq işarələ</string>
     <string name="ut_action_remove_account">Hesabı sil</string>
     <string name="ut_action_remove_star">Ulduzu sil</string>
     <string name="ut_action_search">Axtar</string>
+    <string name="ut_action_spam">Spam</string>
     <string name="ut_title_accounts">Hesablar</string>
 </resources>

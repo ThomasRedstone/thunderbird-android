@@ -9,6 +9,8 @@ import net.thunderbird.core.preference.display.visualSettings.message.list.Messa
 import net.thunderbird.core.preference.display.visualSettings.message.list.UiDensity
 import net.thunderbird.core.preference.interaction.INTERACTION_SETTINGS_DEFAULT_CONFIRM_DELETE
 import net.thunderbird.core.preference.interaction.INTERACTION_SETTINGS_DEFAULT_CONFIRM_DELETE_STARRED
+import net.thunderbird.core.preference.interaction.INTERACTION_SETTINGS_DEFAULT_CONFIRM_MARK_ALL_READ
+import net.thunderbird.core.preference.interaction.INTERACTION_SETTINGS_DEFAULT_CONFIRM_SPAM
 import net.thunderbird.core.preference.interaction.InteractionSettings
 
 /**
@@ -33,10 +35,14 @@ internal data class UtMessageListSettings(
     val backgroundAsUnreadIndicator: Boolean = MESSAGE_LIST_SETTINGS_DEFAULT_IS_USE_BACKGROUND_AS_INDICATOR,
     /** Thunderbird's `isUseMessageViewFixedWidthFont`: the reader draws message bodies in a monospace font. */
     val fixedWidthFont: Boolean = DISPLAY_SETTINGS_DEFAULT_IS_USE_MESSAGE_VIEW_FIXED_WIDTH_FONT,
+    val confirmSpam: Boolean = INTERACTION_SETTINGS_DEFAULT_CONFIRM_SPAM,
+    val confirmMarkAllRead: Boolean = INTERACTION_SETTINGS_DEFAULT_CONFIRM_MARK_ALL_READ,
 )
 
 /** Thunderbird's interaction settings with the delete confirmations this client stores; the rest are defaults. */
 internal fun UtMessageListSettings.toInteractionSettings() = InteractionSettings(
     isConfirmDelete = confirmDelete,
     isConfirmDeleteStarred = confirmDeleteStarred,
+    isConfirmSpam = confirmSpam,
+    isConfirmMarkAllRead = confirmMarkAllRead,
 )

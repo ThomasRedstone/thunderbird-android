@@ -3,15 +3,26 @@
 <resources>
     <string name="ut_action_add_account">புது கணக்கு</string>
     <string name="ut_action_cancel">வேண்டாம்</string>
+    <string name="ut_action_empty_spam">வெற்று ச்பேம்</string>
+    <string name="ut_action_empty_trash">குப்பை கழி</string>
+    <string name="ut_action_mark_all_read">எல்லா வாசிப்பையும் குறிக்கவும்</string>
     <string name="ut_action_mark_read">குறி படித்தது</string>
     <string name="ut_action_mark_unread">படித்ததாக குறி</string>
     <string name="ut_action_remove_account">கணக்கு நீக்கு</string>
     <string name="ut_action_remove_star">நட்சத்திரம் கழி</string>
     <string name="ut_action_search">தேடு</string>
+    <string name="ut_action_spam">பயனற்றது</string>
     <string name="ut_confirm_delete_no">இல்லை</string>
     <string name="ut_confirm_delete_one">இந்த செய்தியை நீக்க விரும்புகிறீர்களா?</string>
     <string name="ut_confirm_delete_title">நீக்குதலை உறுதிப்படுத்தவும்</string>
     <string name="ut_confirm_delete_yes">ஆம்</string>
+    <string name="ut_confirm_empty_spam_message">ச்பேம் கோப்புறையை வெறுமை செய்ய விரும்புகிறீர்களா?</string>
+    <string name="ut_confirm_empty_spam_title">வெற்று ச்பேம் உறுதிப்படுத்தவும்</string>
+    <string name="ut_confirm_empty_trash_message">குப்பை கோப்புறையை வெறுமை செய்ய விரும்புகிறீர்களா?</string>
+    <string name="ut_confirm_empty_trash_title">வெற்று குப்பைகளை உறுதிப்படுத்தவும்</string>
+    <string name="ut_confirm_mark_all_read_message">எல்லா செய்திகளையும் படிக்க விரும்புகிறீர்களா?</string>
+    <string name="ut_confirm_mark_all_read_title">அனைத்தையும் படித்தபடி உறுதிப்படுத்தவும்</string>
+    <string name="ut_confirm_spam_title">ச்பேம் கோப்புறைக்கு நகர்வதை உறுதிப்படுத்தவும்</string>
     <string name="ut_label_signature">கையொப்பம்</string>
     <string name="ut_lock_screen_app_name">பயன்பாட்டு பெயர்</string>
     <string name="ut_lock_screen_everything">திரை திறக்கப்படும் போது</string>

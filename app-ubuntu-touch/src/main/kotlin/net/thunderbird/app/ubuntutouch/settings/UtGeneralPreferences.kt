@@ -67,6 +67,8 @@ internal class UtGeneralPreferences(private val path: Path) {
                 SHOW_CORRESPONDENT_NAMES_KEY to value.showCorrespondentNames.toString(),
                 BACKGROUND_UNREAD_KEY to value.backgroundAsUnreadIndicator.toString(),
                 FIXED_WIDTH_FONT_KEY to value.fixedWidthFont.toString(),
+                CONFIRM_SPAM_KEY to value.confirmSpam.toString(),
+                CONFIRM_MARK_ALL_READ_KEY to value.confirmMarkAllRead.toString(),
             ),
         )
         mutableMessageList.value = value
@@ -128,6 +130,9 @@ internal class UtGeneralPreferences(private val path: Path) {
             backgroundAsUnreadIndicator = values[BACKGROUND_UNREAD_KEY]?.toBooleanStrictOrNull()
                 ?: defaults.backgroundAsUnreadIndicator,
             fixedWidthFont = values[FIXED_WIDTH_FONT_KEY]?.toBooleanStrictOrNull() ?: defaults.fixedWidthFont,
+            confirmSpam = values[CONFIRM_SPAM_KEY]?.toBooleanStrictOrNull() ?: defaults.confirmSpam,
+            confirmMarkAllRead = values[CONFIRM_MARK_ALL_READ_KEY]?.toBooleanStrictOrNull()
+                ?: defaults.confirmMarkAllRead,
         )
     }
 
@@ -170,6 +175,8 @@ internal class UtGeneralPreferences(private val path: Path) {
         const val CONFIRM_DELETE_KEY = "confirmDelete"
         const val CONFIRM_DELETE_STARRED_KEY = "confirmDeleteStarred"
         const val FIXED_WIDTH_FONT_KEY = "messageViewFixedWidthFont"
+        const val CONFIRM_SPAM_KEY = "confirmSpam"
+        const val CONFIRM_MARK_ALL_READ_KEY = "confirmMarkAllRead"
         const val SHARED_SYNC_KEY = "sharedSync"
     }
 }

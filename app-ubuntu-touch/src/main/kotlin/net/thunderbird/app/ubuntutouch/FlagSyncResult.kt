@@ -63,7 +63,7 @@ internal fun LiveMailState.withFlagSyncResult(result: FlagSyncResult?): LiveMail
 internal fun foregroundMailNotice(operation: MailOperation?, loaded: LiveMailState, action: LiveMailEvent?): String? =
     if (operation?.cancellationRequested == true) {
         "Operation stopped. Cached mail is retained."
-    } else if (action == LiveMailEvent.SyncQueuedFlags || action.isRefile()) {
+    } else if (action == LiveMailEvent.SyncQueuedFlags || action.isRefile() || action.isFolderAction()) {
         loaded.notice
     } else {
         null

@@ -76,10 +76,12 @@ class UtSharedGeneralSettingsTest {
         assertThat(ids).doesNotContain(GeneralSettingKeys.MESSAGE_LIST_SHOW_CONTACT_PICTURE)
         assertThat(ids).doesNotContain(GeneralSettingKeys.SHOW_STARRED_COUNT)
         assertThat(ids).contains("confirm_actions/delete_starred")
-        assertThat(ids).doesNotContain("confirm_actions/spam")
         assertThat(ids).contains(GeneralSettingKeys.MESSAGE_VIEW_FIXED_WIDTH_FONT)
         // The Qt viewer has no overview mode, so auto-fit width is not offered.
         assertThat(ids).doesNotContain(GeneralSettingKeys.MESSAGE_VIEW_AUTOFIT_WIDTH)
+        assertThat(ids).contains("confirm_actions/spam")
+        assertThat(ids).contains("confirm_actions/mark_all_read")
+        assertThat(ids).doesNotContain("confirm_actions/discard")
         assertThat(ids).doesNotContain(GeneralSettingKeys.LOCK_SCREEN_NOTIFICATION_VISIBILITY)
     }
 
@@ -102,6 +104,8 @@ class UtSharedGeneralSettingsTest {
         }
         change(GeneralSettingKeys.THREADED_VIEW) { (it as SettingValue.Switch).copy(value = false) }
         change("confirm_actions/delete") { (it as SettingValue.Switch).copy(value = true) }
+        change("confirm_actions/spam") { (it as SettingValue.Switch).copy(value = true) }
+        change("confirm_actions/mark_all_read") { (it as SettingValue.Switch).copy(value = false) }
 
         val reopened = UtGeneralPreferences(path)
         assertThat(reopened.theme.value).isEqualTo(AppTheme.DARK)
@@ -109,6 +113,8 @@ class UtSharedGeneralSettingsTest {
         assertThat(reopened.messageList.value.groupConversations).isFalse()
         assertThat(reopened.messageList.value.confirmDelete).isTrue()
         assertThat(reopened.messageList.value.confirmDeleteStarred).isFalse()
+        assertThat(reopened.messageList.value.confirmSpam).isTrue()
+        assertThat(reopened.messageList.value.confirmMarkAllRead).isFalse()
     }
 
     @Test

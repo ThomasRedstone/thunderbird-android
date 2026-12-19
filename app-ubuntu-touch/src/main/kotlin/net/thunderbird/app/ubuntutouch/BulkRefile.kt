@@ -2,11 +2,12 @@ package net.thunderbird.app.ubuntutouch
 
 /**
  * What a bulk filing does with the selected messages, as in Thunderbird's selection toolbar: delete files them in
- * the account's Trash folder, archive in its Archive folder, move in a folder the user picks.
+ * the account's Trash folder, archive in its Archive folder, spam in its Spam folder, move in a folder the user picks.
  */
 internal enum class RefileKind(val role: MailFolderRole?, val title: String) {
     DELETE(MailFolderRole.TRASH, "Deleted"),
     ARCHIVE(MailFolderRole.ARCHIVE, "Archived"),
+    SPAM(MailFolderRole.SPAM, "Reported as spam"),
     MOVE(null, "Moved"),
 }
 

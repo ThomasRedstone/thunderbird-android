@@ -3,15 +3,23 @@
 <resources>
     <string name="ut_action_add_account">Pievienot kontu</string>
     <string name="ut_action_cancel">Atcelt</string>
+    <string name="ut_action_empty_trash">Iztukšot miskasti</string>
+    <string name="ut_action_mark_all_read">Atzīmēt visas kā lasītas</string>
     <string name="ut_action_mark_read">Atzīmēt kā lasītu</string>
     <string name="ut_action_mark_unread">Atzīmēt kā nelasītu</string>
     <string name="ut_action_remove_account">Dzēst kontu</string>
     <string name="ut_action_remove_star">Noņemt zvaigznīti</string>
     <string name="ut_action_search">Meklēt</string>
+    <string name="ut_action_spam">Surogātpasts</string>
     <string name="ut_confirm_delete_no">Nē</string>
     <string name="ut_confirm_delete_one">Vai gribat dzēst šo ziņu?</string>
     <string name="ut_confirm_delete_title">Apstiprināt dzēšanu</string>
     <string name="ut_confirm_delete_yes">Jā</string>
+    <string name="ut_confirm_empty_trash_message">Vēlaties iztukšot Papīrkurvja mapi?</string>
+    <string name="ut_confirm_empty_trash_title">Apstiprināt Papīrkurvja iztukšošanu</string>
+    <string name="ut_confirm_mark_all_read_message">Vai apzīmēt visas ziņas kā lasītas?</string>
+    <string name="ut_confirm_mark_all_read_title">Apstiprināt, ka visas tiks apzīmētas kā lasītas</string>
+    <string name="ut_confirm_spam_title">Vai apstiprināt pārvietošanu uz Mēstuļu mapi</string>
     <string name="ut_label_signature">Paraksts</string>
     <string name="ut_lock_screen_app_name">Aplikācijas nosaukums</string>
     <string name="ut_lock_screen_everything">Tāds pats, kā kad ekrāns ir atbloķēts</string>

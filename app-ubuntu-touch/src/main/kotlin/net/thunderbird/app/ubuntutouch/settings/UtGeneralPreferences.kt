@@ -66,6 +66,7 @@ internal class UtGeneralPreferences(private val path: Path) {
                 PREVIEW_LINES_KEY to value.previewLines.toString(),
                 SHOW_CORRESPONDENT_NAMES_KEY to value.showCorrespondentNames.toString(),
                 BACKGROUND_UNREAD_KEY to value.backgroundAsUnreadIndicator.toString(),
+                FIXED_WIDTH_FONT_KEY to value.fixedWidthFont.toString(),
             ),
         )
         mutableMessageList.value = value
@@ -126,6 +127,7 @@ internal class UtGeneralPreferences(private val path: Path) {
                 ?: defaults.showCorrespondentNames,
             backgroundAsUnreadIndicator = values[BACKGROUND_UNREAD_KEY]?.toBooleanStrictOrNull()
                 ?: defaults.backgroundAsUnreadIndicator,
+            fixedWidthFont = values[FIXED_WIDTH_FONT_KEY]?.toBooleanStrictOrNull() ?: defaults.fixedWidthFont,
         )
     }
 
@@ -167,6 +169,7 @@ internal class UtGeneralPreferences(private val path: Path) {
         const val THREADED_VIEW_KEY = "isThreadedViewEnabled"
         const val CONFIRM_DELETE_KEY = "confirmDelete"
         const val CONFIRM_DELETE_STARRED_KEY = "confirmDeleteStarred"
+        const val FIXED_WIDTH_FONT_KEY = "messageViewFixedWidthFont"
         const val SHARED_SYNC_KEY = "sharedSync"
     }
 }

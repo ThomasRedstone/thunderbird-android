@@ -4,6 +4,7 @@ import net.thunderbird.core.preference.display.inboxSettings.DISPLAY_SETTINGS_DE
 import net.thunderbird.core.preference.display.visualSettings.message.list.MESSAGE_LIST_SETTINGS_DEFAULT_IS_SHOW_CORRESPONDENT_NAMES
 import net.thunderbird.core.preference.display.visualSettings.message.list.MESSAGE_LIST_SETTINGS_DEFAULT_IS_USE_BACKGROUND_AS_INDICATOR
 import net.thunderbird.core.preference.display.visualSettings.message.list.MESSAGE_LIST_SETTINGS_DEFAULT_PREVIEW_LINES
+import net.thunderbird.core.preference.display.visualSettings.DISPLAY_SETTINGS_DEFAULT_IS_USE_MESSAGE_VIEW_FIXED_WIDTH_FONT
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat
 import net.thunderbird.core.preference.display.visualSettings.message.list.UiDensity
 import net.thunderbird.core.preference.interaction.INTERACTION_SETTINGS_DEFAULT_CONFIRM_DELETE
@@ -30,6 +31,8 @@ internal data class UtMessageListSettings(
     val previewLines: Int = MESSAGE_LIST_SETTINGS_DEFAULT_PREVIEW_LINES,
     val showCorrespondentNames: Boolean = MESSAGE_LIST_SETTINGS_DEFAULT_IS_SHOW_CORRESPONDENT_NAMES,
     val backgroundAsUnreadIndicator: Boolean = MESSAGE_LIST_SETTINGS_DEFAULT_IS_USE_BACKGROUND_AS_INDICATOR,
+    /** Thunderbird's `isUseMessageViewFixedWidthFont`: the reader draws message bodies in a monospace font. */
+    val fixedWidthFont: Boolean = DISPLAY_SETTINGS_DEFAULT_IS_USE_MESSAGE_VIEW_FIXED_WIDTH_FONT,
 )
 
 /** Thunderbird's interaction settings with the delete confirmations this client stores; the rest are defaults. */

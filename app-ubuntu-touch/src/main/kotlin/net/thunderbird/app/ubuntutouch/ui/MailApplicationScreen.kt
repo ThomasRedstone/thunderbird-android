@@ -167,6 +167,7 @@ internal fun MailApplicationScreen(
                         messageListRenderer,
                         canonicalState,
                         controller.eventHandlerFor(canonicalState),
+                        messageListOptions.collectAsState().value,
                     )
                 }
             }
@@ -209,6 +210,7 @@ private fun MailboxDestination(
     messageListRenderer: MessageListContract.MessageListScreenRenderer?,
     canonicalState: MessageListState?,
     onCanonicalEvent: ((MessageListEvent) -> Unit)?,
+    readerSettings: UtMessageListSettings,
 ) {
     var saving by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf(false) }
@@ -249,6 +251,7 @@ private fun MailboxDestination(
                 messageListRenderer,
                 canonicalState,
                 onCanonicalEvent,
+                readerSettings,
             )
         }
     }
@@ -267,6 +270,7 @@ private fun MailboxContent(
     messageListRenderer: MessageListContract.MessageListScreenRenderer?,
     canonicalState: MessageListState?,
     onCanonicalEvent: ((MessageListEvent) -> Unit)?,
+    readerSettings: UtMessageListSettings,
 ) {
     val saveState = transfers.save
     MailNavigationDrawer(
@@ -310,6 +314,7 @@ private fun MailboxContent(
                     panels.move()
                 }
             },
+            readerSettings = readerSettings,
             onEvent = onEvent,
             messageListRenderer = messageListRenderer,
             canonicalState = canonicalState,

@@ -77,6 +77,9 @@ class UtSharedGeneralSettingsTest {
         assertThat(ids).doesNotContain(GeneralSettingKeys.SHOW_STARRED_COUNT)
         assertThat(ids).contains("confirm_actions/delete_starred")
         assertThat(ids).doesNotContain("confirm_actions/spam")
+        assertThat(ids).contains(GeneralSettingKeys.MESSAGE_VIEW_FIXED_WIDTH_FONT)
+        // The Qt viewer has no overview mode, so auto-fit width is not offered.
+        assertThat(ids).doesNotContain(GeneralSettingKeys.MESSAGE_VIEW_AUTOFIT_WIDTH)
         assertThat(ids).doesNotContain(GeneralSettingKeys.LOCK_SCREEN_NOTIFICATION_VISIBILITY)
     }
 
@@ -106,5 +109,19 @@ class UtSharedGeneralSettingsTest {
         assertThat(reopened.messageList.value.groupConversations).isFalse()
         assertThat(reopened.messageList.value.confirmDelete).isTrue()
         assertThat(reopened.messageList.value.confirmDeleteStarred).isFalse()
+    }
+
+    @Test
+    fun `the fixed width font is off by default and is stored under Thunderbird's key`() {
+        val preferences = UtGeneralPreferences(path)
+        assertThat(preferences.messageList.value.fixedWidthFont).isFalse()
+        val row = preferences.rows().first { it.id == GeneralSettingKeys.MESSAGE_VIEW_FIXED_WIDTH_FONT }
+        assertThat(definitions(preferences).apply((row as SettingValue.Switch).copy(value = true))).isTrue()
+
+        assertThat(Files.readString(path)).contains("messageViewFixedWidthFont=true")
+        assertThat(UtGeneralPreferences(path).messageList.value.fixedWidthFont).isTrue()
+        // The other options are left as they were.
+        assertThat(UtGeneralPreferences(path).messageList.value.copy(fixedWidthFont = false))
+            .isEqualTo(UtMessageListSettings())
     }
 }

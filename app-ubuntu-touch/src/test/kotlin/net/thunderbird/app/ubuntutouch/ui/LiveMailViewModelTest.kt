@@ -10,6 +10,7 @@ import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
 import java.util.UUID
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import net.thunderbird.app.ubuntutouch.AccountPasswords
 import net.thunderbird.app.ubuntutouch.AccountSettingsStorage
@@ -19,8 +20,11 @@ import net.thunderbird.app.ubuntutouch.LiveMailRepository
 import net.thunderbird.app.ubuntutouch.MailContent
 import net.thunderbird.app.ubuntutouch.MailDatabase
 import net.thunderbird.app.ubuntutouch.MailFolder
+import net.thunderbird.app.ubuntutouch.MailMessageKey
 import net.thunderbird.app.ubuntutouch.MailOperation
 import net.thunderbird.app.ubuntutouch.MailSummary
+import net.thunderbird.app.ubuntutouch.RefileKind
+import net.thunderbird.app.ubuntutouch.RefileResult
 import net.thunderbird.app.ubuntutouch.ResponseMode
 import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.UtMailAccount
@@ -358,6 +362,71 @@ class LiveMailViewModelTest {
         }
     }
 
+    private fun TestScope.openReader(
+        database: MailDatabase,
+        repository: FakeLiveMailRepository,
+    ): Pair<LiveMailViewModel, UtAccountManager> {
+        val accounts = manager(database)
+        val testSubject = LiveMailViewModel(accounts, repository, backgroundScope)
+        testSubject.event(LiveMailEvent.OpenAccount(accounts.findAll().single().id, folder = repository.folder))
+        return testSubject to accounts
+    }
+
+    @Test
+    fun `delete archive and move of the open message each file it with the matching target`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            val repository = FakeLiveMailRepository().apply {
+                includeArchive = true
+                roleTargets = mapOf(RefileKind.DELETE to "Trash", RefileKind.ARCHIVE to "Archive")
+            }
+            repository.extraFolders = listOf(MailFolder("Trash", "Trash"), MailFolder("Projects", "Projects"))
+            val (testSubject, accounts) = openReader(database, repository)
+            testSubject.state.first { !it.busy }
+
+            suspend fun reopenAndRefile(event: LiveMailEvent.RefileOpen): LiveMailState {
+                testSubject.event(LiveMailEvent.OpenMessage("1"))
+                testSubject.state.first { !it.busy && it.content != null }
+                testSubject.event(event)
+                return testSubject.state.first { !it.busy && it.content == null && it.notice != null }
+            }
+
+            reopenAndRefile(LiveMailEvent.RefileOpen(RefileKind.DELETE))
+            reopenAndRefile(LiveMailEvent.RefileOpen(RefileKind.ARCHIVE))
+            val moved = reopenAndRefile(LiveMailEvent.RefileOpen(RefileKind.MOVE, "Projects"))
+
+            val account = accounts.findAll().single().id
+            val key = MailMessageKey(account, "INBOX", "1")
+            assertThat(repository.refiled).isEqualTo(
+                listOf(
+                    Triple(listOf(key), "Trash", RefileKind.DELETE),
+                    Triple(listOf(key), "Archive", RefileKind.ARCHIVE),
+                    Triple(listOf(key), "Projects", RefileKind.MOVE),
+                ),
+            )
+            assertThat(moved.folder).isEqualTo(repository.folder)
+            assertThat(moved.notice).isEqualTo("Moved 1 message.")
+        }
+    }
+
+    @Test
+    fun `a message cannot be filed into the folder it is in or an unknown folder`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            val repository = FakeLiveMailRepository().apply { includeArchive = true }
+            val (testSubject, _) = openReader(database, repository)
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenMessage("1"))
+            testSubject.state.first { !it.busy && it.content != null }
+
+            testSubject.event(LiveMailEvent.RefileOpen(RefileKind.MOVE, "INBOX"))
+            testSubject.event(LiveMailEvent.RefileOpen(RefileKind.MOVE, "Nowhere"))
+            testSubject.event(LiveMailEvent.RefileOpen(RefileKind.ARCHIVE))
+            testSubject.event(LiveMailEvent.RefileOpen(RefileKind.DELETE))
+
+            assertThat(repository.refiled).isEqualTo(emptyList())
+            assertThat(testSubject.state.value.content != null).isEqualTo(true)
+        }
+    }
+
     private fun manager(database: MailDatabase): UtAccountManager {
         val settings = ServerSettings(
             "imap",
@@ -411,6 +480,15 @@ private class FakeLiveMailRepository : LiveMailRepository {
         pending++
     }
     var includeArchive = false
+    var roleTargets: Map<RefileKind, String> = emptyMap()
+    var extraFolders: List<MailFolder> = emptyList()
+    val refiled = mutableListOf<Triple<List<MailMessageKey>, String, RefileKind>>()
+    override fun refileTarget(account: AccountId, kind: RefileKind): String? = roleTargets[kind]
+    override fun refile(keys: List<MailMessageKey>, target: String, operation: MailOperation): RefileResult {
+        val kind = roleTargets.entries.firstOrNull { it.value == target }?.key ?: RefileKind.MOVE
+        refiled += Triple(keys, target, kind)
+        return RefileResult(moved = keys.size)
+    }
     var lastFlagFolder: String? = null
     var refreshes = 0
     var startupRefreshes = 0
@@ -421,7 +499,7 @@ private class FakeLiveMailRepository : LiveMailRepository {
     override fun neverChecked(account: AccountId, folder: String) = folder in neverCheckedFolders
     private var downloaded = false
     override fun folders(account: AccountId) =
-        if (includeArchive) listOf(folder, MailFolder("Archive", "Archive")) else listOf(folder)
+        (if (includeArchive) listOf(folder, MailFolder("Archive", "Archive")) else listOf(folder)) + extraFolders
     override fun messages(account: AccountId, folder: String) =
         listOf(if (folder == "Archive") summary.copy(subject = "Archived") else summary)
     override fun content(

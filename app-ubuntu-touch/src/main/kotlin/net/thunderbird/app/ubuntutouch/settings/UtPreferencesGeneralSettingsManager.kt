@@ -66,6 +66,7 @@ internal class UtPreferencesGeneralSettingsManager(
             groupConversations = inbox.isThreadedViewEnabled,
             confirmDelete = interaction.isConfirmDelete,
             confirmDeleteStarred = interaction.isConfirmDeleteStarred,
+            fixedWidthFont = config.display.visualSettings.isUseMessageViewFixedWidthFont,
         )
         if (messageList != preferences.messageList.value) preferences.setMessageList(messageList)
         val lockScreen = config.notification.lockScreenNotificationVisibility
@@ -89,6 +90,7 @@ internal class UtPreferencesGeneralSettingsManager(
                 isThreadedViewEnabled = messageList.groupConversations,
             ),
             visualSettings = DisplayVisualSettings(
+                isUseMessageViewFixedWidthFont = messageList.fixedWidthFont,
                 messageListSettings = DisplayMessageListSettings(
                     uiDensity = messageList.density,
                     dateTimeFormat = messageList.dateTimeFormat,
@@ -109,9 +111,10 @@ internal class UtPreferencesGeneralSettingsManager(
 /**
  * The general settings the Ubuntu Touch file stores, so the ones [UtPreferencesGeneralSettingsManager] can honour:
  * theme, message list density, date format, preview lines, stars, correspondent names, sender above subject,
- * the unread background, conversation grouping, and the two delete confirmations. The lock screen row is a Thunderbird
- * setting too, but it keeps its own Ubuntu Touch wording and sits in the Ubuntu Touch section. Everything else in
- * Thunderbird's general settings is left out; the list is in
+ * the unread background, conversation grouping, the two delete confirmations and the fixed-width message font.
+ * Auto-fit width stays out: the Qt web viewer has no overview mode. The lock screen row is a Thunderbird setting too,
+ * but it keeps its own Ubuntu Touch wording and sits in the Ubuntu Touch section. Everything else in Thunderbird's
+ * general settings is left out; the list is in
  * docs/engineering/ubuntu-touch-settings-port-plan.md.
  */
 internal val UT_GENERAL_SETTING_KEYS: Set<String> = setOf(
@@ -124,6 +127,7 @@ internal val UT_GENERAL_SETTING_KEYS: Set<String> = setOf(
     GeneralSettingKeys.MESSAGE_LIST_BACKGROUND_AS_UNREAD_INDICATOR,
     GeneralSettingKeys.MESSAGE_LIST_SENDER_ABOVE_SUBJECT,
     GeneralSettingKeys.THREADED_VIEW,
+    GeneralSettingKeys.MESSAGE_VIEW_FIXED_WIDTH_FONT,
     confirmActionKey(GeneralSettingKeys.ConfirmAction.DELETE),
     confirmActionKey(GeneralSettingKeys.ConfirmAction.DELETE_STARRED),
 )

@@ -22,10 +22,13 @@ internal object EnglishMessageHeaderLabels : MessageHeaderLabels {
  * Builds the sanitized, display-ready HTML of a message with Thunderbird's own extractor and sanitizer,
  * the same path the Android reader takes through MessageViewInfoExtractor.
  */
-internal class MessageBodyHtml(htmlProcessorFactory: HtmlProcessorFactory) {
+internal class MessageBodyHtml(
+    private val htmlProcessorFactory: HtmlProcessorFactory,
+    private val fixedWidthFont: () -> Boolean = { false },
+) {
     // Clearsigned OpenPGP text is shown as-is until the OpenPGP support is ported.
-    private val extractor = ViewableExtractor(
-        htmlProcessorFactory.create(HtmlSettings(useDarkMode = false, useFixedWidthFont = false)),
+    private fun extractor(useFixedWidthFont: Boolean) = ViewableExtractor(
+        htmlProcessorFactory.create(HtmlSettings(useDarkMode = false, useFixedWidthFont = useFixedWidthFont)),
         EnglishMessageHeaderLabels,
         engineMessageExtractor,
     ) { null }
@@ -35,6 +38,8 @@ internal class MessageBodyHtml(htmlProcessorFactory: HtmlProcessorFactory) {
         val viewables = ArrayList<Viewable>()
         engineMessageExtractor.findViewablesAndAttachments(message, viewables, ArrayList<Part>())
         if (viewables.isEmpty()) return null
-        return extractor.extractTextFromViewables(viewables).html?.let { InlineImages.inline(it, message) }
+        return extractor(fixedWidthFont()).extractTextFromViewables(viewables).html?.let {
+            InlineImages.inline(it, message)
+        }
     }
 }

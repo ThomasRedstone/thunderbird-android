@@ -16,6 +16,7 @@ import net.thunderbird.app.ubuntutouch.LiveMailRepository
 import net.thunderbird.app.ubuntutouch.MAX_SEARCH_LENGTH
 import net.thunderbird.app.ubuntutouch.MailContent
 import net.thunderbird.app.ubuntutouch.MailFolder
+import net.thunderbird.app.ubuntutouch.MailMessageKey
 import net.thunderbird.app.ubuntutouch.MailOperation
 import net.thunderbird.app.ubuntutouch.MailSelection
 import net.thunderbird.app.ubuntutouch.MailSelectionAction
@@ -32,6 +33,7 @@ import net.thunderbird.app.ubuntutouch.UnavailableMessageHtmlViewer
 import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.UtMailAccount
 import net.thunderbird.app.ubuntutouch.canDiscardAccountChanges
+import net.thunderbird.app.ubuntutouch.canRefileOpen
 import net.thunderbird.app.ubuntutouch.forMailEvent
 import net.thunderbird.app.ubuntutouch.foregroundMailNotice
 import net.thunderbird.app.ubuntutouch.handleLocalMailAction
@@ -127,6 +129,12 @@ internal sealed interface LiveMailEvent {
         LiveMailEvent
     data class Respond(val mode: ResponseMode) : LiveMailEvent
     data class ChangeFlag(val flag: Flag, val enabled: Boolean) : LiveMailEvent
+
+    /**
+     * Files the open message: Trash for delete, Archive, or the picked [target] folder for move. It runs the same
+     * single-message move journal as the list's bulk filing, then returns to the folder the message was opened from.
+     */
+    data class RefileOpen(val kind: RefileKind, val target: String? = null) : LiveMailEvent
     data object DiscardPending : LiveMailEvent
     data object ConfirmDiscard : LiveMailEvent
     data object CancelDiscard : LiveMailEvent
@@ -315,6 +323,9 @@ internal class LiveMailViewModel(
             is LiveMailEvent.ChangeFlag,
             -> current.content?.let { load(current, uid = it.summary.id, action = event) }
 
+            is LiveMailEvent.RefileOpen ->
+                if (current.canRefileOpen(event)) load(current, action = event)
+
             is LiveMailEvent.ShowFormatted ->
                 showFormattedView(scope, htmlViewer, current.content, event.remoteImages, formattedViewFailed)
 
@@ -467,11 +478,7 @@ internal class LiveMailViewModel(
         if (action is LiveMailEvent.Selection && action.action is MailSelectionAction.ApplyFlag) {
             repository.changeFlags(initial.selection.keys.toList(), action.action.flag, action.action.enabled)
         }
-        val refiled = (action as? LiveMailEvent.Selection)?.action as? MailSelectionAction.Refile
-        val refileNotice = refiled?.let {
-            val target = checkNotNull(initial.refileTarget(it)) { "No folder to file into" }
-            repository.refile(initial.selection.keys.toList(), target, checkNotNull(operation)).notice(it.kind)
-        }
+        val refileNotice = refileNotice(initial, action, operation)
         if (action is LiveMailEvent.Sort) sortPreferences?.save(action.sort, initial.sortContext())
         if (action == LiveMailEvent.ConfirmDiscard) repository.discardFlags(account)
         if (network) refreshFromServer(account, initial, action, checkNotNull(operation))
@@ -490,16 +497,37 @@ internal class LiveMailViewModel(
             }
             initial.copy(composeRequest = ComposeRequest(account, id, notice))
         } else {
-            initial
+            initial.afterOpenRefile(action)
         }
         val loaded = readCache(prepared, uid, operation).withFlagSyncResult(replay)
-        val shown = if (action is LiveMailEvent.Selection) {
+        val shown = if (action is LiveMailEvent.Selection || action is LiveMailEvent.RefileOpen) {
             loaded.copy(selection = MailSelection(), notice = refileNotice)
         } else {
             loaded
         }
         clearOpenedInboxNotifications(shown)
         return shown
+    }
+
+    /** Files the selection, or the open message, as [action] asks; the notice says what was filed, or null. */
+    private fun refileNotice(initial: LiveMailState, action: LiveMailEvent?, operation: MailOperation?): String? {
+        val (keys, filing) = when (action) {
+            is LiveMailEvent.Selection ->
+                initial.selection.keys.toList() to action.action as? MailSelectionAction.Refile
+
+            is LiveMailEvent.RefileOpen -> {
+                val opened = checkNotNull(initial.content)
+                val key =
+                    MailMessageKey(checkNotNull(initial.account), checkNotNull(initial.folder).id, opened.summary.id)
+                listOf(key) to MailSelectionAction.Refile(action.kind, action.target)
+            }
+
+            else -> emptyList<MailMessageKey>() to null
+        }
+        return filing?.let {
+            val target = checkNotNull(initial.refileTarget(it)) { "No folder to file into" }
+            repository.refile(keys, target, checkNotNull(operation)).notice(it.kind)
+        }
     }
 
     private fun refreshFromServer(
@@ -640,6 +668,10 @@ private fun LiveMailState.searchingFor(action: LiveMailEvent?): Boolean =
 
 private fun keepInitialOnFailure(action: LiveMailEvent?, operation: MailOperation?): Boolean =
     operation?.cancellationRequested == true || action is LiveMailEvent.Source
+
+/** Filing the open message closes it: the list the reader was opened from is shown again. */
+private fun LiveMailState.afterOpenRefile(action: LiveMailEvent?): LiveMailState =
+    if (action is LiveMailEvent.RefileOpen) forCachedReload() else this
 
 private fun LiveMailState.forCachedReload(): LiveMailState = copy(
     account = returnAccount ?: account,

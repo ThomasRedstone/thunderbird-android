@@ -270,7 +270,13 @@ private fun onReaderAction(
     when (action) {
         MessageReaderPageAction.DOWNLOAD -> onEvent(LiveMailEvent.Download)
 
-        MessageReaderPageAction.TOGGLE_READ -> onEvent(LiveMailEvent.ChangeFlag(Flag.SEEN, content.summary.unread))
+        MessageReaderPageAction.TOGGLE_STAR ->
+            onEvent(LiveMailEvent.ChangeFlag(Flag.FLAGGED, !content.summary.starred))
+
+        // Thunderbird returns to the list after marking unread (its default `messageViewPostMarkAsUnreadNavigation`).
+        MessageReaderPageAction.TOGGLE_READ -> onEvent(
+            LiveMailEvent.ChangeFlag(Flag.SEEN, content.summary.unread, returnToList = !content.summary.unread),
+        )
 
         MessageReaderPageAction.OPEN_ACTIONS -> host.openActions()
 

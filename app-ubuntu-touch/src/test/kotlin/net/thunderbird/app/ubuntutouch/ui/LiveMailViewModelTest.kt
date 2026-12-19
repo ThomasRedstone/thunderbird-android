@@ -203,6 +203,24 @@ class LiveMailViewModelTest {
     }
 
     @Test
+    fun `marking unread with return to list closes the open message`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("unread.sqlite")).use { database ->
+            val manager = manager(database)
+            val repository = FakeLiveMailRepository()
+            val testSubject = LiveMailViewModel(manager, repository, backgroundScope)
+            testSubject.event(LiveMailEvent.OpenAccount(manager.findAll().single().id))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenFolder(repository.folder))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenMessage(repository.summary.id))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.ChangeFlag(Flag.SEEN, false, returnToList = true))
+            testSubject.state.first { !it.busy && it.content == null }
+            assertThat(testSubject.state.value.folder).isEqualTo(repository.folder)
+        }
+    }
+
+    @Test
     fun `response creates one local compose request and close waits for the saved draft`() = runTest {
         MailDatabase(directory.root.toPath().resolve("response.sqlite")).use { database ->
             val manager = manager(database)

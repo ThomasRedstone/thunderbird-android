@@ -48,6 +48,7 @@ import net.thunderbird.app.ubuntutouch.rememberMailReaderHost
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_action_back
 import net.thunderbird.app.ubuntutouch.resources.ut_action_search
+import net.thunderbird.app.ubuntutouch.resources.ut_search_no_results
 import net.thunderbird.app.ubuntutouch.saveRequest
 import net.thunderbird.app.ubuntutouch.selectionLabel
 import net.thunderbird.app.ubuntutouch.senderDisplayName
@@ -388,7 +389,11 @@ private fun MailMessageList(
         TextBodyLarge("Offline search · Uncached text, HTML and attachments are not searched")
         if (count == 0 && !state.busy) {
             TextBodyLarge(
-                if (state.query.isBlank()) "No cached messages. Sync to receive mail." else "No cached matches",
+                if (state.query.isBlank()) {
+                    "No cached messages. Sync to receive mail."
+                } else {
+                    stringResource(Res.string.ut_search_no_results)
+                },
             )
         }
         MailMessageRows(state, onEvent, messageListRenderer, canonicalState, onCanonicalEvent, Modifier.weight(1f))

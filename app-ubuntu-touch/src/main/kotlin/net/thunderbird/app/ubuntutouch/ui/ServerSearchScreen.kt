@@ -25,7 +25,13 @@ import net.thunderbird.app.ubuntutouch.MailContent
 import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.readerAttachments
 import net.thunderbird.app.ubuntutouch.resources.Res
+import net.thunderbird.app.ubuntutouch.resources.ut_action_back
 import net.thunderbird.app.ubuntutouch.resources.ut_action_cancel
+import net.thunderbird.app.ubuntutouch.resources.ut_action_remote_search
+import net.thunderbird.app.ubuntutouch.resources.ut_action_search
+import net.thunderbird.app.ubuntutouch.resources.ut_search_no_results
+import net.thunderbird.app.ubuntutouch.resources.ut_search_results
+import net.thunderbird.app.ubuntutouch.resources.ut_search_sending_query
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
@@ -47,18 +53,20 @@ internal fun ServerSearchScreen(
         Modifier.fillMaxSize().padding(16.dp).padding(bottom = inset),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        TextTitleLarge("Search server")
+        TextTitleLarge(stringResource(Res.string.ut_action_remote_search))
         if (state.account != null) TextBodyLarge("${state.accountName} · ${state.folder?.name.orEmpty()}")
         state.notice?.let { TextBodyLarge(it) }
         if (state.busy) {
-            TextBodyLarge(if (state.cancelling) "Cancelling…" else "Contacting server…")
+            TextBodyLarge(if (state.cancelling) "Cancelling…" else stringResource(Res.string.ut_search_sending_query))
             ButtonText(stringResource(Res.string.ut_action_cancel), {
                 onEvent(ServerSearchEvent.Cancel)
             }, enabled = !state.cancelling)
         }
         val content = state.content
         if (content != null) {
-            ButtonText("Back to results", { onEvent(ServerSearchEvent.Back) }, enabled = !state.busy)
+            ButtonText(stringResource(Res.string.ut_action_back), {
+                onEvent(ServerSearchEvent.Back)
+            }, enabled = !state.busy)
             ServerSearchReader(content, state.accountName, state.busy, Modifier.weight(1f))
         } else {
             val results = state.results
@@ -70,6 +78,8 @@ internal fun ServerSearchScreen(
                 }
                 if (results != null) {
                     item {
+                        TextTitleLarge(stringResource(Res.string.ut_search_results))
+                        if (results.messages.isEmpty()) TextBodyLarge(stringResource(Res.string.ut_search_no_results))
                         TextBodyLarge(
                             "Showing ${results.messages.size} of ${results.matched} matches · " +
                                 "Most recently added first",
@@ -139,7 +149,7 @@ private fun ServerSearchForm(
         { onEvent(ServerSearchEvent.FullText) },
         enabled = !state.busy,
     )
-    ButtonText("Search online", {
+    ButtonText(stringResource(Res.string.ut_action_search), {
         keyboard?.focus(false)
         onEvent(ServerSearchEvent.Search)
     }, enabled = !state.busy && state.account != null && state.input.text.isNotBlank())

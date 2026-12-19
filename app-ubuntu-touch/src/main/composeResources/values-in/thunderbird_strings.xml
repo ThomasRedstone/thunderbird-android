@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">Apakah Anda ingin menandai semua pesan sebagai telah dibaca?</string>
     <string name="ut_confirm_mark_all_read_title">Konfirmasikan semua sebagai telah dibaca</string>
     <string name="ut_confirm_spam_title">Konfirmasikan pindah ke folder spam</string>
+    <string name="ut_identity_edit">Edit identitas</string>
+    <string name="ut_identity_new">Identitas baru</string>
+    <string name="ut_identity_save">Simpan</string>
     <string name="ut_label_signature">Tanda tangan</string>
     <string name="ut_lock_screen_app_name">Nama aplikasi</string>
     <string name="ut_lock_screen_everything">Sama seperti saat layar tidak dikunci</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">Aktif</string>
     <string name="ut_title_accounts">Akun</string>
     <string name="ut_title_folders">Folder</string>
+    <string name="ut_title_move_to">Pindahkan ke…</string>
 </resources>

@@ -24,6 +24,9 @@
     <string name="ut_confirm_mark_all_read_message">Voleu marcar tots els missatges com a llegits?</string>
     <string name="ut_confirm_mark_all_read_title">Confirmeu marcar-ho tot com a llegit</string>
     <string name="ut_confirm_spam_title">Confirmeu moure-ho a la carpeta brossa</string>
+    <string name="ut_identity_edit">Edita la identitat</string>
+    <string name="ut_identity_new">Nova identitat</string>
+    <string name="ut_identity_save">Desa</string>
     <string name="ut_label_signature">Signatura</string>
     <string name="ut_lock_screen_app_name">Nom de l\'aplicació</string>
     <string name="ut_lock_screen_everything">El mateix que amb la pantalla desblocada</string>
@@ -37,4 +40,5 @@
     <string name="ut_switch_on">Actiu</string>
     <string name="ut_title_accounts">Comptes</string>
     <string name="ut_title_folders">Carpetes</string>
+    <string name="ut_title_move_to">Mou a…</string>
 </resources>

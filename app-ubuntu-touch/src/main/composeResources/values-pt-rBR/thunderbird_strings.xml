@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">Deseja marcar todas as mensagens como lidas?</string>
     <string name="ut_confirm_mark_all_read_title">Marcar todas como lidas</string>
     <string name="ut_confirm_spam_title">Confirmar mover para a pasta de spam</string>
+    <string name="ut_identity_edit">Editar identidade</string>
+    <string name="ut_identity_new">Nova identidade</string>
+    <string name="ut_identity_save">Salvar</string>
     <string name="ut_label_signature">Assinatura</string>
     <string name="ut_lock_screen_app_name">Nome do aplicativo</string>
     <string name="ut_lock_screen_everything">O mesmo de quando a tela está desbloqueada</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">On</string>
     <string name="ut_title_accounts">Contas</string>
     <string name="ut_title_folders">Pastas</string>
+    <string name="ut_title_move_to">Mover para…</string>
 </resources>

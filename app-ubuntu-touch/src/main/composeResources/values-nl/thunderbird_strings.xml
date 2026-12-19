@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">Wilt u alle berichten als gelezen markeren?</string>
     <string name="ut_confirm_mark_all_read_title">Alle als gelezen markeren bevestigen</string>
     <string name="ut_confirm_spam_title">Verplaatsing naar map Ongewenst bevestigen</string>
+    <string name="ut_identity_edit">Identiteit bewerken</string>
+    <string name="ut_identity_new">Nieuwe identiteit</string>
+    <string name="ut_identity_save">Opslaan</string>
     <string name="ut_label_signature">Handtekening</string>
     <string name="ut_lock_screen_app_name">Applicatienaam</string>
     <string name="ut_lock_screen_everything">Hetzelfde. Ook na schermontgrendeling</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">Aan</string>
     <string name="ut_title_accounts">Accounts</string>
     <string name="ut_title_folders">Mappen</string>
+    <string name="ut_title_move_to">Verplaatsen naar…</string>
 </resources>

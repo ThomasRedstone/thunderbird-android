@@ -12,6 +12,7 @@
     <string name="ut_action_spam">Լցօն</string>
     <string name="ut_confirm_delete_no">Ոչ</string>
     <string name="ut_confirm_spam_title">Հաստատել տեղափոխումը՝ լցօնների պանակ</string>
+    <string name="ut_identity_save">Պահել</string>
     <string name="ut_label_signature">Ստորագրութիւն</string>
     <string name="ut_lock_screen_app_name">Ծրագրի անունը</string>
     <string name="ut_lock_screen_everything">Նոյնն ինչպէս երբ էկրանն արգելափակուած է</string>

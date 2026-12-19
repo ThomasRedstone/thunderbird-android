@@ -24,6 +24,9 @@
     <string name="ut_confirm_mark_all_read_message">Olvasottnak jelöli az összes üzenetet?</string>
     <string name="ut_confirm_mark_all_read_title">Erősítse meg az összes olvasottnak jelölését</string>
     <string name="ut_confirm_spam_title">Megerősítés, hogy áthelyezze a levélszemét mappába</string>
+    <string name="ut_identity_edit">Személyazonosság szerkesztése</string>
+    <string name="ut_identity_new">Új személyazonosság</string>
+    <string name="ut_identity_save">Mentés</string>
     <string name="ut_label_signature">Aláírás</string>
     <string name="ut_lock_screen_app_name">Alkalmazás neve</string>
     <string name="ut_lock_screen_everything">Feloldott képernyővel megegyező</string>
@@ -37,4 +40,5 @@
     <string name="ut_switch_on">Be</string>
     <string name="ut_title_accounts">Fiókok</string>
     <string name="ut_title_folders">Mappák</string>
+    <string name="ut_title_move_to">Áthelyezés…</string>
 </resources>

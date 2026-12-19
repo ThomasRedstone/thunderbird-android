@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">¿Quieres marcar todos los correos como leídos?</string>
     <string name="ut_confirm_mark_all_read_title">Confirmar marcar todos como leídos</string>
     <string name="ut_confirm_spam_title">Mover a la carpeta de spam</string>
+    <string name="ut_identity_edit">Editar identidad</string>
+    <string name="ut_identity_new">Nueva identidad</string>
+    <string name="ut_identity_save">Guardar</string>
     <string name="ut_label_signature">Firma</string>
     <string name="ut_lock_screen_app_name">Nombre de la aplicación</string>
     <string name="ut_lock_screen_everything">Mismo comportamiento que al desbloquear</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">Sí</string>
     <string name="ut_title_accounts">Cuentas</string>
     <string name="ut_title_folders">Carpetas</string>
+    <string name="ut_title_move_to">Mover a…</string>
 </resources>

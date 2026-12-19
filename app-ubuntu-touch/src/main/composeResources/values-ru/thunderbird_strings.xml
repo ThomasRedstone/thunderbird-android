@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">Отметить все сообщения прочитанными?</string>
     <string name="ut_confirm_mark_all_read_title">Подтверждение прочтения</string>
     <string name="ut_confirm_spam_title">Переместить в спам</string>
+    <string name="ut_identity_edit">Правка роли</string>
+    <string name="ut_identity_new">Новая роль</string>
+    <string name="ut_identity_save">Сохранить</string>
     <string name="ut_label_signature">Подпись</string>
     <string name="ut_lock_screen_app_name">Имя приложения</string>
     <string name="ut_lock_screen_everything">Как без блокировки</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">Вкл</string>
     <string name="ut_title_accounts">Учётные записи</string>
     <string name="ut_title_folders">Папки</string>
+    <string name="ut_title_move_to">Переместить в…</string>
 </resources>

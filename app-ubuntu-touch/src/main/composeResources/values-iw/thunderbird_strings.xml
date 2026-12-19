@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">רוצה לסמן את כל ההודעות כנקראו?</string>
     <string name="ut_confirm_mark_all_read_title">אשר לסמן את הכל כנקרא</string>
     <string name="ut_confirm_spam_title">אשר העברה לתיקיית דואר זבל</string>
+    <string name="ut_identity_edit">ערוך זהות</string>
+    <string name="ut_identity_new">זהות חדשה</string>
+    <string name="ut_identity_save">שמור</string>
     <string name="ut_label_signature">חתימה</string>
     <string name="ut_lock_screen_app_name">שם אפליקציה</string>
     <string name="ut_lock_screen_everything">זהה למצב בו המסך אינו נעול</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">מופעל</string>
     <string name="ut_title_accounts">חשבונות</string>
     <string name="ut_title_folders">תיקיות</string>
+    <string name="ut_title_move_to">העבר אל…</string>
 </resources>

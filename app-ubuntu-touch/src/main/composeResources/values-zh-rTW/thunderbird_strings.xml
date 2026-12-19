@@ -24,6 +24,9 @@
     <string name="ut_confirm_mark_all_read_message">要標記所有郵件為已讀嗎？</string>
     <string name="ut_confirm_mark_all_read_title">確認標記為已讀</string>
     <string name="ut_confirm_spam_title">移至垃圾桶時確認</string>
+    <string name="ut_identity_edit">編輯身份標識</string>
+    <string name="ut_identity_new">新身份識別</string>
+    <string name="ut_identity_save">儲存</string>
     <string name="ut_label_signature">簽名</string>
     <string name="ut_lock_screen_app_name">應用程式名稱</string>
     <string name="ut_lock_screen_everything">與解除螢幕鎖定時相同</string>
@@ -37,4 +40,5 @@
     <string name="ut_switch_on">開</string>
     <string name="ut_title_accounts">帳號</string>
     <string name="ut_title_folders">信件匣</string>
+    <string name="ut_title_move_to">移至…</string>
 </resources>

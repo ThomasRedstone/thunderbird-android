@@ -33,6 +33,7 @@ import net.thunderbird.app.ubuntutouch.resources.ut_notify_label
 import net.thunderbird.app.ubuntutouch.resources.ut_notify_summary
 import net.thunderbird.app.ubuntutouch.resources.ut_switch_off
 import net.thunderbird.app.ubuntutouch.resources.ut_switch_on
+import net.thunderbird.app.ubuntutouch.resources.ut_title_folders
 import net.thunderbird.app.ubuntutouch.settings.UT_GENERAL_SETTING_KEYS
 import net.thunderbird.app.ubuntutouch.settings.UtAccountNotificationSettings
 import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
@@ -52,6 +53,8 @@ import net.thunderbird.feature.account.settings.impl.ui.folders.RoleFolder
 import net.thunderbird.feature.account.settings.impl.ui.general.AccountGeneralSettingsHost
 import net.thunderbird.feature.account.settings.resources.account_settings_composition
 import net.thunderbird.feature.account.settings.resources.account_settings_fetching_mail
+import net.thunderbird.feature.account.settings.resources.account_settings_incoming_label
+import net.thunderbird.feature.account.settings.resources.account_settings_outgoing_label
 import net.thunderbird.feature.account.settings.resources.account_settings_reading_mail
 import net.thunderbird.feature.account.settings.resources.account_settings_search_action
 import net.thunderbird.feature.settings.general.GeneralSettingsDefinitions
@@ -194,7 +197,7 @@ internal fun UtSettingsScreen(
         )
 
         is SettingsPage.Folders -> UtFoldersPage(
-            title = "Folders",
+            title = stringResource(Res.string.ut_title_folders),
             account = current.id,
             sources = folderSettings,
             provider = provider,
@@ -466,6 +469,9 @@ private fun AccountPage(
                 stringResource(SettingsRes.string.account_settings_fetching_mail),
                 stringResource(SettingsRes.string.account_settings_composition),
                 stringResource(SettingsRes.string.account_settings_search_action),
+                stringResource(Res.string.ut_title_folders),
+                stringResource(SettingsRes.string.account_settings_incoming_label),
+                stringResource(SettingsRes.string.account_settings_outgoing_label),
             ),
             onOpen,
         ),
@@ -487,7 +493,15 @@ private fun AccountPage(
 }
 
 /** Thunderbird's titles for the shared account screens, resolved before the non-composable row builder. */
-private class AccountSettingTitles(val reading: String, val fetching: String, val sending: String, val search: String)
+private class AccountSettingTitles(
+    val reading: String,
+    val fetching: String,
+    val sending: String,
+    val search: String,
+    val folders: String,
+    val incoming: String,
+    val outgoing: String,
+)
 
 /** Where each shared account screen opens. */
 private class AccountScreens(
@@ -516,7 +530,7 @@ private fun accountSettings(
         ),
         SettingValue.ActionText(
             id = "folders",
-            title = { "Folders" },
+            title = { titles.folders },
             description = { "Special folders, and which folders show and sync" },
             value = "",
             onClick = onFolders,
@@ -529,7 +543,7 @@ private fun accountSettings(
         open.incomingServer?.let {
             SettingValue.ActionText(
                 id = "incoming_server",
-                title = { "Incoming server" },
+                title = { titles.incoming },
                 description = { "Configure the incoming mail server" },
                 value = "",
                 onClick = it,
@@ -538,7 +552,7 @@ private fun accountSettings(
         open.outgoingServer?.let {
             SettingValue.ActionText(
                 id = "outgoing_server",
-                title = { "Outgoing server" },
+                title = { titles.outgoing },
                 description = { "Configure the outgoing mail (SMTP) server" },
                 value = "",
                 onClick = it,

@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">Möchtest du alle Nachrichten als gelesen markieren?</string>
     <string name="ut_confirm_mark_all_read_title">Alle als gelesen markieren bestätigen</string>
     <string name="ut_confirm_spam_title">Als Spam markieren</string>
+    <string name="ut_identity_edit">Identität bearbeiten</string>
+    <string name="ut_identity_new">Neue Identität erstellen</string>
+    <string name="ut_identity_save">Speichern</string>
     <string name="ut_label_signature">Signatur</string>
     <string name="ut_lock_screen_app_name">Anwendungsname</string>
     <string name="ut_lock_screen_everything">Wie bei entsperrtem Bildschirm</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">An</string>
     <string name="ut_title_accounts">Konten</string>
     <string name="ut_title_folders">Ordner</string>
+    <string name="ut_title_move_to">Verschieben nach…</string>
 </resources>

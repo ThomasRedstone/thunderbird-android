@@ -8,10 +8,13 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import net.thunderbird.app.ubuntutouch.MailFolder
+import net.thunderbird.app.ubuntutouch.resources.Res
+import net.thunderbird.app.ubuntutouch.resources.ut_title_move_to
 import net.thunderbird.feature.mail.folder.picker.FolderChoice
 import net.thunderbird.feature.mail.folder.picker.ui.ChooseFolderScreen
 import net.thunderbird.feature.mail.message.list.ui.component.organism.MessageListSelectionAction
 import net.thunderbird.feature.mail.message.list.ui.confirmation.canReportSpam
+import org.jetbrains.compose.resources.stringResource
 
 /** What the open folder lets the selection bar and swipes do, and the folders a bulk move can pick. */
 internal data class CanonicalFilings(
@@ -39,7 +42,7 @@ internal fun MoveTargetPicker(
 ) {
     ChooseFolderScreen(
         modifier = modifier,
-        title = "Move to",
+        title = stringResource(Res.string.ut_title_move_to),
         folders = targets.map { FolderChoice(it.id, it.name) }.toImmutableList(),
         onChoose = { onPick(it.id) },
         onCancel = onClose,

@@ -24,6 +24,9 @@
     <string name="ut_confirm_mark_all_read_message">Mezu denak irakurritako gisa markatu nahi dituzu?</string>
     <string name="ut_confirm_mark_all_read_title">Berretsi denak irakurritako gisa markatzea</string>
     <string name="ut_confirm_spam_title">Berretsi zabor-posta karpetara mugitzea</string>
+    <string name="ut_identity_edit">Editatu identitatea</string>
+    <string name="ut_identity_new">Identitate berria</string>
+    <string name="ut_identity_save">Gorde</string>
     <string name="ut_label_signature">Sinadura</string>
     <string name="ut_lock_screen_app_name">Aplikazioaren izena</string>
     <string name="ut_lock_screen_everything">Pantaila desblokeatuta dagoenean bezala</string>
@@ -37,4 +40,5 @@
     <string name="ut_switch_on">Bai</string>
     <string name="ut_title_accounts">Kontuak</string>
     <string name="ut_title_folders">Karpetak</string>
+    <string name="ut_title_move_to">Mugitu hona…</string>
 </resources>

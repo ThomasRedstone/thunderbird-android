@@ -5,6 +5,8 @@
     <string name="ut_action_search">Guetar</string>
     <string name="ut_confirm_delete_no">Non</string>
     <string name="ut_confirm_delete_yes">Sí</string>
+    <string name="ut_identity_new">Identidá nueva</string>
+    <string name="ut_identity_save">Guardar</string>
     <string name="ut_label_signature">Robla</string>
     <string name="ut_title_folders">Carpetes</string>
 </resources>

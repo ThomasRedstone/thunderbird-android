@@ -12,4 +12,5 @@
     <string name="ut_action_search">Pretraži</string>
     <string name="ut_action_spam">Neželjena pošta</string>
     <string name="ut_title_accounts">Računi</string>
+    <string name="ut_title_move_to">Premjesti u…</string>
 </resources>

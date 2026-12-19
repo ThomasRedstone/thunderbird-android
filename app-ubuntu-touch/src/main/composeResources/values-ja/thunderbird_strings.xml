@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">本当にすべてのメッセージを既読にしますか？</string>
     <string name="ut_confirm_mark_all_read_title">すべて既読にするか確認してください</string>
     <string name="ut_confirm_spam_title">迷惑メールフォルダーに移動するか確認してください</string>
+    <string name="ut_identity_edit">差出人情報を編集</string>
+    <string name="ut_identity_new">新しい差出人情報</string>
+    <string name="ut_identity_save">保存</string>
     <string name="ut_label_signature">署名</string>
     <string name="ut_lock_screen_app_name">アプリケーション名</string>
     <string name="ut_lock_screen_everything">画面ロックの解除後と同様</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">オン</string>
     <string name="ut_title_accounts">アカウント</string>
     <string name="ut_title_folders">フォルダー</string>
+    <string name="ut_title_move_to">…へ移動</string>
 </resources>

@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">Wolle jo alle berjochten as lêzen markearje?</string>
     <string name="ut_confirm_mark_all_read_title">Alle as lêzen markearje</string>
     <string name="ut_confirm_spam_title">Ferpleatsing nei map Net-winske befêstigje</string>
+    <string name="ut_identity_edit">Identiteit bewurkje</string>
+    <string name="ut_identity_new">Nije identiteit</string>
+    <string name="ut_identity_save">Bewarje</string>
     <string name="ut_label_signature">Hantekening</string>
     <string name="ut_lock_screen_app_name">Applikaasjenamme</string>
     <string name="ut_lock_screen_everything">Itselde. Ek nei skermûntskoatteling</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">Oan</string>
     <string name="ut_title_accounts">Accounts</string>
     <string name="ut_title_folders">Mappen</string>
+    <string name="ut_title_move_to">Ferpleatse nei…</string>
 </resources>

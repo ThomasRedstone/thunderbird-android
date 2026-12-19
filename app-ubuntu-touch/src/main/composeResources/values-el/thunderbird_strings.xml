@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">Θέλετε να σημανθούν όλα τα μηνύματα ως αναγνωσμένα;</string>
     <string name="ut_confirm_mark_all_read_title">Επιβεβαίωση σήμανσης όλων ως αναγνωσμένων</string>
     <string name="ut_confirm_spam_title">Επιβεβαίωση μετακίνησης στον φάκελο ανεπιθύμητης αλληλογραφίας</string>
+    <string name="ut_identity_edit">Διόρθωση ταυτότητας</string>
+    <string name="ut_identity_new">Νέα ταυτότητα</string>
+    <string name="ut_identity_save">Αποθήκευση</string>
     <string name="ut_label_signature">Υπογραφή</string>
     <string name="ut_lock_screen_app_name">Όνομα εφαρμογής</string>
     <string name="ut_lock_screen_everything">Ομοίως με τότε που η οθόνη είναι ξεκλείδωτη</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">Ενεργό</string>
     <string name="ut_title_accounts">Λογαριασμοί</string>
     <string name="ut_title_folders">Φάκελοι</string>
+    <string name="ut_title_move_to">Μετακίνηση σε…</string>
 </resources>

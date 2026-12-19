@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">آیا همهٔ پیام‌ها را نشان می‌زنید که خوانده‌اید؟</string>
     <string name="ut_confirm_mark_all_read_title">تأیید خواندن همه</string>
     <string name="ut_confirm_spam_title">تأیید انتقال به پوشهٔ هرزنامه</string>
+    <string name="ut_identity_edit">ویرایش هویت</string>
+    <string name="ut_identity_new">هویت جدید</string>
+    <string name="ut_identity_save">ذخیره</string>
     <string name="ut_label_signature">امضا</string>
     <string name="ut_lock_screen_app_name">نام برنامه</string>
     <string name="ut_lock_screen_everything">همانند زمانی که صفحه قفل نیست</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">روشن</string>
     <string name="ut_title_accounts">حساب‌ها</string>
     <string name="ut_title_folders">پوشه‌ها</string>
+    <string name="ut_title_move_to">انتقال به…</string>
 </resources>

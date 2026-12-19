@@ -24,6 +24,9 @@
     <string name="ut_confirm_mark_all_read_message">Желаете ли да отбележите всички съобщения като прочетени?</string>
     <string name="ut_confirm_mark_all_read_title">Потвърдете отбелязването на всички като прочетени</string>
     <string name="ut_confirm_spam_title">Потвърдете преместването в папката за спам</string>
+    <string name="ut_identity_edit">Редактиране на индентичноста</string>
+    <string name="ut_identity_new">Нова идентичност</string>
+    <string name="ut_identity_save">Запиши</string>
     <string name="ut_label_signature">Подпис</string>
     <string name="ut_lock_screen_app_name">Име на програмата</string>
     <string name="ut_lock_screen_everything">Същото, както когато екранът е заключен</string>
@@ -37,4 +40,5 @@
     <string name="ut_switch_on">Включерно</string>
     <string name="ut_title_accounts">Профили</string>
     <string name="ut_title_folders">Папки</string>
+    <string name="ut_title_move_to">Преместване в…</string>
 </resources>

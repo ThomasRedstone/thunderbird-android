@@ -24,6 +24,9 @@
     <string name="ut_confirm_mark_all_read_message">Желите ли да означите све поруке као прочитане?</string>
     <string name="ut_confirm_mark_all_read_title">Потврда означавања свега као прочитано</string>
     <string name="ut_confirm_spam_title">Потврда померања у непожељне</string>
+    <string name="ut_identity_edit">Измењивање идентитета</string>
+    <string name="ut_identity_new">Нови идентитет</string>
+    <string name="ut_identity_save">Сачувај</string>
     <string name="ut_label_signature">Потпис</string>
     <string name="ut_lock_screen_app_name">Назив апликације</string>
     <string name="ut_lock_screen_everything">Исто као и када је откључан екран</string>
@@ -37,4 +40,5 @@
     <string name="ut_switch_on">Укључено</string>
     <string name="ut_title_accounts">Налози</string>
     <string name="ut_title_folders">Фолдери</string>
+    <string name="ut_title_move_to">Премести у…</string>
 </resources>

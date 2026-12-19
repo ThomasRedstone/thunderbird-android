@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">Ydych chi eisiau marcio pob neges fel wedi\'i darllen?</string>
     <string name="ut_confirm_mark_all_read_title">Cadarnhau marcio \'r cyfan fel wedi eu darllen</string>
     <string name="ut_confirm_spam_title">Cadarnhau symud i\'r ffolder sbam</string>
+    <string name="ut_identity_edit">Golygu hunaniaeth</string>
+    <string name="ut_identity_new">Hunaniaeth newydd</string>
+    <string name="ut_identity_save">Cadw</string>
     <string name="ut_label_signature">Llofnod</string>
     <string name="ut_lock_screen_app_name">Enw\'r ap</string>
     <string name="ut_lock_screen_everything">Yr un fath a phan nad yw\'r sgrin ar glo</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">Ymlaen</string>
     <string name="ut_title_accounts">Cyfrifon</string>
     <string name="ut_title_folders">Ffolderi</string>
+    <string name="ut_title_move_to">Symud i…</string>
 </resources>

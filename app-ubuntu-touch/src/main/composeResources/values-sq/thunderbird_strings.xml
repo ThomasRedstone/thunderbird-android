@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">Doni t’u vihet shenjë krejt mesazheve si të lexuar?</string>
     <string name="ut_confirm_mark_all_read_title">Ripohoni vënien shenjë krejt mesazheve si të lexuar</string>
     <string name="ut_confirm_spam_title">Ripohoni kalimin te dosja e të padëshiruarve</string>
+    <string name="ut_identity_edit">Përpunoni identitet</string>
+    <string name="ut_identity_new">Identitet i ri</string>
+    <string name="ut_identity_save">Ruaje</string>
     <string name="ut_label_signature">Nënshkrim</string>
     <string name="ut_lock_screen_app_name">Emër aplikacioni</string>
     <string name="ut_lock_screen_everything">Njësoj si kur ekrani është i kyçur</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">On</string>
     <string name="ut_title_accounts">Llogari</string>
     <string name="ut_title_folders">Dosje</string>
+    <string name="ut_title_move_to">Shpjereni te…</string>
 </resources>

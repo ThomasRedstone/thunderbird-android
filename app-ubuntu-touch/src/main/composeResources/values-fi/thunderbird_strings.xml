@@ -24,6 +24,9 @@
     <string name="ut_confirm_mark_all_read_message">Haluatko merkitä kaikki viestit luetuiksi?</string>
     <string name="ut_confirm_mark_all_read_title">Vahvista kaikki luetuiksi</string>
     <string name="ut_confirm_spam_title">Vahvista roskapostikansioon siirtäminen</string>
+    <string name="ut_identity_edit">Muokkaa identiteettiä</string>
+    <string name="ut_identity_new">Uusi identiteetti</string>
+    <string name="ut_identity_save">Tallenna</string>
     <string name="ut_label_signature">Allekirjoitus</string>
     <string name="ut_lock_screen_app_name">Sovelluksen nimi</string>
     <string name="ut_lock_screen_everything">Sama kuin näytön ollessa lukittuna</string>
@@ -37,4 +40,5 @@
     <string name="ut_switch_on">Päällä</string>
     <string name="ut_title_accounts">Tilit</string>
     <string name="ut_title_folders">Kansiot</string>
+    <string name="ut_title_move_to">Siirrä…</string>
 </resources>

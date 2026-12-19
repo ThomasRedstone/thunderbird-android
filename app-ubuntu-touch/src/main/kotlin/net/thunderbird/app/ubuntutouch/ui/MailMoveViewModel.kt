@@ -21,6 +21,8 @@ import net.thunderbird.app.ubuntutouch.forCopyReview
 import net.thunderbird.app.ubuntutouch.needsCopyReview
 import net.thunderbird.app.ubuntutouch.refileKind
 import net.thunderbird.core.ui.contract.mvi.BaseViewModel
+import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.picker.RecentFolders
 
 internal data class MailMoveUiState(
     val overview: MoveOverview = MoveOverview(),
@@ -38,6 +40,8 @@ internal data class MailMoveUiState(
     val confirmCopyAgain: Boolean = false,
     /** Moves and copies run on Thunderbird's controller, so there is no queue to review before they start. */
     val shared: Boolean = false,
+    /** Folders last chosen as a destination for this account, newest first. */
+    val recent: List<String> = emptyList(),
 ) {
     override fun toString(): String = "MailMoveUiState(redacted)"
 }
@@ -85,6 +89,7 @@ internal class MailMoveViewModel(
         get() = state.value
         set(value) = updateState { value }
     private var active: MailOperation? = null
+    private val recents = RecentFolders<AccountId, String>()
 
     override fun event(event: MailMoveEvent) {
         val current = state.value
@@ -213,6 +218,7 @@ internal class MailMoveViewModel(
             operation,
         )
         val title = if (initial.kind == MailMoveKind.COPY) "Copied" else initial.role.refileKind().title
+        recents.add(checkNotNull(initial.request).account, checkNotNull(initial.target))
         return MailMoveUiState(shared = true, kind = initial.kind, notice = result.notice(title))
     }
 
@@ -226,7 +232,7 @@ internal class MailMoveViewModel(
             initial.role,
             initial.kind,
             anotherCopy,
-        )
+        ).also { recents.add(it.account, it.target) }
     }
 
     private fun networkAction(
@@ -281,6 +287,7 @@ internal class MailMoveViewModel(
         }
         return initial.copy(
             shared = operations.shared,
+            recent = initial.request?.let { recents.get(it.account) }.orEmpty(),
             overview = overview,
             target = initial.target ?: initial.role?.let { overview.roles[it] },
             selected = selected,

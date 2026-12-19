@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Add account</string>
     <string name="ut_action_back">Back</string>
     <string name="ut_action_cancel">Cancel</string>
+    <string name="ut_action_copy">Copy</string>
     <string name="ut_action_empty_spam">Empty Spam</string>
     <string name="ut_action_empty_trash">Empty Bin</string>
     <string name="ut_action_mark_all_read">Mark All Read</string>
     <string name="ut_action_mark_read">Mark read</string>
     <string name="ut_action_mark_unread">Mark unread</string>
+    <string name="ut_action_move">Move</string>
     <string name="ut_action_remote_search">Search messages on server</string>
     <string name="ut_action_remove_account">Remove account</string>
     <string name="ut_action_remove_star">Remove star</string>
@@ -76,6 +78,7 @@
     <string name="ut_switch_off">Off</string>
     <string name="ut_switch_on">On</string>
     <string name="ut_title_accounts">Accounts</string>
+    <string name="ut_title_copy_to">Copy to…</string>
     <string name="ut_title_folders">Folders</string>
     <string name="ut_title_move_to">Move to…</string>
 </resources>

@@ -10,6 +10,8 @@
     <string name="ut_action_add_account">Rnu amiḍan</string>
     <string name="ut_action_back">Uɣal</string>
     <string name="ut_action_cancel">Sefsex</string>
+    <string name="ut_action_copy">Nɣel</string>
+    <string name="ut_action_move">Smutti</string>
     <string name="ut_action_remove_account">Kkes amiḍan-a</string>
     <string name="ut_action_search">Nadi</string>
     <string name="ut_action_spam">Aspam</string>
@@ -20,6 +22,7 @@
     <string name="ut_sort_by_date">Azemz</string>
     <string name="ut_sort_by_flag">Itri</string>
     <string name="ut_title_accounts">Imiḍanen</string>
+    <string name="ut_title_copy_to">Nɣel-it ɣer…</string>
     <string name="ut_title_folders">Ikaramen</string>
     <string name="ut_title_move_to">Smutti-t ɣer…</string>
 </resources>

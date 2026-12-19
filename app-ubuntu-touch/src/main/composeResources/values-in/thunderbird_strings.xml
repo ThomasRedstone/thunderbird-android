@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Tambah akun</string>
     <string name="ut_action_back">Kembali</string>
     <string name="ut_action_cancel">Batalkan</string>
+    <string name="ut_action_copy">Salin</string>
     <string name="ut_action_empty_spam">Kosongkan Spam</string>
     <string name="ut_action_empty_trash">Kosongkan Tong Sampah</string>
     <string name="ut_action_mark_all_read">Tandai Semua Sudah Dibaca</string>
     <string name="ut_action_mark_read">Tandai telah dibaca</string>
     <string name="ut_action_mark_unread">Tandai belum dibaca</string>
+    <string name="ut_action_move">Pindahkan</string>
     <string name="ut_action_remote_search">Cari pesan di server</string>
     <string name="ut_action_remove_account">Hapus akun</string>
     <string name="ut_action_remove_star">Hapus bintang</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">Mati</string>
     <string name="ut_switch_on">Aktif</string>
     <string name="ut_title_accounts">Akun</string>
+    <string name="ut_title_copy_to">Salin ke…</string>
     <string name="ut_title_folders">Folder</string>
     <string name="ut_title_move_to">Pindahkan ke…</string>
 </resources>

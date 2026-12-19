@@ -15,10 +15,12 @@
     <string name="ut_action_add_account">Thêm tài khoản thư</string>
     <string name="ut_action_back">Quay lại</string>
     <string name="ut_action_cancel">Hủy bỏ</string>
+    <string name="ut_action_copy">Sao chép</string>
     <string name="ut_action_empty_trash">Dọn sạch thùng rác</string>
     <string name="ut_action_mark_all_read">Đánh Dấu Tất Cả Đã Đọc</string>
     <string name="ut_action_mark_read">Đã đọc</string>
     <string name="ut_action_mark_unread">Đánh dấu chưa đọc</string>
+    <string name="ut_action_move">Di chuyển</string>
     <string name="ut_action_remote_search">Tìm tin nhắn trên máy chủ</string>
     <string name="ut_action_remove_account">Loại bỏ tài khoản</string>
     <string name="ut_action_remove_star">Loại bỏ sao</string>
@@ -72,6 +74,7 @@
     <string name="ut_switch_off">Tắt</string>
     <string name="ut_switch_on">Bật</string>
     <string name="ut_title_accounts">Tài khoản</string>
+    <string name="ut_title_copy_to">Sao chép đến…</string>
     <string name="ut_title_folders">Thư mục</string>
     <string name="ut_title_move_to">Chuyển đến…</string>
 </resources>

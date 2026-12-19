@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Ajouter un compte</string>
     <string name="ut_action_back">Précédent</string>
     <string name="ut_action_cancel">Annuler</string>
+    <string name="ut_action_copy">Copier</string>
     <string name="ut_action_empty_spam">Supprimer les pourriels/indésirables</string>
     <string name="ut_action_empty_trash">Vider la corbeille</string>
     <string name="ut_action_mark_all_read">Tout marquer comme lu</string>
     <string name="ut_action_mark_read">Marquer comme lu</string>
     <string name="ut_action_mark_unread">Marquer comme non lu</string>
+    <string name="ut_action_move">Déplacer</string>
     <string name="ut_action_remote_search">Chercher des courriels sur le serveur</string>
     <string name="ut_action_remove_account">Supprimer le compte</string>
     <string name="ut_action_remove_star">Supprimer l’étoile</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">Désactiver</string>
     <string name="ut_switch_on">Activer</string>
     <string name="ut_title_accounts">Comptes</string>
+    <string name="ut_title_copy_to">Copier vers…</string>
     <string name="ut_title_folders">Dossiers</string>
     <string name="ut_title_move_to">Déplacer vers…</string>
 </resources>

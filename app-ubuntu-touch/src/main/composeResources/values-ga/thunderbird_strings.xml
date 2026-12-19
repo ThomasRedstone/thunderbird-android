@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Cuir cuntas leis</string>
     <string name="ut_action_back">Ar ais</string>
     <string name="ut_action_cancel">Cealaigh</string>
+    <string name="ut_action_copy">Cóipeáil</string>
     <string name="ut_action_empty_spam">Spam Folamh</string>
     <string name="ut_action_empty_trash">Folmhaigh an Bruscar</string>
     <string name="ut_action_mark_all_read">Marcáil Gach Léigh</string>
     <string name="ut_action_mark_read">Marcáil á léamh</string>
     <string name="ut_action_mark_unread">Marcáil gan léamh</string>
+    <string name="ut_action_move">Bog</string>
     <string name="ut_action_remote_search">Cuardaigh teachtaireachtaí ar an bhfreastalaí</string>
     <string name="ut_action_remove_account">Bain cuntas</string>
     <string name="ut_action_remove_star">Bain réalta</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">As</string>
     <string name="ut_switch_on">Ar</string>
     <string name="ut_title_accounts">Cuntais</string>
+    <string name="ut_title_copy_to">Cóipeáil go…</string>
     <string name="ut_title_folders">Fillteáin</string>
     <string name="ut_title_move_to">Bog go…</string>
 </resources>

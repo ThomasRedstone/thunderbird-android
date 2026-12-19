@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Dodaj konto</string>
     <string name="ut_action_back">Cofnij</string>
     <string name="ut_action_cancel">Anuluj</string>
+    <string name="ut_action_copy">Skopiuj</string>
     <string name="ut_action_empty_spam">Opróżnij spam</string>
     <string name="ut_action_empty_trash">Opróżnij kosz</string>
     <string name="ut_action_mark_all_read">Oznacz wszystkie jako przeczytane</string>
     <string name="ut_action_mark_read">Oznacz jako przeczytane</string>
     <string name="ut_action_mark_unread">Oznacz jako nieprzeczytane</string>
+    <string name="ut_action_move">Przenieś</string>
     <string name="ut_action_remote_search">Wyszukuj wiadomości na serwerze</string>
     <string name="ut_action_remove_account">Usuń konto</string>
     <string name="ut_action_remove_star">Usuń gwiazdkę</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">Wyłącz</string>
     <string name="ut_switch_on">Włącz</string>
     <string name="ut_title_accounts">Konta</string>
+    <string name="ut_title_copy_to">Skopiuj do…</string>
     <string name="ut_title_folders">Foldery</string>
     <string name="ut_title_move_to">Przenieś do…</string>
 </resources>

@@ -6,6 +6,7 @@
     <string name="ut_about_libraries">Bibliotecas</string>
     <string name="ut_about_license">Licença</string>
     <string name="ut_action_add_account">Adicionar conta</string>
+    <string name="ut_action_copy">Copiar</string>
     <string name="ut_action_empty_spam">Esvaziar spam</string>
     <string name="ut_action_remove_account">Remover conta</string>
     <string name="ut_action_search">Pesquisar</string>

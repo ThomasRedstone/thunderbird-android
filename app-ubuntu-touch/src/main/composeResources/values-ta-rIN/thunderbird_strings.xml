@@ -14,11 +14,13 @@
     <string name="ut_about_website_title">வலைத்தளம்</string>
     <string name="ut_action_add_account">புது கணக்கு</string>
     <string name="ut_action_cancel">வேண்டாம்</string>
+    <string name="ut_action_copy">நகல்</string>
     <string name="ut_action_empty_spam">வெற்று ச்பேம்</string>
     <string name="ut_action_empty_trash">குப்பை கழி</string>
     <string name="ut_action_mark_all_read">எல்லா வாசிப்பையும் குறிக்கவும்</string>
     <string name="ut_action_mark_read">குறி படித்தது</string>
     <string name="ut_action_mark_unread">படித்ததாக குறி</string>
+    <string name="ut_action_move">நகர்த்து</string>
     <string name="ut_action_remote_search">வழங்கியில் தேடு</string>
     <string name="ut_action_remove_account">கணக்கு நீக்கு</string>
     <string name="ut_action_remove_star">நட்சத்திரம் கழி</string>
@@ -74,6 +76,7 @@
     <string name="ut_switch_off">அணை</string>
     <string name="ut_switch_on">ஆன்</string>
     <string name="ut_title_accounts">கணக்குகள்</string>
+    <string name="ut_title_copy_to">நகலெடு…</string>
     <string name="ut_title_folders">கோப்புறைகள்</string>
     <string name="ut_title_move_to">செல்லுங்கள்…</string>
 </resources>

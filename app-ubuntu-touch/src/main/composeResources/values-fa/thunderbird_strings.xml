@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">افزودن حساب</string>
     <string name="ut_action_back">بازگشت</string>
     <string name="ut_action_cancel">لغو</string>
+    <string name="ut_action_copy">کپی</string>
     <string name="ut_action_empty_spam">خالی‌کردن هرزنامه</string>
     <string name="ut_action_empty_trash">خالی‌کردن زباله‌دان</string>
     <string name="ut_action_mark_all_read">همگی خوانده شد</string>
     <string name="ut_action_mark_read">علامت‌گذاری به‌عنوان خوانده شده</string>
     <string name="ut_action_mark_unread">خوانده نشد</string>
+    <string name="ut_action_move">انتقال</string>
     <string name="ut_action_remote_search">جستجوی پیام‌ها در سرور</string>
     <string name="ut_action_remove_account">حذف حساب</string>
     <string name="ut_action_remove_star">حذف ستاره</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">خاموش</string>
     <string name="ut_switch_on">روشن</string>
     <string name="ut_title_accounts">حساب‌ها</string>
+    <string name="ut_title_copy_to">کپی به…</string>
     <string name="ut_title_folders">پوشه‌ها</string>
     <string name="ut_title_move_to">انتقال به…</string>
 </resources>

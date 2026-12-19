@@ -15,14 +15,17 @@
     <string name="ut_action_add_account">अकाउंट जोड़ें</string>
     <string name="ut_action_back">पिछला</string>
     <string name="ut_action_cancel">कैंसिल करें</string>
+    <string name="ut_action_copy">कॉपी करें</string>
     <string name="ut_action_empty_trash">कचरा खाली करें</string>
     <string name="ut_action_mark_all_read">सब पढ़ा मार्क करें</string>
     <string name="ut_action_mark_unread">नहीं पढ़ा मार्क करें</string>
+    <string name="ut_action_move">ले जाएं</string>
     <string name="ut_action_remove_account">अकाउंट हटाएं</string>
     <string name="ut_action_remove_star">तारा हटाएं</string>
     <string name="ut_action_search">खोजें</string>
     <string name="ut_action_spam">स्पैम</string>
     <string name="ut_search_results">खोज के रिज़ल्ट</string>
     <string name="ut_title_accounts">अकाउंट</string>
+    <string name="ut_title_copy_to">कॉपी ले जाएं…</string>
     <string name="ut_title_move_to">ले जाएं…</string>
 </resources>

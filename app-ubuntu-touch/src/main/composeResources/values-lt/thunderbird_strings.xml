@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Pridėti paskyrą</string>
     <string name="ut_action_back">Atgal</string>
     <string name="ut_action_cancel">Atsisakyti</string>
+    <string name="ut_action_copy">Kopijuoti</string>
     <string name="ut_action_empty_spam">Valyti brukalo aplanką</string>
     <string name="ut_action_empty_trash">Valyti šiukšlinę</string>
     <string name="ut_action_mark_all_read">Žymėti viską kaip skaitytą</string>
     <string name="ut_action_mark_read">Pažymėti kaip skaitytą</string>
     <string name="ut_action_mark_unread">Žymėti kaip neskaitytą</string>
+    <string name="ut_action_move">Perkelti</string>
     <string name="ut_action_remote_search">Ieškoti laiškų serveryje</string>
     <string name="ut_action_remove_account">Pašalinti paskyrą</string>
     <string name="ut_action_remove_star">Pašalinti žvaigždutę</string>
@@ -75,6 +77,7 @@
     <string name="ut_switch_off">Išj.</string>
     <string name="ut_switch_on">Įj.</string>
     <string name="ut_title_accounts">Paskyros</string>
+    <string name="ut_title_copy_to">Kopijuoti į…</string>
     <string name="ut_title_folders">Aplankai</string>
     <string name="ut_title_move_to">Perkelti į…</string>
 </resources>

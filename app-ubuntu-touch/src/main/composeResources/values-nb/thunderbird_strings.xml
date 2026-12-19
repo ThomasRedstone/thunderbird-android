@@ -14,11 +14,13 @@
     <string name="ut_about_website_title">webside</string>
     <string name="ut_action_add_account">Legg til konto</string>
     <string name="ut_action_cancel">Avbryt</string>
+    <string name="ut_action_copy">Kopier</string>
     <string name="ut_action_empty_spam">Tøm søppelpost</string>
     <string name="ut_action_empty_trash">Tøm søppel</string>
     <string name="ut_action_mark_all_read">Merk alle som lest</string>
     <string name="ut_action_mark_read">Marker som lest</string>
     <string name="ut_action_mark_unread">Merk uleste</string>
+    <string name="ut_action_move">Flytt</string>
     <string name="ut_action_remote_search">Søk etter meldinger på tjener</string>
     <string name="ut_action_remove_account">Fjern konto</string>
     <string name="ut_action_remove_star">Fjern stjerne</string>
@@ -76,6 +78,7 @@
     <string name="ut_switch_off">Av</string>
     <string name="ut_switch_on">På</string>
     <string name="ut_title_accounts">Kontoer</string>
+    <string name="ut_title_copy_to">Kopier til …</string>
     <string name="ut_title_folders">Mapper</string>
     <string name="ut_title_move_to">Flytt til …</string>
 </resources>

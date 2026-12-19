@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Account toevoegen</string>
     <string name="ut_action_back">Terug</string>
     <string name="ut_action_cancel">Annuleren</string>
+    <string name="ut_action_copy">Kopiëren</string>
     <string name="ut_action_empty_spam">Ongewenst legen</string>
     <string name="ut_action_empty_trash">Prullenbak legen</string>
     <string name="ut_action_mark_all_read">Alle als gelezen markeren</string>
     <string name="ut_action_mark_read">Als gelezen markeren</string>
     <string name="ut_action_mark_unread">Als ongelezen markeren</string>
+    <string name="ut_action_move">Verplaatsen</string>
     <string name="ut_action_remote_search">Berichten op server zoeken</string>
     <string name="ut_action_remove_account">Account verwijderen</string>
     <string name="ut_action_remove_star">Ster verwijderen</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">Uit</string>
     <string name="ut_switch_on">Aan</string>
     <string name="ut_title_accounts">Accounts</string>
+    <string name="ut_title_copy_to">Kopiëren naar…</string>
     <string name="ut_title_folders">Mappen</string>
     <string name="ut_title_move_to">Verplaatsen naar…</string>
 </resources>

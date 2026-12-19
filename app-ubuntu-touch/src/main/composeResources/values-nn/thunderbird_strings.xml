@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Legg til konto</string>
     <string name="ut_action_back">Tilbake</string>
     <string name="ut_action_cancel">Avbryt</string>
+    <string name="ut_action_copy">Kopier</string>
     <string name="ut_action_empty_spam">Tøm søppelpost</string>
     <string name="ut_action_empty_trash">Tøm papirkorga</string>
     <string name="ut_action_mark_all_read">Merk alle som lesne</string>
     <string name="ut_action_mark_read">Marker som lesen</string>
     <string name="ut_action_mark_unread">Merk som ulesen/ulesne</string>
+    <string name="ut_action_move">Flytt</string>
     <string name="ut_action_remote_search">Søk i meldingar på tenaren</string>
     <string name="ut_action_remove_account">Fjern konto</string>
     <string name="ut_action_remove_star">Fjern stjerne</string>
@@ -75,6 +77,7 @@
     <string name="ut_switch_off">Av</string>
     <string name="ut_switch_on">På</string>
     <string name="ut_title_accounts">Kontoar</string>
+    <string name="ut_title_copy_to">Kopier til…</string>
     <string name="ut_title_folders">Mapper</string>
     <string name="ut_title_move_to">Flytt til…</string>
 </resources>

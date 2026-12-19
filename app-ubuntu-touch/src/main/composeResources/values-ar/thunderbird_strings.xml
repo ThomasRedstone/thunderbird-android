@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">أضف حسابًا</string>
     <string name="ut_action_back">السابق</string>
     <string name="ut_action_cancel">إلغ</string>
+    <string name="ut_action_copy">انسخ</string>
     <string name="ut_action_empty_spam">إفراغ البريد المزعج</string>
     <string name="ut_action_empty_trash">أفرغ المهملات</string>
     <string name="ut_action_mark_all_read">إعتبار الكل كمقروء</string>
     <string name="ut_action_mark_read">علامة القراءة</string>
     <string name="ut_action_mark_unread">علامة غير مقروء</string>
+    <string name="ut_action_move">حَرِّكْ</string>
     <string name="ut_action_remote_search">ابحث عن الرسائل في الخادم</string>
     <string name="ut_action_remove_account">احذف الحساب</string>
     <string name="ut_action_remove_star">احذف النجمة</string>
@@ -75,6 +77,7 @@
     <string name="ut_switch_off">مُوقّف</string>
     <string name="ut_switch_on">مُفعّل</string>
     <string name="ut_title_accounts">الحسابات</string>
+    <string name="ut_title_copy_to">نسخ إلى…</string>
     <string name="ut_title_folders">المجلدات</string>
     <string name="ut_title_move_to">نقل إلى…</string>
 </resources>

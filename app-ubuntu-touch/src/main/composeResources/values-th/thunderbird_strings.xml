@@ -9,9 +9,11 @@
     <string name="ut_about_website_title">เว็บไซต์</string>
     <string name="ut_action_add_account">เพิ่มบัญชี</string>
     <string name="ut_action_back">กลับ</string>
+    <string name="ut_action_move">ย้าย</string>
     <string name="ut_action_remove_account">ลบบัญชี</string>
     <string name="ut_action_search">ค้นหา</string>
     <string name="ut_search_results">ผลการค้นหา</string>
     <string name="ut_title_accounts">บัญชี</string>
+    <string name="ut_title_copy_to">คัดลอกไปยัง…</string>
     <string name="ut_title_move_to">ย้ายไปที่…</string>
 </resources>

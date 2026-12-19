@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Dodaj račun</string>
     <string name="ut_action_back">Prejšnji</string>
     <string name="ut_action_cancel">Prekliči</string>
+    <string name="ut_action_copy">Kopiraj</string>
     <string name="ut_action_empty_spam">Izprazni neželeno pošto</string>
     <string name="ut_action_empty_trash">Izprazni koš</string>
     <string name="ut_action_mark_all_read">Označi vsa kot prebrana</string>
     <string name="ut_action_mark_read">Označi kot prebrano</string>
     <string name="ut_action_mark_unread">Označi kot neprebrano</string>
+    <string name="ut_action_move">Premakni</string>
     <string name="ut_action_remote_search">Poišči sporočila na strežniku</string>
     <string name="ut_action_remove_account">Odstrani račun</string>
     <string name="ut_action_remove_star">Odstrani zvezdico</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">Izključi</string>
     <string name="ut_switch_on">Vključi</string>
     <string name="ut_title_accounts">Računi</string>
+    <string name="ut_title_copy_to">Kopiraj v …</string>
     <string name="ut_title_folders">Mape</string>
     <string name="ut_title_move_to">Premakni v …</string>
 </resources>

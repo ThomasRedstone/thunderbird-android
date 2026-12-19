@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Προσθήκη λογαριασμού</string>
     <string name="ut_action_back">Πίσω</string>
     <string name="ut_action_cancel">Ακύρωση</string>
+    <string name="ut_action_copy">Αντιγραφή</string>
     <string name="ut_action_empty_spam">Άδειασμα ανεπιθύμητων</string>
     <string name="ut_action_empty_trash">Άδειασμα απορριμμάτων</string>
     <string name="ut_action_mark_all_read">Σήμανση όλων ως αναγνωσμένων</string>
     <string name="ut_action_mark_read">Σήμανση ως αναγνωσμένο</string>
     <string name="ut_action_mark_unread">Σήμανση ως μη αναγνωσμένο</string>
+    <string name="ut_action_move">Μετακίνηση</string>
     <string name="ut_action_remote_search">Αναζήτηση μηνυμάτων στον διακομιστή</string>
     <string name="ut_action_remove_account">Διαγραφή λογαριασμού</string>
     <string name="ut_action_remove_star">Αφαίρεση αστεριού</string>
@@ -76,6 +78,7 @@
     <string name="ut_switch_off">Ανενεργό</string>
     <string name="ut_switch_on">Ενεργό</string>
     <string name="ut_title_accounts">Λογαριασμοί</string>
+    <string name="ut_title_copy_to">Αντιγραφή σε…</string>
     <string name="ut_title_folders">Φάκελοι</string>
     <string name="ut_title_move_to">Μετακίνηση σε…</string>
 </resources>

@@ -8,6 +8,8 @@
     <string name="ut_about_website_title">ওয়েবসাইট</string>
     <string name="ut_action_back">পিছনে</string>
     <string name="ut_action_cancel">ঠিকাছে</string>
+    <string name="ut_action_copy">অনুলিপি</string>
+    <string name="ut_action_move">সরাও</string>
     <string name="ut_action_search">অনুসন্ধান</string>
     <string name="ut_title_accounts">অ্যাকাউন্ট</string>
 </resources>

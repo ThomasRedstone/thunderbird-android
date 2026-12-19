@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">新增帳號</string>
     <string name="ut_action_back">返回</string>
     <string name="ut_action_cancel">取消</string>
+    <string name="ut_action_copy">複製</string>
     <string name="ut_action_empty_spam">清空垃圾郵件</string>
     <string name="ut_action_empty_trash">清空垃圾桶</string>
     <string name="ut_action_mark_all_read">全部標示為已讀取</string>
     <string name="ut_action_mark_read">標記為已讀</string>
     <string name="ut_action_mark_unread">標記為未讀</string>
+    <string name="ut_action_move">移動</string>
     <string name="ut_action_remote_search">搜尋伺服器上的訊息內容</string>
     <string name="ut_action_remove_account">刪除帳號</string>
     <string name="ut_action_remove_star">移除星號</string>
@@ -75,6 +77,7 @@
     <string name="ut_switch_off">關</string>
     <string name="ut_switch_on">開</string>
     <string name="ut_title_accounts">帳號</string>
+    <string name="ut_title_copy_to">複製至…</string>
     <string name="ut_title_folders">信件匣</string>
     <string name="ut_title_move_to">移至…</string>
 </resources>

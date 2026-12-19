@@ -14,10 +14,12 @@
     <string name="ut_about_website_title">Tīmekļvietne</string>
     <string name="ut_action_add_account">Pievienot kontu</string>
     <string name="ut_action_cancel">Atcelt</string>
+    <string name="ut_action_copy">Kopēt</string>
     <string name="ut_action_empty_trash">Iztukšot miskasti</string>
     <string name="ut_action_mark_all_read">Atzīmēt visas kā lasītas</string>
     <string name="ut_action_mark_read">Atzīmēt kā lasītu</string>
     <string name="ut_action_mark_unread">Atzīmēt kā nelasītu</string>
+    <string name="ut_action_move">Pārvietot</string>
     <string name="ut_action_remote_search">Meklēt ziņas serverī</string>
     <string name="ut_action_remove_account">Dzēst kontu</string>
     <string name="ut_action_remove_star">Noņemt zvaigznīti</string>
@@ -71,6 +73,7 @@
     <string name="ut_switch_off">Izslēgt</string>
     <string name="ut_switch_on">Ieslēgt</string>
     <string name="ut_title_accounts">Konti</string>
+    <string name="ut_title_copy_to">Kopēt uz…</string>
     <string name="ut_title_folders">Mapes</string>
     <string name="ut_title_move_to">Pārvietot uz…</string>
 </resources>

@@ -14,10 +14,12 @@
     <string name="ut_action_add_account">Tilføj konto</string>
     <string name="ut_action_back">Tilbage</string>
     <string name="ut_action_cancel">Annullér</string>
+    <string name="ut_action_copy">Kopier</string>
     <string name="ut_action_empty_trash">Tøm papirkurv</string>
     <string name="ut_action_mark_all_read">Markér alle som læst</string>
     <string name="ut_action_mark_read">Markér som læst</string>
     <string name="ut_action_mark_unread">Markér som ulæst</string>
+    <string name="ut_action_move">Flyt</string>
     <string name="ut_action_remote_search">Søg i meddelelser på server</string>
     <string name="ut_action_remove_account">Slet konto</string>
     <string name="ut_action_remove_star">Fjern stjernemarkering</string>
@@ -74,6 +76,7 @@
     <string name="ut_switch_off">Fra</string>
     <string name="ut_switch_on">Til</string>
     <string name="ut_title_accounts">Konti</string>
+    <string name="ut_title_copy_to">Kopier til…</string>
     <string name="ut_title_folders">Mapper</string>
     <string name="ut_title_move_to">Flyt til…</string>
 </resources>

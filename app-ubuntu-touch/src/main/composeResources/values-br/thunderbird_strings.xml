@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Ouzhpennañ ur gont</string>
     <string name="ut_action_back">Kent</string>
     <string name="ut_action_cancel">Nullañ</string>
+    <string name="ut_action_copy">Eilañ</string>
     <string name="ut_action_empty_spam">Goullonderiñ al lastez</string>
     <string name="ut_action_empty_trash">Goullonderiñ ar c’hest</string>
     <string name="ut_action_mark_all_read">Merkañ an holl evel lennet</string>
     <string name="ut_action_mark_read">Merkañ evel lennet</string>
     <string name="ut_action_mark_unread">Merkañ evel anlennet</string>
+    <string name="ut_action_move">Dilec’hiañ</string>
     <string name="ut_action_remote_search">Klask kemennadennoù war an dafariad</string>
     <string name="ut_action_remove_account">Dilemel ar gont</string>
     <string name="ut_action_remove_star">Dilemel ar steredenn</string>
@@ -76,6 +78,7 @@
     <string name="ut_switch_off">Diweredekaat</string>
     <string name="ut_switch_on">Gwereddekaat</string>
     <string name="ut_title_accounts">Kontoù</string>
+    <string name="ut_title_copy_to">Eilañ etrezek…</string>
     <string name="ut_title_folders">Teuliadoù</string>
     <string name="ut_title_move_to">Dilec\'hiañ etrezek…</string>
 </resources>

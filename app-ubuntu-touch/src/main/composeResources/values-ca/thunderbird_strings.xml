@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Afegeix un compte</string>
     <string name="ut_action_back">Enrere</string>
     <string name="ut_action_cancel">Cancel·la</string>
+    <string name="ut_action_copy">Copia</string>
     <string name="ut_action_empty_spam">Buidar Spam</string>
     <string name="ut_action_empty_trash">Buida la paperera</string>
     <string name="ut_action_mark_all_read">Marca\'ls tots com a llegits</string>
     <string name="ut_action_mark_read">Marca com a llegit</string>
     <string name="ut_action_mark_unread">Marca com a no llegit</string>
+    <string name="ut_action_move">Mou</string>
     <string name="ut_action_remote_search">Cerca missatges al servidor</string>
     <string name="ut_action_remove_account">Suprimeix el compte</string>
     <string name="ut_action_remove_star">Suprimeix l\'estel</string>
@@ -75,6 +77,7 @@
     <string name="ut_switch_off">Inactiu</string>
     <string name="ut_switch_on">Actiu</string>
     <string name="ut_title_accounts">Comptes</string>
+    <string name="ut_title_copy_to">Copia a…</string>
     <string name="ut_title_folders">Carpetes</string>
     <string name="ut_title_move_to">Mou a…</string>
 </resources>

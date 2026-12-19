@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">アカウントを追加</string>
     <string name="ut_action_back">戻る</string>
     <string name="ut_action_cancel">キャンセル</string>
+    <string name="ut_action_copy">コピー</string>
     <string name="ut_action_empty_spam">迷惑メールフォルダーを空にする</string>
     <string name="ut_action_empty_trash">ごみ箱を空にする</string>
     <string name="ut_action_mark_all_read">すべて既読</string>
     <string name="ut_action_mark_read">既読にする</string>
     <string name="ut_action_mark_unread">未読にする</string>
+    <string name="ut_action_move">移動</string>
     <string name="ut_action_remote_search">サーバーでメッセージを検索</string>
     <string name="ut_action_remove_account">アカウントを削除</string>
     <string name="ut_action_remove_star">スターをはずす</string>
@@ -76,6 +78,7 @@
     <string name="ut_switch_off">オフ</string>
     <string name="ut_switch_on">オン</string>
     <string name="ut_title_accounts">アカウント</string>
+    <string name="ut_title_copy_to">…へコピー</string>
     <string name="ut_title_folders">フォルダー</string>
     <string name="ut_title_move_to">…へ移動</string>
 </resources>

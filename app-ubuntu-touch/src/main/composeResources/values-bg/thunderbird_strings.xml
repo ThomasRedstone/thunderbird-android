@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Добавяне на профил</string>
     <string name="ut_action_back">Назад</string>
     <string name="ut_action_cancel">Отказ</string>
+    <string name="ut_action_copy">Копиране</string>
     <string name="ut_action_empty_spam">Изчистване на нежеланата поща</string>
     <string name="ut_action_empty_trash">Изпразни кошчето</string>
     <string name="ut_action_mark_all_read">Маркирате всички като прочетени</string>
     <string name="ut_action_mark_read">Отбележи като прочетено</string>
     <string name="ut_action_mark_unread">Маркирай като непрочетено</string>
+    <string name="ut_action_move">Преместване</string>
     <string name="ut_action_remote_search">Търсене на съобщения в сървъра</string>
     <string name="ut_action_remove_account">Премахване на профил</string>
     <string name="ut_action_remove_star">Премахни звезда</string>
@@ -75,6 +77,7 @@
     <string name="ut_switch_off">Изключено</string>
     <string name="ut_switch_on">Включерно</string>
     <string name="ut_title_accounts">Профили</string>
+    <string name="ut_title_copy_to">Копиране в…</string>
     <string name="ut_title_folders">Папки</string>
     <string name="ut_title_move_to">Преместване в…</string>
 </resources>

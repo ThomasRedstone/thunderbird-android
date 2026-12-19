@@ -14,14 +14,17 @@
     <string name="ut_action_add_account">Dodaj račun</string>
     <string name="ut_action_back">Nazad</string>
     <string name="ut_action_cancel">Otkaži</string>
+    <string name="ut_action_copy">Kopiraj</string>
     <string name="ut_action_empty_trash">Isprazni smeće</string>
     <string name="ut_action_mark_all_read">Označi sve kao pročitane</string>
     <string name="ut_action_mark_unread">Označi nepročitanim</string>
+    <string name="ut_action_move">Premjesti</string>
     <string name="ut_action_remove_account">Obriši račun</string>
     <string name="ut_action_remove_star">Ukloni zvjezdicu</string>
     <string name="ut_action_search">Pretraži</string>
     <string name="ut_action_spam">Neželjena pošta</string>
     <string name="ut_search_results">Rezultati pretraživanja</string>
     <string name="ut_title_accounts">Računi</string>
+    <string name="ut_title_copy_to">Kopiraj u…</string>
     <string name="ut_title_move_to">Premjesti u…</string>
 </resources>

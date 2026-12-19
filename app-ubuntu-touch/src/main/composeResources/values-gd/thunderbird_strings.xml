@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Cuir cunntas ris</string>
     <string name="ut_action_back">Air ais</string>
     <string name="ut_action_cancel">Sguir dheth</string>
+    <string name="ut_action_copy">Dèan lethbhreac</string>
     <string name="ut_action_empty_spam">Falamhaich an spama</string>
     <string name="ut_action_empty_trash">Falamhaich an sgudal</string>
     <string name="ut_action_mark_all_read">Comharraich gun deach iad uile a leughadh</string>
     <string name="ut_action_mark_read">Comharraich gun deach a leughadh</string>
     <string name="ut_action_mark_unread">Comharraich nach deach a leughadh</string>
+    <string name="ut_action_move">Gluais</string>
     <string name="ut_action_remote_search">Lorg teachdaireachdan air an fhrithealaiche</string>
     <string name="ut_action_remove_account">Thoir an cunntas air falbh</string>
     <string name="ut_action_remove_star">Thoir an rionnag air falbh</string>
@@ -75,6 +77,7 @@
     <string name="ut_switch_off">Dheth</string>
     <string name="ut_switch_on">Air</string>
     <string name="ut_title_accounts">Cunntasan</string>
+    <string name="ut_title_copy_to">Lethbhreac gu…</string>
     <string name="ut_title_folders">Pasganan</string>
     <string name="ut_title_move_to">Gluais dha…</string>
 </resources>

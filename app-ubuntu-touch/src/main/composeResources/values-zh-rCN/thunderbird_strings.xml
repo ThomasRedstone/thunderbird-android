@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">添加账号</string>
     <string name="ut_action_back">返回</string>
     <string name="ut_action_cancel">取消</string>
+    <string name="ut_action_copy">复制</string>
     <string name="ut_action_empty_spam">清空垃圾邮件</string>
     <string name="ut_action_empty_trash">清空已删除邮件</string>
     <string name="ut_action_mark_all_read">全部标记为已读</string>
     <string name="ut_action_mark_read">标记为已读</string>
     <string name="ut_action_mark_unread">标记为未读</string>
+    <string name="ut_action_move">移动</string>
     <string name="ut_action_remote_search">在服务器上搜索邮件</string>
     <string name="ut_action_remove_account">移除账号</string>
     <string name="ut_action_remove_star">移除星标</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">关</string>
     <string name="ut_switch_on">开</string>
     <string name="ut_title_accounts">账号</string>
+    <string name="ut_title_copy_to">复制到…</string>
     <string name="ut_title_folders">文件夹</string>
     <string name="ut_title_move_to">移动到…</string>
 </resources>

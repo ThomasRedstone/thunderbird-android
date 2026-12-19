@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Додати обліковий запис</string>
     <string name="ut_action_back">Назад</string>
     <string name="ut_action_cancel">Скасувати</string>
+    <string name="ut_action_copy">Копіювати</string>
     <string name="ut_action_empty_spam">Очистити Спам</string>
     <string name="ut_action_empty_trash">Очистити Смітник</string>
     <string name="ut_action_mark_all_read">Позначити Всі Прочитаними</string>
     <string name="ut_action_mark_read">Позначити прочитаним</string>
     <string name="ut_action_mark_unread">Позначити як непрочитане</string>
+    <string name="ut_action_move">Перемістити</string>
     <string name="ut_action_remote_search">Шукати повідомлення на сервері</string>
     <string name="ut_action_remove_account">Вилучити обліковий запис</string>
     <string name="ut_action_remove_star">Прибрати зірочку</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">Вимкнено</string>
     <string name="ut_switch_on">Увімкнено</string>
     <string name="ut_title_accounts">Облікові записи</string>
+    <string name="ut_title_copy_to">Копіювати до…</string>
     <string name="ut_title_folders">Теки</string>
     <string name="ut_title_move_to">Перемістити до…</string>
 </resources>

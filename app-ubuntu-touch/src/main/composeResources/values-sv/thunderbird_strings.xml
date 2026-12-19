@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Lägg till konto</string>
     <string name="ut_action_back">Tillbaka</string>
     <string name="ut_action_cancel">Avbryt</string>
+    <string name="ut_action_copy">Kopiera</string>
     <string name="ut_action_empty_spam">Töm skräppost</string>
     <string name="ut_action_empty_trash">Töm papperskorgen</string>
     <string name="ut_action_mark_all_read">Markera alla som lästa</string>
     <string name="ut_action_mark_read">Markera som läst</string>
     <string name="ut_action_mark_unread">Markera som oläst</string>
+    <string name="ut_action_move">Flytta</string>
     <string name="ut_action_remote_search">Sök meddelanden på servern</string>
     <string name="ut_action_remove_account">Ta bort konto</string>
     <string name="ut_action_remove_star">Ta bort stjärna</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">Av</string>
     <string name="ut_switch_on">På</string>
     <string name="ut_title_accounts">Konton</string>
+    <string name="ut_title_copy_to">Kopiera till…</string>
     <string name="ut_title_folders">Mappar</string>
     <string name="ut_title_move_to">Flytta till…</string>
 </resources>

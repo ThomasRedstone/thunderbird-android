@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Hesap ekle</string>
     <string name="ut_action_back">Geri</string>
     <string name="ut_action_cancel">İptal</string>
+    <string name="ut_action_copy">Kopyala</string>
     <string name="ut_action_empty_spam">Spam’i boşalt</string>
     <string name="ut_action_empty_trash">Çöp kutusunu boşalt</string>
     <string name="ut_action_mark_all_read">Tümünü okundu olarak işaretle</string>
     <string name="ut_action_mark_read">Okundu olarak işaretle</string>
     <string name="ut_action_mark_unread">Okunmadı olarak işaretle</string>
+    <string name="ut_action_move">Taşı</string>
     <string name="ut_action_remote_search">Sunucuda ileti ara</string>
     <string name="ut_action_remove_account">Hesabı kaldır</string>
     <string name="ut_action_remove_star">Yıldızı kaldır</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">Kapalı</string>
     <string name="ut_switch_on">Açık</string>
     <string name="ut_title_accounts">Hesaplar</string>
+    <string name="ut_title_copy_to">Buraya kopyala…</string>
     <string name="ut_title_folders">Klasörler</string>
     <string name="ut_title_move_to">Buraya taşı…</string>
 </resources>

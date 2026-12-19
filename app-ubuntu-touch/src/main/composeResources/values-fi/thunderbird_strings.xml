@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Lisää tili</string>
     <string name="ut_action_back">Takaisin</string>
     <string name="ut_action_cancel">Peruuta</string>
+    <string name="ut_action_copy">Kopioi</string>
     <string name="ut_action_empty_spam">Tyhjennä roskaposti</string>
     <string name="ut_action_empty_trash">Tyhjennä roskakori</string>
     <string name="ut_action_mark_all_read">Merkitse kaikki luetuiksi</string>
     <string name="ut_action_mark_read">Merkitse luetuksi</string>
     <string name="ut_action_mark_unread">Merkitse lukemattomaksi</string>
+    <string name="ut_action_move">Siirrä</string>
     <string name="ut_action_remote_search">Etsi viestejä palvelimelta</string>
     <string name="ut_action_remove_account">Poista tili</string>
     <string name="ut_action_remove_star">Poista tähti</string>
@@ -75,6 +77,7 @@
     <string name="ut_switch_off">Pois</string>
     <string name="ut_switch_on">Päällä</string>
     <string name="ut_title_accounts">Tilit</string>
+    <string name="ut_title_copy_to">Kopioi…</string>
     <string name="ut_title_folders">Kansiot</string>
     <string name="ut_title_move_to">Siirrä…</string>
 </resources>

@@ -167,6 +167,18 @@
     "module": "legacy/ui/legacy",
     "name": "choose_folder_move_title"
   },
+  "ut_title_copy_to": {
+    "module": "legacy/ui/legacy",
+    "name": "choose_folder_copy_title"
+  },
+  "ut_action_move": {
+    "module": "legacy/ui/legacy",
+    "name": "move_action"
+  },
+  "ut_action_copy": {
+    "module": "legacy/ui/legacy",
+    "name": "copy_action"
+  },
   "ut_action_remote_search": {
     "module": "legacy/ui/legacy",
     "name": "action_remote_search"

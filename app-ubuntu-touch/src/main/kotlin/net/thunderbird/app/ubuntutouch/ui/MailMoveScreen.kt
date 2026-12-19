@@ -26,6 +26,7 @@ import net.thunderbird.app.ubuntutouch.ReaderAttachmentAction
 import net.thunderbird.app.ubuntutouch.ReaderCopyAction
 import net.thunderbird.app.ubuntutouch.ReaderFolderRoleActions
 import net.thunderbird.app.ubuntutouch.ReaderSaveAction
+import net.thunderbird.app.ubuntutouch.chooserTitle
 import net.thunderbird.app.ubuntutouch.operationTitle
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
@@ -89,6 +90,7 @@ private fun MoveSetup(state: MailMoveUiState, onEvent: (MailMoveEvent) -> Unit) 
         TextBodyLarge("Open a cached message to choose a destination, or review a saved move below.")
         return
     }
+    TextTitleLarge(state.chooserTitle())
     TextBodyLarge(source.subject.ifBlank { "(No subject)" })
     TextBodyLarge("From folder: ${source.key.folder}")
     FolderRoleControls(state, onEvent)
@@ -105,6 +107,7 @@ private fun MoveSetup(state: MailMoveUiState, onEvent: (MailMoveEvent) -> Unit) 
         selectedId = state.target,
         enabled = !state.busy,
         chooseUnready = true,
+        recentIds = state.recent.toImmutableList(),
     )
     val target = state.overview.destinations.find { it.folder.id == state.target }
     if (target != null && !target.ready) {

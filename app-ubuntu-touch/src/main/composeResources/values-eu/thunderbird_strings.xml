@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Gehitu kontua</string>
     <string name="ut_action_back">Aurrekoa</string>
     <string name="ut_action_cancel">Utzi</string>
+    <string name="ut_action_copy">Kopiatu</string>
     <string name="ut_action_empty_spam">Hustu spama</string>
     <string name="ut_action_empty_trash">Hustu zakarrontzia</string>
     <string name="ut_action_mark_all_read">Markatu denak irakurritako gisa</string>
     <string name="ut_action_mark_read">Markatu irakurritako gisa</string>
     <string name="ut_action_mark_unread">Markatu irakurri gabeko gisa</string>
+    <string name="ut_action_move">Mugitu</string>
     <string name="ut_action_remote_search">Bilatu mezuak zerbitzarian</string>
     <string name="ut_action_remove_account">Kendu kontua</string>
     <string name="ut_action_remove_star">Kendu izarra</string>
@@ -75,6 +77,7 @@
     <string name="ut_switch_off">Itzali</string>
     <string name="ut_switch_on">Bai</string>
     <string name="ut_title_accounts">Kontuak</string>
+    <string name="ut_title_copy_to">Kopiatu hona…</string>
     <string name="ut_title_folders">Karpetak</string>
     <string name="ut_title_move_to">Mugitu hona…</string>
 </resources>

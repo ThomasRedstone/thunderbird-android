@@ -62,6 +62,28 @@ class MailMoveScreenTest : ComposeUiTestHarness() {
     }
 
     @Test
+    fun `on the shared engine the screen uses Thunderbird's titles and plain Move and Copy`() = runComposeTest {
+        val key = MailMessageKey(AccountIdFactory.create(), "INBOX", "1")
+        val overview = MoveOverview(
+            MoveSource(key, "Fixture", true),
+            listOf(MoveDestination(MailFolder("Archive", "Archive"), true)),
+        )
+        val current = mutableStateOf(
+            MailMoveUiState(overview = overview, request = key, target = "Archive", shared = true),
+        )
+        val events = mutableListOf<MailMoveEvent>()
+        setContent { ThunderbirdBoltTheme { MailMoveScreen(current.value, events::add) } }
+        onNodeWithText("Move to…").assertExists()
+        onNodeWithText("Queue move").assertDoesNotExist()
+        onNodeWithText("Queueing saves intent locally.", substring = true).assertDoesNotExist()
+        onNodeWithText("Move").assertIsEnabled().performClick()
+        assertThat(events.last()).isEqualTo(MailMoveEvent.Queue)
+        current.value = current.value.copy(kind = MailMoveKind.COPY)
+        onNodeWithText("Copy to…").assertExists()
+        onNodeWithText("Copy").assertIsEnabled()
+    }
+
+    @Test
     fun `uncertain move retry requires review and remains disabled while busy`() = runComposeTest {
         val move = MailMove(
             "fixture", AccountIdFactory.create(), "INBOX", "1", "Archive", 1, 2,

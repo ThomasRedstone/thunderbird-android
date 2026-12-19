@@ -1,6 +1,8 @@
 package net.thunderbird.app.ubuntutouch.ui
 
 import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
@@ -39,6 +41,20 @@ class MailMoveSharedViewModelTest {
         assertThat(done.notice).isEqualTo("Moved 1 message.")
         assertThat(done.request).isNull()
         assertThat(done.target).isNull()
+    }
+
+    @Test
+    fun `the folder just filed to is offered first next time`() = runTest {
+        val operations = SharedMoveFixture()
+        val testSubject = MailMoveViewModel(operations, backgroundScope)
+        testSubject.event(MailMoveEvent.Open(operations.key))
+        assertThat(testSubject.state.first { !it.busy }.recent).isEmpty()
+        testSubject.event(MailMoveEvent.Target("Archive"))
+        testSubject.event(MailMoveEvent.Queue)
+        testSubject.state.first { !it.busy && it.notice != null }
+        testSubject.event(MailMoveEvent.Open(operations.key))
+
+        assertThat(testSubject.state.first { !it.busy && it.request != null }.recent).containsExactly("Archive")
     }
 
     @Test

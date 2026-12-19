@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Aghjunghje un contu</string>
     <string name="ut_action_back">Ritornu</string>
     <string name="ut_action_cancel">Abbandunà</string>
+    <string name="ut_action_copy">Cupià</string>
     <string name="ut_action_empty_spam">Squassà i merzaghji</string>
     <string name="ut_action_empty_trash">Viutà a curbella</string>
     <string name="ut_action_mark_all_read">Tuttu marcà cum’è lettu</string>
     <string name="ut_action_mark_read">Marcà cum’è lettu</string>
     <string name="ut_action_mark_unread">Marcà cum’è à leghje</string>
+    <string name="ut_action_move">Dispiazzà</string>
     <string name="ut_action_remote_search">Ricercà i messaghji nant’à u servitore</string>
     <string name="ut_action_remove_account">Caccià u contu</string>
     <string name="ut_action_remove_star">Caccià a stella</string>
@@ -76,6 +78,7 @@
     <string name="ut_switch_off">Inattivu</string>
     <string name="ut_switch_on">Attivu</string>
     <string name="ut_title_accounts">Conti</string>
+    <string name="ut_title_copy_to">Cupià versu…</string>
     <string name="ut_title_folders">Cartulari</string>
     <string name="ut_title_move_to">Dispiazzà versu…</string>
 </resources>

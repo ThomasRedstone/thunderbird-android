@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">הוסף חשבון</string>
     <string name="ut_action_back">הקודם</string>
     <string name="ut_action_cancel">ביטול</string>
+    <string name="ut_action_copy">העתק</string>
     <string name="ut_action_empty_spam">הספאם ריק</string>
     <string name="ut_action_empty_trash">רוקן אשפה</string>
     <string name="ut_action_mark_all_read">סמן הכל כנקרא</string>
     <string name="ut_action_mark_read">סמן כנקראה</string>
     <string name="ut_action_mark_unread">סמן כלא נקרא</string>
+    <string name="ut_action_move">העבר</string>
     <string name="ut_action_remote_search">חפש הודעות בשרת</string>
     <string name="ut_action_remove_account">הסר חשבון</string>
     <string name="ut_action_remove_star">הסר כוכב</string>
@@ -76,6 +78,7 @@
     <string name="ut_switch_off">מכובה</string>
     <string name="ut_switch_on">מופעל</string>
     <string name="ut_title_accounts">חשבונות</string>
+    <string name="ut_title_copy_to">העתק אל…</string>
     <string name="ut_title_folders">תיקיות</string>
     <string name="ut_title_move_to">העבר אל…</string>
 </resources>

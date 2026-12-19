@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Fiók hozzáadása</string>
     <string name="ut_action_back">Vissza</string>
     <string name="ut_action_cancel">Mégse</string>
+    <string name="ut_action_copy">Másolás</string>
     <string name="ut_action_empty_spam">Levélszemét ürítése</string>
     <string name="ut_action_empty_trash">Kuka ürítése</string>
     <string name="ut_action_mark_all_read">Összes megjelölése olvasottként</string>
     <string name="ut_action_mark_read">Megjelölés olvasottként</string>
     <string name="ut_action_mark_unread">Megjelölés olvasatlanként</string>
+    <string name="ut_action_move">Áthelyezés</string>
     <string name="ut_action_remote_search">Üzenetek keresése a kiszolgálón</string>
     <string name="ut_action_remove_account">Fiók eltávolítása</string>
     <string name="ut_action_remove_star">Csillag eltávolítása</string>
@@ -75,6 +77,7 @@
     <string name="ut_switch_off">Ki</string>
     <string name="ut_switch_on">Be</string>
     <string name="ut_title_accounts">Fiókok</string>
+    <string name="ut_title_copy_to">Másolás…</string>
     <string name="ut_title_folders">Mappák</string>
     <string name="ut_title_move_to">Áthelyezés…</string>
 </resources>

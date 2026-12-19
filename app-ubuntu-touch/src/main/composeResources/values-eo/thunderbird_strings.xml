@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Aldoni konton</string>
     <string name="ut_action_back">Reen</string>
     <string name="ut_action_cancel">Nuligi</string>
+    <string name="ut_action_copy">Kopii</string>
     <string name="ut_action_empty_spam">Malplenigi trudmesaĝujon</string>
     <string name="ut_action_empty_trash">Malplenigi rubujon</string>
     <string name="ut_action_mark_all_read">Marki ĉiujn kiel legitajn</string>
     <string name="ut_action_mark_read">Marki kiel legitan</string>
     <string name="ut_action_mark_unread">Marki kiel nelegitan</string>
+    <string name="ut_action_move">Movi</string>
     <string name="ut_action_remote_search">Serĉi mesaĝojn en servilo</string>
     <string name="ut_action_remove_account">Forigi konton</string>
     <string name="ut_action_remove_star">Malsteletigi</string>
@@ -75,6 +77,7 @@
     <string name="ut_switch_off">For</string>
     <string name="ut_switch_on">Ek</string>
     <string name="ut_title_accounts">Kontoj</string>
+    <string name="ut_title_copy_to">Kopii al…</string>
     <string name="ut_title_folders">Mesaĝujoj</string>
     <string name="ut_title_move_to">Movi al…</string>
 </resources>

@@ -13,9 +13,11 @@
     <string name="ut_about_website_title">വെബ്സൈറ്റ്</string>
     <string name="ut_action_add_account">അക്കൗണ്ട് ചേർക്കുക</string>
     <string name="ut_action_cancel">റദ്ദാക്കുക</string>
+    <string name="ut_action_copy">പകർത്തുക</string>
     <string name="ut_action_empty_trash">ചവറ്റുകുട്ട ശൂന്യമാക്കുക</string>
     <string name="ut_action_mark_all_read">എല്ലാത്തിലും വായന അടയാളപ്പെടുത്തുക</string>
     <string name="ut_action_mark_unread">വായിക്കാത്തതായി അടയാളപ്പെടുത്തുക</string>
+    <string name="ut_action_move">നീക്കുക</string>
     <string name="ut_action_remote_search">സെർവറിൽ സന്ദേശങ്ങൾ തിരയുക</string>
     <string name="ut_action_remove_account">അക്കൗണ്ട് നീക്കംചെയ്യുക</string>
     <string name="ut_action_remove_star">നക്ഷത്രം കളയുക</string>
@@ -69,6 +71,7 @@
     <string name="ut_switch_off">ഓഫ്</string>
     <string name="ut_switch_on">ഓൺ</string>
     <string name="ut_title_accounts">അക്കൗണ്ടുകൾ</string>
+    <string name="ut_title_copy_to">ഇതിലേക്ക് പകർത്തുക…</string>
     <string name="ut_title_folders">ഫോൾഡറുകൾ</string>
     <string name="ut_title_move_to">ഇതിലേക്ക് നീക്കുക…</string>
 </resources>

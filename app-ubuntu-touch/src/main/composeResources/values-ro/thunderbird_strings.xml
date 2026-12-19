@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Adaugă cont</string>
     <string name="ut_action_back">Înapoi</string>
     <string name="ut_action_cancel">Renunță</string>
+    <string name="ut_action_copy">Copiază</string>
     <string name="ut_action_empty_spam">Golire Spam</string>
     <string name="ut_action_empty_trash">Golește coșul de gunoi</string>
     <string name="ut_action_mark_all_read">Marchează totul ca citit</string>
     <string name="ut_action_mark_read">Marchează ca citit</string>
     <string name="ut_action_mark_unread">Marchează ca necitit</string>
+    <string name="ut_action_move">Mută</string>
     <string name="ut_action_remote_search">Caută în mesajele de pe server</string>
     <string name="ut_action_remove_account">Șterge contul</string>
     <string name="ut_action_remove_star">Șterge steluța</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">Oprit</string>
     <string name="ut_switch_on">Pornit</string>
     <string name="ut_title_accounts">Conturi</string>
+    <string name="ut_title_copy_to">Copiază la…</string>
     <string name="ut_title_folders">Dosare</string>
     <string name="ut_title_move_to">Mută la…</string>
 </resources>

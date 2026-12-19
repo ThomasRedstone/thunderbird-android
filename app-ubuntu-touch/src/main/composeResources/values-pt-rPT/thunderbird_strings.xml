@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Adicionar conta</string>
     <string name="ut_action_back">Anterior</string>
     <string name="ut_action_cancel">Cancelar</string>
+    <string name="ut_action_copy">Copiar</string>
     <string name="ut_action_empty_spam">Esvaziar spam</string>
     <string name="ut_action_empty_trash">Esvaziar o lixo</string>
     <string name="ut_action_mark_all_read">Marcar tudo como lido</string>
     <string name="ut_action_mark_read">Marcar como lido</string>
     <string name="ut_action_mark_unread">Marcar como não lido</string>
+    <string name="ut_action_move">Mover</string>
     <string name="ut_action_remote_search">Pesquisar mensagens no servidor</string>
     <string name="ut_action_remove_account">Remover conta</string>
     <string name="ut_action_remove_star">Remover estrela</string>
@@ -75,6 +77,7 @@
     <string name="ut_switch_off">Desativado</string>
     <string name="ut_switch_on">Ativado</string>
     <string name="ut_title_accounts">Contas</string>
+    <string name="ut_title_copy_to">Copiar para…</string>
     <string name="ut_title_folders">Pastas</string>
     <string name="ut_title_move_to">Mover para…</string>
 </resources>

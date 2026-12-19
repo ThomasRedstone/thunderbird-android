@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Додај налог</string>
     <string name="ut_action_back">Назад</string>
     <string name="ut_action_cancel">Одустани</string>
+    <string name="ut_action_copy">Копирај</string>
     <string name="ut_action_empty_spam">Очисти непожељно</string>
     <string name="ut_action_empty_trash">Очисти отпад</string>
     <string name="ut_action_mark_all_read">Означи све као прочитано</string>
     <string name="ut_action_mark_read">Означи као прочитано</string>
     <string name="ut_action_mark_unread">Означи као непрочитано</string>
+    <string name="ut_action_move">Премести</string>
     <string name="ut_action_remote_search">Претражи поруке на серверу</string>
     <string name="ut_action_remove_account">Уклони налог</string>
     <string name="ut_action_remove_star">Уклони звездицу</string>
@@ -75,6 +77,7 @@
     <string name="ut_switch_off">Искључено</string>
     <string name="ut_switch_on">Укључено</string>
     <string name="ut_title_accounts">Налози</string>
+    <string name="ut_title_copy_to">Копирај у…</string>
     <string name="ut_title_folders">Фолдери</string>
     <string name="ut_title_move_to">Премести у…</string>
 </resources>

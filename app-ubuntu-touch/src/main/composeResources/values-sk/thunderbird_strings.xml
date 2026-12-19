@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Pridať účet</string>
     <string name="ut_action_back">Späť</string>
     <string name="ut_action_cancel">Zrušiť</string>
+    <string name="ut_action_copy">Kopírovať</string>
     <string name="ut_action_empty_spam">Vyprázdniť nevyžiadanú poštu</string>
     <string name="ut_action_empty_trash">Vyprázdniť kôš</string>
     <string name="ut_action_mark_all_read">Označiť všetky ako prečítané</string>
     <string name="ut_action_mark_read">Označiť ako prečítané</string>
     <string name="ut_action_mark_unread">Označiť ako neprečítané</string>
+    <string name="ut_action_move">Presunúť</string>
     <string name="ut_action_remote_search">Vyhľadávať správy na serveri</string>
     <string name="ut_action_remove_account">Odstrániť účet</string>
     <string name="ut_action_remove_star">Odstrániť hviezdičku</string>
@@ -75,6 +77,7 @@
     <string name="ut_switch_off">Vypnuté</string>
     <string name="ut_switch_on">Zapnuté</string>
     <string name="ut_title_accounts">Účty</string>
+    <string name="ut_title_copy_to">Skopírovať do…</string>
     <string name="ut_title_folders">Priečinky</string>
     <string name="ut_title_move_to">Presunúť do…</string>
 </resources>

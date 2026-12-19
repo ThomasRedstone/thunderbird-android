@@ -14,13 +14,16 @@
     <string name="ut_action_add_account">Hesab əlavə et</string>
     <string name="ut_action_back">Geri</string>
     <string name="ut_action_cancel">Ləğv et</string>
+    <string name="ut_action_copy">Köçür</string>
     <string name="ut_action_empty_trash">Zibil qutusunu boşalt</string>
     <string name="ut_action_mark_unread">Oxunmamış olaraq işarələ</string>
+    <string name="ut_action_move">Köçür</string>
     <string name="ut_action_remove_account">Hesabı sil</string>
     <string name="ut_action_remove_star">Ulduzu sil</string>
     <string name="ut_action_search">Axtar</string>
     <string name="ut_action_spam">Spam</string>
     <string name="ut_search_results">Axtarış nəticələri</string>
     <string name="ut_title_accounts">Hesablar</string>
+    <string name="ut_title_copy_to">Bura Yapışdır…</string>
     <string name="ut_title_move_to">Bura Köçür…</string>
 </resources>

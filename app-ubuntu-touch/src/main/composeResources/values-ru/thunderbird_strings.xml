@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Добавить учётную запись</string>
     <string name="ut_action_back">Назад</string>
     <string name="ut_action_cancel">Отмена</string>
+    <string name="ut_action_copy">Копировать</string>
     <string name="ut_action_empty_spam">Очистить спам</string>
     <string name="ut_action_empty_trash">Очистить корзину</string>
     <string name="ut_action_mark_all_read">Прочитаны все</string>
     <string name="ut_action_mark_read">Прочитано</string>
     <string name="ut_action_mark_unread">Не прочитано</string>
+    <string name="ut_action_move">Переместить</string>
     <string name="ut_action_remote_search">Поиск на сервере</string>
     <string name="ut_action_remove_account">Удалить учётную запись</string>
     <string name="ut_action_remove_star">Обычное</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">Выкл</string>
     <string name="ut_switch_on">Вкл</string>
     <string name="ut_title_accounts">Учётные записи</string>
+    <string name="ut_title_copy_to">Копировать в…</string>
     <string name="ut_title_folders">Папки</string>
     <string name="ut_title_move_to">Переместить в…</string>
 </resources>

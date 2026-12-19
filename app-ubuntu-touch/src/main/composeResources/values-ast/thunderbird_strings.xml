@@ -6,6 +6,7 @@
     <string name="ut_about_license">Llicencia</string>
     <string name="ut_about_version">Versión</string>
     <string name="ut_action_cancel">Encaboxar</string>
+    <string name="ut_action_copy">Copiar</string>
     <string name="ut_action_search">Guetar</string>
     <string name="ut_confirm_delete_no">Non</string>
     <string name="ut_confirm_delete_yes">Sí</string>

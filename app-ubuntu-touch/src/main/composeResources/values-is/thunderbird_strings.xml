@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Bæta við aðgangi</string>
     <string name="ut_action_back">Til baka</string>
     <string name="ut_action_cancel">Hætta við</string>
+    <string name="ut_action_copy">Afrita</string>
     <string name="ut_action_empty_spam">Tæma ruslpóst</string>
     <string name="ut_action_empty_trash">Tæma rusl</string>
     <string name="ut_action_mark_all_read">Merkja allt sem lesið</string>
     <string name="ut_action_mark_read">Merkja sem lesið</string>
     <string name="ut_action_mark_unread">Merkja sem ólesið</string>
+    <string name="ut_action_move">Færa</string>
     <string name="ut_action_remote_search">Leita að skilaboðum á póstþjóni</string>
     <string name="ut_action_remove_account">Fjarlægja aðganginn</string>
     <string name="ut_action_remove_star">Fjarlægja stjörnu</string>
@@ -75,6 +77,7 @@
     <string name="ut_switch_off">Slökkt</string>
     <string name="ut_switch_on">Kveikt</string>
     <string name="ut_title_accounts">Aðgangar</string>
+    <string name="ut_title_copy_to">Afrita í…</string>
     <string name="ut_title_folders">Möppur</string>
     <string name="ut_title_move_to">Færa í…</string>
 </resources>

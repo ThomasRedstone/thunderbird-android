@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Konto hinzufügen</string>
     <string name="ut_action_back">Zurück</string>
     <string name="ut_action_cancel">Abbrechen</string>
+    <string name="ut_action_copy">Kopieren</string>
     <string name="ut_action_empty_spam">Spam leeren</string>
     <string name="ut_action_empty_trash">Papierkorb leeren</string>
     <string name="ut_action_mark_all_read">Alle als gelesen markieren</string>
     <string name="ut_action_mark_read">Als gelesen markieren</string>
     <string name="ut_action_mark_unread">Als ungelesen markieren</string>
+    <string name="ut_action_move">Verschieben</string>
     <string name="ut_action_remote_search">Nachrichten auf Server suchen</string>
     <string name="ut_action_remove_account">Konto entfernen</string>
     <string name="ut_action_remove_star">Als unwichtig markieren</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">Aus</string>
     <string name="ut_switch_on">An</string>
     <string name="ut_title_accounts">Konten</string>
+    <string name="ut_title_copy_to">Kopieren nach…</string>
     <string name="ut_title_folders">Ordner</string>
     <string name="ut_title_move_to">Verschieben nach…</string>
 </resources>

@@ -1,12 +1,18 @@
 package net.thunderbird.app.ubuntutouch
 
 import androidx.compose.runtime.Composable
+import net.thunderbird.app.ubuntutouch.resources.Res
+import net.thunderbird.app.ubuntutouch.resources.ut_action_copy
+import net.thunderbird.app.ubuntutouch.resources.ut_action_move
+import net.thunderbird.app.ubuntutouch.resources.ut_title_copy_to
+import net.thunderbird.app.ubuntutouch.resources.ut_title_move_to
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.app.ubuntutouch.ui.MailMoveEvent
 import net.thunderbird.app.ubuntutouch.ui.MailMoveUiState
 import net.thunderbird.app.ubuntutouch.ui.moveRequest
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
+import org.jetbrains.compose.resources.stringResource
 
 internal fun MailMoveUiState.needsCopyReview(): Boolean {
     val source = overview.source
@@ -31,6 +37,12 @@ internal fun MailMoveUiState.operationTitle(): String = when {
     else -> "Message operations"
 }
 
+/** Thunderbird's chooser title for the folder being picked: "Move to…" or "Copy to…". */
+@Composable
+internal fun MailMoveUiState.chooserTitle(): String = stringResource(
+    if (kind == MailMoveKind.COPY) Res.string.ut_title_copy_to else Res.string.ut_title_move_to,
+)
+
 @Composable
 internal fun FilingQueueControls(state: MailMoveUiState, onEvent: (MailMoveEvent) -> Unit) {
     val ready = !state.busy && state.overview.source?.verified == true && state.roleMatchesTarget() &&
@@ -38,16 +50,22 @@ internal fun FilingQueueControls(state: MailMoveUiState, onEvent: (MailMoveEvent
     CopySourceNotice(state.kind)
     if (state.needsCopyReview()) {
         if (state.confirmCopyAgain) {
-            TextBodyLarge("A completed copy is already recorded here. Queue another copy only if you want duplicates.")
-            ButtonText("Queue another copy", { onEvent(MailMoveEvent.ConfirmCopyAgain) }, enabled = ready)
+            val again = if (state.shared) "Copy again" else "Queue another copy"
+            TextBodyLarge("A completed copy is already recorded here. $again only if you want duplicates.")
+            ButtonText(again, { onEvent(MailMoveEvent.ConfirmCopyAgain) }, enabled = ready)
             ButtonText("Keep existing copies", { onEvent(MailMoveEvent.KeepCopies) }, enabled = !state.busy)
         } else {
             ButtonText("Review another copy", { onEvent(MailMoveEvent.ReviewCopyAgain) }, enabled = ready)
         }
     } else {
-        ButtonText("Queue ${state.kind.title.lowercase()}", { onEvent(MailMoveEvent.Queue) }, enabled = ready)
+        ButtonText(state.fileLabel(), { onEvent(MailMoveEvent.Queue) }, enabled = ready)
     }
-    TextBodyLarge("Queueing saves intent locally. ${state.kind.title} now contacts the server from the review screen.")
+    // Thunderbird files the message at once and sends the command when it can; only the old path has a queue to review.
+    if (!state.shared) {
+        TextBodyLarge(
+            "Queueing saves intent locally. ${state.kind.title} now contacts the server from the review screen.",
+        )
+    }
 }
 
 @Composable
@@ -66,4 +84,12 @@ private fun MoveView.matchesCompletedCopy(source: MoveSource, destination: MoveD
 @Composable
 internal fun CopySourceNotice(kind: MailMoveKind) {
     if (kind == MailMoveKind.COPY) TextBodyLarge("Copy keeps the source message.")
+}
+
+/** "Move" and "Copy" as Thunderbird words them on the shared engine; "Queue ..." on the old journal path. */
+@Composable
+private fun MailMoveUiState.fileLabel(): String = when {
+    !shared -> "Queue ${kind.title.lowercase()}"
+    kind == MailMoveKind.COPY -> stringResource(Res.string.ut_action_copy)
+    else -> stringResource(Res.string.ut_action_move)
 }

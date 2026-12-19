@@ -15,10 +15,12 @@
     <string name="ut_action_add_account">Дадаць акаўнт</string>
     <string name="ut_action_back">Назад</string>
     <string name="ut_action_cancel">Скасаваць</string>
+    <string name="ut_action_copy">Капіяваць</string>
     <string name="ut_action_empty_trash">Ачысціць сметніцу</string>
     <string name="ut_action_mark_all_read">Пазначыць усё прачытаным</string>
     <string name="ut_action_mark_read">Пазначыць прачытаным</string>
     <string name="ut_action_mark_unread">Пазначыць як нечытанае</string>
+    <string name="ut_action_move">Перамясціць</string>
     <string name="ut_action_remote_search">Пошук лістоў на серверы</string>
     <string name="ut_action_remove_account">Выдаліць акаўнт</string>
     <string name="ut_action_remove_star">Выдаліць адзнаку</string>
@@ -72,6 +74,7 @@
     <string name="ut_switch_off">Выкл</string>
     <string name="ut_switch_on">Укл</string>
     <string name="ut_title_accounts">Акаўнты</string>
+    <string name="ut_title_copy_to">Скапіяваць у…</string>
     <string name="ut_title_folders">Каталогі</string>
     <string name="ut_title_move_to">Перамясціць у…</string>
 </resources>

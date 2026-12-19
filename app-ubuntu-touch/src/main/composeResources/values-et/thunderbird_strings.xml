@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Lisa konto</string>
     <string name="ut_action_back">Tagasi</string>
     <string name="ut_action_cancel">Tühista</string>
+    <string name="ut_action_copy">Kopeeri</string>
     <string name="ut_action_empty_spam">Tühjenda rämpsposti kaust</string>
     <string name="ut_action_empty_trash">Tühjenda prügikast</string>
     <string name="ut_action_mark_all_read">Märgi kõik loetuks</string>
     <string name="ut_action_mark_read">Märgi loetuks</string>
     <string name="ut_action_mark_unread">Märgi mitteloetuks</string>
+    <string name="ut_action_move">Teisalda</string>
     <string name="ut_action_remote_search">Otsi serveris olevate kirjade seast</string>
     <string name="ut_action_remove_account">Eemalda konto</string>
     <string name="ut_action_remove_star">Eemalda tärn</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">Välja</string>
     <string name="ut_switch_on">Sisse</string>
     <string name="ut_title_accounts">Kontod</string>
+    <string name="ut_title_copy_to">Kopeeri…</string>
     <string name="ut_title_folders">Kaustad</string>
     <string name="ut_title_move_to">Teisalda…</string>
 </resources>

@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Añadir cuenta</string>
     <string name="ut_action_back">Atrás</string>
     <string name="ut_action_cancel">Cancelar</string>
+    <string name="ut_action_copy">Copiar</string>
     <string name="ut_action_empty_spam">Vaciar Spam</string>
     <string name="ut_action_empty_trash">Vaciar papelera</string>
     <string name="ut_action_mark_all_read">Marcar todo como leído</string>
     <string name="ut_action_mark_read">Marcar como leído</string>
     <string name="ut_action_mark_unread">Marcar como no leído</string>
+    <string name="ut_action_move">Mover</string>
     <string name="ut_action_remote_search">Buscar correos en el servidor</string>
     <string name="ut_action_remove_account">Eliminar cuenta</string>
     <string name="ut_action_remove_star">No marcar como destacado</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">No</string>
     <string name="ut_switch_on">Sí</string>
     <string name="ut_title_accounts">Cuentas</string>
+    <string name="ut_title_copy_to">Copiar a…</string>
     <string name="ut_title_folders">Carpetas</string>
     <string name="ut_title_move_to">Mover a…</string>
 </resources>

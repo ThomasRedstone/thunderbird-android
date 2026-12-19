@@ -4,9 +4,11 @@
     <string name="ut_about_action">Ծրագրի մասին</string>
     <string name="ut_action_add_account">Աւելացնել հաշիւ</string>
     <string name="ut_action_cancel">Չեղարկել</string>
+    <string name="ut_action_copy">Պատճէնել</string>
     <string name="ut_action_empty_trash">Մաքրել աղբը</string>
     <string name="ut_action_mark_all_read">Նշել բոլոր ընթերցուածները</string>
     <string name="ut_action_mark_unread">Նշել չընթերցուածները</string>
+    <string name="ut_action_move">Տեղափոխել</string>
     <string name="ut_action_remove_account">Հեռացնել հաշիւը</string>
     <string name="ut_action_remove_star">Հեռացնել աստղ</string>
     <string name="ut_action_search">Փնտրել</string>

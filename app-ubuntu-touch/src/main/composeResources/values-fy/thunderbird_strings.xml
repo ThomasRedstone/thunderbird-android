@@ -15,11 +15,13 @@
     <string name="ut_action_add_account">Account tafoegje</string>
     <string name="ut_action_back">Tebek</string>
     <string name="ut_action_cancel">Annulearje</string>
+    <string name="ut_action_copy">Kopiearje</string>
     <string name="ut_action_empty_spam">Net-winske leegje</string>
     <string name="ut_action_empty_trash">Jiskefet leegje</string>
     <string name="ut_action_mark_all_read">Alle as lêzen markearje</string>
     <string name="ut_action_mark_read">As lêzen markearje</string>
     <string name="ut_action_mark_unread">As net-lêzen markearje</string>
+    <string name="ut_action_move">Ferpleatse</string>
     <string name="ut_action_remote_search">Berjochten op server sykje</string>
     <string name="ut_action_remove_account">Account fuortsmite</string>
     <string name="ut_action_remove_star">Stjer fuortsmite</string>
@@ -77,6 +79,7 @@
     <string name="ut_switch_off">Ut</string>
     <string name="ut_switch_on">Oan</string>
     <string name="ut_title_accounts">Accounts</string>
+    <string name="ut_title_copy_to">Kopiearje nei…</string>
     <string name="ut_title_folders">Mappen</string>
     <string name="ut_title_move_to">Ferpleatse nei…</string>
 </resources>

@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Stiahnuť kompletnú správu</string>
     <string name="reader_menu_archive">Archivovať</string>
     <string name="reader_menu_delete">Vymazať</string>
+    <string name="reader_menu_edit_as_new">Upraviť ako novú správu</string>
+    <string name="reader_menu_export_eml">Exportovať ako EML</string>
     <string name="reader_menu_mark_read">Označiť ako prečítané</string>
     <string name="reader_menu_mark_unread">Označiť ako neprečítané</string>
     <string name="reader_menu_move">Presunúť do…</string>
+    <string name="reader_menu_show_headers">Zobraziť hlavičky</string>
     <string name="reader_menu_star">Pridať hviezdičku</string>
     <string name="reader_menu_unstar">Odstrániť hviezdičku</string>
+    <string name="reader_menu_unsubscribe">Odhlásiť odber</string>
     <string name="reader_show_pictures">Zobraziť vzdialené obrázky</string>
     <string name="reader_to_label">Komu:</string>
 </resources>

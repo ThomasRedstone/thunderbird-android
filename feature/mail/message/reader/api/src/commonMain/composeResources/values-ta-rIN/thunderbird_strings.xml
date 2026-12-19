@@ -4,11 +4,14 @@
     <string name="reader_download_full_message">முழு செய்தியும் பெறு</string>
     <string name="reader_menu_archive">காப்பகம் செலுத்து</string>
     <string name="reader_menu_delete">அழி</string>
+    <string name="reader_menu_edit_as_new">புதிய செய்தியாகத் திருத்தவும்</string>
     <string name="reader_menu_mark_read">குறி படித்தது</string>
     <string name="reader_menu_mark_unread">படித்ததாக குறி</string>
     <string name="reader_menu_move">செல்லுங்கள்…</string>
+    <string name="reader_menu_show_headers">தலைப்புகள் காட்டு</string>
     <string name="reader_menu_star">நட்சத்திரம் சேர்</string>
     <string name="reader_menu_unstar">நட்சத்திரம் கழி</string>
+    <string name="reader_menu_unsubscribe">குழுவிலகவும்</string>
     <string name="reader_show_pictures">தொலைதூர படங்களைக் காட்டு</string>
     <string name="reader_to_label">பெறுநர்:</string>
 </resources>

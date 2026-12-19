@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Inkluder utgående e-post</string>
     <string name="ut_notify_self_summary">Vis et varsel for meldinger jeg sendte</string>
     <string name="ut_notify_summary">Varsel i statuslinjen når ny e-post ankommer</string>
+    <string name="ut_read_receipt_disabled">Vil ikke be om lesekvittering</string>
+    <string name="ut_read_receipt_enabled">Vil be om lesekvittering</string>
     <string name="ut_remote_search_error">Eksternt søk mislyktes</string>
     <string name="ut_remote_search_no_network">En nettverksforbindelse er nødvendig for søk på tjener.</string>
     <string name="ut_search_everywhere">Søk overalt</string>

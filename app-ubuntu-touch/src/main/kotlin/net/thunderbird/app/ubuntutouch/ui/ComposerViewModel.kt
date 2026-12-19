@@ -135,9 +135,17 @@ internal class ComposerViewModel(
             is ComposerEvent.Identity -> chooseIdentity(current, event.index)
             ComposerEvent.ExpandCcBcc -> uiState = current.copy(ccBcc = current.ccBcc.expanded())
             is ComposerEvent.QuotedText -> uiState = current.copy(quoteMode = event.mode)
+            is ComposerEvent.ReadReceipt -> requestReadReceipt(current, event.requested)
             else -> return false
         }
         return true
+    }
+
+    /** Stored with the draft at once, so the next save, queue or reopen sees the same choice. */
+    private fun requestReadReceipt(current: ComposerState, requested: Boolean) {
+        val draft = current.selected?.takeIf { !outbox.owns(it.id) } ?: return
+        store.setReadReceipt(draft.id, requested)
+        uiState = current.copy(readReceipt = requested)
     }
 
     private fun handleFiling(event: ComposerEvent, current: ComposerState): Boolean {
@@ -362,6 +370,7 @@ internal class ComposerViewModel(
                 current.selected?.id == id && current.quoteMode != QuotedTextMode.NONE -> current.quoteMode
                 else -> initialQuotedTextMode(selected.body, UtQuoteResources.messageHeaderSeparator())
             },
+            readReceipt = selected?.takeIf { !outbox.owns(it.id) }?.let { store.readReceipt(it.id) } ?: false,
             sentFolders = sentFolders?.folders(account).orEmpty(),
             sentTarget = sentFolders?.target(account),
             // A message in the Outbox is frozen MIME; only the edit buffer has attachment rows.

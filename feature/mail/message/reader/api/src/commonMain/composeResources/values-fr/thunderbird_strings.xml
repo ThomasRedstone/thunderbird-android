@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Télécharger le courriel entier</string>
     <string name="reader_menu_archive">Archiver</string>
     <string name="reader_menu_delete">Supprimer</string>
+    <string name="reader_menu_edit_as_new">Éditer en tant que nouveau courriel</string>
+    <string name="reader_menu_export_eml">Exporter en tant que EML</string>
     <string name="reader_menu_mark_read">Marquer comme lu</string>
     <string name="reader_menu_mark_unread">Marquer comme non lu</string>
     <string name="reader_menu_move">Déplacer vers…</string>
+    <string name="reader_menu_show_headers">Afficher les en-têtes</string>
     <string name="reader_menu_star">Ajouter une étoile</string>
     <string name="reader_menu_unstar">Supprimer l’étoile</string>
+    <string name="reader_menu_unsubscribe">Vous désabonner</string>
     <string name="reader_show_pictures">Afficher les images distantes</string>
     <string name="reader_to_label">À :</string>
 </resources>

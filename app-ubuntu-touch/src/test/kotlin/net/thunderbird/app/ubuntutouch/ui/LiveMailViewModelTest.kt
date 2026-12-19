@@ -5,6 +5,9 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import com.fsck.k9.helper.HttpsUnsubscribeUri
+import com.fsck.k9.helper.MailtoUnsubscribeUri
+import com.fsck.k9.helper.UnsubscribeUri
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
@@ -26,6 +29,7 @@ import net.thunderbird.app.ubuntutouch.MailSummary
 import net.thunderbird.app.ubuntutouch.RefileKind
 import net.thunderbird.app.ubuntutouch.RefileResult
 import net.thunderbird.app.ubuntutouch.ResponseMode
+import net.thunderbird.app.ubuntutouch.ResponseSeed
 import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.UtMailAccount
 import net.thunderbird.core.common.mail.Flag
@@ -294,6 +298,84 @@ class LiveMailViewModelTest {
     }
 
     @Test
+    fun `a mailto unsubscribe link opens a draft for the reader to send`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("unsubscribe-mailto.sqlite")).use { database ->
+            val manager = manager(database)
+            val repository = FakeLiveMailRepository().apply {
+                unsubscribe = MailtoUnsubscribeUri(
+                    java.net.URI("mailto:leave@example.org?subject=unsubscribe%20me&body=Please%20remove"),
+                )
+            }
+            val opened = mutableListOf<java.net.URI>()
+            val testSubject = LiveMailViewModel(manager, repository, backgroundScope, linkOpener = { opened += it })
+            val account = manager.findAll().single().id
+            testSubject.event(LiveMailEvent.OpenAccount(account))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenFolder(repository.folder))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenMessage(repository.summary.id))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.Unsubscribe)
+            val request = testSubject.state.first { it.composeRequest != null }.composeRequest
+            assertThat(request).isEqualTo(ComposeRequest(account, "unsubscribe-draft"))
+            val seed = repository.composed.single()
+            assertThat(seed.to).isEqualTo("leave@example.org")
+            assertThat(seed.subject).isEqualTo("unsubscribe me")
+            assertThat(seed.body).isEqualTo("Please remove")
+            assertThat(opened).isEqualTo(emptyList())
+        }
+    }
+
+    @Test
+    fun `an https unsubscribe link goes to the browser and is never requested by the app`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("unsubscribe-https.sqlite")).use { database ->
+            val manager = manager(database)
+            val link = java.net.URI("https://example.org/unsubscribe?id=1")
+            val repository = FakeLiveMailRepository().apply { unsubscribe = HttpsUnsubscribeUri(link) }
+            val opened = java.util.concurrent.CopyOnWriteArrayList<java.net.URI>()
+            val testSubject = LiveMailViewModel(manager, repository, backgroundScope, linkOpener = { opened += it })
+            val account = manager.findAll().single().id
+            testSubject.event(LiveMailEvent.OpenAccount(account))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenFolder(repository.folder))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenMessage(repository.summary.id))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.Unsubscribe)
+            while (opened.isEmpty()) kotlinx.coroutines.delay(10)
+            assertThat(opened.toList()).isEqualTo(listOf(link))
+            assertThat(repository.composed).isEqualTo(emptyList())
+            assertThat(testSubject.state.value.composeRequest).isNull()
+        }
+    }
+
+    @Test
+    fun `a failed browser hand-off shows a notice`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("unsubscribe-fail.sqlite")).use { database ->
+            val manager = manager(database)
+            val repository = FakeLiveMailRepository().apply {
+                unsubscribe = HttpsUnsubscribeUri(java.net.URI("https://example.org/u"))
+            }
+            val testSubject = LiveMailViewModel(
+                manager,
+                repository,
+                backgroundScope,
+                linkOpener = { throw java.io.IOException("no browser") },
+            )
+            val account = manager.findAll().single().id
+            testSubject.event(LiveMailEvent.OpenAccount(account))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenFolder(repository.folder))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenMessage(repository.summary.id))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.Unsubscribe)
+            val notice = testSubject.state.first { it.notice != null }.notice
+            assertThat(notice).isEqualTo("The unsubscribe link could not be opened.")
+        }
+    }
+
+    @Test
     fun `a message of the Drafts folder opens in the composer`() = runTest {
         MailDatabase(directory.root.toPath().resolve("drafts.sqlite")).use { database ->
             val manager = manager(database)
@@ -550,6 +632,12 @@ private class FakeLiveMailRepository : LiveMailRepository {
     var responses = 0
     var lastMode: ResponseMode? = null
     var draftsFolder: String? = null
+    var unsubscribe: UnsubscribeUri? = null
+    val composed = mutableListOf<ResponseSeed>()
+    override fun composeDraft(account: AccountId, seed: ResponseSeed): String {
+        composed += seed
+        return "unsubscribe-draft"
+    }
     override fun editableDraftsFolder(account: AccountId) = draftsFolder
     override fun respond(account: AccountId, folder: String, uid: String, mode: ResponseMode): String {
         lastResponseAccount = account
@@ -609,6 +697,7 @@ private class FakeLiveMailRepository : LiveMailRepository {
             else -> "Cached body"
         },
         downloaded,
+        unsubscribe = unsubscribe,
     )
     override fun refresh(account: AccountId, folder: String?) {
         refreshes++

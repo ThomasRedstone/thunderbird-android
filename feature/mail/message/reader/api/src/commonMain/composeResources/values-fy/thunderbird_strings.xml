@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Folslein berjocht downloade</string>
     <string name="reader_menu_archive">Argivearje</string>
     <string name="reader_menu_delete">Fuortsmite</string>
+    <string name="reader_menu_edit_as_new">As nij berjocht bewurkje</string>
+    <string name="reader_menu_export_eml">Eksportearje as EML</string>
     <string name="reader_menu_mark_read">As lêzen markearje</string>
     <string name="reader_menu_mark_unread">As net-lêzen markearje</string>
     <string name="reader_menu_move">Ferpleatse nei…</string>
+    <string name="reader_menu_show_headers">Berjochtkoppen toane</string>
     <string name="reader_menu_star">Stjer tafoegje</string>
     <string name="reader_menu_unstar">Stjer fuortsmite</string>
+    <string name="reader_menu_unsubscribe">Utskriuwe</string>
     <string name="reader_show_pictures">Eksterne ôfbyldingen toane</string>
     <string name="reader_to_label">Oan:</string>
 </resources>

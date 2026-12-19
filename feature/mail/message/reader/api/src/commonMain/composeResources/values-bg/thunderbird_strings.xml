@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Сваляне на цялото съобщение</string>
     <string name="reader_menu_archive">Архивиране</string>
     <string name="reader_menu_delete">Изтриване</string>
+    <string name="reader_menu_edit_as_new">Редактирай като ново съобщение</string>
+    <string name="reader_menu_export_eml">Изнасяне като EML</string>
     <string name="reader_menu_mark_read">Отбележи като прочетено</string>
     <string name="reader_menu_mark_unread">Маркирай като непрочетено</string>
     <string name="reader_menu_move">Преместване в…</string>
+    <string name="reader_menu_show_headers">Показване на заглавките</string>
     <string name="reader_menu_star">Добави звезда</string>
     <string name="reader_menu_unstar">Премахни звезда</string>
+    <string name="reader_menu_unsubscribe">Отписване</string>
     <string name="reader_show_pictures">Зареди изображения</string>
     <string name="reader_to_label">До:</string>
 </resources>

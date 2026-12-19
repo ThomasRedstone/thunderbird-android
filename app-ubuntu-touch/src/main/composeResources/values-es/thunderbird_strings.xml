@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Incluir bandeja de salida</string>
     <string name="ut_notify_self_summary">Mostrar notificaciones durante el envío de correo</string>
     <string name="ut_notify_summary">Avisar cuando llegue correo nuevo</string>
+    <string name="ut_read_receipt_disabled">No se solicitará confirmación de lectura</string>
+    <string name="ut_read_receipt_enabled">Se solicitará una confirmación de lectura</string>
     <string name="ut_remote_search_error">Ha fallado la búsqueda remota</string>
     <string name="ut_remote_search_no_network">No se puede buscar en remoto sin conexión de red.</string>
     <string name="ut_search_everywhere">Buscar en todas partes</string>

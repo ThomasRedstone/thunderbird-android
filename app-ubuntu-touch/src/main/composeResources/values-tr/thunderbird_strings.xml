@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Giden e-postaları dahil et</string>
     <string name="ut_notify_self_summary">Gönderdiğim iletiler için bildirim göster</string>
     <string name="ut_notify_summary">E-posta geldiğinde durum çubuğunda bildir</string>
+    <string name="ut_read_receipt_disabled">Okundu raporu istenmeyecek</string>
+    <string name="ut_read_receipt_enabled">Okundu raporu istenecek</string>
     <string name="ut_remote_search_error">Uzaktan arama başarısız</string>
     <string name="ut_remote_search_no_network">Sunucuda arama için ağ bağlantısı gereklidir.</string>
     <string name="ut_search_everywhere">Her yerde ara</string>

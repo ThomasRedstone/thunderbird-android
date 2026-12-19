@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Inkludera utgående e-post</string>
     <string name="ut_notify_self_summary">Visa avisering även för e-post som jag själv skickat</string>
     <string name="ut_notify_summary">Visa avisering i statusraden vid ankomst av e-post</string>
+    <string name="ut_read_receipt_disabled">Läskvitto kommer inte att begäras</string>
+    <string name="ut_read_receipt_enabled">Läskvitto kommer att begäras</string>
     <string name="ut_remote_search_error">Fjärrsökning misslyckades</string>
     <string name="ut_remote_search_no_network">Nätverksanslutning krävs för att söka på servern.</string>
     <string name="ut_search_everywhere">Sök överallt</string>

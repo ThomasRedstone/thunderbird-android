@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Teljes üzenet letöltése</string>
     <string name="reader_menu_archive">Archiválás</string>
     <string name="reader_menu_delete">Törlés</string>
+    <string name="reader_menu_edit_as_new">Szerkesztés új üzenetként</string>
+    <string name="reader_menu_export_eml">Exportálás EML-ként</string>
     <string name="reader_menu_mark_read">Megjelölés olvasottként</string>
     <string name="reader_menu_mark_unread">Megjelölés olvasatlanként</string>
     <string name="reader_menu_move">Áthelyezés…</string>
+    <string name="reader_menu_show_headers">Fejlécek megjelenítése</string>
     <string name="reader_menu_star">Csillag hozzáadása</string>
     <string name="reader_menu_unstar">Csillag eltávolítása</string>
+    <string name="reader_menu_unsubscribe">Leiratkozás</string>
     <string name="reader_show_pictures">Távoli képek megjelenítése</string>
     <string name="reader_to_label">Címzett:</string>
 </resources>

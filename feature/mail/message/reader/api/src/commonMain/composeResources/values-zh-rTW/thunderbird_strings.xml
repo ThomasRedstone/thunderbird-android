@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">下載完整郵件</string>
     <string name="reader_menu_archive">封存</string>
     <string name="reader_menu_delete">刪除</string>
+    <string name="reader_menu_edit_as_new">編輯為新訊息</string>
+    <string name="reader_menu_export_eml">匯出為 EML</string>
     <string name="reader_menu_mark_read">標記為已讀</string>
     <string name="reader_menu_mark_unread">標記為未讀</string>
     <string name="reader_menu_move">移至…</string>
+    <string name="reader_menu_show_headers">顯示標頭</string>
     <string name="reader_menu_star">加上星號</string>
     <string name="reader_menu_unstar">移除星號</string>
+    <string name="reader_menu_unsubscribe">取消訂閱</string>
     <string name="reader_show_pictures">顯示遠端圖片</string>
     <string name="reader_to_label">收件者：</string>
 </resources>

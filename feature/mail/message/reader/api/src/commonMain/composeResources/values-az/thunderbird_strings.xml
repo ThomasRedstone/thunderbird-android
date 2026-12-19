@@ -3,8 +3,11 @@
 <resources>
     <string name="reader_menu_archive">Arxiv</string>
     <string name="reader_menu_delete">Sil</string>
+    <string name="reader_menu_edit_as_new">Yeni mesaj ikən düzəliş et</string>
     <string name="reader_menu_mark_unread">Oxunmamış olaraq işarələ</string>
     <string name="reader_menu_move">Bura Köçür…</string>
+    <string name="reader_menu_show_headers">Başlıqları göstər</string>
     <string name="reader_menu_star">Ulduz əlavə et</string>
     <string name="reader_menu_unstar">Ulduzu sil</string>
+    <string name="reader_menu_unsubscribe">Abunəlikdən çıx</string>
 </resources>

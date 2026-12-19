@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Ebarzhañ posteloù da gas</string>
     <string name="ut_notify_self_summary">Diskouez ur rebuzadur evit kemennadennoù a gasan</string>
     <string name="ut_notify_summary">Rebuziñ en ho parrenn-statud pa erru ur postel</string>
+    <string name="ut_read_receipt_disabled">Ne azgoulenno ket an testeni degemer</string>
+    <string name="ut_read_receipt_enabled">Azgoulenn a raio an testeni lenn</string>
     <string name="ut_remote_search_error">C’hwitadenn war ar c’hlask</string>
     <string name="ut_remote_search_no_network">Ret eo deoc’h bezañ kennasket evit klask war an dafariad</string>
     <string name="ut_search_everywhere">Klask e pep lec\'h</string>

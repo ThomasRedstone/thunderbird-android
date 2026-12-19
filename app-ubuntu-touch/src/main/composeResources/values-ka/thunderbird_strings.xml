@@ -30,6 +30,8 @@
     <string name="ut_lock_screen_app_name">აპლიკაციის სახელი</string>
     <string name="ut_lock_screen_senders">მესიჯების რაოდენობა და გამგზავნები</string>
     <string name="ut_notify_label">შეტყობინება ახალ წერილზე</string>
+    <string name="ut_read_receipt_disabled">მოთხოვნილი არ იქნება ცნობა წაკითხვაზე</string>
+    <string name="ut_read_receipt_enabled">მოთხოვნილი იქნება ცნობა წაკითხვაზე</string>
     <string name="ut_search_results">ძებნის შედეგი</string>
     <string name="ut_search_scope_account">ანგარიში</string>
     <string name="ut_search_scope_folder">საკეცი</string>

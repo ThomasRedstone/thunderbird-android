@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Përfshi email që dërgohet</string>
     <string name="ut_notify_self_summary">Shfaq një njoftim për mesazhet që dërgoj</string>
     <string name="ut_notify_summary">Njofto në shtyllë gjendjeje, kur mbërrin postë</string>
+    <string name="ut_read_receipt_disabled">S’do të kërkojë dëftesë leximi</string>
+    <string name="ut_read_receipt_enabled">Do të kërkojë dëftesë leximi</string>
     <string name="ut_remote_search_error">Kërkimi në largësi dështoi</string>
     <string name="ut_remote_search_no_network">Për kërkime në shërbyes lypset lidhje në rrjet.</string>
     <string name="ut_search_everywhere">Kërko kudo</string>

@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Укључи одлазни мејл</string>
     <string name="ut_notify_self_summary">Прикажи обавештење и за послате поруке</string>
     <string name="ut_notify_summary">Обавештавање у статусној траци када стигне мејл</string>
+    <string name="ut_read_receipt_disabled">Неће се захтевати потврда о читању</string>
+    <string name="ut_read_receipt_enabled">Захтеваће се потврда о читању</string>
     <string name="ut_remote_search_error">Удаљена претрага није успела</string>
     <string name="ut_remote_search_no_network">За претрагу сервера потребна је мрежна веза.</string>
     <string name="ut_search_everywhere">Претражи свуда</string>

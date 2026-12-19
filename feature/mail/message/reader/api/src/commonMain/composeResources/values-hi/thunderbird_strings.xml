@@ -3,9 +3,12 @@
 <resources>
     <string name="reader_menu_archive">आर्काइव</string>
     <string name="reader_menu_delete">हटाएं</string>
+    <string name="reader_menu_edit_as_new">नए मैसेज के तरह बदलाव करें</string>
     <string name="reader_menu_mark_unread">नहीं पढ़ा मार्क करें</string>
     <string name="reader_menu_move">ले जाएं…</string>
+    <string name="reader_menu_show_headers">हैडर दिखाएं</string>
     <string name="reader_menu_star">तारा जोड़ें</string>
     <string name="reader_menu_unstar">तारा हटाएं</string>
+    <string name="reader_menu_unsubscribe">अनसब्सक्राइब करें</string>
     <string name="reader_to_label">को:</string>
 </resources>

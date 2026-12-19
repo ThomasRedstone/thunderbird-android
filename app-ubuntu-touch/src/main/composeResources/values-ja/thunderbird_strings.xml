@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">自分が送信したメールも通知する</string>
     <string name="ut_notify_self_summary">このアカウントから送信したメールも通知します</string>
     <string name="ut_notify_summary">メールの受信時はステータスバーに通知します</string>
+    <string name="ut_read_receipt_disabled">開封確認を要求しません</string>
+    <string name="ut_read_receipt_enabled">開封確認を要求します</string>
     <string name="ut_remote_search_error">サーバー検索に失敗しました</string>
     <string name="ut_remote_search_no_network">サーバーでの検索にはネットワーク接続が必要です。</string>
     <string name="ut_search_everywhere">全体を検索</string>

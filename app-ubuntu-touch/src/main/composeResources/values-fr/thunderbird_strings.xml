@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Courriels sortants</string>
     <string name="ut_notify_self_summary">Afficher une notification pour les courriels que j’ai envoyés</string>
     <string name="ut_notify_summary">Notification dans la barre d’état dès réception de courriels</string>
+    <string name="ut_read_receipt_disabled">Un accusé de lecture ne sera pas demandé</string>
+    <string name="ut_read_receipt_enabled">Un accusé de lecture sera demandé</string>
     <string name="ut_remote_search_error">Échec de recherche distante</string>
     <string name="ut_remote_search_no_network">Une connexion réseau est nécessaire pour chercher sur le serveur.</string>
     <string name="ut_search_everywhere">Chercher partout</string>

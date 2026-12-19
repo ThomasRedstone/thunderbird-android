@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Hafa með útsendan póst</string>
     <string name="ut_notify_self_summary">Birta tilkynningu fyrir skilaboð sem ég sendi</string>
     <string name="ut_notify_summary">Gefa merki á stöðustiku þegar nýr póstur berst</string>
+    <string name="ut_read_receipt_disabled">Mun ekki biðja um leskvittun</string>
+    <string name="ut_read_receipt_enabled">Mun biðja um leskvittun</string>
     <string name="ut_remote_search_error">Fjartengd leit mistókst</string>
     <string name="ut_remote_search_no_network">Nettenging er nauðsynleg til að geta leitað á póstþjóni.</string>
     <string name="ut_search_everywhere">Leita allsstaðar</string>

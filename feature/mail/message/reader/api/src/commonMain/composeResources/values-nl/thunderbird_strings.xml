@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Complete bericht downloaden</string>
     <string name="reader_menu_archive">Archiveren</string>
     <string name="reader_menu_delete">Verwijderen</string>
+    <string name="reader_menu_edit_as_new">Als nieuw bericht bewerken</string>
+    <string name="reader_menu_export_eml">Exporteren als EML</string>
     <string name="reader_menu_mark_read">Als gelezen markeren</string>
     <string name="reader_menu_mark_unread">Als ongelezen markeren</string>
     <string name="reader_menu_move">Verplaatsen naar…</string>
+    <string name="reader_menu_show_headers">Koppen tonen</string>
     <string name="reader_menu_star">Ster toevoegen</string>
     <string name="reader_menu_unstar">Ster verwijderen</string>
+    <string name="reader_menu_unsubscribe">Uitschrijven</string>
     <string name="reader_show_pictures">Externe afbeeldingen tonen</string>
     <string name="reader_to_label">Aan:</string>
 </resources>

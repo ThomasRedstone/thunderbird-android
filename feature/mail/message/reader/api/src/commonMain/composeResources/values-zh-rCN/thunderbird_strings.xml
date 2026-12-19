@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">下载完整邮件</string>
     <string name="reader_menu_archive">归档</string>
     <string name="reader_menu_delete">删除</string>
+    <string name="reader_menu_edit_as_new">作为新邮件编辑</string>
+    <string name="reader_menu_export_eml">导出为 EML</string>
     <string name="reader_menu_mark_read">标记为已读</string>
     <string name="reader_menu_mark_unread">标记为未读</string>
     <string name="reader_menu_move">移动到…</string>
+    <string name="reader_menu_show_headers">显示标头</string>
     <string name="reader_menu_star">添加星标</string>
     <string name="reader_menu_unstar">移除星标</string>
+    <string name="reader_menu_unsubscribe">取消订阅</string>
     <string name="reader_show_pictures">显示远程图片</string>
     <string name="reader_to_label">收件人：</string>
 </resources>

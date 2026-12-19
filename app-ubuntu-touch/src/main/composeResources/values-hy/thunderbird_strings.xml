@@ -26,6 +26,8 @@
     <string name="ut_notify_self_label">Ներառել ելքային փոստը</string>
     <string name="ut_notify_self_summary">Ցուցադրել ծանուցումներ ուղարկուող հաղորդագրութիւնների համար</string>
     <string name="ut_notify_summary">Ծանուցել ստատուսի վահանակում, երբ իմակ է եկել</string>
+    <string name="ut_read_receipt_disabled">Չի պահանջելու ընթերցուած լինելու ստացականը</string>
+    <string name="ut_read_receipt_enabled">Պահանջելու է ընթերցուած լինելու ստացականը</string>
     <string name="ut_search_results">Փնտրման արդիւնքները</string>
     <string name="ut_sort_by_subject">Վերնագիր</string>
     <string name="ut_title_accounts">Հաշիւներ</string>

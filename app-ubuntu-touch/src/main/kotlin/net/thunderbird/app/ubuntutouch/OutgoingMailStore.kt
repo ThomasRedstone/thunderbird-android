@@ -163,6 +163,7 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
             this.cc = cc.toTypedArray().takeIf { it.isNotEmpty() }
             this.bcc = bcc.toTypedArray().takeIf { it.isNotEmpty() }
             subject = draft.subject
+            requestReadReceipt = draftExtras.readReceipt(id)
             replyTo = identity?.replyToAddresses()?.takeIf { it.isNotEmpty() }
             inReplyTo = draft.inReplyTo.takeIf { it.isNotEmpty() }
             references = draft.references.takeIf { it.isNotEmpty() }
@@ -228,6 +229,11 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
     }
 
     private val draftExtras by lazy { OutgoingDraftExtras(database) }
+
+    /** Whether the draft asks the recipients for a read receipt when it is sent. */
+    fun readReceipt(id: String): Boolean = draftExtras.readReceipt(id)
+
+    fun setReadReceipt(id: String, requested: Boolean) = draftExtras.setReadReceipt(id, requested)
 
     private val placement by lazy { UtAccountLegacySettings(database, UtAccountSyncSettings(database)) }
 

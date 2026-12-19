@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Gehitu irteerako posta</string>
     <string name="ut_notify_self_summary">Erakutsi jakinarazpen bat bidaltzen ditudan mezuetarako</string>
     <string name="ut_notify_summary">Jakinarazi egoera barran posta iristean</string>
+    <string name="ut_read_receipt_disabled">Ez da irakurragiria eskatuko</string>
+    <string name="ut_read_receipt_enabled">Irakurragiria eskatuko da</string>
     <string name="ut_remote_search_error">Urruneko bilaketak huts egin du</string>
     <string name="ut_remote_search_no_network">Zerbitzarian bilatzeko sareko konexioa behar da.</string>
     <string name="ut_search_everywhere">Bilatu leku guztietan</string>

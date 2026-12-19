@@ -4,11 +4,14 @@
     <string name="reader_download_full_message">lejupielādēt pilnu vēstuli</string>
     <string name="reader_menu_archive">Arhivēt</string>
     <string name="reader_menu_delete">Izdzēst</string>
+    <string name="reader_menu_edit_as_new">Rediģēt kā jaunu vēstuli</string>
     <string name="reader_menu_mark_read">Atzīmēt kā lasītu</string>
     <string name="reader_menu_mark_unread">Atzīmēt kā nelasītu</string>
     <string name="reader_menu_move">Pārvietot uz…</string>
+    <string name="reader_menu_show_headers">Rādīt ziņas galvu</string>
     <string name="reader_menu_star">Pievienot zvaigznīti</string>
     <string name="reader_menu_unstar">Noņemt zvaigznīti</string>
+    <string name="reader_menu_unsubscribe">Atrakstīties</string>
     <string name="reader_show_pictures">Rādīt lejupielādējamos attēlus</string>
     <string name="reader_to_label">Kam:</string>
 </resources>

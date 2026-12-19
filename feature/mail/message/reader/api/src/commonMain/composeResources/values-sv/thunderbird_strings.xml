@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Hämta hela meddelandet</string>
     <string name="reader_menu_archive">Arkivera</string>
     <string name="reader_menu_delete">Ta bort</string>
+    <string name="reader_menu_edit_as_new">Redigera som nytt meddelande</string>
+    <string name="reader_menu_export_eml">Exportera som EML</string>
     <string name="reader_menu_mark_read">Markera som läst</string>
     <string name="reader_menu_mark_unread">Markera som oläst</string>
     <string name="reader_menu_move">Flytta till…</string>
+    <string name="reader_menu_show_headers">Visa meddelanderubriker</string>
     <string name="reader_menu_star">Lägg till stjärna</string>
     <string name="reader_menu_unstar">Ta bort stjärna</string>
+    <string name="reader_menu_unsubscribe">Avregistrera</string>
     <string name="reader_show_pictures">Visa fjärrbilder</string>
     <string name="reader_to_label">Till:</string>
 </resources>

@@ -4,11 +4,14 @@
     <string name="reader_download_full_message">Hent hele meddelelsen</string>
     <string name="reader_menu_archive">Arkiver</string>
     <string name="reader_menu_delete">Slet</string>
+    <string name="reader_menu_edit_as_new">Rediger som ny meddelelse</string>
     <string name="reader_menu_mark_read">Markér som læst</string>
     <string name="reader_menu_mark_unread">Markér som ulæst</string>
     <string name="reader_menu_move">Flyt til…</string>
+    <string name="reader_menu_show_headers">Vis headers</string>
     <string name="reader_menu_star">Tilføj stjernemarkering</string>
     <string name="reader_menu_unstar">Fjern stjernemarkering</string>
+    <string name="reader_menu_unsubscribe">Afmeld</string>
     <string name="reader_show_pictures">Vis eksterne billeder</string>
     <string name="reader_to_label">Til:</string>
 </resources>

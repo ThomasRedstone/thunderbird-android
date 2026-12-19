@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">完全なメッセージをダウンロード</string>
     <string name="reader_menu_archive">アーカイブ</string>
     <string name="reader_menu_delete">削除</string>
+    <string name="reader_menu_edit_as_new">新しいメッセージとして編集</string>
+    <string name="reader_menu_export_eml">EML にエクスポート</string>
     <string name="reader_menu_mark_read">既読にする</string>
     <string name="reader_menu_mark_unread">未読にする</string>
     <string name="reader_menu_move">…へ移動</string>
+    <string name="reader_menu_show_headers">ヘッダーを表示</string>
     <string name="reader_menu_star">スターを付ける</string>
     <string name="reader_menu_unstar">スターをはずす</string>
+    <string name="reader_menu_unsubscribe">購読解除</string>
     <string name="reader_show_pictures">リモート画像を表示</string>
     <string name="reader_to_label">宛先:</string>
 </resources>

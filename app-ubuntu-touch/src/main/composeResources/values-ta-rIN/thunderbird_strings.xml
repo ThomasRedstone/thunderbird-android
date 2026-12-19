@@ -51,6 +51,8 @@
     <string name="ut_notify_self_label">வெளிச்செல்லும் அஞ்சலைச் சேர்க்கவும்</string>
     <string name="ut_notify_self_summary">நான் அனுப்பிய செய்திகளுக்கு அறிவிப்பைக் காட்டு</string>
     <string name="ut_notify_summary">அஞ்சல் வரும்போது நிலை பட்டியில் அறிவிக்கவும்</string>
+    <string name="ut_read_receipt_disabled">படித்த இரசீது கேட்க வேண்டாம்</string>
+    <string name="ut_read_receipt_enabled">படித்த இரசீது கேள்</string>
     <string name="ut_remote_search_error">தொலைநிலை தேடல் தோல்வியடைந்தது</string>
     <string name="ut_remote_search_no_network">சேவையக தேடலுக்கு பிணைய இணைப்பு தேவை.</string>
     <string name="ut_search_everywhere">எல்லா இடங்களிலும் தேடுங்கள்</string>

@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">包括正在寄送的郵件</string>
     <string name="ut_notify_self_summary">寄送郵件時顯示通知</string>
     <string name="ut_notify_summary">新郵件到達時在通知欄中顯示通知</string>
+    <string name="ut_read_receipt_disabled">取消讀取回條</string>
+    <string name="ut_read_receipt_enabled">要求讀取回條</string>
     <string name="ut_remote_search_error">遠端搜尋失敗</string>
     <string name="ut_remote_search_no_network">沒有網路連線，無法進行遠端搜尋。</string>
     <string name="ut_search_everywhere">在所有地方搜尋</string>

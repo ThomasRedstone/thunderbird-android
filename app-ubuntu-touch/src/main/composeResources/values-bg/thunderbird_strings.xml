@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Включи изходяща поща</string>
     <string name="ut_notify_self_summary">Показване на известия за съобщенията които изпращам</string>
     <string name="ut_notify_summary">Уведомявай в статус бара при ново съобщение</string>
+    <string name="ut_read_receipt_disabled">Няма да поиска доклад за прочитане</string>
+    <string name="ut_read_receipt_enabled">Ще поиска доклад за прочитане</string>
     <string name="ut_remote_search_error">Търсенето на сървърва е неуспешно</string>
     <string name="ut_remote_search_no_network">Нужна е връзка с мрежата, за да бъде извършено търсене в сървъра.</string>
     <string name="ut_search_everywhere">Търси навсякъде</string>

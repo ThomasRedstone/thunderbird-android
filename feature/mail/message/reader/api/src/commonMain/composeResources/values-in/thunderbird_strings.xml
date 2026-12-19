@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Unduh seluruh pesan</string>
     <string name="reader_menu_archive">Arsip</string>
     <string name="reader_menu_delete">Hapus</string>
+    <string name="reader_menu_edit_as_new">Ubah sebagai pesan baru</string>
+    <string name="reader_menu_export_eml">Ekspor sebagai EML</string>
     <string name="reader_menu_mark_read">Tandai telah dibaca</string>
     <string name="reader_menu_mark_unread">Tandai belum dibaca</string>
     <string name="reader_menu_move">Pindahkan ke…</string>
+    <string name="reader_menu_show_headers">Tampilkan tajuk</string>
     <string name="reader_menu_star">Tambah bintang</string>
     <string name="reader_menu_unstar">Hapus bintang</string>
+    <string name="reader_menu_unsubscribe">Berhenti berlangganan</string>
     <string name="reader_show_pictures">Tampilkan gambar jarak jauh</string>
     <string name="reader_to_label">Kepada:</string>
 </resources>

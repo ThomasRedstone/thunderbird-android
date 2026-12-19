@@ -1,5 +1,7 @@
 package net.thunderbird.app.ubuntutouch.ui
 
+import com.fsck.k9.helper.HttpsUnsubscribeUri
+import com.fsck.k9.helper.MailtoUnsubscribeUri
 import com.fsck.k9.mail.AuthenticationFailedException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -12,6 +14,7 @@ import kotlinx.coroutines.withContext
 import net.thunderbird.app.ubuntutouch.CachedMailHit
 import net.thunderbird.app.ubuntutouch.CachedSearchScope
 import net.thunderbird.app.ubuntutouch.FORMATTED_VIEW_UNAVAILABLE
+import net.thunderbird.app.ubuntutouch.LinkOpener
 import net.thunderbird.app.ubuntutouch.LiveMailRepository
 import net.thunderbird.app.ubuntutouch.MAX_SEARCH_LENGTH
 import net.thunderbird.app.ubuntutouch.MailContent
@@ -52,6 +55,7 @@ import net.thunderbird.app.ubuntutouch.sortContext
 import net.thunderbird.app.ubuntutouch.sortedForDisplay
 import net.thunderbird.app.ubuntutouch.spansAccounts
 import net.thunderbird.app.ubuntutouch.syncQueuedFlags
+import net.thunderbird.app.ubuntutouch.toSeed
 import net.thunderbird.app.ubuntutouch.unifiedInboxAvailable
 import net.thunderbird.app.ubuntutouch.unifiedInboxSearch
 import net.thunderbird.app.ubuntutouch.unifiedMessages
@@ -151,6 +155,12 @@ internal sealed interface LiveMailEvent {
         LiveMailEvent
     data class Respond(val mode: ResponseMode) : LiveMailEvent
 
+    /**
+     * Thunderbird's unsubscribe action for the open message: a mailto link opens a draft the reader sends, an https
+     * link opens in the browser. Nothing is sent or fetched here.
+     */
+    data object Unsubscribe : LiveMailEvent
+
     /** [returnToList] closes the open message once the change is stored, as Thunderbird does after mark unread. */
     data class ChangeFlag(val flag: Flag, val enabled: Boolean, val returnToList: Boolean = false) : LiveMailEvent
 
@@ -184,6 +194,7 @@ internal class LiveMailViewModel(
     private val sortPreferences: MailSortPreferences? = null,
     private val htmlViewer: MessageHtmlViewer = UnavailableMessageHtmlViewer,
     private val notifications: NewMailNotifier = NewMailNotifier.None,
+    private val linkOpener: LinkOpener = LinkOpener { throw java.io.IOException("No browser in this build") },
 ) : BaseViewModel<LiveMailState, LiveMailEvent, Nothing>(initialState = LiveMailState(emptyList())),
     AutoCloseable {
     private val selectedSort = sortPreferences?.read() ?: MailSort.NEWEST
@@ -356,6 +367,7 @@ internal class LiveMailViewModel(
         }
     }
 
+    @Suppress("CyclomaticComplexMethod") // Routes each event of the open message to its operation.
     private fun handleActions(event: LiveMailEvent, current: LiveMailState): Boolean {
         when (event) {
             LiveMailEvent.ReloadCached -> load(current.forCachedReload(), action = event)
@@ -369,6 +381,8 @@ internal class LiveMailViewModel(
             is LiveMailEvent.Respond,
             is LiveMailEvent.ChangeFlag,
             -> current.content?.let { load(current, uid = it.summary.id, action = event) }
+
+            LiveMailEvent.Unsubscribe -> unsubscribe(current)
 
             is LiveMailEvent.RefileOpen ->
                 if (current.canRefileOpen(event)) load(current, action = event)
@@ -387,6 +401,39 @@ internal class LiveMailViewModel(
             else -> return false
         }
         return true
+    }
+
+    private fun unsubscribe(current: LiveMailState) {
+        val target = current.content?.unsubscribe ?: return
+        val account = current.account ?: return
+        when (target) {
+            // The link's own draft opens in the composer; the reader taps Send, so nothing leaves unseen.
+            is MailtoUnsubscribeUri -> scope.launch {
+                val id = try {
+                    withContext(Dispatchers.IO) { repository.composeDraft(account, target.toSeed()) }
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
+                uiState = if (id != null) {
+                    state.value.copy(composeRequest = ComposeRequest(account, id, null))
+                } else {
+                    state.value.copy(notice = UNSUBSCRIBE_UNAVAILABLE)
+                }
+            }
+
+            // The browser asks the reader; the app itself never requests the link.
+            is HttpsUnsubscribeUri -> scope.launch {
+                val opened = withContext(Dispatchers.IO) {
+                    try {
+                        linkOpener.open(target.uri)
+                        true
+                    } catch (_: java.io.IOException) {
+                        false
+                    }
+                }
+                if (!opened) uiState = state.value.copy(notice = UNSUBSCRIBE_UNAVAILABLE)
+            }
+        }
     }
 
     private fun searchEvent(current: LiveMailState, event: LiveMailEvent) {
@@ -791,6 +838,8 @@ private fun LiveMailState.forCachedReload(): LiveMailState = copy(
     content = null,
     source = null,
 )
+
+private const val UNSUBSCRIBE_UNAVAILABLE = "The unsubscribe link could not be opened."
 
 private const val PASSWORD_REJECTED_NOTICE =
     "The server rejected the saved password. Update the password in the incoming server settings."

@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Kimenő leveleknél is</string>
     <string name="ut_notify_self_summary">Értesítés megjelenítése az elküldött üzeneteknél</string>
     <string name="ut_notify_summary">Értesítés az állapotsávon új levél érkezésekor</string>
+    <string name="ut_read_receipt_disabled">Nem lesz olvasási visszaigazolás kérve</string>
+    <string name="ut_read_receipt_enabled">Olvasási visszaigazolás lesz kérve</string>
     <string name="ut_remote_search_error">A távoli keresés sikertelen</string>
     <string name="ut_remote_search_no_network">Hálózati kapcsolat szükséges a kiszolgálón kereséshez.</string>
     <string name="ut_search_everywhere">Keresés mindenhol</string>

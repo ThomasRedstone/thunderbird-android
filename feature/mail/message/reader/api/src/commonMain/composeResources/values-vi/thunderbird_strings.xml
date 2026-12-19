@@ -4,11 +4,14 @@
     <string name="reader_download_full_message">Tải xuống tin nhắn hoàn chỉnh</string>
     <string name="reader_menu_archive">Lưu trữ</string>
     <string name="reader_menu_delete">Xóa</string>
+    <string name="reader_menu_edit_as_new">Chỉnh sửa ở dạng tin nhắn mới</string>
     <string name="reader_menu_mark_read">Đã đọc</string>
     <string name="reader_menu_mark_unread">Đánh dấu chưa đọc</string>
     <string name="reader_menu_move">Chuyển đến…</string>
+    <string name="reader_menu_show_headers">Hiển thị phần đầu thư</string>
     <string name="reader_menu_star">Thêm sao</string>
     <string name="reader_menu_unstar">Loại bỏ sao</string>
+    <string name="reader_menu_unsubscribe">Huỷ đăng ký</string>
     <string name="reader_show_pictures">Hiển thị hình ảnh từ xa</string>
     <string name="reader_to_label">Tới:</string>
 </resources>

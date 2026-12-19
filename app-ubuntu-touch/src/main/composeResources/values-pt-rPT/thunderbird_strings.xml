@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Incluir email de saída</string>
     <string name="ut_notify_self_summary">Mostrar uma notificação para as mensagens que envio</string>
     <string name="ut_notify_summary">Notificar na barra de estado na chegada de novos emails</string>
+    <string name="ut_read_receipt_disabled">Não será pedido um recibo de leitura</string>
+    <string name="ut_read_receipt_enabled">Será pedido um recibo de leitura</string>
     <string name="ut_remote_search_error">A pesquisa remota falhou</string>
     <string name="ut_remote_search_no_network">É necessária uma ligação à rede para pesquisar no servidor.</string>
     <string name="ut_search_everywhere">Procurar em todo o lado</string>

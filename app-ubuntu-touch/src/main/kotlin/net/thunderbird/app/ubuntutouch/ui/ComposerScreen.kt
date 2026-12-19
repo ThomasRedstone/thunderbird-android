@@ -29,6 +29,8 @@ import net.thunderbird.app.ubuntutouch.OutgoingState
 import net.thunderbird.app.ubuntutouch.UtQuoteResources
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_action_back
+import net.thunderbird.app.ubuntutouch.resources.ut_read_receipt_disabled
+import net.thunderbird.app.ubuntutouch.resources.ut_read_receipt_enabled
 import net.thunderbird.app.ubuntutouch.silentEngineLogger
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
@@ -129,6 +131,7 @@ private fun ComposerFields(state: ComposerState, onEvent: (ComposerEvent) -> Uni
         if (state.ccBcc.bcc) ComposerField(ComposeField.BCC, state, onEvent, tokenizer)
         ComposerField(ComposeField.SUBJECT, state, onEvent, tokenizer)
         QuotedTextToggle(state.quoteMode, { onEvent(ComposerEvent.QuotedText(it)) }, !state.busy)
+        ReadReceiptToggle(state.readReceipt, { onEvent(ComposerEvent.ReadReceipt(it)) }, !state.busy)
         ComposerField(ComposeField.BODY, state, onEvent, tokenizer)
     }
 }
@@ -288,3 +291,13 @@ private fun recipientEnter(
 
 private val QUOTE_SEPARATOR = UtQuoteResources.messageHeaderSeparator()
 private val RECIPIENT_FIELDS = setOf(ComposeField.TO, ComposeField.CC, ComposeField.BCC)
+
+/** Thunderbird's "Read receipt" option, worded by its own enabled and disabled messages. */
+@Composable
+private fun ReadReceiptToggle(requested: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean) {
+    ButtonText(
+        stringResource(if (requested) Res.string.ut_read_receipt_enabled else Res.string.ut_read_receipt_disabled),
+        { onChange(!requested) },
+        enabled = enabled,
+    )
+}

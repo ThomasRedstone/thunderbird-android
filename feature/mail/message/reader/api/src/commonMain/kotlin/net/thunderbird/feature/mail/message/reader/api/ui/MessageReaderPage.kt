@@ -43,13 +43,17 @@ import tfa.feature.mail.message.reader.api.generated.resources.reader_download_t
 import tfa.feature.mail.message.reader.api.generated.resources.reader_keep_blocked
 import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_archive
 import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_delete
+import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_edit_as_new
+import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_export_eml
 import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_mark_read
 import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_mark_unread
 import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_message_actions
 import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_more
 import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_move
+import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_show_headers
 import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_star
 import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_unstar
+import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_unsubscribe
 import tfa.feature.mail.message.reader.api.generated.resources.reader_plain_text_required
 import tfa.feature.mail.message.reader.api.generated.resources.reader_preview_only
 import tfa.feature.mail.message.reader.api.generated.resources.reader_remote_images_prompt
@@ -108,6 +112,18 @@ enum class MessageReaderPageAction {
 
     /** The host shows its folder picker and moves the message to the chosen folder. */
     MOVE,
+
+    /** The host reopens the message in the composer as a new message. */
+    EDIT_AS_NEW,
+
+    /** The host starts the message's List-Unsubscribe route; it never requests a URL itself. */
+    UNSUBSCRIBE,
+
+    /** The host shows the message headers. */
+    SHOW_HEADERS,
+
+    /** The host saves the message as an .eml file. */
+    EXPORT_EML,
 
     /** The host shows its action sheet: [MessageReaderPageContent.readerActions] says what to offer. */
     OPEN_ACTIONS,
@@ -194,6 +210,7 @@ private fun ReaderMenuRows(content: MessageReaderPageContent, onAction: (Message
 }
 
 @Composable
+@Suppress("CyclomaticComplexMethod") // One label and one page action per menu entry.
 private fun ReaderMenuButton(
     action: ReaderMenuAction,
     content: MessageReaderPageContent,
@@ -213,6 +230,14 @@ private fun ReaderMenuButton(
         ReaderMenuAction.ARCHIVE -> stringResource(Res.string.reader_menu_archive)
 
         ReaderMenuAction.MOVE -> stringResource(Res.string.reader_menu_move)
+
+        ReaderMenuAction.EDIT_AS_NEW -> stringResource(Res.string.reader_menu_edit_as_new)
+
+        ReaderMenuAction.UNSUBSCRIBE -> stringResource(Res.string.reader_menu_unsubscribe)
+
+        ReaderMenuAction.SHOW_HEADERS -> stringResource(Res.string.reader_menu_show_headers)
+
+        ReaderMenuAction.EXPORT_EML -> stringResource(Res.string.reader_menu_export_eml)
     }
     val pageAction = when (action) {
         ReaderMenuAction.TOGGLE_STAR -> MessageReaderPageAction.TOGGLE_STAR
@@ -220,6 +245,10 @@ private fun ReaderMenuButton(
         ReaderMenuAction.TOGGLE_READ -> MessageReaderPageAction.TOGGLE_READ
         ReaderMenuAction.ARCHIVE -> MessageReaderPageAction.ARCHIVE
         ReaderMenuAction.MOVE -> MessageReaderPageAction.MOVE
+        ReaderMenuAction.EDIT_AS_NEW -> MessageReaderPageAction.EDIT_AS_NEW
+        ReaderMenuAction.UNSUBSCRIBE -> MessageReaderPageAction.UNSUBSCRIBE
+        ReaderMenuAction.SHOW_HEADERS -> MessageReaderPageAction.SHOW_HEADERS
+        ReaderMenuAction.EXPORT_EML -> MessageReaderPageAction.EXPORT_EML
     }
     ButtonText(label, { onAction(pageAction) }, enabled = !content.busy)
 }

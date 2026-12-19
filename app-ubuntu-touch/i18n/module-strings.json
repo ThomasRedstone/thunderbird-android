@@ -342,6 +342,22 @@
       "module": "legacy/ui/legacy",
       "name": "mark_as_unread_action"
     },
+    "reader_menu_unsubscribe": {
+      "module": "legacy/ui/legacy",
+      "name": "unsubscribe_action"
+    },
+    "reader_menu_show_headers": {
+      "module": "legacy/ui/legacy",
+      "name": "show_headers_action"
+    },
+    "reader_menu_edit_as_new": {
+      "module": "legacy/ui/legacy",
+      "name": "edit_as_new_message_action"
+    },
+    "reader_menu_export_eml": {
+      "module": "legacy/ui/legacy",
+      "name": "message_view_menu_action_export_eml"
+    },
     "reader_menu_archive": {
       "module": "legacy/ui/legacy",
       "name": "archive_action"

@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">İletinin tamamını indir</string>
     <string name="reader_menu_archive">Arşivle</string>
     <string name="reader_menu_delete">Sil</string>
+    <string name="reader_menu_edit_as_new">Yeni ileti olarak düzenle</string>
+    <string name="reader_menu_export_eml">EML olarak dışa aktar</string>
     <string name="reader_menu_mark_read">Okundu olarak işaretle</string>
     <string name="reader_menu_mark_unread">Okunmadı olarak işaretle</string>
     <string name="reader_menu_move">Buraya taşı…</string>
+    <string name="reader_menu_show_headers">Üst bilgileri göster</string>
     <string name="reader_menu_star">Yıldız ekle</string>
     <string name="reader_menu_unstar">Yıldızı kaldır</string>
+    <string name="reader_menu_unsubscribe">Abonelikten çık</string>
     <string name="reader_show_pictures">Uzak resimleri göster</string>
     <string name="reader_to_label">Kime:</string>
 </resources>

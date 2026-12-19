@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Kaasa väljuvad sõnumid</string>
     <string name="ut_notify_self_summary">Näita teadet minu saadetud kirjade kohta</string>
     <string name="ut_notify_summary">Teata uue sõnumi saabumisest olekuribal</string>
+    <string name="ut_read_receipt_disabled">Ei küsita lugemise kinnitust</string>
+    <string name="ut_read_receipt_enabled">Küsitakse lugemise kinnitust</string>
     <string name="ut_remote_search_error">Kaugotsing ebaõnnestus</string>
     <string name="ut_remote_search_no_network">Serverist otsimiseks on vajalik võrguühendus.</string>
     <string name="ut_search_everywhere">Otsi kõikjalt</string>

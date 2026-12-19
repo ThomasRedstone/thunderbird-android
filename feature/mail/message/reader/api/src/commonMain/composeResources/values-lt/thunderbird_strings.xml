@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Parsiųsti visą laišką</string>
     <string name="reader_menu_archive">Archyvuoti</string>
     <string name="reader_menu_delete">Ištrinti</string>
+    <string name="reader_menu_edit_as_new">Redaguoti kaip naują laišką</string>
+    <string name="reader_menu_export_eml">Eksportuoti kaip EML</string>
     <string name="reader_menu_mark_read">Pažymėti kaip skaitytą</string>
     <string name="reader_menu_mark_unread">Žymėti kaip neskaitytą</string>
     <string name="reader_menu_move">Perkelti į…</string>
+    <string name="reader_menu_show_headers">Rodyti antraštes</string>
     <string name="reader_menu_star">Pridėti žvaigždutę</string>
     <string name="reader_menu_unstar">Pašalinti žvaigždutę</string>
+    <string name="reader_menu_unsubscribe">Atsisakyti prenumeratos</string>
     <string name="reader_show_pictures">Rodyti nuotolinius paveikslėlius</string>
     <string name="reader_to_label">Kam:</string>
 </resources>

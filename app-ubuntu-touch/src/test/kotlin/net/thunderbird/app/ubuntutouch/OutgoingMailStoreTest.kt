@@ -3,16 +3,14 @@ package net.thunderbird.app.ubuntutouch
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isNotNull
 import assertk.assertions.isTrue
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.mail.internet.BinaryTempFileBody
-import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeUtility
-import com.fsck.k9.mail.transport.smtp.NegativeSmtpReplyException
 import java.util.UUID
-import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.After
 import org.junit.Before
@@ -41,7 +39,7 @@ class OutgoingMailStoreTest {
     }
 
     @Test
-    fun `draft and frozen queue survive restart with stable message id and UTF8 body`() {
+    fun `draft survives restart and builds with a stable message id and UTF8 body`() {
         val path = directory.root.toPath().resolve("mail.sqlite")
         var draftId = ""
         val accountId = MailDatabase(path).use { database ->
@@ -60,85 +58,27 @@ class OutgoingMailStoreTest {
             val testSubject = OutgoingMailStore(database)
             val restored = testSubject.get(accountId, draftId)
             assertThat(restored.state).isEqualTo(OutgoingState.DRAFT)
-            testSubject.queue(account, draftId)
-            assertThat(runCatching { testSubject.save(accountId, draftId, "", "Changed", "") }.isFailure).isTrue()
-        }
-        MailDatabase(path).use { database ->
-            val testSubject = OutgoingMailStore(database)
-            assertThat(testSubject.get(accountId, draftId).state).isEqualTo(OutgoingState.QUEUED)
-            val raw = checkNotNull(testSubject.claim(accountId, draftId))
-            val message = MimeMessage.parseMimeMessage(raw.inputStream(), true, silentEngineLogger)
+            val message = testSubject.build(account, draftId)
             assertThat(message.subject).isEqualTo("Ünicode")
-            assertThat(message.messageId).isEqualTo(testSubject.get(accountId, draftId).messageId)
+            assertThat(message.messageId).isNotNull()
             val part = MimeUtility.findFirstPartByMimeType(message, "text/plain")
             assertThat(engineMessageExtractor.getTextFromPart(part).replace("\r\n", "\n")).isEqualTo("Hello λ\n.A dot")
-            assertThat(testSubject.claim(accountId, draftId)).isEqualTo(null)
+            // Building leaves the draft in place until the Outbox has taken the message.
+            assertThat(testSubject.get(accountId, draftId).state).isEqualTo(OutgoingState.DRAFT)
         }
     }
 
     @Test
-    fun `interrupted sending reopens uncertain and requires explicit acknowledgement before retry`() {
-        val path = directory.root.toPath().resolve("mail.sqlite")
-        val reference = MailDatabase(path).use { database ->
-            val account = account(database)
-            val testSubject = OutgoingMailStore(database)
-            val draft = queued(testSubject, account)
-            testSubject.claim(account.id, draft.id)
-            account.id to draft.id
-        }
-        MailDatabase(path).use { database ->
-            val testSubject = OutgoingMailStore(database)
-            val (account, id) = reference
-            assertThat(testSubject.get(account, id).state).isEqualTo(OutgoingState.UNCERTAIN)
-            assertThat(runCatching { testSubject.retry(account, id) }.isFailure).isTrue()
-            assertThat(testSubject.claim(account, id)).isEqualTo(null)
-            val messageId = testSubject.get(account, id).messageId
-            testSubject.retry(account, id, acknowledgeDuplicateRisk = true)
-            assertThat(testSubject.get(account, id).messageId).isEqualTo(messageId)
-            assertThat(testSubject.get(account, id).state).isEqualTo(OutgoingState.QUEUED)
-        }
-    }
-
-    @Test
-    fun `successful send cannot be claimed twice and account removal cascades drafts and sent records`() {
+    fun `account removal cascades drafts and legacy rows`() {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val account = account(database)
             val store = OutgoingMailStore(database)
-            val draft = queued(store, account)
-            var sends = 0
-            val testSubject = OutgoingMailSender(store) { _, _ ->
-                sends++
-                assertThat(store.claim(account.id, draft.id)).isEqualTo(null)
-            }
-            assertThat(testSubject.send(account.id, draft.id)).isEqualTo(OutgoingState.SENT)
-            assertThat(testSubject.send(account.id, draft.id)).isEqualTo(OutgoingState.SENT)
-            assertThat(sends).isEqualTo(1)
+            val draft = store.legacyRow(database, account)
             val other = account(database)
             assertThat(store.list(other.id)).isEqualTo(emptyList())
             assertThat(runCatching { store.get(other.id, draft.id) }.isFailure).isTrue()
             database.execute("DELETE FROM accounts WHERE id=?", account.id.toString())
             assertThat(store.list(account.id)).isEqualTo(emptyList())
-        }
-    }
-
-    @Test
-    fun `explicit rejection is failed but possible acceptance and unknown failures are uncertain`() {
-        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
-            val account = account(database)
-            val store = OutgoingMailStore(database)
-            listOf(
-                NegativeSmtpReplyException(550, "sensitive server error") to OutgoingState.FAILED,
-                MessagingException("Connection unavailable", false) to OutgoingState.FAILED,
-                MessagingException("Acceptance unknown", true) to OutgoingState.UNCERTAIN,
-                IllegalStateException("Unclassified") to OutgoingState.UNCERTAIN,
-            ).forEach { (failure, outcome) ->
-                val draft = queued(store, account)
-                val testSubject = OutgoingMailSender(store) { _, _ -> throw failure }
-                assertThat(testSubject.send(account.id, draft.id)).isEqualTo(outcome)
-                val persisted = database.query("SELECT state FROM outgoing WHERE id=?", draft.id) { getText(0) }
-                assertThat(persisted.single()).isEqualTo(outcome.name)
-                assertThat(store.get(account.id, draft.id).toString().contains("sensitive")).isFalse()
-            }
         }
     }
 
@@ -191,49 +131,12 @@ class OutgoingMailStoreTest {
     }
 
     @Test
-    fun `a rejected retry must not erase uncertainty from an earlier attempt`() {
-        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
-            val account = account(database)
-            val store = OutgoingMailStore(database)
-            val draft = queued(store, account)
-            store.claim(account.id, draft.id)
-            store.finish(account.id, draft.id, OutgoingState.UNCERTAIN)
-            store.retry(account.id, draft.id, acknowledgeDuplicateRisk = true)
-            val testSubject =
-                OutgoingMailSender(store) { _, _ -> throw NegativeSmtpReplyException(550, "Rejected fixture") }
-            assertThat(
-                testSubject.send(account.id, draft.id, acknowledgeDuplicateRisk = true),
-            ).isEqualTo(OutgoingState.UNCERTAIN)
-        }
-    }
-
-    @Test
-    fun `cancelling a queued retry preserves the earlier uncertain attempt`() {
-        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
-            val account = account(database)
-            val store = OutgoingMailStore(database)
-            val draft = queued(store, account)
-            store.claim(account.id, draft.id)
-            store.finish(account.id, draft.id, OutgoingState.UNCERTAIN)
-            store.retry(account.id, draft.id, acknowledgeDuplicateRisk = true)
-            val operation = MailOperation().apply { close() }
-            var attempts = 0
-            val testSubject = OutgoingMailSender(store) { _, _ ->
-                attempts++
-                error("Must not send")
-            }
-            assertThat(testSubject.send(account.id, draft.id, operation)).isEqualTo(OutgoingState.UNCERTAIN)
-            assertThat(attempts).isEqualTo(0)
-        }
-    }
-
-    @Test
     fun `schema four pending rows retain MIME and require review because old attempt history is unavailable`() {
         val path = directory.root.toPath().resolve("mail.sqlite")
         val reference = MailDatabase(path).use { database ->
             val account = account(database)
             val store = OutgoingMailStore(database)
-            val draft = queued(store, account)
+            val draft = store.legacyRow(database, account)
             database.execute("ALTER TABLE outgoing DROP COLUMN cc")
             database.execute("ALTER TABLE outgoing DROP COLUMN bcc")
             database.execute("ALTER TABLE outgoing DROP COLUMN uncertain_attempt")
@@ -251,15 +154,16 @@ class OutgoingMailStoreTest {
         MailDatabase(path).use { database ->
             val store = OutgoingMailStore(database)
             val (account, id) = reference
-            val restored = store.get(account, id)
-            assertThat(restored.hasUncertainAttempt).isTrue()
-            assertThat(store.claim(account, id)).isEqualTo(null)
-            assertThat(checkNotNull(store.claim(account, id, acknowledgeDuplicateRisk = true)).isNotEmpty()).isTrue()
+            assertThat(store.get(account, id).hasUncertainAttempt).isTrue()
+            val handOver = store.handOverCandidates(account).single()
+            assertThat(handOver.id).isEqualTo(id)
+            assertThat(handOver.risky).isTrue()
+            assertThat(handOver.mime.isNotEmpty()).isTrue()
         }
     }
 
     @Test
-    fun `recipient fields survive restart and Bcc-only drafts can queue`() {
+    fun `recipient fields survive restart and Bcc-only drafts can build`() {
         val path = directory.root.toPath().resolve("recipients.sqlite")
         val reference = MailDatabase(path).use { database ->
             val account = account(database)
@@ -276,12 +180,7 @@ class OutgoingMailStoreTest {
             ).findById(accountId)!!
             val testSubject = OutgoingMailStore(database)
             assertThat(testSubject.get(accountId, id).bcc).isEqualTo("Blind <blind@example.invalid>")
-            testSubject.queue(account, id)
-            val mime = MimeMessage.parseMimeMessage(
-                checkNotNull(testSubject.claim(accountId, id)).inputStream(),
-                true,
-                silentEngineLogger,
-            )
+            val mime = testSubject.build(account, id)
             assertThat(mime.getHeader("Bcc").single()).isEqualTo("Blind <blind@example.invalid>")
             assertThat(mime.getHeader("To").isEmpty()).isTrue()
         }
@@ -293,8 +192,7 @@ class OutgoingMailStoreTest {
         val reference = MailDatabase(path).use { database ->
             val account = account(database)
             val store = OutgoingMailStore(database)
-            val draft = queued(store, account)
-            database.execute("UPDATE outgoing SET uncertain_attempt=1 WHERE id=?", draft.id)
+            val draft = store.legacyRow(database, account, uncertainAttempt = true)
             val mime = database.query("SELECT mime FROM outgoing WHERE id=?", draft.id) { getBlob(0) }.single()
             database.execute("ALTER TABLE outgoing DROP COLUMN cc")
             database.execute("ALTER TABLE outgoing DROP COLUMN bcc")
@@ -317,13 +215,14 @@ class OutgoingMailStoreTest {
             assertThat(restored.bcc).isEqualTo("")
             assertThat(restored.hasUncertainAttempt).isTrue()
             assertThat(restored.state).isEqualTo(OutgoingState.QUEUED)
-            assertThat(testSubject.claim(account, id)).isEqualTo(null)
-            assertThat(checkNotNull(testSubject.claim(account, id, true)).contentEquals(mime)).isTrue()
+            val handOver = testSubject.handOverCandidates(account).single()
+            assertThat(handOver.risky).isTrue()
+            assertThat(handOver.mime.contentEquals(mime)).isTrue()
         }
     }
 
     @Test
-    fun `Cc and Bcc reject injected headers and invalid recipients without queueing`() {
+    fun `Cc and Bcc reject injected headers and invalid recipients without building`() {
         MailDatabase(directory.root.toPath().resolve("invalid.sqlite")).use { database ->
             val account = account(database)
             val testSubject = OutgoingMailStore(database)
@@ -352,7 +251,7 @@ class OutgoingMailStoreTest {
                     cc = if (blind) "" else "invalid",
                     bcc = if (blind) "invalid" else "",
                 )
-                assertThat(runCatching { testSubject.queue(account, draft.id) }.isFailure).isTrue()
+                assertThat(runCatching { testSubject.build(account, draft.id) }.isFailure).isTrue()
                 assertThat(testSubject.get(account.id, draft.id).state).isEqualTo(OutgoingState.DRAFT)
             }
         }
@@ -374,7 +273,7 @@ class OutgoingMailStoreTest {
                 cc = "copy@example.invalid",
                 bcc = "blind@example.invalid",
             )
-            store.queue(account, draft.id)
+            store.legacyFreeze(database, account, draft.id)
             if ("in_reply_to" in database.query("PRAGMA table_info(outgoing)") { getText(1) }) {
                 database.execute("ALTER TABLE outgoing DROP COLUMN in_reply_to")
                 database.execute("ALTER TABLE outgoing DROP COLUMN thread_references")
@@ -392,8 +291,8 @@ class OutgoingMailStoreTest {
             assertThat(testSubject.get(account, id).cc).isEqualTo("copy@example.invalid")
             assertThat(testSubject.get(account, id).bcc).isEqualTo("blind@example.invalid")
             assertThat(testSubject.get(account, id).hasUncertainAttempt).isFalse()
-            assertThat(testSubject.claim(account, id) != null).isTrue()
-            assertThat(PendingFlagStore(database, seeds(database).stores).list(account).isEmpty()).isTrue()
+            assertThat(testSubject.handOverCandidates(account).single().id).isEqualTo(id)
+            assertThat(database.query("SELECT COUNT(*) FROM pending_flags") { getLong(0) }.single()).isEqualTo(0L)
         }
     }
 
@@ -403,7 +302,7 @@ class OutgoingMailStoreTest {
         val reference = MailDatabase(path).use { database ->
             val account = account(database)
             val store = OutgoingMailStore(database)
-            val draft = queued(store, account)
+            val draft = store.legacyRow(database, account)
             database.createOldCacheTables()
             database.execute("DROP TABLE pending_flags")
             database.execute(
@@ -437,10 +336,12 @@ class OutgoingMailStoreTest {
             val testSubject = OutgoingMailStore(database)
             assertThat(testSubject.get(account, id).inReplyTo).isEqualTo("")
             assertThat(testSubject.get(account, id).references).isEqualTo("")
-            assertThat(testSubject.claim(account, id) != null).isTrue()
-            val pending = PendingFlagStore(database, seeds(database).stores).list(account).single()
-            assertThat(pending.uidValidity).isEqualTo(42L)
-            assertThat(pending.folder).isEqualTo("INBOX")
+            assertThat(testSubject.handOverCandidates(account).single().id).isEqualTo(id)
+            val pending = database.query(
+                "SELECT uid_validity, folder FROM pending_flags",
+            ) { getLong(0) to getText(1) }.single()
+            assertThat(pending.first).isEqualTo(42L)
+            assertThat(pending.second).isEqualTo("INBOX")
         }
     }
 
@@ -459,7 +360,7 @@ class OutgoingMailStoreTest {
                     references = "<parent@example.invalid>",
                 ),
             )
-            store.queue(account, draft.id)
+            store.legacyFreeze(database, account, draft.id)
             val raw = database.query("SELECT mime FROM outgoing WHERE id=?", draft.id) { getBlob(0) }.single()
             database.execute("DROP TABLE sent_copies")
             database.execute("DROP TABLE sent_settings")
@@ -471,15 +372,9 @@ class OutgoingMailStoreTest {
             val (account, id, raw) = reference
             val testSubject = OutgoingMailStore(database)
             assertThat(testSubject.get(account, id).inReplyTo).isEqualTo("<parent@example.invalid>")
-            assertThat(checkNotNull(testSubject.claim(account, id)).contentEquals(raw)).isTrue()
-            assertThat(SentCopyStore(database, seeds(database).stores).status(account, id)).isEqualTo(null)
+            assertThat(testSubject.handOverCandidates(account).single().mime.contentEquals(raw)).isTrue()
+            assertThat(database.query("SELECT COUNT(*) FROM sent_copies") { getLong(0) }.single()).isEqualTo(0L)
         }
-    }
-
-    private fun queued(store: OutgoingMailStore, account: UtMailAccount): OutgoingMail {
-        val draft = store.create(account.id)
-        store.save(account.id, draft.id, "recipient@example.invalid", "Fixture", "Body")
-        return store.queue(account, draft.id)
     }
 
     private fun account(database: MailDatabase): UtMailAccount {

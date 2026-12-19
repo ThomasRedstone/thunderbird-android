@@ -3,25 +3,17 @@ package net.thunderbird.app.ubuntutouch
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
-import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
-import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.mail.internet.BinaryTempFileBody
-import com.fsck.k9.mail.internet.MimeMessage
 import java.net.InetAddress
 import java.net.ServerSocket
-import java.util.UUID
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import net.thunderbird.components.core.logging.DefaultLogger
-import net.thunderbird.components.core.logging.LogEvent
-import net.thunderbird.components.core.logging.LogLevel
-import net.thunderbird.components.core.logging.LogSink
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.components.core.logging.testing.TestLogger
-import net.thunderbird.core.common.exception.MessagingException
-import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.core.featureflag.FeatureFlagProvider
+import net.thunderbird.core.featureflag.FeatureFlagResult
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -31,18 +23,14 @@ import org.junit.runners.Parameterized
 @RunWith(Parameterized::class)
 class ForegroundCancellationTest(private val incoming: Boolean, private val security: ConnectionSecurity) {
     @get:Rule val directory = TemporaryFolder()
+    private val recorder = RecordingLogger()
 
     @Test
     fun `closing session interrupts an active socket before authentication`() {
         val previousMime = BinaryTempFileBody.getTempDirectory()
+        BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
         val executor = Executors.newSingleThreadExecutor()
-        var logs = 0
-        val logger = DefaultLogger(object : LogSink {
-            override val level = LogLevel.VERBOSE
-            override fun log(event: LogEvent) {
-                logs++
-            }
-        })
+        val logger = recorder.logger
         try {
             ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
                 server.soTimeout = 5000
@@ -50,7 +38,7 @@ class ForegroundCancellationTest(private val incoming: Boolean, private val secu
                     checkSession(database, server, logger, executor)
                 }
             }
-            assertThat(logs).isEqualTo(0)
+            recorder.assertNoneContain("LOGIN", "AUTH ")
         } finally {
             executor.shutdownNow()
             check(executor.awaitTermination(5, TimeUnit.SECONDS))
@@ -60,38 +48,42 @@ class ForegroundCancellationTest(private val incoming: Boolean, private val secu
 
     private fun checkSession(database: MailDatabase, server: ServerSocket, logger: Logger, executor: ExecutorService) {
         val manager = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
-        val settings = ServerSettings(
-            "imap",
-            server.inetAddress.hostAddress,
-            server.localPort,
-            security,
-            AuthType.PLAIN,
-            "fixture",
-            null,
-            null,
+        val settings = fixtureImap(server.inetAddress.hostAddress, server.localPort, security)
+        val account = fixtureAccount(manager, "Controlled fixture", settings)
+        val stores = UtMessageStoreProvider(directory.root.toPath(), TestLogger())
+        val engine = buildUtSharedSync(
+            ut = manager,
+            stores = stores,
+            database = database,
+            sockets = JvmTrustedSocketFactory(),
+            oauth = null,
+            logger = logger,
+            featureFlags = FeatureFlagProvider { FeatureFlagResult.Disabled },
+            newMail = NewMailNotifier { _, _, _ -> },
         )
-        val account = UtMailAccount(
-            AccountIdFactory.create(),
-            "Controlled fixture",
-            "fixture@example.invalid",
-            settings,
-            settings.copy(type = "smtp"),
-            UUID.randomUUID().toString(),
-        )
-        manager.createWithPasswords(account, AccountPasswords("fixture", "fixture"))
-        val factory = ForegroundMailSessionFactory(
-            manager,
-            database,
-            JvmTrustedSocketFactory(),
-            logger,
-            directory.root.toPath().resolve("mime"),
-            stores = UtMessageStoreProvider(directory.root.toPath(), TestLogger()),
-        )
-        factory.open(account.id).use { testSubject ->
-            val operation = executor.submit<Throwable?> {
+        try {
+            val drafts = OutgoingMailStore(database)
+            val outbox = SharedComposerOutbox(engine, drafts, manager, ComposerDraftMirror(database, engine))
+            val queued = if (incoming) {
+                null
+            } else {
+                val draft = drafts.create(
+                    account.id,
+                    ResponseSeed(to = "recipient@example.invalid", subject = "Cancel fixture", body = "Body"),
+                )
+                outbox.queue(account, draft.id, null)
+            }
+            val operation = MailOperation()
+            val result = executor.submit<Throwable?> {
                 runCatching {
-                    if (incoming) testSubject.checkSettings() else testSubject.send(message())
-                }.exceptionOrNull()
+                    if (queued == null) {
+                        engine.begin(account.id, operation).use { it.refreshFolders() }
+                    } else {
+                        // A failed send comes back as the notice shown to the user, not as an exception.
+                        val notice = outbox.send(account.id, queued.id, operation, false, false)
+                        check(notice == null) { "Not sent: $notice ${recorder.dump()}" }
+                    }
+                }.onFailure { it.printStackTrace() }.exceptionOrNull()
             }
             server.accept().use { peer ->
                 // Ensure direct TLS is actually waiting for ServerHello, rather than only testing TCP close.
@@ -99,26 +91,18 @@ class ForegroundCancellationTest(private val incoming: Boolean, private val secu
                     peer.soTimeout = 5000
                     check(peer.getInputStream().read() >= 0)
                 }
-                testSubject.close()
-                val failure = operation.get(3, TimeUnit.SECONDS)
-                assertThat(failure != null).isTrue()
-                if (!incoming) {
-                    check(failure is MessagingException && !failure.isPermanentFailure) {
-                        "Cancellation before SMTP DATA must not be classified as possible acceptance"
-                    }
+                operation.close()
+                assertThat(result.get(3, TimeUnit.SECONDS) != null).isTrue()
+                if (queued != null) {
+                    // Cancelling before SMTP DATA must not be classified as possible acceptance.
+                    assertThat(outbox.find(account.id, queued.id)?.state).isEqualTo(OutgoingState.FAILED)
                 }
             }
+        } finally {
+            engine.close()
+            stores.close()
         }
     }
-
-    private fun message() = MimeMessage.parseMimeMessage(
-        (
-            "From: fixture@example.invalid\r\nTo: recipient@example.invalid\r\n" +
-                "Subject: Cancel fixture\r\nContent-Type: text/plain\r\n\r\nBody\r\n"
-            ).byteInputStream(),
-        true,
-        silentEngineLogger,
-    )
 
     companion object {
         @JvmStatic

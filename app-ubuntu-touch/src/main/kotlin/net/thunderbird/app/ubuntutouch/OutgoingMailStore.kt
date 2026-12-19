@@ -12,7 +12,6 @@ import com.fsck.k9.message.DraftMessageFormat
 import com.fsck.k9.message.IdentityHeaderWriter
 import com.fsck.k9.message.QuotedTextMode
 import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.Date
 import java.util.UUID
@@ -120,54 +119,7 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
         }
 
     /**
-     * Freezes the draft into its MIME. With an [identity] the message is from that identity, carries its Reply-To,
-     * and ends with its signature, as Thunderbird's message builder does; the stored draft body stays signature-free.
-     */
-    fun queue(account: UtMailAccount, id: String, identity: Identity? = null): OutgoingMail = database.transaction {
-        val draft = get(account.id, id)
-        check(draft.state == OutgoingState.DRAFT)
-        val recipients = mapOf("To" to draft.recipients, "Cc" to draft.cc, "Bcc" to draft.bcc)
-            .mapValues { (_, text) -> parseRecipientField(text) }
-        require(recipients.values.any { it.isNotEmpty() }) { "At least one recipient is required" }
-        val extras = draftExtras.get(id)
-        val files = attachmentData(account.id, id)
-        val sentBody =
-            identity?.let { IdentitySignature.appendTo(draft.body, it.withDraftSignature(extras)) } ?: draft.body
-        val message = MimeMessage().apply {
-            setFrom(identity?.fromAddress() ?: Address(account.address))
-            identity?.replyToAddresses()?.takeIf { it.isNotEmpty() }?.let { setReplyTo(it) }
-            recipients.forEach { (header, addresses) ->
-                if (addresses.isNotEmpty()) setHeader(header, addresses.joinToString(", ") { it.toEncodedString() })
-            }
-            if (draft.inReplyTo.isNotEmpty()) setHeader("In-Reply-To", draft.inReplyTo)
-            if (draft.references.isNotEmpty()) setHeader("References", draft.references)
-            subject = draft.subject
-            messageId = draft.messageId
-            setSentDate(Date(), false)
-            setHeader("MIME-Version", "1.0")
-            setHeader("Content-Type", "text/plain; charset=utf-8")
-            val html = extras?.htmlFor(draft.body)
-            if (html != null) {
-                MimeMessageHelper.setBody(this, AttachmentParts.withHtml(TextBody(sentBody), TextBody(html), files))
-            } else if (files.isEmpty()) {
-                body = TextBody(sentBody)
-                setEncoding("quoted-printable")
-            } else {
-                MimeMessageHelper.setBody(this, multipartWith(sentBody, files))
-            }
-        }
-        val raw = ByteArrayOutputStream().also { message.writeTo(it) }.toByteArray()
-        database.execute(
-            "UPDATE outgoing SET state='QUEUED',mime=? WHERE account=? AND id=?",
-            raw,
-            account.id.toString(),
-            id,
-        )
-        get(account.id, id)
-    }
-
-    /**
-     * The shared-engine counterpart of [queue]: builds the message with Thunderbird's header builder (a real
+     * Builds the message with Thunderbird's header builder (a real
      * Message-ID, Reply-To, threading headers) and returns it unsent for the engine's Outbox. The draft stays until
      * the caller has saved the result, then goes with [delete].
      */
@@ -295,63 +247,6 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
     fun handedOver(account: AccountId, id: String) = database.transaction {
         database.execute("DELETE FROM outgoing_attachments WHERE outgoing=?", id)
         database.execute("DELETE FROM outgoing WHERE account=? AND id=?", account.toString(), id)
-    }
-
-    /** Atomically freeze one attempt. A second caller cannot claim a SENDING/SENT/UNCERTAIN row. */
-    fun claim(
-        account: AccountId,
-        id: String,
-        acknowledgeDuplicateRisk: Boolean = false,
-    ): ByteArray? = database.transaction {
-        val current = get(account, id)
-        if (current.state != OutgoingState.QUEUED) return@transaction null
-        if (current.hasUncertainAttempt && !acknowledgeDuplicateRisk) return@transaction null
-        val mime = database.query(
-            "SELECT mime FROM outgoing WHERE account=? AND id=?",
-            account.toString(),
-            id,
-        ) { getBlob(0) }.single()
-        database.execute("UPDATE outgoing SET state='SENDING' WHERE account=? AND id=?", account.toString(), id)
-        mime
-    }
-
-    fun finish(account: AccountId, id: String, outcome: OutgoingState): OutgoingState = database.transaction {
-        require(outcome in setOf(OutgoingState.SENT, OutgoingState.FAILED, OutgoingState.UNCERTAIN))
-        val current = get(account, id)
-        check(current.state == OutgoingState.SENDING)
-        val effective = if (outcome == OutgoingState.FAILED &&
-            current.hasUncertainAttempt
-        ) {
-            OutgoingState.UNCERTAIN
-        } else {
-            outcome
-        }
-        val risk = current.hasUncertainAttempt || effective == OutgoingState.UNCERTAIN
-        database.execute(
-            "UPDATE outgoing SET state=?,uncertain_attempt=? WHERE account=? AND id=?",
-            effective.name,
-            if (risk) 1 else 0,
-            account.toString(),
-            id,
-        )
-        effective
-    }
-
-    fun retry(account: AccountId, id: String, acknowledgeDuplicateRisk: Boolean = false) = database.transaction {
-        val current = get(account, id)
-        check(current.state in setOf(OutgoingState.FAILED, OutgoingState.UNCERTAIN, OutgoingState.QUEUED))
-        check(!current.hasUncertainAttempt || acknowledgeDuplicateRisk) {
-            "An earlier uncertain delivery requires an explicit duplicate-risk decision"
-        }
-        check(current.state != OutgoingState.UNCERTAIN || acknowledgeDuplicateRisk)
-        database.execute("UPDATE outgoing SET state='QUEUED' WHERE account=? AND id=?", account.toString(), id)
-    }
-
-    fun cancelQueued(account: AccountId, id: String) = database.transaction {
-        val current = get(account, id)
-        if (current.state == OutgoingState.QUEUED && current.hasUncertainAttempt) {
-            database.execute("UPDATE outgoing SET state='UNCERTAIN' WHERE account=? AND id=?", account.toString(), id)
-        }
     }
 
     fun delete(account: AccountId, id: String) = database.transaction {

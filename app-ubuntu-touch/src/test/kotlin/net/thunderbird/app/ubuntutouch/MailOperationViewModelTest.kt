@@ -88,6 +88,7 @@ class MailOperationViewModelTest {
 
     @Test
     fun `composer cancellation before DATA is failed safely and retains the outbox row`() = runTest {
+        val started = CountDownLatch(1)
         server().use { server ->
             MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
                 val manager = manager(database, server)
@@ -95,24 +96,30 @@ class MailOperationViewModelTest {
                 val account = manager.findAll().single()
                 val draft = store.create(account.id)
                 store.save(account.id, draft.id, "recipient@example.invalid", "Fixture", "Body")
-                store.queue(account, draft.id)
-                val sender = OutgoingMailSender(store, SessionOutgoingTransport(factory(manager, database)))
-                val testSubject = ComposerViewModel(manager, store, sender, backgroundScope)
+                val outbox = FakeComposerOutbox(store, during = { operation ->
+                    started.countDown()
+                    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+                    while (!operation.cancellationRequested) {
+                        check(System.nanoTime() < deadline) { "Cancellation never arrived" }
+                        Thread.sleep(5)
+                    }
+                    operation.ensureActive()
+                })
+                val testSubject = ComposerViewModel(manager, store, outbox, backgroundScope)
                 testSubject.event(ComposerEvent.Account(account.id))
                 testSubject.state.first { !it.busy }
                 testSubject.event(ComposerEvent.Open(draft.id))
                 testSubject.state.first { !it.busy }
-                testSubject.event(ComposerEvent.Send)
+                testSubject.event(ComposerEvent.Queue)
                 runCurrent()
-                server.accept().use {
-                    testSubject.event(ComposerEvent.Cancel)
-                    assertThat(testSubject.state.value.busy).isTrue()
-                    assertThat(testSubject.state.value.cancelling).isTrue()
-                    testSubject.state.first { !it.busy }
-                    assertThat(testSubject.state.value.selected?.state).isEqualTo(OutgoingState.FAILED)
-                    assertThat(testSubject.state.value.canCancel).isFalse()
-                    assertThat(store.get(account.id, draft.id).state).isEqualTo(OutgoingState.FAILED)
-                }
+                check(started.await(5, TimeUnit.SECONDS))
+                testSubject.event(ComposerEvent.Cancel)
+                assertThat(testSubject.state.value.busy).isTrue()
+                assertThat(testSubject.state.value.cancelling).isTrue()
+                testSubject.state.first { !it.busy }
+                assertThat(testSubject.state.value.selected?.state).isEqualTo(OutgoingState.FAILED)
+                assertThat(testSubject.state.value.canCancel).isFalse()
+                assertThat(outbox.list(account.id).single().state).isEqualTo(OutgoingState.FAILED)
             }
         }
     }
@@ -171,17 +178,16 @@ class MailOperationViewModelTest {
                 val store = OutgoingMailStore(database)
                 val draft = store.create(account.id)
                 store.save(account.id, draft.id, "recipient@example.invalid", "Fixture", "Body")
-                store.queue(account, draft.id)
-                val sender = OutgoingMailSender(store) { _, _ ->
+                val outbox = FakeComposerOutbox(store, during = {
                     accepted.countDown()
                     check(release.await(5, TimeUnit.SECONDS))
-                }
-                val testSubject = ComposerViewModel(manager, store, sender, backgroundScope)
+                })
+                val testSubject = ComposerViewModel(manager, store, outbox, backgroundScope)
                 testSubject.event(ComposerEvent.Account(account.id))
                 testSubject.state.first { !it.busy }
                 testSubject.event(ComposerEvent.Open(draft.id))
                 testSubject.state.first { !it.busy }
-                testSubject.event(ComposerEvent.Send)
+                testSubject.event(ComposerEvent.Queue)
                 runCurrent()
                 try {
                     check(accepted.await(5, TimeUnit.SECONDS))
@@ -191,8 +197,8 @@ class MailOperationViewModelTest {
                     release.countDown()
                 }
                 testSubject.state.first { !it.busy }
-                assertThat(testSubject.state.value.selected?.state).isEqualTo(OutgoingState.SENT)
-                assertThat(store.get(account.id, draft.id).state).isEqualTo(OutgoingState.SENT)
+                assertThat(outbox.sent).isEqualTo(1)
+                assertThat(outbox.list(account.id).isEmpty()).isTrue()
             }
         }
     }

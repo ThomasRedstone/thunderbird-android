@@ -13,15 +13,15 @@ Thunderbird's stores before the code goes), **remove** (only the old path or the
 
 `mail.sqlite` (`MailDatabase`, schema v22) is never deleted. The old message cache tables were already dropped at v21.
 
-| Store | Holds | Fate |
-| --- | --- | --- |
-| `outgoing` rows in state DRAFT (+ `outgoing_attachments`) | Composer drafts. In shared mode they remain the composer's edit buffer. | Kept as is. Startup migration `LegacyDraftMigration` copies every DRAFT row that has no Drafts-folder copy yet into the account's Thunderbird Drafts folder (`draft_mirror` link = migrated mark). Rows are never modified or deleted by it. |
-| `outgoing` rows QUEUED/SENDING/FAILED/UNKNOWN | Unsent mail from the old sender | Already handed to Thunderbird's Outbox by `UtOutbox.handOver` (marker `utOutboxHandedOver`). Kept. |
-| `pending_flags` | Queued read/star changes | `LegacyWriteMigration` (rewritten with direct SQL, no `PendingFlagStore`) hands them to the controller once. |
-| `mail_moves` QUEUED MOVE rows | Queued, never submitted moves | Same migration; handed to the controller, then removed from the journal. |
-| `mail_moves` WORKING/UNKNOWN/COPY/COMPLETE rows and `mail_move_payloads` | Review history and retained payloads | Left on disk untouched. The Move screen keeps showing history. |
-| `sent_copies` | Per-message Sent copy state of the old sender | Left on disk, unread once the filer goes. |
-| `sent_settings`, `signatures`, `folder_roles`, `recipients`, `message_origins`, OAuth, signon tables | Settings and credentials | Kept, still used. |
+|                                                Store                                                 |                                  Holds                                  |                                                                                                                     Fate                                                                                                                     |
+|------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `outgoing` rows in state DRAFT (+ `outgoing_attachments`)                                            | Composer drafts. In shared mode they remain the composer's edit buffer. | Kept as is. Startup migration `LegacyDraftMigration` copies every DRAFT row that has no Drafts-folder copy yet into the account's Thunderbird Drafts folder (`draft_mirror` link = migrated mark). Rows are never modified or deleted by it. |
+| `outgoing` rows QUEUED/SENDING/FAILED/UNKNOWN                                                        | Unsent mail from the old sender                                         | Already handed to Thunderbird's Outbox by `UtOutbox.handOver` (marker `utOutboxHandedOver`). Kept.                                                                                                                                           |
+| `pending_flags`                                                                                      | Queued read/star changes                                                | `LegacyWriteMigration` (rewritten with direct SQL, no `PendingFlagStore`) hands them to the controller once.                                                                                                                                 |
+| `mail_moves` QUEUED MOVE rows                                                                        | Queued, never submitted moves                                           | Same migration; handed to the controller, then removed from the journal.                                                                                                                                                                     |
+| `mail_moves` WORKING/UNKNOWN/COPY/COMPLETE rows and `mail_move_payloads`                             | Review history and retained payloads                                    | Left on disk untouched. The Move screen keeps showing history.                                                                                                                                                                               |
+| `sent_copies`                                                                                        | Per-message Sent copy state of the old sender                           | Left on disk, never read: `SentCopyFiler` is gone and `SentCopyStore` keeps only the Sent folder choice (`sent_settings`).                                                                                                                   |
+| `sent_settings`, `signatures`, `folder_roles`, `recipients`, `message_origins`, OAuth, signon tables | Settings and credentials                                                | Kept, still used.                                                                                                                                                                                                                            |
 
 ## Inventory
 
@@ -37,6 +37,14 @@ Main-source classes in `net.thunderbird.app.ubuntutouch` (24.6k lines, 187 types
 `OutgoingMailSender`, `SessionOutgoingTransport` (`OutgoingTransport`), `SentCopyFiler`, `SentCopyTransport`,
 `SessionSentCopyTransport`, the non-shared branches of `ui/ComposerViewModel` and of `OutgoingMailStore`
 (`queue`, `claim`, `finish`, `retry`, `cancelQueued`). Sending, retry and the Sent copy are Thunderbird's.
+
+**Done.** The composer always queues into Thunderbird's Outbox and sends at once (`ComposerOutbox`, a required
+constructor argument of `ComposerViewModel`). `SentCopyStore` lost its per-message state (`SentCopyState`,
+`SentCopyClaim`, `claim`, `finish`, `status`) and `ForegroundMailSession` lost `send` and `saveSentCopy`. Rows already
+in `sent_copies` and any QUEUED/SENDING/FAILED/UNKNOWN `outgoing` rows stay on disk; `handOverCandidates`/`handedOver`
+still move the latter into the Outbox. Tests: the old sender's retry and rejection cases are deleted (the engine owns
+them); the user-visible Send, draft, attachment, identity, cancel and uncertain-delivery cases run against
+`FakeComposerOutbox` (view model) or GreenMail with the real stores (`SharedSendPathTest`, STARTTLS, OAuth, cancellation).
 
 ### Remove: old sync path
 

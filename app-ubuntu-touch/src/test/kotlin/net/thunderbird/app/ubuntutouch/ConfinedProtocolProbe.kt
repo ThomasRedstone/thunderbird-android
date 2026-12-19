@@ -13,6 +13,8 @@ import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
 import net.thunderbird.components.core.logging.LogSink
+import net.thunderbird.core.featureflag.FeatureFlagProvider
+import net.thunderbird.core.featureflag.FeatureFlagResult
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
 
@@ -107,15 +109,8 @@ object ConfinedProtocolProbe {
                     check(!message.unread && message.starred)
                 }
                 check(repository.content(id, "INBOX", message.id).body.trim() == "Controlled incoming body")
-                val outgoing = OutgoingMailStore(database).list(id).single()
-                check(outgoing.state == OutgoingState.SENT)
-                if (Files.exists(directory.resolve("sent.fixture"))) {
-                    check(SentCopyStore(database, stores).status(id, outgoing.id)?.state == SentCopyState.SAVED)
-                }
-                if (Files.exists(directory.resolve("reply.fixture"))) {
-                    check(outgoing.inReplyTo == "<native-parent@example.invalid>")
-                    check(outgoing.references == "<native-root@example.invalid> <native-parent@example.invalid>")
-                }
+                // Thunderbird's Outbox took the message, so the app's own draft row is gone.
+                check(OutgoingMailStore(database).list(id).isEmpty())
             }
             stores.close()
             check(logs == 0)
@@ -182,7 +177,13 @@ object ConfinedProtocolProbe {
             val message = repository.messages(account.id, "INBOX").single()
             check(message.subject == "Device controlled inbox")
             check(repository.content(account.id, "INBOX", message.id).body.trim() == "Controlled incoming body")
-            sendFixture(database, sessions, stores, account, reply, sent)
+            sendFixture(
+                database, manager, stores, account,
+                JvmTrustedSocketFactory(
+                    systemTrustManager(trust),
+                ),
+                logger, mime, reply, sent,
+            )
         }
         MailDatabase(path).use { database ->
             val manager = manager(database)
@@ -191,7 +192,7 @@ object ConfinedProtocolProbe {
             val repository = PersistentLiveMailRepository(database, sessions, stores)
             val message = repository.messages(account.id, "INBOX").single()
             check(repository.content(account.id, "INBOX", message.id).body.trim() == "Controlled incoming body")
-            check(OutgoingMailStore(database).list(account.id).single().state == OutgoingState.SENT)
+            check(OutgoingMailStore(database).list(account.id).isEmpty())
         }
         stores.close()
         check(logs == 0)
@@ -199,15 +200,23 @@ object ConfinedProtocolProbe {
 
     private fun sendFixture(
         database: MailDatabase,
-        sessions: ForegroundMailSessionFactory,
+        manager: UtAccountManager,
         stores: UtMessageStoreProvider,
         account: UtMailAccount,
+        sockets: JvmTrustedSocketFactory,
+        logger: DefaultLogger,
+        mime: Path,
         reply: Boolean,
         sent: Boolean,
     ) {
         val outgoing = OutgoingMailStore(database)
         val draft = if (reply) {
-            val repository = PersistentLiveMailRepository(database, sessions, stores)
+            val repository =
+                PersistentLiveMailRepository(
+                    database,
+                    factory(manager, database, sockets, logger, mime, stores),
+                    stores,
+                )
             val uid = repository.messages(account.id, "INBOX").single().id
             val id = repository.respond(account.id, "INBOX", uid, ResponseMode.REPLY)
             outgoing.get(account.id, id).also {
@@ -225,23 +234,29 @@ object ConfinedProtocolProbe {
             if (reply) draft.subject else "Device queued outgoing",
             "Phone body λ\r\n.A leading dot",
         )
-        outgoing.queue(account, draft.id)
-        val filer = if (sent) {
-            SentCopyFiler(SentCopyStore(database, stores), SessionSentCopyTransport(sessions)).apply {
-                configure(account.id, "Sent")
-            }
-        } else {
-            null
+        // Thunderbird's controller and Outbox send it and file the Sent copy, as the app does.
+        val shared = buildUtSharedSync(
+            ut = manager,
+            stores = stores,
+            database = database,
+            sockets = sockets,
+            oauth = null,
+            logger = logger,
+            featureFlags = FeatureFlagProvider { FeatureFlagResult.Disabled },
+            newMail = NewMailNotifier { _, _, _ -> },
+        )
+        try {
+            shared.begin(account.id).use { it.refreshFolders() }
+            SentCopyStore(database, stores).seed(account.id, if (sent) "Sent" else NO_FOLDER)
+            val outbox = SharedComposerOutbox(shared, outgoing, manager, ComposerDraftMirror(database, shared))
+            val queued = outbox.queue(account, draft.id, null)
+            check(outbox.send(account.id, queued.id, MailOperation(), false, false) == "Sent")
+            check(outbox.list(account.id).isEmpty())
+        } finally {
+            shared.close()
         }
-        val sender = OutgoingMailSender(outgoing, SessionOutgoingTransport(sessions), filer)
-        check(sender.send(account.id, draft.id) == OutgoingState.SENT)
-        check(sender.send(account.id, draft.id) == OutgoingState.SENT)
         if (reply) println("Native reply seeding, quoted body, preserved threading and SMTP acceptance: PASS")
-        if (sent) {
-            check(filer?.status(account.id, draft.id)?.state == SentCopyState.SAVED)
-            filer.file(account.id, draft.id)
-            println("Native automatic Sent copy and repeated-send/copy suppression: PASS")
-        }
+        if (sent) println("Native automatic Sent copy through Thunderbird's controller: PASS")
     }
 
     private fun fixtureTrust(certificate: Path): KeyStore = KeyStore.getInstance(KeyStore.getDefaultType()).apply {

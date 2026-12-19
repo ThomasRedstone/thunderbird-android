@@ -31,8 +31,6 @@ internal data class ComposerState(
     val confirmRetry: Boolean = false,
     val sentFolders: List<MailFolder> = emptyList(),
     val sentTarget: String? = null,
-    val sentCopy: SentCopy? = null,
-    val confirmCopy: Boolean = false,
     val showSentSettings: Boolean = false,
     val attachments: List<OutgoingAttachment> = emptyList(),
     val identities: List<IdentityOption> = emptyList(),
@@ -60,10 +58,6 @@ internal sealed interface ComposerEvent {
     }
     data class SentFolder(val folder: String?) : ComposerEvent
     data object SentSettings : ComposerEvent
-    data object FileSent : ComposerEvent
-    data object ReviewCopy : ComposerEvent
-    data object ConfirmCopy : ComposerEvent
-    data object CancelCopy : ComposerEvent
 
     /** A file handed over by Content Hub; the bytes are the user's and never printed. */
     class Attach(val name: String, val mimeType: String, val data: ByteArray) : ComposerEvent {

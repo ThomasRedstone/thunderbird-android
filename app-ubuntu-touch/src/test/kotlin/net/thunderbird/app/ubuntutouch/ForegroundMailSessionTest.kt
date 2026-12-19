@@ -11,14 +11,11 @@ import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.AuthenticationFailedException
 import com.fsck.k9.mail.CertificateValidationException
 import com.fsck.k9.mail.ConnectionSecurity
-import com.fsck.k9.mail.MissingCapabilityException
 import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.mail.internet.BinaryTempFileBody
-import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeUtility
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetup
-import jakarta.mail.internet.InternetAddress
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.KeyStore
@@ -33,7 +30,6 @@ import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
 import net.thunderbird.components.core.logging.LogSink
-import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.After
@@ -666,64 +662,6 @@ class ForegroundMailSessionTest {
     }
 
     @Test
-    fun `real SMTP delivers expected message and dot-stuffed body without logging content`() {
-        val testSubject = factory()
-        val message = MimeMessage.parseMimeMessage(
-            raw("Outgoing", "Hello\r\n.A leading dot").byteInputStream(),
-            true,
-            silentEngineLogger,
-        )
-        testSubject.open(account.id).use { it.send(message) }
-        assertThat(server.waitForIncomingEmail(5000, 1)).isTrue()
-        val received = server.receivedMessages.single()
-        assertThat(received.subject).isEqualTo("Outgoing")
-        assertThat(received.content.toString().trim()).isEqualTo("Hello\r\n.A leading dot")
-        assertThat(received.allRecipients.single().toString()).isEqualTo(RECIPIENT)
-        assertThat(logEvents).isEqualTo(0)
-    }
-
-    @Test
-    fun `persistent outbox delivers frozen MIME once through the real SMTP transport`() {
-        val sessions = factory()
-        val store = OutgoingMailStore(database)
-        val draft = store.create(account.id)
-        store.save(account.id, draft.id, RECIPIENT, "Outbox fixture", "Hello λ\r\n.A leading dot")
-        val queued = store.queue(account, draft.id)
-        val testSubject = OutgoingMailSender(store, SessionOutgoingTransport(sessions))
-        assertThat(testSubject.send(account.id, draft.id)).isEqualTo(OutgoingState.SENT)
-        assertThat(testSubject.send(account.id, draft.id)).isEqualTo(OutgoingState.SENT)
-        assertThat(server.waitForIncomingEmail(5000, 1)).isTrue()
-        val received = server.receivedMessages.single()
-        assertThat(received.messageID).isEqualTo(queued.messageId)
-        assertThat(received.subject).isEqualTo("Outbox fixture")
-        assertThat(received.content.toString().trim()).isEqualTo("Hello λ\r\n.A leading dot")
-        assertThat(received.allRecipients.single().toString()).isEqualTo(RECIPIENT)
-        assertThat(logEvents).isEqualTo(0)
-    }
-
-    @Test
-    fun `acceptance followed by lost local outcome does not blindly redeliver`() {
-        val sessions = factory()
-        val store = OutgoingMailStore(database)
-        val draft = store.create(account.id)
-        store.save(account.id, draft.id, RECIPIENT, "Uncertain fixture", "Controlled body")
-        store.queue(account, draft.id)
-        val transport = SessionOutgoingTransport(sessions)
-        var attempts = 0
-        val testSubject = OutgoingMailSender(store) { id, mime ->
-            attempts++
-            transport.send(id, mime)
-            // Fault injection after the real SMTP server accepts; no reliable outcome reaches the sender.
-            throw net.thunderbird.core.common.exception.MessagingException("Lost outcome fixture", true)
-        }
-        assertThat(testSubject.send(account.id, draft.id)).isEqualTo(OutgoingState.UNCERTAIN)
-        assertThat(testSubject.send(account.id, draft.id)).isEqualTo(OutgoingState.UNCERTAIN)
-        assertThat(attempts).isEqualTo(1)
-        assertThat(server.receivedMessages.size).isEqualTo(1)
-        assertThat(logEvents).isEqualTo(0)
-    }
-
-    @Test
     fun `unknown certificate and rejected credentials fail instead of creating successful mailbox state`() {
         val testSubject = factory(trusted = false)
         val certificateFailure = runCatching {
@@ -775,34 +713,6 @@ class ForegroundMailSessionTest {
         val part = storedPlainPart(uid)
         assertThat(part.replace("\r\n", "\n").trim())
             .isEqualTo(body.replace("\r\n", "\n").trim())
-    }
-
-    @Test
-    fun `required STARTTLS refuses servers without the capability for receiving and sending`() {
-        accounts.updateSync(account.id) {
-            it.copy(
-                incoming = it.incoming.copy(
-                    port = server.imap.port,
-                    connectionSecurity = ConnectionSecurity.STARTTLS_REQUIRED,
-                ),
-                outgoing = it.outgoing.copy(
-                    port = server.smtp.port,
-                    connectionSecurity = ConnectionSecurity.STARTTLS_REQUIRED,
-                ),
-            )
-        }
-        val testSubject = factory()
-        val receivingFailure = runCatching { testSubject.open(account.id).use { it.checkSettings() } }.exceptionOrNull()
-        assertThat(receivingFailure).isNotNull().isInstanceOf(MissingCapabilityException::class.java)
-        val message = MimeMessage.parseMimeMessage(
-            raw("Must not send", "Requires encryption").byteInputStream(),
-            true,
-            silentEngineLogger,
-        )
-        val sendingFailure = runCatching { testSubject.open(account.id).use { it.send(message) } }.exceptionOrNull()
-        assertThat(sendingFailure).isNotNull().isInstanceOf(MissingCapabilityException::class.java)
-        assertThat(server.receivedMessages.size).isEqualTo(0)
-        assertThat(logEvents).isEqualTo(0)
     }
 
     @Test
@@ -929,69 +839,6 @@ class ForegroundMailSessionTest {
             stores = stores,
             newMail = newMail,
         )
-
-    @Test
-    fun `queued To Cc Bcc deliver to each mailbox without exposing blind recipients`() {
-        server.setUser("copy@example.invalid", "copy", PASSWORD)
-        server.setUser("blind@example.invalid", "blind", PASSWORD)
-        val store = OutgoingMailStore(database)
-        val draft = store.create(account.id)
-        store.save(
-            account.id,
-            draft.id,
-            RECIPIENT,
-            "Recipient privacy",
-            "Private fixture body",
-            cc = "Copy <copy@example.invalid>",
-            bcc = "Blind <blind@example.invalid>",
-        )
-        store.queue(account, draft.id)
-        val testSubject = OutgoingMailSender(store, SessionOutgoingTransport(factory()))
-        assertThat(testSubject.send(account.id, draft.id)).isEqualTo(OutgoingState.SENT)
-        assertThat(server.waitForIncomingEmail(5000, 3)).isTrue()
-        for (user in listOf("recipient", "copy", "blind")) {
-            withOracleInbox(user) { folder ->
-                val message = folder.messages.single()
-                assertThat(message.subject).isEqualTo("Recipient privacy")
-                assertThat(message.getHeader("Bcc")).isEqualTo(null)
-                assertThat(message.getHeader("To").single()).isEqualTo(RECIPIENT)
-                assertThat(message.getHeader("Cc").single()).isEqualTo("Copy <copy@example.invalid>")
-                assertThat(message.allHeaders.toList().any { "blind@example.invalid" in it.value }).isFalse()
-            }
-        }
-    }
-
-    @Test
-    fun `a queued attachment survives restart and arrives with its name type and bytes`() {
-        val store = OutgoingMailStore(database)
-        val draft = store.create(account.id)
-        store.save(account.id, draft.id, RECIPIENT, "With attachment", "See the file")
-        val bytes = ByteArray(5000) { (it * 31).toByte() }
-        store.attach(account.id, draft.id, "report.pdf", "application/pdf", bytes)
-        store.attach(account.id, draft.id, "notes.txt", "text/plain", "hello".toByteArray())
-        store.queue(account, draft.id)
-
-        // A second connection to the same file stands in for the app restarting: nothing is kept in memory.
-        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { reopened ->
-            val sender = OutgoingMailSender(OutgoingMailStore(reopened), SessionOutgoingTransport(factory()))
-            assertThat(sender.send(account.id, draft.id)).isEqualTo(OutgoingState.SENT)
-        }
-        assertThat(server.waitForIncomingEmail(5000, 1)).isTrue()
-        withOracleInbox("recipient") { folder ->
-            val message = folder.messages.single()
-            val content = message.content as jakarta.mail.Multipart
-            assertThat(content.count).isEqualTo(3)
-            assertThat(content.getBodyPart(0).contentType.lowercase()).contains("text/plain")
-            val pdf = content.getBodyPart(1)
-            assertThat(pdf.fileName).isEqualTo("report.pdf")
-            assertThat(pdf.contentType.lowercase()).contains("application/pdf")
-            assertThat(pdf.disposition).isEqualTo("attachment")
-            assertThat(pdf.inputStream.readBytes().toList()).isEqualTo(bytes.toList())
-            val notes = content.getBodyPart(2)
-            assertThat(notes.fileName).isEqualTo("notes.txt")
-            assertThat(String(notes.inputStream.readBytes())).isEqualTo("hello")
-        }
-    }
 
     @Test
     fun `offline read and star changes survive restart and reconcile with actual IMAP flags`() {
@@ -1153,188 +1000,6 @@ class ForegroundMailSessionTest {
     }
 
     @Test
-    fun `reply draft survives reopen and SMTP retains threading and quoted body`() {
-        val raw = "From: sender@example.invalid\r\nReply-To: recipient@example.invalid\r\nTo: $EMAIL\r\n" +
-            "Subject: Response fixture\r\nMessage-ID: <response-parent@example.invalid>\r\n" +
-            "References: <response-root@example.invalid>\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nBody λ\r\n"
-        server.userManager.getUser("fixture").deliver(
-            JakartaMessage(JakartaSession.getInstance(Properties()), raw.byteInputStream()),
-        )
-        var repository = PersistentLiveMailRepository(database, factory(), stores)
-        repository.refresh(account.id, "INBOX")
-        val uid = repository.messages(account.id, "INBOX").single().id
-        val draft = repository.respond(account.id, "INBOX", uid, ResponseMode.REPLY)
-        database.close()
-        database = MailDatabase(directory.root.toPath().resolve("mail.sqlite"))
-        val store = OutgoingMailStore(database)
-        assertThat(store.get(account.id, draft).inReplyTo).isEqualTo("<response-parent@example.invalid>")
-        store.queue(account, draft)
-        val testSubject = OutgoingMailSender(store, SessionOutgoingTransport(factory()))
-        assertThat(testSubject.send(account.id, draft)).isEqualTo(OutgoingState.SENT)
-        withOracleInbox("recipient") { folder ->
-            val received = folder.messages.single()
-            assertThat(received.subject).isEqualTo("Re: Response fixture")
-            assertThat(received.getHeader("In-Reply-To").single()).isEqualTo("<response-parent@example.invalid>")
-            assertThat(received.getHeader("References").single())
-                .isEqualTo("<response-root@example.invalid> <response-parent@example.invalid>")
-            assertThat(received.content.toString().contains("> Body λ")).isTrue()
-        }
-        repository = PersistentLiveMailRepository(database, factory(), stores)
-        stores.backendStorage(account.id).getFolder("INBOX").setMessageFlag(uid, Flag.X_DOWNLOADED_FULL, false)
-        val before = store.list(account.id).size
-        assertThat(
-            runCatching {
-                repository.respond(account.id, "INBOX", uid, ResponseMode.FORWARD)
-            }.isFailure,
-        ).isTrue()
-        assertThat(store.list(account.id).size).isEqualTo(before)
-        stores.close()
-    }
-
-    @Test
-    fun `message queued from the chosen identity carries its From Reply-To and signature through real SMTP`() {
-        val store = OutgoingMailStore(database)
-        val identities = UtIdentityStore(database)
-        val work = StoredIdentity(
-            "work",
-            Identity("Work", "Work Name", "work@example.invalid", "Work sig", true, false, "reply@example.invalid"),
-        )
-        identities.save(account, listOf(identities.list(account).single(), work))
-        val draft = store.create(account.id)
-        store.save(account.id, draft.id, RECIPIENT, "Identity fixture", "Hello λ")
-        identities.pick(draft.id, work)
-        store.queue(account, draft.id, identities.forDraft(account, draft.id).identity)
-        val testSubject = OutgoingMailSender(store, SessionOutgoingTransport(factory()))
-        assertThat(testSubject.send(account.id, draft.id)).isEqualTo(OutgoingState.SENT)
-        withOracleInbox("recipient") { folder ->
-            val received = folder.messages.single()
-            assertThat(received.from.single().toString()).isEqualTo("Work Name <work@example.invalid>")
-            assertThat((received.replyTo.single() as InternetAddress).address).isEqualTo("reply@example.invalid")
-            assertThat(received.content.toString().lines().joinToString("\n") { it.trimEnd() })
-                .isEqualTo("Hello λ\n\n--\nWork sig")
-        }
-        assertThat(store.get(account.id, draft.id).body).isEqualTo("Hello λ")
-    }
-
-    @Test
-    fun `acknowledged SMTP automatically files one private Sent copy retaining Bcc and threading`() {
-        prepareSentFolder()
-        server.setUser("blind@example.invalid", "blind", PASSWORD)
-        val store = OutgoingMailStore(database)
-        val draft = store.create(
-            account.id,
-            ResponseSeed(
-                to = RECIPIENT,
-                subject = "Sent privacy",
-                body = "Body λ",
-                inReplyTo = "<parent@example.invalid>",
-                references = "<parent@example.invalid>",
-            ),
-        )
-        store.save(account.id, draft.id, RECIPIENT, draft.subject, draft.body, bcc = "blind@example.invalid")
-        store.queue(account, draft.id)
-        val filer = SentCopyFiler(SentCopyStore(database, stores), assertedCopyTransport())
-        val testSubject = OutgoingMailSender(store, SessionOutgoingTransport(factory()), filer)
-        assertThat(testSubject.send(account.id, draft.id)).isEqualTo(OutgoingState.SENT)
-        assertThat(filer.status(account.id, draft.id)?.state).isEqualTo(SentCopyState.SAVED)
-        testSubject.send(account.id, draft.id)
-        filer.file(account.id, draft.id)
-        withOracleSent { folder ->
-            val saved = folder.messages.single()
-            assertThat(saved.isSet(jakarta.mail.Flags.Flag.SEEN)).isTrue()
-            assertThat(saved.getHeader("Message-ID").single()).isEqualTo(draft.messageId)
-            assertThat(saved.getHeader("Bcc").single()).isEqualTo("blind@example.invalid")
-            assertThat(saved.getHeader("In-Reply-To").single()).isEqualTo("<parent@example.invalid>")
-            assertThat(saved.content.toString().trim()).isEqualTo("Body λ")
-        }
-        withOracleInbox("recipient") { folder ->
-            assertThat(folder.messages.single().getHeader("Bcc")).isEqualTo(null)
-        }
-    }
-
-    @Test
-    fun `lost copy result reconciles actual server copy without another APPEND or SMTP delivery`() {
-        prepareSentFolder()
-        val store = OutgoingMailStore(database)
-        val draft = store.create(account.id)
-        store.save(account.id, draft.id, RECIPIENT, "Lost copy result", "Body")
-        store.queue(account, draft.id)
-        val real = SessionSentCopyTransport(factory())
-        var loseResult = true
-        val filer = SentCopyFiler(SentCopyStore(database, stores)) { id, outgoing, claim, operation ->
-            val result = real.save(id, outgoing, claim, operation)
-            if (loseResult) {
-                loseResult = false
-                error("Synthetic result loss after actual APPEND")
-            }
-            result
-        }
-        val testSubject = OutgoingMailSender(store, SessionOutgoingTransport(factory()), filer)
-        assertThat(testSubject.send(account.id, draft.id)).isEqualTo(OutgoingState.SENT)
-        assertThat(filer.status(account.id, draft.id)?.state).isEqualTo(SentCopyState.UNKNOWN)
-        withOracleSent { assertThat(it.messageCount).isEqualTo(1) }
-        filer.file(account.id, draft.id)
-        assertThat(filer.status(account.id, draft.id)?.state).isEqualTo(SentCopyState.SAVED)
-        assertThat(filer.status(account.id, draft.id)?.hasUncertainAttempt).isEqualTo(true)
-        testSubject.send(account.id, draft.id)
-        withOracleSent { assertThat(it.messageCount).isEqualTo(1) }
-        withOracleInbox("recipient") { assertThat(it.messageCount).isEqualTo(1) }
-    }
-
-    @Test
-    fun `dropped wire APPEND acknowledgement recovers by search after database reopen`() {
-        prepareSentFolder()
-        val material = StartTlsMaterial(directory.root.toPath())
-        StartTlsGateway(true, server.imap.port, material.context, dropAppendAcknowledgement = true).use { gateway ->
-            accounts.updateSync(account.id) {
-                it.copy(
-                    incoming = settings(
-                        "imap",
-                        gateway.port,
-                    ).copy(connectionSecurity = ConnectionSecurity.STARTTLS_REQUIRED),
-                )
-            }
-            val sessions = ForegroundMailSessionFactory(
-                accounts,
-                database,
-                JvmTrustedSocketFactory(systemTrustManager(material.trust)),
-                logger,
-                directory.root.toPath().resolve("wire-mime"),
-                stores = stores,
-            )
-            val store = OutgoingMailStore(database)
-            val draft = store.create(account.id)
-            store.save(account.id, draft.id, RECIPIENT, "Wire acknowledgement loss", "Retained body λ")
-            store.queue(account, draft.id)
-            // SMTP retains its independently trusted TLS connection; only IMAP passes through the fault gateway.
-            val filer = SentCopyFiler(SentCopyStore(database, stores), SessionSentCopyTransport(sessions))
-            val testSubject = OutgoingMailSender(store, SessionOutgoingTransport(factory()), filer)
-            assertThat(testSubject.send(account.id, draft.id)).isEqualTo(OutgoingState.SENT)
-            assertThat(gateway.droppedAppendAcknowledgements.get()).isEqualTo(1)
-            assertThat(filer.status(account.id, draft.id)?.state).isEqualTo(SentCopyState.UNKNOWN)
-            withOracleSent { assertThat(it.messageCount).isEqualTo(1) }
-            database.close()
-            database = MailDatabase(directory.root.toPath().resolve("mail.sqlite"))
-            val reopenedSessions = ForegroundMailSessionFactory(
-                accounts,
-                database,
-                JvmTrustedSocketFactory(systemTrustManager(material.trust)),
-                logger,
-                directory.root.toPath().resolve("wire-mime"),
-                stores = stores,
-            )
-            val recovered = SentCopyFiler(SentCopyStore(database, stores), SessionSentCopyTransport(reopenedSessions))
-            assertThat(recovered.file(account.id, draft.id)?.state).isEqualTo(SentCopyState.SAVED)
-            assertThat(recovered.status(account.id, draft.id)?.hasUncertainAttempt).isEqualTo(true)
-            withOracleSent { folder ->
-                assertThat(folder.messageCount).isEqualTo(1)
-                assertThat(folder.messages.single().content.toString().trim()).isEqualTo("Retained body λ")
-            }
-            withOracleInbox("recipient") { assertThat(it.messageCount).isEqualTo(1) }
-        }
-    }
-
-    @Test
     fun `authenticated truncated body sync preserves cached mail and recovers on reconnect`() {
         deliver("Existing cache", "Previously complete body")
         factory().open(account.id).use {
@@ -1442,52 +1107,6 @@ class ForegroundMailSessionTest {
                 worker.shutdownNow()
                 check(worker.awaitTermination(3, TimeUnit.SECONDS))
             }
-        }
-    }
-
-    @Test
-    fun `existing provider Sent copy is found instead of appending another copy`() {
-        prepareSentFolder()
-        val store = OutgoingMailStore(database)
-        val draft = store.create(account.id)
-        store.save(account.id, draft.id, RECIPIENT, "Provider auto filing", "Body")
-        store.queue(account, draft.id)
-        val realSmtp = SessionOutgoingTransport(factory())
-        val realCopy = SessionSentCopyTransport(factory())
-        val filer = SentCopyFiler(SentCopyStore(database, stores), realCopy)
-        val testSubject = OutgoingMailSender(store, { id, mime ->
-            realSmtp.send(id, mime)
-            realCopy.save(id, draft.id, SentCopyClaim("Sent", mime, true, draft.messageId), null)
-        }, filer)
-        assertThat(testSubject.send(account.id, draft.id)).isEqualTo(OutgoingState.SENT)
-        withOracleSent { assertThat(it.messageCount).isEqualTo(1) }
-        assertThat(filer.status(account.id, draft.id)?.state).isEqualTo(SentCopyState.SAVED)
-    }
-
-    private fun assertedCopyTransport(): SentCopyTransport {
-        val real = SessionSentCopyTransport(factory())
-        return SentCopyTransport { account, id, claim, operation ->
-            try {
-                real.save(account, id, claim, operation)
-            } catch (failure: Exception) {
-                throw AssertionError("Controlled Sent copy failed", failure)
-            }
-        }
-    }
-
-    private fun prepareSentFolder() {
-        withOracleInbox { inbox ->
-            val sent = inbox.store.getFolder("Sent")
-            if (!sent.exists()) check(sent.create(jakarta.mail.Folder.HOLDS_MESSAGES))
-        }
-        PersistentLiveMailRepository(database, factory(), stores).refresh(account.id, null)
-        SentCopyStore(database, stores).configure(account.id, "Sent")
-    }
-
-    private fun withOracleSent(block: (jakarta.mail.Folder) -> Unit) = withOracleInbox { inbox ->
-        inbox.store.getFolder("Sent").use { sent ->
-            sent.open(jakarta.mail.Folder.READ_WRITE)
-            block(sent)
         }
     }
 

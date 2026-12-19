@@ -7,6 +7,7 @@ import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.mail.internet.BinaryTempFileBody
+import com.fsck.k9.mail.ssl.TrustedSocketFactory
 import com.fsck.k9.mail.store.imap.DefaultImapStoreFactory
 import com.fsck.k9.mail.store.imap.ImapClientInfo
 import com.fsck.k9.mail.store.imap.ImapStoreConfig
@@ -20,6 +21,8 @@ import net.thunderbird.components.core.logging.LogLevel
 import net.thunderbird.components.core.logging.LogSink
 import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.common.oauth.OAuthConfiguration
+import net.thunderbird.core.featureflag.FeatureFlagProvider
+import net.thunderbird.core.featureflag.FeatureFlagResult
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
@@ -165,42 +168,53 @@ class OAuthEngineIntegrationTest {
                 accounts.createWithOAuth(metadata, OAuthTokens("expired", "refresh", 0))
                 val calls = AtomicInteger()
                 val coordinator = sessionCoordinator(accounts, calls)
-                val testSubject = ForegroundMailSessionFactory(
-                    accounts,
-                    database,
-                    sockets,
-                    silentLogger(),
-                    directory.root.toPath().resolve("session-mime"),
-                    OAuthMailAuthentication(registry, coordinator),
-                    stores,
-                )
+                val testSubject =
+                    engine(accounts, stores, database, sockets, OAuthMailAuthentication(registry, coordinator))
                 val raw = "From: $PRIMARY\r\nTo: $PRIMARY\r\nSubject: OAuth session\r\n\r\nControlled body"
                 deliver(user, raw)
-                testSubject.open(metadata.id).use { session ->
-                    session.checkSettings()
+                testSubject.begin(metadata.id).use { session ->
                     session.refreshFolders()
                     session.sync("INBOX")
-                    session.send(
-                        com.fsck.k9.mail.internet.MimeMessage.parseMimeMessage(
-                            raw.byteInputStream(),
-                            true,
-                            silentEngineLogger,
-                        ),
-                    )
                 }
+                val seed = ResponseSeed(to = PRIMARY, subject = "OAuth session", body = "Controlled body")
+                val notice = sendFixtureMail(testSubject, database, stores, accounts, metadata, seed)
+                check(notice.orEmpty().startsWith("Sent")) { notice.orEmpty() }
                 assertThat(calls.get()).isEqualTo(1)
                 assertThat(onlyStoredSubject(stores, metadata.id)).isEqualTo("OAuth session")
                 assertThat(server.waitForIncomingEmail(5000, 2)).isTrue()
                 assertThat(
                     OAuthTokenStore(ManagedOAuthCredentialStore(accounts)).read(account, configuration)!!.refreshToken,
                 ).isEqualTo("rotated")
-                val unavailable =
-                    ForegroundMailSessionFactory(accounts, database, sockets, silentLogger(), stores = stores)
-                assertThat(runCatching { unavailable.open(metadata.id) }.isFailure).isTrue()
+                val unavailable = engine(accounts, stores, database, sockets, null)
+                assertThat(
+                    runCatching {
+                        unavailable.begin(metadata.id).use { it.refreshFolders() }
+                    }.isFailure,
+                ).isTrue()
+                unavailable.close()
+                recorder.assertNoneContain("accepted-access", "rotated", "Controlled body")
+                testSubject.close()
                 stores.close()
             }
         }
     }
+
+    private fun engine(
+        accounts: UtAccountManager,
+        stores: UtMessageStoreProvider,
+        database: MailDatabase,
+        sockets: TrustedSocketFactory,
+        oauth: OAuthMailAuthentication?,
+    ) = buildUtSharedSync(
+        ut = accounts,
+        stores = stores,
+        database = database,
+        sockets = sockets,
+        oauth = oauth,
+        logger = silentLogger(),
+        featureFlags = FeatureFlagProvider { FeatureFlagResult.Disabled },
+        newMail = NewMailNotifier { _, _, _ -> },
+    )
 
     private fun registry(incoming: ServerSettings, outgoing: ServerSettings) = OAuthProviderRegistry(
         listOf(
@@ -228,10 +242,9 @@ class OAuthEngineIntegrationTest {
         ) { 0 },
     ) { 0 }
 
-    private fun silentLogger() = DefaultLogger(object : LogSink {
-        override val level = LogLevel.VERBOSE
-        override fun log(event: LogEvent) = error("OAuth session must not log authentication or mail data")
-    })
+    private val recorder = RecordingLogger()
+
+    private fun silentLogger() = recorder.logger
 
     private fun fixture(
         expectImap: Boolean = true,

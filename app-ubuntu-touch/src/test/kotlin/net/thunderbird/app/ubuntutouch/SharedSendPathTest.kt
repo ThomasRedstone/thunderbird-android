@@ -231,12 +231,14 @@ class SharedSendPathTest {
 
     @Test
     fun `the old outbox is handed to Thunderbird's once, never sent by the hand-over and never duplicated`() {
-        val queuedDraft = drafts.create(account.id, ResponseSeed(to = RECIPIENT, subject = "Queued", body = "One"))
-        drafts.queue(account, queuedDraft.id)
-        val riskyDraft = drafts.create(account.id, ResponseSeed(to = RECIPIENT, subject = "Risky", body = "Two"))
-        drafts.queue(account, riskyDraft.id)
-        drafts.claim(account.id, riskyDraft.id)
-        drafts.finish(account.id, riskyDraft.id, OutgoingState.UNCERTAIN)
+        drafts.legacyRow(database, account, ResponseSeed(to = RECIPIENT, subject = "Queued", body = "One"))
+        drafts.legacyRow(
+            database,
+            account,
+            ResponseSeed(to = RECIPIENT, subject = "Risky", body = "Two"),
+            OutgoingState.UNCERTAIN,
+            uncertainAttempt = true,
+        )
         val keptDraft = drafts.create(account.id, ResponseSeed(to = RECIPIENT, subject = "Still a draft"))
 
         val (_, outbox) = ready()
@@ -427,6 +429,129 @@ class SharedSendPathTest {
         assertThat(shared.hasDraftsFolder(account.id)).isEqualTo(false)
         val draft = drafts.create(account.id, ResponseSeed(to = RECIPIENT, subject = "Plan", body = "First"))
         assertThat(outbox.saveDraftCopy(account, draft.id, null)).isEqualTo(false)
+    }
+
+    @Test
+    fun `To Cc and Bcc each receive the message without exposing the blind recipient`() {
+        server.setUser("copy@example.invalid", "copy", PASSWORD)
+        server.setUser("blind@example.invalid", "blind", PASSWORD)
+        server.purgeEmailFromAllMailboxes()
+        val (_, outbox) = ready()
+        val draft = drafts.create(
+            account.id,
+            ResponseSeed(to = RECIPIENT, subject = "Recipient privacy", body = "Body"),
+        )
+        drafts.save(
+            account.id,
+            draft.id,
+            RECIPIENT,
+            "Recipient privacy",
+            "Private fixture body",
+            cc = "Copy <copy@example.invalid>",
+            bcc = "Blind <blind@example.invalid>",
+        )
+        val queued = outbox.queue(account, draft.id, null)
+        send(outbox, queued.id)
+        for (address in listOf(RECIPIENT, "copy@example.invalid", "blind@example.invalid")) {
+            val message = inboxOf(address).single()
+            assertThat(message.subject).isEqualTo("Recipient privacy")
+            assertThat(message.getHeader("Bcc")).isEqualTo(null)
+            assertThat(message.getHeader("To").single()).isEqualTo(RECIPIENT)
+            assertThat(message.getHeader("Cc").single()).isEqualTo("Copy <copy@example.invalid>")
+            assertThat(message.allHeaders.toList().any { "blind@example.invalid" in it.value }).isEqualTo(false)
+        }
+    }
+
+    @Test
+    fun `attachments arrive with their name, type and bytes`() {
+        val (_, outbox) = ready()
+        val draft = drafts.create(account.id, ResponseSeed(to = RECIPIENT, subject = "With attachment", body = "See"))
+        val bytes = ByteArray(5000) { (it * 31).toByte() }
+        drafts.attach(account.id, draft.id, "report.pdf", "application/pdf", bytes)
+        drafts.attach(account.id, draft.id, "notes.txt", "text/plain", "hello".toByteArray())
+        send(outbox, outbox.queue(account, draft.id, null).id)
+        val content = inboxOf(RECIPIENT).single().content as jakarta.mail.Multipart
+        assertThat(content.count).isEqualTo(3)
+        assertThat(content.getBodyPart(0).contentType.lowercase()).contains("text/plain")
+        val pdf = content.getBodyPart(1)
+        assertThat(pdf.fileName).isEqualTo("report.pdf")
+        assertThat(pdf.contentType.lowercase()).contains("application/pdf")
+        assertThat(pdf.disposition).isEqualTo("attachment")
+        assertThat(pdf.inputStream.readBytes().toList()).isEqualTo(bytes.toList())
+        val notes = content.getBodyPart(2)
+        assertThat(notes.fileName).isEqualTo("notes.txt")
+        assertThat(String(notes.inputStream.readBytes())).isEqualTo("hello")
+    }
+
+    @Test
+    fun `a reply keeps its threading and quoted body, and the Sent copy keeps Bcc`() {
+        server.setUser("blind@example.invalid", "blind", PASSWORD)
+        server.purgeEmailFromAllMailboxes()
+        val (_, outbox) = ready()
+        val draft = drafts.create(
+            account.id,
+            ResponseSeed(
+                to = RECIPIENT,
+                subject = "Re: Response fixture",
+                body = "\n\n> Body λ",
+                inReplyTo = "<response-parent@example.invalid>",
+                references = "<response-root@example.invalid> <response-parent@example.invalid>",
+            ),
+        )
+        drafts.save(
+            account.id,
+            draft.id,
+            RECIPIENT,
+            draft.subject,
+            "Answer λ\n\n> Body λ",
+            bcc = "blind@example.invalid",
+        )
+        val queued = outbox.queue(account, draft.id, null)
+        send(outbox, queued.id)
+        val received = inboxOf(RECIPIENT).single()
+        assertThat(received.subject).isEqualTo("Re: Response fixture")
+        assertThat(received.getHeader("In-Reply-To").single()).isEqualTo("<response-parent@example.invalid>")
+        assertThat(received.getHeader("References").single())
+            .isEqualTo("<response-root@example.invalid> <response-parent@example.invalid>")
+        assertThat(received.content.toString().contains("> Body λ")).isEqualTo(true)
+        assertThat(received.getHeader("Bcc")).isEqualTo(null)
+        withOracleStore { store ->
+            val folder = store.getFolder("Sent")
+            folder.open(jakarta.mail.Folder.READ_ONLY)
+            val saved = folder.messages.single()
+            assertThat(saved.getHeader("Bcc").single()).isEqualTo("blind@example.invalid")
+            assertThat(saved.getHeader("In-Reply-To").single()).isEqualTo("<response-parent@example.invalid>")
+            folder.close(false)
+        }
+    }
+
+    @Test
+    fun `a message from the chosen identity carries its From, Reply-To and signature`() {
+        val (_, outbox) = ready()
+        val identities = UtIdentityStore(database)
+        val work = StoredIdentity(
+            "work",
+            Identity("Work", "Work Name", "work@example.invalid", "Work sig", true, false, "reply@example.invalid"),
+        )
+        identities.save(account, listOf(identities.list(account).single(), work))
+        val draft = drafts.create(
+            account.id,
+            ResponseSeed(to = RECIPIENT, subject = "Identity fixture", body = "Hello λ"),
+        )
+        identities.pick(draft.id, work)
+        val queued = outbox.queue(account, draft.id, identities.forDraft(account, draft.id).identity)
+        send(outbox, queued.id)
+        val received = inboxOf(RECIPIENT).single()
+        assertThat(received.from.single().toString()).isEqualTo("Work Name <work@example.invalid>")
+        assertThat((received.replyTo.single() as jakarta.mail.internet.InternetAddress).address)
+            .isEqualTo("reply@example.invalid")
+        assertThat(received.content.toString().lines().joinToString("\n") { it.trimEnd() })
+            .isEqualTo("Hello λ\n\n--\nWork sig")
+    }
+
+    private fun inboxOf(address: String): List<jakarta.mail.internet.MimeMessage> {
+        val user = server.managers.userManager.getUserByEmail(address)
+        return server.managers.imapHostManager.getInbox(user).messages.map { it.mimeMessage }
     }
 
     private fun localDrafts(): Int {

@@ -48,9 +48,7 @@ class ResponseNavigationTest : ComposeUiTestHarness() {
                             ComposerViewModel(
                                 manager,
                                 store,
-                                OutgoingMailSender(store) { _, _ ->
-                                    error("Opening a response must not send")
-                                },
+                                FakeComposerOutbox(store) { error("Opening a response must not send") },
                             )
                         },
                         lifecycle = lifecycle,

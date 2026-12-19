@@ -210,24 +210,15 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             }
             single { MailMoveViewModel(get()) }
             single { OutgoingMailStore(get()) }
-            single<OutgoingTransport> { SessionOutgoingTransport(get()) }
             single { SentCopyStore(get(), get()) }
-            single<SentCopyTransport> { SessionSentCopyTransport(get()) }
-            single { SentCopyFiler(get(), get()) }
-            single { OutgoingMailSender(get(), get(), get()) }
             single { UtIdentityStore(get()) }
             factory {
                 ComposerViewModel(
                     get(),
                     get(),
-                    get(),
-                    filing = get(),
+                    SharedComposerOutbox(get(), get(), get(), ComposerDraftMirror(get(), get())),
+                    sentFolders = get(),
                     identityStore = get(),
-                    outbox = if (sharedSync) {
-                        SharedComposerOutbox(get(), get(), get(), ComposerDraftMirror(get(), get()))
-                    } else {
-                        null
-                    },
                 )
             }
             single<Logger> { DefaultLogger(sink = ConsoleLogSink()) }
@@ -240,7 +231,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
         utSettingsDiModule,
         featureNavigationDrawerDropdownDiModule,
     )
-    if (sharedSync) modules(utSharedSyncDiModule())
+    modules(utSharedSyncDiModule())
 }.koin
 
 internal fun currentAppId(): String = System.getenv("APP_ID") ?: "mail-demo.thomasredstone_mail-demo_0.1.32"

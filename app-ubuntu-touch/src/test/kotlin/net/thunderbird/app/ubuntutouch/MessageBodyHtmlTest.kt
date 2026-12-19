@@ -33,6 +33,7 @@ class MessageBodyHtmlTest {
     private var previousMime: File? = null
     private lateinit var testSubject: MessageBodyHtml
     private lateinit var flags: FeatureFlagProvider
+    private lateinit var htmlFactory: com.fsck.k9.message.html.HtmlProcessorFactory
 
     @Before
     fun setUp() {
@@ -49,6 +50,7 @@ class MessageBodyHtmlTest {
         runBlocking { initializeBundledFeatureFlags(koin) }
         flags = koin.get()
         testSubject = koin.get()
+        htmlFactory = koin.get()
     }
 
     @After
@@ -89,6 +91,28 @@ class MessageBodyHtmlTest {
         assertThat(document.select("a[href=https://example.com/a]").size).isEqualTo(1)
         assertThat(document.body().text()).contains("<details>")
         assertThat(html).doesNotContain("<details>")
+    }
+
+    @Test
+    fun `plain text is monospace only when the fixed width font setting is on`() {
+        val plain = message("text/plain", "col1   col2\n")
+
+        val proportional = MessageBodyHtml(htmlFactory) { false }.render(plain)!!
+        val fixed = MessageBodyHtml(htmlFactory) { true }.render(plain)!!
+
+        assertThat(proportional).doesNotContain("monospace")
+        assertThat(fixed).contains("font-family: monospace")
+    }
+
+    @Test
+    fun `the setting is read at every render`() {
+        var fixed = false
+        val subject = MessageBodyHtml(htmlFactory) { fixed }
+        val plain = message("text/plain", "x\n")
+
+        assertThat(subject.render(plain)!!).doesNotContain("monospace")
+        fixed = true
+        assertThat(subject.render(plain)!!).contains("monospace")
     }
 
     @Test

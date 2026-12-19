@@ -7,6 +7,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import net.thunderbird.android.feature.mail.message.reader.api.css.DefaultCssClassNameProvider
+import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.FeatureFlagResult
 import net.thunderbird.core.featureflag.coreFeatureFlagDiModule
@@ -51,7 +52,10 @@ internal val messageHtmlDiModule = module {
     }
     single<FeatureFlagProvider> { UtFeatureFlagProvider(get<BundledCatalogFeatureFlagProvider>(BUNDLED_ONLY)) }
     single<CssClassNameProvider> { DefaultCssClassNameProvider(get(), CSS_NAMESPACE) }
-    single { MessageBodyHtml(get()) }
+    single {
+        val preferences = getOrNull<UtGeneralPreferences>()
+        MessageBodyHtml(get()) { preferences?.messageList?.value?.fixedWidthFont == true }
+    }
 }
 
 /** Loads the bundled catalog and waits until its flags can be read; call once after Koin starts. */

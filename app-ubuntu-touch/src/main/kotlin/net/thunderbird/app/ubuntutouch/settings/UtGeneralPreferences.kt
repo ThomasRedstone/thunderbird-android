@@ -63,6 +63,7 @@ internal class UtGeneralPreferences(private val path: Path) {
                 THREADED_VIEW_KEY to value.groupConversations.toString(),
                 CONFIRM_DELETE_KEY to value.confirmDelete.toString(),
                 CONFIRM_DELETE_STARRED_KEY to value.confirmDeleteStarred.toString(),
+                FIXED_WIDTH_FONT_KEY to value.fixedWidthFont.toString(),
             ),
         )
         mutableMessageList.value = value
@@ -117,6 +118,7 @@ internal class UtGeneralPreferences(private val path: Path) {
             confirmDelete = values[CONFIRM_DELETE_KEY]?.toBooleanStrictOrNull() ?: defaults.confirmDelete,
             confirmDeleteStarred = values[CONFIRM_DELETE_STARRED_KEY]?.toBooleanStrictOrNull()
                 ?: defaults.confirmDeleteStarred,
+            fixedWidthFont = values[FIXED_WIDTH_FONT_KEY]?.toBooleanStrictOrNull() ?: defaults.fixedWidthFont,
         )
     }
 
@@ -152,6 +154,7 @@ internal class UtGeneralPreferences(private val path: Path) {
         const val THREADED_VIEW_KEY = "isThreadedViewEnabled"
         const val CONFIRM_DELETE_KEY = "confirmDelete"
         const val CONFIRM_DELETE_STARRED_KEY = "confirmDeleteStarred"
+        const val FIXED_WIDTH_FONT_KEY = "messageViewFixedWidthFont"
         const val SHARED_SYNC_KEY = "sharedSync"
     }
 }

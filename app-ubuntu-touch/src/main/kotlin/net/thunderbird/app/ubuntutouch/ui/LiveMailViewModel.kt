@@ -527,14 +527,8 @@ internal class LiveMailViewModel(
         operation?.ensureActive()
         val prepared = if (action is LiveMailEvent.Respond && uid != null) {
             val id = repository.respond(account, checkNotNull(initial.folder).id, uid, action.mode)
-            val notice = if (action.mode ==
-                ResponseMode.FORWARD
-            ) {
-                "Forwarded text only. Attachments are not included."
-            } else {
-                null
-            }
-            initial.copy(composeRequest = ComposeRequest(account, id, notice))
+            // Forwards carry the original's downloaded attachments (ResponseDraftFactory), so no warning is shown.
+            initial.copy(composeRequest = ComposeRequest(account, id, null))
         } else {
             initial.afterOpenRefile(action)
         }

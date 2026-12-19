@@ -5,6 +5,8 @@ import net.thunderbird.core.preference.display.visualSettings.message.list.Messa
 import net.thunderbird.core.preference.display.visualSettings.message.list.UiDensity
 import net.thunderbird.core.preference.interaction.INTERACTION_SETTINGS_DEFAULT_CONFIRM_DELETE
 import net.thunderbird.core.preference.interaction.INTERACTION_SETTINGS_DEFAULT_CONFIRM_DELETE_STARRED
+import net.thunderbird.core.preference.interaction.INTERACTION_SETTINGS_DEFAULT_CONFIRM_MARK_ALL_READ
+import net.thunderbird.core.preference.interaction.INTERACTION_SETTINGS_DEFAULT_CONFIRM_SPAM
 import net.thunderbird.core.preference.interaction.InteractionSettings
 
 /**
@@ -24,10 +26,14 @@ internal data class UtMessageListSettings(
     val groupConversations: Boolean = DISPLAY_SETTINGS_DEFAULT_IS_THREAD_VIEW_ENABLED,
     val confirmDelete: Boolean = INTERACTION_SETTINGS_DEFAULT_CONFIRM_DELETE,
     val confirmDeleteStarred: Boolean = INTERACTION_SETTINGS_DEFAULT_CONFIRM_DELETE_STARRED,
+    val confirmSpam: Boolean = INTERACTION_SETTINGS_DEFAULT_CONFIRM_SPAM,
+    val confirmMarkAllRead: Boolean = INTERACTION_SETTINGS_DEFAULT_CONFIRM_MARK_ALL_READ,
 )
 
 /** Thunderbird's interaction settings with the delete confirmations this client stores; the rest are defaults. */
 internal fun UtMessageListSettings.toInteractionSettings() = InteractionSettings(
     isConfirmDelete = confirmDelete,
     isConfirmDeleteStarred = confirmDeleteStarred,
+    isConfirmSpam = confirmSpam,
+    isConfirmMarkAllRead = confirmMarkAllRead,
 )

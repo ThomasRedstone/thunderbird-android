@@ -114,7 +114,8 @@ Thunderbird's keys with the same meaning. A value already under the new key wins
   sources of the other settings slices.
 - Message view: fixed-width font, auto-fit width, refile actions: owned by the reader port.
 - Volume key navigation, post-remove and post-mark navigation, swipe actions: touch-only or not present in the list.
-- Confirmations for spam, discard, mark all read and delete from notification: those actions do not exist on UT yet.
+- Confirmations for discard and delete from notification: those actions do not exist on UT yet. (Spam and mark all
+  read are shown: UT has both actions.)
 - Quiet time and notification extras: need the notification slice.
 - Background operations, telemetry, debug logging, language, font sizes, privacy: no UT equivalent (system service,
   no telemetry by policy, system language, fixed type scale).

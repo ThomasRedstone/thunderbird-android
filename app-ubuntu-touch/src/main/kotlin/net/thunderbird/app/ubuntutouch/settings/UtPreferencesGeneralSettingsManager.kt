@@ -20,9 +20,10 @@ import net.thunderbird.feature.settings.general.confirmActionKey
  * Thunderbird's [GeneralSettings] aggregate over the Ubuntu Touch `general-settings` file, so the shared general
  * settings screen can read and write it through the same mapping Android uses.
  *
- * Only what the file stores is read and written: the theme, the message list options, the delete confirmations and the
- * lock screen visibility. Every other field reads as Thunderbird's default and is dropped on [save], which is why the
- * shared screen is only given the rows for the stored ones (see [UT_GENERAL_SETTING_KEYS]).
+ * Only what the file stores is read and written: the theme, the message list options, the delete, spam and
+ * mark all read confirmations and the lock screen visibility. Every other field reads as Thunderbird's default and is
+ * dropped on [save], which is why the shared screen is only given the rows for the stored ones (see
+ * [UT_GENERAL_SETTING_KEYS]).
  *
  * This is not the fixed-default `UtGeneralSettingsManager` that the message store and quoting read.
  */
@@ -63,6 +64,8 @@ internal class UtPreferencesGeneralSettingsManager(
             groupConversations = inbox.isThreadedViewEnabled,
             confirmDelete = interaction.isConfirmDelete,
             confirmDeleteStarred = interaction.isConfirmDeleteStarred,
+            confirmSpam = interaction.isConfirmSpam,
+            confirmMarkAllRead = interaction.isConfirmMarkAllRead,
         )
         if (messageList != preferences.messageList.value) preferences.setMessageList(messageList)
         val lockScreen = config.notification.lockScreenNotificationVisibility
@@ -102,9 +105,10 @@ internal class UtPreferencesGeneralSettingsManager(
 
 /**
  * The general settings the Ubuntu Touch file stores, so the ones [UtPreferencesGeneralSettingsManager] can honour:
- * theme, message list density, date format, stars, sender above subject, conversation grouping, and the two delete
- * confirmations. The lock screen row is a Thunderbird setting too, but it keeps its own Ubuntu Touch wording and sits
- * in the Ubuntu Touch section. Everything else in Thunderbird's general settings is left out; the list is in
+ * theme, message list density, date format, stars, sender above subject, conversation grouping, and the delete, spam
+ * and mark all read confirmations. The lock screen row is a Thunderbird setting too, but it keeps its own Ubuntu Touch
+ * wording and sits in the Ubuntu Touch section. Everything else in Thunderbird's general settings is left out; the
+ * list is in
  * docs/engineering/ubuntu-touch-settings-port-plan.md.
  */
 internal val UT_GENERAL_SETTING_KEYS: Set<String> = setOf(
@@ -116,4 +120,6 @@ internal val UT_GENERAL_SETTING_KEYS: Set<String> = setOf(
     GeneralSettingKeys.THREADED_VIEW,
     confirmActionKey(GeneralSettingKeys.ConfirmAction.DELETE),
     confirmActionKey(GeneralSettingKeys.ConfirmAction.DELETE_STARRED),
+    confirmActionKey(GeneralSettingKeys.ConfirmAction.SPAM),
+    confirmActionKey(GeneralSettingKeys.ConfirmAction.MARK_ALL_READ),
 )

@@ -63,6 +63,8 @@ internal class UtGeneralPreferences(private val path: Path) {
                 THREADED_VIEW_KEY to value.groupConversations.toString(),
                 CONFIRM_DELETE_KEY to value.confirmDelete.toString(),
                 CONFIRM_DELETE_STARRED_KEY to value.confirmDeleteStarred.toString(),
+                CONFIRM_SPAM_KEY to value.confirmSpam.toString(),
+                CONFIRM_MARK_ALL_READ_KEY to value.confirmMarkAllRead.toString(),
             ),
         )
         mutableMessageList.value = value
@@ -117,6 +119,9 @@ internal class UtGeneralPreferences(private val path: Path) {
             confirmDelete = values[CONFIRM_DELETE_KEY]?.toBooleanStrictOrNull() ?: defaults.confirmDelete,
             confirmDeleteStarred = values[CONFIRM_DELETE_STARRED_KEY]?.toBooleanStrictOrNull()
                 ?: defaults.confirmDeleteStarred,
+            confirmSpam = values[CONFIRM_SPAM_KEY]?.toBooleanStrictOrNull() ?: defaults.confirmSpam,
+            confirmMarkAllRead = values[CONFIRM_MARK_ALL_READ_KEY]?.toBooleanStrictOrNull()
+                ?: defaults.confirmMarkAllRead,
         )
     }
 
@@ -152,6 +157,8 @@ internal class UtGeneralPreferences(private val path: Path) {
         const val THREADED_VIEW_KEY = "isThreadedViewEnabled"
         const val CONFIRM_DELETE_KEY = "confirmDelete"
         const val CONFIRM_DELETE_STARRED_KEY = "confirmDeleteStarred"
+        const val CONFIRM_SPAM_KEY = "confirmSpam"
+        const val CONFIRM_MARK_ALL_READ_KEY = "confirmMarkAllRead"
         const val SHARED_SYNC_KEY = "sharedSync"
     }
 }

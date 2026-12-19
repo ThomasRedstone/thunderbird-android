@@ -59,7 +59,7 @@ public fun <Id : Any> ChooseFolderScreen(
         TextFieldOutlined(query, { query = it }, Modifier.fillMaxWidth(), label = labels.filter)
         if (shown.isEmpty()) TextBodyLarge(labels.empty)
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(shown, key = { it.id }) { folder -> FolderRow(folder, null, labels, true, onChoose) }
+            items(shown, key = { it.id }) { folder -> FolderRow(folder, null, labels, true, false, onChoose) }
         }
         ButtonText(labels.cancel, onCancel)
     }
@@ -67,7 +67,8 @@ public fun <Id : Any> ChooseFolderScreen(
 
 /**
  * The same filter box and rows without a title, scrolling or cancel, for a screen that already scrolls. [selectedId]
- * marks the row chosen so far; [enabled] false disables every row.
+ * marks the row chosen so far; [enabled] false disables every row; [chooseUnready] lets a folder that is not
+ * ready be picked (it stays labelled).
  */
 @Composable
 public fun <Id : Any> ChooseFolderRows(
@@ -76,6 +77,7 @@ public fun <Id : Any> ChooseFolderRows(
     modifier: Modifier = Modifier,
     selectedId: Id? = null,
     enabled: Boolean = true,
+    chooseUnready: Boolean = false,
     labels: ChooseFolderLabels = ChooseFolderLabels(),
 ) {
     var query by remember { mutableStateOf("") }
@@ -83,7 +85,7 @@ public fun <Id : Any> ChooseFolderRows(
     Column(modifier.testTag(CHOOSE_FOLDER_TEST_TAG), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         TextFieldOutlined(query, { query = it }, Modifier.fillMaxWidth(), label = labels.filter)
         if (shown.isEmpty()) TextBodyLarge(labels.empty)
-        shown.forEach { folder -> FolderRow(folder, selectedId, labels, enabled, onChoose) }
+        shown.forEach { folder -> FolderRow(folder, selectedId, labels, enabled, chooseUnready, onChoose) }
     }
 }
 
@@ -93,12 +95,15 @@ private fun <Id : Any> FolderRow(
     selectedId: Id?,
     labels: ChooseFolderLabels,
     enabled: Boolean,
+    chooseUnready: Boolean,
     onChoose: (FolderChoice<Id>) -> Unit,
 ) {
-    val name = when {
-        !folder.isReady -> "${folder.displayName} (${labels.notReady})"
-        folder.id == selectedId -> labels.selected + folder.displayName
-        else -> folder.displayName
-    }
-    ButtonText(name, { onChoose(folder) }, enabled = enabled && folder.isReady)
+    val prefix = if (folder.id == selectedId) labels.selected else ""
+    val suffix = if (folder.isReady) "" else " (${labels.notReady})"
+    ButtonText(
+        prefix + folder.displayName + suffix,
+        { onChoose(folder) },
+        enabled =
+        enabled && (folder.isReady || chooseUnready),
+    )
 }

@@ -98,7 +98,7 @@ class MailMoveScreenTest : ComposeUiTestHarness() {
     }
 
     @Test
-    fun `a destination that cannot accept a move is shown disabled and never chosen`() = runComposeTest {
+    fun `an unsynced destination can be selected and then offers sync instead of the move`() = runComposeTest {
         val key = MailMessageKey(AccountIdFactory.create(), "INBOX", "1")
         val overview = MoveOverview(
             MoveSource(key, "Fixture", true),
@@ -107,11 +107,15 @@ class MailMoveScreenTest : ComposeUiTestHarness() {
                 MoveDestination(MailFolder("Fresh", "Fresh"), false),
             ),
         )
+        val current = mutableStateOf(MailMoveUiState(overview = overview))
         val events = mutableListOf<MailMoveEvent>()
-        setContent { ThunderbirdBoltTheme { MailMoveScreen(MailMoveUiState(overview = overview), events::add) } }
-        onNodeWithText("Fresh (sync first)").assertIsNotEnabled()
-        onNodeWithText("Fresh (sync first)").performClick()
-        onNodeWithText("Archive").performClick()
-        assertThat(events).isEqualTo(listOf(MailMoveEvent.Target("Archive")))
+        setContent { ThunderbirdBoltTheme { MailMoveScreen(current.value, events::add) } }
+        onNodeWithText("Sync selected destination").assertDoesNotExist()
+        onNodeWithText("Fresh (sync first)").assertIsEnabled().performClick()
+        assertThat(events).isEqualTo(listOf(MailMoveEvent.Target("Fresh")))
+        current.value = current.value.copy(target = "Fresh")
+        onNodeWithText("Sync selected destination").assertIsEnabled().performClick()
+        assertThat(events.last()).isEqualTo(MailMoveEvent.SyncDestination)
+        onNodeWithText("Queue move").assertIsNotEnabled()
     }
 }

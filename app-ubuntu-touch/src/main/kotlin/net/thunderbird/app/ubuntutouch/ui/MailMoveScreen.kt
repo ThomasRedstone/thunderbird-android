@@ -102,6 +102,7 @@ private fun MoveSetup(state: MailMoveUiState, onEvent: (MailMoveEvent) -> Unit) 
         onChoose = { onEvent(MailMoveEvent.Target(it.id)) },
         selectedId = state.target,
         enabled = !state.busy,
+        chooseUnready = true,
     )
     val target = state.overview.destinations.find { it.folder.id == state.target }
     if (target != null && !target.ready) {

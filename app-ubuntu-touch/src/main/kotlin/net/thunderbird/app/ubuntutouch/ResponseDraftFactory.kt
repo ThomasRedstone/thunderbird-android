@@ -2,7 +2,10 @@ package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.mail.Message
 import java.nio.file.Files
+import net.thunderbird.app.ubuntutouch.settings.UtAccountLegacySettings
+import net.thunderbird.app.ubuntutouch.settings.UtAccountSyncSettings
 import net.thunderbird.core.android.account.Identity
+import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.QuoteStyle
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.composer.response.IdentityHelper
@@ -32,6 +35,9 @@ internal class ResponseDraftFactory(
     /** When set, a forward carries the original's attachments (Thunderbird's inline forward), read from the cache. */
     private val attachments: CachedAttachmentStore? = null,
 ) {
+    /** The account settings the user changed (quote style, prefix, reply after quote), as the settings screens saved. */
+    private val settings by lazy { UtAccountLegacySettings(database, UtAccountSyncSettings(database)) }
+
     /**
      * Replies and forwards go out from the identity the original was sent to (Thunderbird's
      * `setIdentityFromMessage`), otherwise from the default one.
@@ -44,7 +50,7 @@ internal class ResponseDraftFactory(
         val (seed, picked) = stores.withStoredMessage(account, folder, uid) { message ->
             check(isStoredMessageComplete(message)) { "Download the complete message first" }
             val text = checkNotNull(plainTextBody(message)) { "A plain-text body is required" }
-            seed(message, text, accounts, account, mode, identities.map { it.identity }) to
+            seed(message, text, accounts, account, mode, identities.map { it.identity }, settings::apply) to
                 identityFor(message, owner, accounts, identities)
         }
         val outgoing = OutgoingMailStore(database)
@@ -111,8 +117,10 @@ internal class ResponseDraftFactory(
         account: AccountId,
         mode: ResponseMode,
         identities: List<Identity>? = null,
+        /** Applies the account's stored settings to the account the shared quote code reads. */
+        withSettings: (LegacyAccount) -> LegacyAccount = { it },
     ): ResponseSeed {
-        val legacy = accounts.first { it.id == account }.toLegacyAccount(accounts, identities)
+        val legacy = withSettings(accounts.first { it.id == account }.toLegacyAccount(accounts, identities))
         val subject = message.subject.orEmpty().replace(Regex("[\\r\\n]+"), " ")
         val quote = TextQuoteCreator(QuoteDateFormatter(UtGeneralSettingsManager()), UtQuoteResources)
         fun quoted(style: QuoteStyle) = quote.quoteOriginalTextMessage(message, text, style, legacy.quotePrefix ?: "> ")
@@ -133,11 +141,14 @@ internal class ResponseDraftFactory(
             parser.getRecipientsToReplyTo(message, legacy)
         }
         val threading = ReplyThreading.forReply(message)
+        // Thunderbird replies after the quote only with the prefix style (MessageBuilder.buildText).
+        val replyAfterQuote = legacy.quoteStyle == QuoteStyle.PREFIX && legacy.isReplyAfterQuote
+        val quotedText = quoted(legacy.quoteStyle)
         return ResponseSeed(
             to = addresses.to.joinToString(", ") { it.toEncodedString() },
             cc = addresses.cc.joinToString(", ") { it.toEncodedString() },
             subject = ResponseSubject.reply(subject),
-            body = "\n\n" + quoted(QuoteStyle.PREFIX),
+            body = if (replyAfterQuote) quotedText.trimEnd('\n') + "\n\n" else "\n\n" + quotedText,
             inReplyTo = threading?.inReplyTo.orEmpty(),
             references = threading?.references.orEmpty(),
         )

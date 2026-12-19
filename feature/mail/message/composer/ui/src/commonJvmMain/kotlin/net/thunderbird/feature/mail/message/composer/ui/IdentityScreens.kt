@@ -31,6 +31,7 @@ import net.thunderbird.feature.mail.message.composer.ui.resources.composer_ident
 import net.thunderbird.feature.mail.message.composer.ui.resources.composer_identity_reply_to
 import net.thunderbird.feature.mail.message.composer.ui.resources.composer_identity_signature
 import net.thunderbird.feature.mail.message.composer.ui.resources.composer_remove
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 public enum class IdentityFormField { DESCRIPTION, NAME, EMAIL, REPLY_TO, SIGNATURE }
@@ -126,11 +127,7 @@ public fun IdentityEditForm(
             enabled,
             error == IdentityInputError.INVALID_EMAIL,
         )
-        if (error ==
-            IdentityInputError.INVALID_EMAIL
-        ) {
-            TextBodyLarge(stringResource(Res.string.composer_identity_invalid_email))
-        }
+        IdentityErrorText(error == IdentityInputError.INVALID_EMAIL, Res.string.composer_identity_invalid_email)
         IdentityTextField(
             form,
             IdentityFormField.REPLY_TO,
@@ -140,11 +137,7 @@ public fun IdentityEditForm(
             enabled,
             error == IdentityInputError.INVALID_REPLY_TO,
         )
-        if (error ==
-            IdentityInputError.INVALID_REPLY_TO
-        ) {
-            TextBodyLarge(stringResource(Res.string.composer_identity_invalid_reply_to))
-        }
+        IdentityErrorText(error == IdentityInputError.INVALID_REPLY_TO, Res.string.composer_identity_invalid_reply_to)
         ButtonText("Use signature: ${if (form.signatureUse) "on" else "off"}", {
             onChange(form.copy(signatureUse = !form.signatureUse))
         }, enabled = enabled)
@@ -159,6 +152,11 @@ public fun IdentityEditForm(
             )
         }
     }
+}
+
+@Composable
+private fun IdentityErrorText(shown: Boolean, message: StringResource) {
+    if (shown) TextBodyLarge(stringResource(message))
 }
 
 @Composable

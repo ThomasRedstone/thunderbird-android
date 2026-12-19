@@ -47,6 +47,7 @@ internal class UtAccountCreator(
     private val providers: OAuthProviderRegistry = OAuthProviderRegistry(),
     private val oauth: UtWizardOAuthHost? = null,
     private val identity: OAuthIdentityVerifier = OAuthIdentityVerifier { _, _ -> throw OAuthIdentityException() },
+    private val options: UtWizardOptions? = null,
 ) : AccountCreator {
     override suspend fun createAccount(account: Account): AccountCreatorResult = withContext(Dispatchers.IO) {
         val incoming = account.incomingServerSettings
@@ -61,18 +62,24 @@ internal class UtAccountCreator(
             )
             val created = UtMailAccount(
                 id = account.id,
-                displayName = account.displayNameOrAddress(),
+                displayName = account.labelOrAddress(),
                 address = account.emailAddress,
                 incoming = incoming.withoutSecrets(),
                 outgoing = outgoing.withoutSecrets(),
                 credentialKey = UUID.randomUUID().toString(),
             )
             manager.createWithPasswords(created, passwords)
+            applyOptions(account, created)
             created.id
         }.fold(
             onSuccess = { AccountCreatorResult.Success(it) },
             onFailure = { AccountCreatorResult.Error(it.message ?: "The account could not be saved.") },
         )
+    }
+
+    /** The account already exists here, so a failure keeps the defaults rather than failing the wizard step. */
+    private fun applyOptions(wizard: Account, created: UtMailAccount) {
+        runCatching { options?.apply(wizard, created) }
     }
 
     /**
@@ -97,7 +104,7 @@ internal class UtAccountCreator(
         return runCatching {
             val candidate = providers.candidate(
                 providerId,
-                account.displayNameOrAddress(),
+                account.labelOrAddress(),
                 account.emailAddress,
                 existing = null,
                 newId = account.id,
@@ -108,6 +115,7 @@ internal class UtAccountCreator(
             }
             manager.createWithOAuth(candidate, grant.tokens, verified)
             manager.cleanupUnusedCredentials()
+            applyOptions(account, candidate)
             candidate.id
         }.fold(
             onSuccess = { AccountCreatorResult.Success(it) },
@@ -125,14 +133,17 @@ internal class UtAccountCreator(
     }
 }
 
-private fun Account.displayNameOrAddress(): String = options.displayName.ifBlank { emailAddress }
+/** The account label from the wizard (Thunderbird's account name), else the sender name, else the address. */
+private fun Account.labelOrAddress(): String =
+    options.accountName.ifBlank { options.displayName }.ifBlank { emailAddress }
 
 private fun ServerSettings.withoutSecrets(): ServerSettings = copy(password = null, extra = emptyMap())
 
 /** Bindings Thunderbird's onboarding and account setup wizard expect from their host app. */
 internal val utAccountSetupDiModule = module {
     includes(featureAccountSetupDiModule, featureOnboardingMainDiModule, featureAccountEditDiModule)
-    single<AccountCreator> { UtAccountCreator(get(), get(), get(), identity = get()) }
+    single { UtWizardOptions(get(), get(), get(), MailFolderRoleStore(get(), get()), get()) }
+    single<AccountCreator> { UtAccountCreator(get(), get(), get(), identity = get(), options = get()) }
     // Thunderbird's edit-server-settings screens read and save through the UT account store.
     single<AccountStateLoader> { UtAccountStateLoader(get()) }
     single<AccountServerSettingsUpdater> { UtAccountServerSettingsUpdater(get()) }

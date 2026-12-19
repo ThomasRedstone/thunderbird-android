@@ -53,6 +53,15 @@ internal class SentCopyStore(private val database: MailDatabase, private val sto
         database.execute("DELETE FROM sent_settings WHERE account=?", account.toString())
     }
 
+    /** Records the Sent folder chosen in the setup wizard before the first sync; [NO_FOLDER] keeps the copy off. */
+    fun seed(account: AccountId, folder: String) {
+        database.execute(
+            "INSERT OR REPLACE INTO sent_settings(account,folder) VALUES(?,?)",
+            account.toString(),
+            folder.takeUnless { it == NO_FOLDER },
+        )
+    }
+
     /** A null [folder] keeps the Sent copy off; see [useAutomatic] to follow the automatic selection instead. */
     fun configure(account: AccountId, folder: String?) {
         require(folder == null || folders(account).any { it.id == folder }) { "Choose a cached folder" }

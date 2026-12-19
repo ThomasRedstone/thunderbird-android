@@ -60,6 +60,21 @@ internal class MailFolderRoleStore(private val database: MailDatabase, private v
         selection.selectSpecialFolder(remote, role.folderType)?.serverId
 
     /**
+     * Records a role chosen in the account setup wizard before the first sync, when no folder is cached yet. The
+     * choice is checked when read ([explicit]), so a folder the server turns out not to have is ignored.
+     */
+    fun seed(account: UtMailAccount, role: MailFolderRole, target: String) = database.transaction {
+        database.execute("DELETE FROM folder_roles WHERE account=? AND role=?", account.id.toString(), role.name)
+        database.execute(
+            "INSERT INTO folder_roles(account,role,folder,binding) VALUES(?,?,?,?)",
+            account.id.toString(),
+            role.name,
+            target,
+            mailCacheBinding(account),
+        )
+    }
+
+    /**
      * A null [target] clears the user's choice; the automatic selection, if any, applies again. [NO_FOLDER] keeps the
      * role without a folder, whatever the automatic selection would pick.
      */

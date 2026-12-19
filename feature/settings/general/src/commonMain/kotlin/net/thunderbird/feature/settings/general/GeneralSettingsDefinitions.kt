@@ -18,6 +18,13 @@ import net.thunderbird.feature.settings.general.resources.general_settings_messa
 import net.thunderbird.feature.settings.general.resources.general_settings_message_list_date_time_format_iso
 import net.thunderbird.feature.settings.general.resources.general_settings_message_list_date_time_format_title
 import net.thunderbird.feature.settings.general.resources.general_settings_message_list_density_title
+import net.thunderbird.feature.settings.general.resources.general_settings_preview_lines_0
+import net.thunderbird.feature.settings.general.resources.general_settings_preview_lines_1
+import net.thunderbird.feature.settings.general.resources.general_settings_preview_lines_2
+import net.thunderbird.feature.settings.general.resources.general_settings_preview_lines_3
+import net.thunderbird.feature.settings.general.resources.general_settings_preview_lines_4
+import net.thunderbird.feature.settings.general.resources.general_settings_preview_lines_5
+import net.thunderbird.feature.settings.general.resources.general_settings_preview_lines_6
 import net.thunderbird.feature.settings.general.resources.general_settings_ui_density_compact
 import net.thunderbird.feature.settings.general.resources.general_settings_ui_density_default
 import net.thunderbird.feature.settings.general.resources.general_settings_ui_density_relaxed
@@ -39,6 +46,7 @@ import net.thunderbird.feature.settings.general.resources.global_settings_lock_s
 import net.thunderbird.feature.settings.general.resources.global_settings_lock_screen_notification_visibility_title
 import net.thunderbird.feature.settings.general.resources.global_settings_messageview_autofit_width_label
 import net.thunderbird.feature.settings.general.resources.global_settings_messageview_fixedwidth_label
+import net.thunderbird.feature.settings.general.resources.global_settings_preview_lines_label
 import net.thunderbird.feature.settings.general.resources.global_settings_sender_above_subject_label
 import net.thunderbird.feature.settings.general.resources.global_settings_show_contact_name_label
 import net.thunderbird.feature.settings.general.resources.global_settings_show_contact_picture_label
@@ -237,6 +245,19 @@ class GeneralSettingsDefinitions(
                             Choice("Contextual", Res.string.general_settings_message_list_date_time_format_contextual),
                             Choice("Full", Res.string.general_settings_message_list_date_time_format_full),
                             Choice("ISO", Res.string.general_settings_message_list_date_time_format_iso),
+                        ),
+                    ),
+                    SelectRow(
+                        GeneralSettingKeys.MESSAGE_LIST_PREVIEW_LINES,
+                        Res.string.global_settings_preview_lines_label,
+                        listOf(
+                            Choice("0", Res.string.general_settings_preview_lines_0),
+                            Choice("1", Res.string.general_settings_preview_lines_1),
+                            Choice("2", Res.string.general_settings_preview_lines_2),
+                            Choice("3", Res.string.general_settings_preview_lines_3),
+                            Choice("4", Res.string.general_settings_preview_lines_4),
+                            Choice("5", Res.string.general_settings_preview_lines_5),
+                            Choice("6", Res.string.general_settings_preview_lines_6),
                         ),
                     ),
                     SwitchRow(GeneralSettingKeys.MESSAGE_LIST_STARS, Res.string.global_settings_flag_label),

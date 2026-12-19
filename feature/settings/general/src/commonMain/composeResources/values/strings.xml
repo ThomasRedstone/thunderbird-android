@@ -12,6 +12,13 @@
     <string name="general_settings_ui_density_default">Default</string>
     <string name="general_settings_ui_density_relaxed">Relaxed</string>
     <string name="global_settings_preview_lines_label">Preview lines</string>
+    <string name="general_settings_preview_lines_0">0</string>
+    <string name="general_settings_preview_lines_1">1</string>
+    <string name="general_settings_preview_lines_2">2</string>
+    <string name="general_settings_preview_lines_3">3</string>
+    <string name="general_settings_preview_lines_4">4</string>
+    <string name="general_settings_preview_lines_5">5</string>
+    <string name="general_settings_preview_lines_6">6</string>
     <string name="general_settings_message_list_date_time_format_title">Date/Time Format</string>
     <string name="general_settings_message_list_date_time_format_contextual">Contextual</string>
     <string name="general_settings_message_list_date_time_format_full">Full</string>

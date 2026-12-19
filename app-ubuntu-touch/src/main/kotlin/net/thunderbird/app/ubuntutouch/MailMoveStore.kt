@@ -26,7 +26,12 @@ internal data class MailMove(
     override fun toString(): String = "MailMove(redacted)"
 }
 
-/** Intent and attempt journal; cache bytes remain untouched. Never infer an uncertain move is safe to replay. */
+/**
+ * Intent and attempt journal; cache bytes remain untouched. Never infer an uncertain move is safe to replay.
+ *
+ * Used by the Move screen, and by bulk filing on the previous (UT session) sync path only; on the shared engine bulk
+ * filing is queued with the MessagingController instead (see LegacyWriteMigration for the hand-over).
+ */
 @Suppress("MagicNumber") // Fixed SQL projection indices.
 internal class MailMoveStore(private val database: MailDatabase, private val stores: UtMessageStoreProvider) {
     private val reads = StoreMailReads(stores)

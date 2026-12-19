@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Đã đọc</string>
     <string name="reader_menu_mark_unread">Đánh dấu chưa đọc</string>
     <string name="reader_menu_move">Chuyển đến…</string>
+    <string name="reader_menu_star">Thêm sao</string>
+    <string name="reader_menu_unstar">Loại bỏ sao</string>
     <string name="reader_show_pictures">Hiển thị hình ảnh từ xa</string>
     <string name="reader_to_label">Tới:</string>
 </resources>

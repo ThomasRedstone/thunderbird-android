@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Atzīmēt kā lasītu</string>
     <string name="reader_menu_mark_unread">Atzīmēt kā nelasītu</string>
     <string name="reader_menu_move">Pārvietot uz…</string>
+    <string name="reader_menu_star">Pievienot zvaigznīti</string>
+    <string name="reader_menu_unstar">Noņemt zvaigznīti</string>
     <string name="reader_show_pictures">Rādīt lejupielādējamos attēlus</string>
     <string name="reader_to_label">Kam:</string>
 </resources>

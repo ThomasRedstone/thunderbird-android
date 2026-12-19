@@ -5,4 +5,6 @@
     <string name="reader_menu_delete">Sil</string>
     <string name="reader_menu_mark_unread">Oxunmamış olaraq işarələ</string>
     <string name="reader_menu_move">Bura Köçür…</string>
+    <string name="reader_menu_star">Ulduz əlavə et</string>
+    <string name="reader_menu_unstar">Ulduzu sil</string>
 </resources>

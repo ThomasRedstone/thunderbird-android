@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Vëri shenjë si të lexuar</string>
     <string name="reader_menu_mark_unread">Vëri shenjë si të palexuar</string>
     <string name="reader_menu_move">Shpjereni te…</string>
+    <string name="reader_menu_star">Shtoji yll</string>
+    <string name="reader_menu_unstar">Hiqi yll</string>
     <string name="reader_show_pictures">Shfaq figura të largëta</string>
     <string name="reader_to_label">Për:</string>
 </resources>

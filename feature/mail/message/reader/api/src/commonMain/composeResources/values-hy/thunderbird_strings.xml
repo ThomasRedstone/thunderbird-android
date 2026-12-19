@@ -5,5 +5,7 @@
     <string name="reader_menu_archive">Արխիւացնել</string>
     <string name="reader_menu_delete">Հեռացնել</string>
     <string name="reader_menu_mark_unread">Նշել չընթերցուածները</string>
+    <string name="reader_menu_star">Աւելացնել աստղ</string>
+    <string name="reader_menu_unstar">Հեռացնել աստղ</string>
     <string name="reader_to_label">Ում՝</string>
 </resources>

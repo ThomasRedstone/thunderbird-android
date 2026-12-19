@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Marki kiel legitan</string>
     <string name="reader_menu_mark_unread">Marki kiel nelegitan</string>
     <string name="reader_menu_move">Movi al…</string>
+    <string name="reader_menu_star">Steletigi</string>
+    <string name="reader_menu_unstar">Malsteletigi</string>
     <string name="reader_show_pictures">Montri forajn bildojn</string>
     <string name="reader_to_label">Al:</string>
 </resources>

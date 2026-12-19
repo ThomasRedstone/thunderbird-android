@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Označiť ako prečítané</string>
     <string name="reader_menu_mark_unread">Označiť ako neprečítané</string>
     <string name="reader_menu_move">Presunúť do…</string>
+    <string name="reader_menu_star">Pridať hviezdičku</string>
+    <string name="reader_menu_unstar">Odstrániť hviezdičku</string>
     <string name="reader_show_pictures">Zobraziť vzdialené obrázky</string>
     <string name="reader_to_label">Komu:</string>
 </resources>

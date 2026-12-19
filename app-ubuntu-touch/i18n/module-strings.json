@@ -338,6 +338,14 @@
       "module": "legacy/ui/legacy",
       "name": "choose_folder_move_title"
     },
+    "reader_menu_star": {
+      "module": "legacy/ui/legacy",
+      "name": "flag_action"
+    },
+    "reader_menu_unstar": {
+      "module": "legacy/ui/legacy",
+      "name": "unflag_action"
+    },
     "reader_download_full_message": {
       "module": "legacy/ui/legacy",
       "name": "message_view_download_remainder"

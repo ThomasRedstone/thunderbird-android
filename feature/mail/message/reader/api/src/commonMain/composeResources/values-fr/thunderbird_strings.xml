@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Marquer comme lu</string>
     <string name="reader_menu_mark_unread">Marquer comme non lu</string>
     <string name="reader_menu_move">Déplacer vers…</string>
+    <string name="reader_menu_star">Ajouter une étoile</string>
+    <string name="reader_menu_unstar">Supprimer l’étoile</string>
     <string name="reader_show_pictures">Afficher les images distantes</string>
     <string name="reader_to_label">À :</string>
 </resources>

@@ -5,5 +5,7 @@
     <string name="reader_menu_archive">არქივაცია</string>
     <string name="reader_menu_delete">წაშლა</string>
     <string name="reader_menu_mark_unread">მონიშვნა წაუკითხავად</string>
+    <string name="reader_menu_star">ვარსკვლავის დამატება</string>
+    <string name="reader_menu_unstar">ვარსკვლავის წაშლა</string>
     <string name="reader_to_label">ვის:</string>
 </resources>

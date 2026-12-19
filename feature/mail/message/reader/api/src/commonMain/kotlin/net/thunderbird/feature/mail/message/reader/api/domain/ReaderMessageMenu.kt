@@ -2,6 +2,8 @@ package net.thunderbird.feature.mail.message.reader.api.domain
 
 /** The message view menu actions of Thunderbird's `message_view_option_menu.xml` that the reader offers. */
 enum class ReaderMenuAction {
+    /** Thunderbird's message header star: adds or removes the star. */
+    TOGGLE_STAR,
     DELETE,
     TOGGLE_READ,
     ARCHIVE,
@@ -28,18 +30,21 @@ data class ReaderMenu(
 }
 
 /**
- * The menu for one message, by the rules of Thunderbird's `MessageViewFragment.prepareMenu`: delete is in the bar when
- * its setting says so; mark read/unread is always in the bar; archive and move are in the bar when their setting says
- * so and otherwise in the overflow (Thunderbird's "Move/Archive" submenu), each only when the message [canArchive] or
- * [canMove]. The bar order is delete, read/unread, archive, move.
+ * The menu for one message, by the rules of Thunderbird's `MessageViewFragment.prepareMenu`: the star (Thunderbird's
+ * header star, which comes before the toolbar) is first in the bar whenever the message [canFlag]; delete is in the
+ * bar when its setting says so; mark read/unread is always in the bar; archive and move are in the bar when their
+ * setting says so and otherwise in the overflow (Thunderbird's "Move/Archive" submenu), each only when the message
+ * [canArchive] or [canMove]. The bar order is star, delete, read/unread, archive, move.
  */
 fun readerMenu(
     visibility: ReaderRefileVisibility,
     canDelete: Boolean,
     canArchive: Boolean,
     canMove: Boolean,
+    canFlag: Boolean = true,
 ): ReaderMenu {
     val bar = buildList {
+        if (canFlag) add(ReaderMenuAction.TOGGLE_STAR)
         if (visibility.delete && canDelete) add(ReaderMenuAction.DELETE)
         add(ReaderMenuAction.TOGGLE_READ)
         if (visibility.archive && canArchive) add(ReaderMenuAction.ARCHIVE)

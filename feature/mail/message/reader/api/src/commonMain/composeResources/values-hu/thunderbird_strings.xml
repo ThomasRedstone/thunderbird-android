@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Megjelölés olvasottként</string>
     <string name="reader_menu_mark_unread">Megjelölés olvasatlanként</string>
     <string name="reader_menu_move">Áthelyezés…</string>
+    <string name="reader_menu_star">Csillag hozzáadása</string>
+    <string name="reader_menu_unstar">Csillag eltávolítása</string>
     <string name="reader_show_pictures">Távoli képek megjelenítése</string>
     <string name="reader_to_label">Címzett:</string>
 </resources>

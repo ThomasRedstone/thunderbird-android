@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Comharraich gun deach a leughadh</string>
     <string name="reader_menu_mark_unread">Comharraich nach deach a leughadh</string>
     <string name="reader_menu_move">Gluais dha…</string>
+    <string name="reader_menu_star">Cuir rionnag ris</string>
+    <string name="reader_menu_unstar">Thoir an rionnag air falbh</string>
     <string name="reader_show_pictures">Seall na dealbhan cèin</string>
     <string name="reader_to_label">Gu:</string>
 </resources>

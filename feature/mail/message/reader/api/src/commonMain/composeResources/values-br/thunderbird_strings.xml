@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Merkañ evel lennet</string>
     <string name="reader_menu_mark_unread">Merkañ evel anlennet</string>
     <string name="reader_menu_move">Dilec\'hiañ etrezek…</string>
+    <string name="reader_menu_star">Ouzhpennañ ur steredenn</string>
+    <string name="reader_menu_unstar">Dilemel ar steredenn</string>
     <string name="reader_show_pictures">Diskouez ar skeudennoù a-bell</string>
     <string name="reader_to_label">Da:</string>
 </resources>

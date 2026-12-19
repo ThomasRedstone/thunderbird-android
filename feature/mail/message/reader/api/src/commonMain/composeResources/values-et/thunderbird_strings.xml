@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Märgi loetuks</string>
     <string name="reader_menu_mark_unread">Märgi mitteloetuks</string>
     <string name="reader_menu_move">Teisalda…</string>
+    <string name="reader_menu_star">Lisa tärn</string>
+    <string name="reader_menu_unstar">Eemalda tärn</string>
     <string name="reader_show_pictures">Näita kirjavälist sisu</string>
     <string name="reader_to_label">Kellele:</string>
 </resources>

@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Als gelesen markieren</string>
     <string name="reader_menu_mark_unread">Als ungelesen markieren</string>
     <string name="reader_menu_move">Verschieben nach…</string>
+    <string name="reader_menu_star">Als wichtig markieren</string>
+    <string name="reader_menu_unstar">Als unwichtig markieren</string>
     <string name="reader_show_pictures">Externe Bilder anzeigen</string>
     <string name="reader_to_label">An:</string>
 </resources>

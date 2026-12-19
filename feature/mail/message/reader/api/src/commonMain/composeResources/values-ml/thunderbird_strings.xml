@@ -6,5 +6,7 @@
     <string name="reader_menu_delete">ഇല്ലാതാക്കുക</string>
     <string name="reader_menu_mark_unread">വായിക്കാത്തതായി അടയാളപ്പെടുത്തുക</string>
     <string name="reader_menu_move">ഇതിലേക്ക് നീക്കുക…</string>
+    <string name="reader_menu_star">നക്ഷത്രം ചേർക്കുക</string>
+    <string name="reader_menu_unstar">നക്ഷത്രം കളയുക</string>
     <string name="reader_to_label">സ്വീകർത്താവ്:</string>
 </resources>

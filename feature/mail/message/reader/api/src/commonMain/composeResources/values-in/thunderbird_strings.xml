@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Tandai telah dibaca</string>
     <string name="reader_menu_mark_unread">Tandai belum dibaca</string>
     <string name="reader_menu_move">Pindahkan ke…</string>
+    <string name="reader_menu_star">Tambah bintang</string>
+    <string name="reader_menu_unstar">Hapus bintang</string>
     <string name="reader_show_pictures">Tampilkan gambar jarak jauh</string>
     <string name="reader_to_label">Kepada:</string>
 </resources>

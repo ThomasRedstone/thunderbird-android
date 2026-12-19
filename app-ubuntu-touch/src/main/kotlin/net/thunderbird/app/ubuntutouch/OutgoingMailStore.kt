@@ -156,15 +156,37 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
      * Message-ID, Reply-To, threading headers) and returns it unsent for the engine's Outbox. The draft stays until
      * the caller has saved the result, then goes with [delete].
      */
-    fun build(account: UtMailAccount, id: String, identity: Identity? = null): MimeMessage {
+    fun build(account: UtMailAccount, id: String, identity: Identity? = null): MimeMessage =
+        compose(account, id, identity, forDrafts = false)
+
+    /**
+     * The same message as [build] for the Drafts folder: flagged as a draft, kept as typed (no signature added, and
+     * recipients that do not parse yet are left out), and allowed to have no recipient.
+     */
+    fun buildDraft(account: UtMailAccount, id: String, identity: Identity? = null): MimeMessage =
+        compose(account, id, identity, forDrafts = true)
+
+    private fun compose(account: UtMailAccount, id: String, identity: Identity?, forDrafts: Boolean): MimeMessage {
         val draft = get(account.id, id)
         check(draft.state == OutgoingState.DRAFT)
-        val to = parseRecipientField(draft.recipients)
-        val cc = parseRecipientField(draft.cc)
-        val bcc = parseRecipientField(draft.bcc)
-        require(to.isNotEmpty() || cc.isNotEmpty() || bcc.isNotEmpty()) { "At least one recipient is required" }
+        fun recipients(text: String) = if (forDrafts) {
+            runCatching { parseRecipientField(text) }.getOrDefault(emptyList())
+        } else {
+            parseRecipientField(text)
+        }
+        val to = recipients(draft.recipients)
+        val cc = recipients(draft.cc)
+        val bcc = recipients(draft.bcc)
+        require(forDrafts || to.isNotEmpty() || cc.isNotEmpty() || bcc.isNotEmpty()) {
+            "At least one recipient is required"
+        }
         val files = attachmentData(account.id, id)
-        val sentBody = identity?.let { IdentitySignature.appendTo(draft.body, it) } ?: draft.body
+        val sentBody = if (forDrafts) {
+            draft.body
+        } else {
+            identity?.let { IdentitySignature.appendTo(draft.body, it) }
+                ?: draft.body
+        }
         val message = MimeMessage()
         MessageHeaderBuilder(MessageIdGenerator.getInstance()).apply {
             sentDate = Date()
@@ -178,6 +200,7 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
             references = draft.references.takeIf { it.isNotEmpty() }
         }.build(message)
         message.setHeader("MIME-Version", "1.0")
+        if (forDrafts) message.setFlag(net.thunderbird.core.common.mail.Flag.DRAFT, true)
         if (files.isEmpty()) {
             message.setHeader("Content-Type", "text/plain; charset=utf-8")
             message.body = TextBody(sentBody)

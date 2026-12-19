@@ -325,7 +325,8 @@ internal class UtSyncLocalMessage(
 
     override fun setFlagInternal(flag: Flag, set: Boolean) = super.setFlag(flag, set)
 
-    override fun delete() = destroy()
+    /** Thunderbird's LocalMessage.delete marks the message deleted; the row stays until the server delete is done. */
+    override fun delete() = setFlag(Flag.DELETED, true)
 
     override fun destroy() = syncFolder.destroyMessages(listOf(this))
 

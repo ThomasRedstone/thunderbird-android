@@ -7,6 +7,7 @@ import assertk.assertions.isTrue
 import com.fsck.k9.mail.Address
 import com.fsck.k9.mail.internet.BinaryTempFileBody
 import com.fsck.k9.mail.internet.MimeMessage
+import net.thunderbird.core.android.account.QuoteStyle
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -28,6 +29,45 @@ class ResponseDraftFactoryTest {
         assertThat(seed.body).isEqualTo("\n\nsender@example.invalid wrote:\n> Hello λ\n> Second line")
         assertThat(seed.inReplyTo).isEqualTo("<parent@example.invalid>")
         assertThat(seed.references).isEqualTo("<root@example.invalid> <parent@example.invalid>")
+    }
+
+    @Test
+    fun `a reply follows the account quote prefix`() = withFactory { testSubject ->
+        val seed = testSubject.seed(message(), "Body", listOf("self@example.invalid"), ResponseMode.REPLY) {
+            it.copy(quotePrefix = "| ")
+        }
+        assertThat(seed.body).isEqualTo("\n\nsender@example.invalid wrote:\n| Body")
+    }
+
+    @Test
+    fun `a reply with the header quote style carries the original message header`() = withFactory { testSubject ->
+        val seed = testSubject.seed(message(), "Body", listOf("self@example.invalid"), ResponseMode.REPLY) {
+            it.copy(quoteStyle = QuoteStyle.HEADER)
+        }
+        assertThat(seed.body.startsWith("\n\n")).isTrue()
+        assertThat(seed.body.contains(UtQuoteResources.messageHeaderSeparator())).isTrue()
+        assertThat(seed.body.contains("> ")).isFalse()
+    }
+
+    @Test
+    fun `reply after the quote puts the cursor below the quote`() = withFactory { testSubject ->
+        val seed = testSubject.seed(message(), "Body", listOf("self@example.invalid"), ResponseMode.REPLY) {
+            it.copy(isReplyAfterQuote = true)
+        }
+        assertThat(seed.body).isEqualTo("sender@example.invalid wrote:\n> Body\n\n")
+    }
+
+    @Test
+    fun `reply after the quote does not apply to the header style or to forwards`() = withFactory { testSubject ->
+        val header = testSubject.seed(message(), "Body", listOf("self@example.invalid"), ResponseMode.REPLY) {
+            it.copy(isReplyAfterQuote = true, quoteStyle = QuoteStyle.HEADER)
+        }
+        assertThat(header.body.startsWith("\n\n")).isTrue()
+        val forward = testSubject.seed(message(), "Body", listOf("self@example.invalid"), ResponseMode.FORWARD) {
+            it.copy(isReplyAfterQuote = true)
+        }
+        assertThat(forward.body.startsWith("\n")).isTrue()
+        assertThat(forward.body.contains(UtQuoteResources.messageHeaderSeparator())).isTrue()
     }
 
     @Test
@@ -193,6 +233,9 @@ private fun ResponseDraftFactory.seed(
     text: String,
     own: List<String>,
     mode: ResponseMode,
+    withSettings: (
+        net.thunderbird.core.android.account.LegacyAccount,
+    ) -> net.thunderbird.core.android.account.LegacyAccount = { it },
 ): ResponseSeed {
     val accounts = (own.ifEmpty { listOf("nobody@example.invalid") }).mapIndexed { index, address ->
         UtMailAccount(
@@ -204,7 +247,7 @@ private fun ResponseDraftFactory.seed(
             "key-$index",
         )
     }
-    return seed(message, text, accounts, accounts.first().id, mode)
+    return seed(message, text, accounts, accounts.first().id, mode, null, withSettings)
 }
 
 private fun server(kind: String, port: Int) = com.fsck.k9.mail.ServerSettings(

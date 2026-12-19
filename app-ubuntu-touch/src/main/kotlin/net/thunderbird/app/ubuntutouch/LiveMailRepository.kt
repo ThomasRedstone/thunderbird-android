@@ -7,6 +7,10 @@ import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.folder.FolderRole
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
+import net.thunderbird.feature.search.legacy.api.MessageSearchField
+import net.thunderbird.feature.search.legacy.api.SearchAttribute
+import net.thunderbird.feature.search.legacy.quickMessageSearch
+import net.thunderbird.feature.search.legacy.sql.SqlWhereClause
 
 /** A cached folder; [hidden] is set only where the picker lists it: the user hid it in the folder settings. */
 internal data class MailFolder(val id: String, val name: String, val hidden: Boolean = false)
@@ -107,6 +111,10 @@ internal interface LiveMailRepository {
             null
         }
     fun messages(account: AccountId, folder: String): List<MailSummary>
+
+    /** The messages of [folder] matching [query]; blank lists them all. Stores run Thunderbird's own quick search. */
+    fun search(account: AccountId, folder: String, query: String, checkActive: () -> Unit): List<MailSummary> =
+        searchCachedMail(this, account, folder, query, checkActive)
     fun content(account: AccountId, folder: String, uid: String): MailContent
     fun refresh(account: AccountId, folder: String?)
     fun refresh(account: AccountId, folder: String?, operation: MailOperation) = refresh(account, folder)
@@ -306,10 +314,46 @@ internal class PersistentLiveMailRepository(
         return if (folderId == null) emptyList() else storedSummaries(account, folder, folderId, uid = null)
     }
 
+    /**
+     * Thunderbird's message list search (sender, to, cc, bcc, subject or contents of the stored messages), built by
+     * [quickMessageSearch] and run by the store as its own SQL. Search text the store cannot run (a malformed
+     * full-text expression) falls back to the literal cached search, so typing never fails the list.
+     */
+    override fun search(account: AccountId, folder: String, query: String, checkActive: () -> Unit): List<MailSummary> {
+        require(query.length <= MAX_SEARCH_LENGTH) { "Search is too long" }
+        checkActive()
+        if (query.isBlank()) return messages(account, folder)
+        val folderId = stores.get(account).getFolderId(folder) ?: return emptyList()
+        val search = quickMessageSearch(query)
+        search.and(MessageSearchField.FOLDER, folderId.toString(), SearchAttribute.EQUALS)
+        val clause = SqlWhereClause.Builder().withConditions(search.conditions).build()
+        val found = try {
+            summaries(account, folder, clause.selection, clause.selectionArgs.toTypedArray())
+        } catch (@Suppress("TooGenericExceptionCaught") unsupported: Exception) {
+            checkActive()
+            searchCachedMail(this, account, folder, query, checkActive)
+        }
+        checkActive()
+        return found
+    }
+
     private fun storedSummaries(account: AccountId, folder: String, folderId: Long, uid: String?): List<MailSummary> =
+        summaries(
+            account,
+            folder,
+            if (uid == null) "folder_id = ?" else "folder_id = ? AND messages.uid = ?",
+            listOfNotNull(folderId.toString(), uid).toTypedArray(),
+        )
+
+    private fun summaries(
+        account: AccountId,
+        folder: String,
+        selection: String,
+        selectionArgs: Array<String>,
+    ): List<MailSummary> =
         stores.get(account).getMessages(
-            selection = if (uid == null) "folder_id = ?" else "folder_id = ? AND messages.uid = ?",
-            selectionArgs = listOfNotNull(folderId.toString(), uid).toTypedArray(),
+            selection = selection,
+            selectionArgs = selectionArgs,
             sortOrder = "date DESC, messages.id DESC",
         ) { message ->
             val flags = buildSet {

@@ -20,7 +20,6 @@ import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.UtMailAccount
 import net.thunderbird.app.ubuntutouch.applyMaliitEdit
 import net.thunderbird.app.ubuntutouch.mailCacheBinding
-import net.thunderbird.app.ubuntutouch.search
 import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.account.AccountId
 

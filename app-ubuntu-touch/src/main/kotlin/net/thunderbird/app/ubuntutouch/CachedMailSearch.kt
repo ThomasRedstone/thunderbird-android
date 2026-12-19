@@ -34,13 +34,6 @@ internal const val MAX_SEARCH_LENGTH = 512
 private fun normalizedSearchText(value: String): String =
     Normalizer.normalize(value, Normalizer.Form.NFC).lowercase(Locale.ROOT)
 
-internal fun LiveMailRepository.search(
-    account: AccountId,
-    folder: String,
-    query: String,
-    checkActive: () -> Unit,
-): List<MailSummary> = searchCachedMail(this, account, folder, query, checkActive)
-
 internal data class CachedMailHit(val account: AccountId, val folder: MailFolder, val message: MailSummary) {
     override fun toString(): String = "CachedMailHit(redacted)"
 }

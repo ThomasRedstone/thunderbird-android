@@ -45,7 +45,6 @@ import net.thunderbird.app.ubuntutouch.isRefile
 import net.thunderbird.app.ubuntutouch.readSource
 import net.thunderbird.app.ubuntutouch.refileTarget
 import net.thunderbird.app.ubuntutouch.retainListedSelection
-import net.thunderbird.app.ubuntutouch.search
 import net.thunderbird.app.ubuntutouch.searchAccount
 import net.thunderbird.app.ubuntutouch.searchAccounts
 import net.thunderbird.app.ubuntutouch.showFormattedView

@@ -24,7 +24,7 @@ internal fun MailMessageRows(
     onCanonicalEvent: ((MessageListEvent) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val canonical = if (state.query.isBlank()) state.canonicalMessageList() else null
+    val canonical = state.canonicalMessageList()
     if (canonical != null && messageListRenderer != null) {
         val displayState = canonicalState?.takeIf { it.metadata.folder == canonical.metadata.folder }
         if (displayState == null || onCanonicalEvent == null) {

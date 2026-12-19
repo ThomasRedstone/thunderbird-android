@@ -47,6 +47,7 @@ import net.thunderbird.app.ubuntutouch.rememberMailReaderHost
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_action_back
 import net.thunderbird.app.ubuntutouch.resources.ut_action_search
+import net.thunderbird.app.ubuntutouch.resources.ut_message_list_empty
 import net.thunderbird.app.ubuntutouch.resources.ut_search_no_results
 import net.thunderbird.app.ubuntutouch.saveRequest
 import net.thunderbird.app.ubuntutouch.selectionLabel
@@ -346,8 +347,7 @@ private fun MailMessageList(
     modifier: Modifier = Modifier,
 ) {
     var editing by rememberMaliitEditor("${state.account}/${state.folder?.id}", state.query, keyboard) {}
-    val canonicalListShown = messageListRenderer != null && state.query.isBlank() &&
-        state.canonicalMessageList() != null
+    val canonicalListShown = messageListRenderer != null && state.canonicalMessageList() != null
     Column(modifier) {
         TextTitleLarge(
             when (state.searchScope) {
@@ -364,15 +364,16 @@ private fun MailMessageList(
         TextFieldOutlined(
             value = editing,
             onValueChange = { editing = it.copy(text = it.text.take(MAX_SEARCH_LENGTH)) },
-            label = "Search cached sender, subject and text",
-            modifier = Modifier.fillMaxWidth().onFocusChanged { keyboard?.focus(it.isFocused) },
+            label = stringResource(Res.string.ut_action_search),
+            modifier = Modifier.fillMaxWidth().testTag("mail-search-field")
+                .onFocusChanged { keyboard?.focus(it.isFocused) },
             isEnabled = !state.busy,
         )
         Row {
             ButtonText(stringResource(Res.string.ut_action_search), {
                 keyboard?.focus(false)
                 onEvent(LiveMailEvent.Search(editing.text))
-            }, enabled = !state.busy)
+            }, Modifier.testTag("mail-search-submit"), enabled = !state.busy)
             ButtonText("Clear search", {
                 editing = TextFieldValue("")
                 keyboard?.focus(false)
@@ -389,7 +390,7 @@ private fun MailMessageList(
         if (count == 0 && !state.busy) {
             TextBodyLarge(
                 if (state.query.isBlank()) {
-                    "No cached messages. Sync to receive mail."
+                    stringResource(Res.string.ut_message_list_empty)
                 } else {
                     stringResource(Res.string.ut_search_no_results)
                 },

@@ -84,10 +84,14 @@ class CachedMailSearchTest {
                     stores = stores,
                 )
                 val testSubject = PersistentLiveMailRepository(database, sessions, stores)
-                assertThat(
-                    testSubject.search(account, "INBOX", "alice café λ", {
-                    }).map { it.id },
-                ).isEqualTo(listOf("1"))
+                // Thunderbird's quick search: the text is one substring of a header, or full-text terms of the body.
+                assertThat(testSubject.search(account, "INBOX", "alice", {}).map { it.id }).isEqualTo(listOf("1"))
+                assertThat(testSubject.search(account, "INBOX", "project café", {}).map { it.id })
+                    .isEqualTo(listOf("1"))
+                assertThat(testSubject.search(account, "INBOX", "budget λ", {}).map { it.id }).isEqualTo(listOf("1"))
+                assertThat(testSubject.search(account, "INBOX", "alice café λ", {})).isEqualTo(emptyList())
+                // Text the store's full-text expression cannot run lists the literal matches instead of failing.
+                assertThat(testSubject.search(account, "INBOX", "alice\"", {})).isEqualTo(emptyList())
                 assertThat(testSubject.search(account, "INBOX", "Attachmentneedle", {})).isEqualTo(emptyList())
                 assertThat(testSubject.search(account, "INBOX", "Foreignneedle", {})).isEqualTo(emptyList())
                 assertThat(testSubject.search(account, "Other", "budget", {})).isEqualTo(emptyList())

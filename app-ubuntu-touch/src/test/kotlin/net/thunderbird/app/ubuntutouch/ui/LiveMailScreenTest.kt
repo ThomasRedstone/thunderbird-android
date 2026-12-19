@@ -93,8 +93,8 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
             folder = MailFolder("INBOX", "Inbox"),
         )
         setContent { ThunderbirdBoltTheme { LiveMailScreen(state) { event = it } } }
-        onNodeWithText("Search cached sender, subject and text").performTextInput("Budget λ")
-        onNodeWithText("Search").performClick()
+        onNodeWithTag("mail-search-field").performTextInput("Budget λ")
+        onNodeWithTag("mail-search-submit").performClick()
         assertThat(event).isEqualTo(LiveMailEvent.Search("Budget λ"))
         onNodeWithText("Clear search").performClick()
         assertThat(event).isEqualTo(LiveMailEvent.Search(""))

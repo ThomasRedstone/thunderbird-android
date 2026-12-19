@@ -102,7 +102,7 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
     }
 
     @Test
-    fun `search on server is offered for a typed query and reports a failure with Thunderbirds string`() = runComposeTest {
+    fun `search on server is offered for a typed query and reports a failure`() = runComposeTest {
         var event: LiveMailEvent? = null
         val state = LiveMailState(
             emptyList(),

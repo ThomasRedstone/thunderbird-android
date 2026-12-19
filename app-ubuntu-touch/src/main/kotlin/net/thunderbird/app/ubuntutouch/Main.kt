@@ -49,7 +49,8 @@ import org.koin.dsl.onClose
 
 private const val FP4_UI_DENSITY = 2.75f
 
-@Suppress("LongMethod") // The desktop entry point composes the platform window and app-specific Koin services.
+// The desktop entry point composes the platform window and app-specific Koin services.
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 fun main() {
     applyEnvironmentLocale()
     prepareCache()
@@ -62,6 +63,7 @@ fun main() {
     if (isUbuntuTouch) registerPushRelayInBackground(koin.get(), koin.get())
     runBlocking { initializeBundledFeatureFlags(koin) }
     val keyboard = if (isUbuntuTouch) koin.get<MaliitKeyboard>() else null
+    val sharedSync = koin.getOrNull<UtSharedSync>() != null
     // The hub calls our share handler only once it is registered, so connect at launch, off the UI thread.
     val importRuntime = if (isUbuntuTouch) koin.get<ContentImportRuntime>() else null
     importRuntime?.let { thread(isDaemon = true, name = "content-hub-import") { it.start() } }
@@ -100,7 +102,8 @@ fun main() {
                             messageListRenderer = koin.get<MessageListContract.MessageListScreenRenderer>(),
                             messageListStateMachineFactory = koin.get<MessageListContract.StateMachineFactory>(),
                             messageListOptions = preferences.messageList,
-                            createServerSearch = { koin.get<ServerSearchViewModel>() },
+                            // With the shared engine the list itself searches the server; this screen is the fallback.
+                            createServerSearch = if (sharedSync) null else ({ koin.get<ServerSearchViewModel>() }),
                             importRuntime = importRuntime,
                             hasAccounts = { koin.get<UtAccountManager>().findAll().isNotEmpty() },
                             settings = { onClose, fixPasswordOf ->

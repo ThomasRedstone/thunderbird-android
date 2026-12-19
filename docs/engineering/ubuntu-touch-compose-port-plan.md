@@ -183,3 +183,14 @@ folder and lists them through the same local search. Failure is reported as `rem
 | Read-only search                   | Yes (READ_ONLY open, nothing stored)                                                           | Search sets no flags or moves; opening a result downloads it           | Test that a search leaves flags, folders and the server untouched |
 | Scope beyond one folder            | Account, all accounts and Unified Inbox cached search                                          | Search everywhere (`search_everywhere_action`)                         | Kept as is; uses the same query builder per folder                |
 | Offline (no shared engine)         | Same screens                                                                                   | n/a                                                                    | Old `ServerSearch*` path stays only when `shared == null`         |
+
+### Search: what moved and what remains
+
+- Moved from Thunderbird: the quick-search spec (`quickMessageSearch` in `feature/search/impl-legacy`, now also used
+  by `MessageHomeActivity`), `SqlWhereClause`, the store query, `searchRemoteMessages`, and the strings
+  `search_action`, `message_list_empty_search`, `action_remote_search`, `remote_search_error`.
+- UT adapters: `PersistentLiveMailRepository.search` (folder condition plus a fallback to the literal cached search
+  when the store cannot run the text), `UtSharedSync.Operation.searchRemote` (listener and cancellation), the
+  `SearchOnServer` event and the list action.
+- Remains: the account, all-accounts and Unified Inbox searches still use the cached literal search. `ServerSearch*`
+  stays only for `shared == null`. The search field is still above the list, not in a toolbar.

@@ -46,10 +46,8 @@ import net.thunderbird.app.ubuntutouch.readerSenderAddress
 import net.thunderbird.app.ubuntutouch.rememberMailReaderHost
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_action_back
-import net.thunderbird.app.ubuntutouch.resources.ut_action_remote_search
 import net.thunderbird.app.ubuntutouch.resources.ut_action_search
 import net.thunderbird.app.ubuntutouch.resources.ut_message_list_empty
-import net.thunderbird.app.ubuntutouch.resources.ut_remote_search_error
 import net.thunderbird.app.ubuntutouch.resources.ut_search_no_results
 import net.thunderbird.app.ubuntutouch.saveRequest
 import net.thunderbird.app.ubuntutouch.selectionLabel
@@ -382,15 +380,7 @@ private fun MailMessageList(
                 onEvent(LiveMailEvent.Search(""))
             }, enabled = !state.busy)
         }
-        if (state.serverSearch && state.query.isNotBlank() && !state.searchAllFolders) {
-            ButtonText(
-                stringResource(Res.string.ut_action_remote_search),
-                { onEvent(LiveMailEvent.SearchOnServer) },
-                Modifier.testTag("mail-search-on-server"),
-                enabled = !state.busy,
-            )
-        }
-        if (state.serverSearchFailed) TextBodyLarge(stringResource(Res.string.ut_remote_search_error))
+        ServerSearchControls(state, onEvent)
         val count = if (state.searchAllFolders) state.searchHits.size else state.messages.size
         if (state.query.isNotBlank()) {
             TextBodyLarge(

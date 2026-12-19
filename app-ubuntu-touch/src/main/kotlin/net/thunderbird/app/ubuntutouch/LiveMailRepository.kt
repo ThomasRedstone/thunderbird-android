@@ -329,19 +329,33 @@ internal class PersistentLiveMailRepository(
     override fun search(account: AccountId, folder: String, query: String, checkActive: () -> Unit): List<MailSummary> {
         require(query.length <= MAX_SEARCH_LENGTH) { "Search is too long" }
         checkActive()
-        if (query.isBlank()) return messages(account, folder)
-        val folderId = stores.get(account).getFolderId(folder) ?: return emptyList()
-        val search = quickMessageSearch(query)
-        search.and(MessageSearchField.FOLDER, folderId.toString(), SearchAttribute.EQUALS)
-        val clause = SqlWhereClause.Builder().withConditions(search.conditions).build()
-        val found = try {
-            summaries(account, folder, clause.selection, clause.selectionArgs.toTypedArray())
-        } catch (@Suppress("TooGenericExceptionCaught") unsupported: Exception) {
-            checkActive()
-            searchCachedMail(this, account, folder, query, checkActive)
+        val folderId = stores.get(account).getFolderId(folder)
+        val found = when {
+            query.isBlank() -> messages(account, folder)
+            folderId == null -> emptyList()
+            else -> storedSearch(account, folder, folderId, query, checkActive)
         }
         checkActive()
         return found
+    }
+
+    @Suppress("TooGenericExceptionCaught", "SwallowedException") // Unrunnable search text is not a failure.
+    private fun storedSearch(
+        account: AccountId,
+        folder: String,
+        folderId: Long,
+        query: String,
+        checkActive: () -> Unit,
+    ): List<MailSummary> {
+        val search = quickMessageSearch(query)
+        search.and(MessageSearchField.FOLDER, folderId.toString(), SearchAttribute.EQUALS)
+        val clause = SqlWhereClause.Builder().withConditions(search.conditions).build()
+        return try {
+            summaries(account, folder, clause.selection, clause.selectionArgs.toTypedArray())
+        } catch (unsupported: Exception) {
+            checkActive()
+            searchCachedMail(this, account, folder, query, checkActive)
+        }
     }
 
     private fun storedSummaries(account: AccountId, folder: String, folderId: Long, uid: String?): List<MailSummary> =

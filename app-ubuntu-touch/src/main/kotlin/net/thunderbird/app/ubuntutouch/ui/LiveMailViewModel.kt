@@ -237,8 +237,6 @@ internal class LiveMailViewModel(
 
             LiveMailEvent.Refresh -> load(current, network = true)
 
-            LiveMailEvent.SearchOnServer -> if (current.canSearchOnServer()) load(current, action = event)
-
             LiveMailEvent.Download -> load(current, uid = current.content?.summary?.id, download = true)
 
             LiveMailEvent.Back -> back(current)
@@ -333,7 +331,7 @@ internal class LiveMailViewModel(
         when (event) {
             LiveMailEvent.ReloadCached -> load(current.forCachedReload(), action = event)
 
-            is LiveMailEvent.Search -> search(current, event.query)
+            is LiveMailEvent.Search, LiveMailEvent.SearchOnServer -> searchEvent(current, event)
 
             is LiveMailEvent.SearchScope -> changeSearchScope(current, event)
 
@@ -360,6 +358,14 @@ internal class LiveMailViewModel(
             else -> return false
         }
         return true
+    }
+
+    private fun searchEvent(current: LiveMailState, event: LiveMailEvent) {
+        if (event is LiveMailEvent.Search) {
+            search(current, event.query)
+        } else if (current.canSearchOnServer()) {
+            load(current, action = event)
+        }
     }
 
     private fun search(current: LiveMailState, query: String) {
@@ -453,13 +459,10 @@ internal class LiveMailViewModel(
                         "Cancelled. Cached mail is retained."
                     } else if (rejected != null) {
                         PASSWORD_REJECTED_NOTICE
-                    } else if (action == LiveMailEvent.SearchOnServer) {
-                        null
                     } else {
                         failureNotice(action)
                     },
-                    serverSearchFailed = action == LiveMailEvent.SearchOnServer &&
-                        operation?.cancellationRequested != true && rejected == null,
+                    serverSearchFailed = serverSearchFailed(action, operation, rejected),
                     passwordRejected = rejected.takeIf { operation?.cancellationRequested != true },
                 )
             } finally {
@@ -725,7 +728,13 @@ internal class LiveMailViewModel(
 /** Stands in for the folder of a unified list, which has no single folder; never read from a store. */
 private val UNIFIED_CARRIER_FOLDER = MailFolder("unified_inbox", "Unified Inbox")
 
-private fun failureNotice(action: LiveMailEvent?): String = if (action is LiveMailEvent.Sort) {
+/** A failed server search is told with Thunderbird's own string by the screen, not with a notice. */
+private fun serverSearchFailed(action: LiveMailEvent?, operation: MailOperation?, rejected: AccountId?) =
+    action == LiveMailEvent.SearchOnServer && operation?.cancellationRequested != true && rejected == null
+
+private fun failureNotice(action: LiveMailEvent?): String? = if (action == LiveMailEvent.SearchOnServer) {
+    null
+} else if (action is LiveMailEvent.Sort) {
     "Unable to save sort order. Your selection applies until this mailbox closes. Try again."
 } else if (action is LiveMailEvent.Source) {
     "Unable to read this source page. Cached mail is retained."

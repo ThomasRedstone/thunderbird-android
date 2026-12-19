@@ -196,10 +196,10 @@ internal object UtSyncPlatform : PowerManager, IdleRefreshManager, ImapPushConfi
 
 /**
  * Collects new-mail counts for the repository to forward to [NewMailNotifier] (the Postal path). Every other
- * notification the engine can raise is dropped: the UT app has no notification centre for them.
+ * notification the engine can raise is dropped, except the account problems, which go to [AccountErrorNotifier].
  */
 @Suppress("TooManyFunctions") // One no-op per engine notification.
-internal class UtSyncNotifier : SyncNotifier {
+internal class UtSyncNotifier(private val errors: AccountErrorNotifier = AccountErrorNotifier.None) : SyncNotifier {
     private val counts = ConcurrentHashMap<AccountId, AtomicInteger>()
 
     /** New messages announced for [account] since the last call. */
@@ -209,14 +209,25 @@ internal class UtSyncNotifier : SyncNotifier {
         counts.getOrPut(accountId) { AtomicInteger() }.incrementAndGet()
     }
 
-    override fun showCertificateErrorNotification(accountId: AccountId, incoming: Boolean) = Unit
-    override fun clearCertificateErrorNotifications(accountId: AccountId, incoming: Boolean) = Unit
-    override fun showAuthenticationErrorNotification(accountId: AccountId, incoming: Boolean) = Unit
-    override fun clearAuthenticationErrorNotification(accountId: AccountId, incoming: Boolean) = Unit
+    override fun showCertificateErrorNotification(accountId: AccountId, incoming: Boolean) =
+        errors.certificateError(accountId, incoming)
+
+    override fun clearCertificateErrorNotifications(accountId: AccountId, incoming: Boolean) =
+        errors.clearCertificateError(accountId, incoming)
+
+    override fun showAuthenticationErrorNotification(accountId: AccountId, incoming: Boolean) =
+        errors.authenticationError(accountId, incoming)
+
+    override fun clearAuthenticationErrorNotification(accountId: AccountId, incoming: Boolean) =
+        errors.clearAuthenticationError(accountId, incoming)
+
     override fun showSendingNotification(accountId: AccountId) = Unit
     override fun clearSendingNotification(accountId: AccountId) = Unit
-    override fun showSendFailedNotification(accountId: AccountId, exception: Exception) = Unit
-    override fun clearSendFailedNotification(accountId: AccountId) = Unit
+    override fun showSendFailedNotification(accountId: AccountId, exception: Exception) =
+        errors.sendFailed(accountId)
+
+    override fun clearSendFailedNotification(accountId: AccountId) = errors.clearSendFailed(accountId)
+
     override fun showFetchingMailNotification(accountId: AccountId, folder: SyncLocalFolder) = Unit
     override fun showEmptyFetchingMailNotification(accountId: AccountId) = Unit
     override fun clearFetchingMailNotification(accountId: AccountId) = Unit
@@ -811,6 +822,7 @@ internal fun buildUtSharedSync(
     logger: Logger,
     featureFlags: FeatureFlagProvider,
     newMail: NewMailNotifier,
+    errors: AccountErrorNotifier = AccountErrorNotifier.None,
     stored: UtAccountLegacySettings? = null,
     notifications: UtAccountNotificationSettings? = null,
     identities: UtIdentityStore? = null,
@@ -895,7 +907,7 @@ internal fun buildUtSharedSync(
     val localStores = UtSyncLocalStoreProvider(stores, uidPrefix.get())
     val outboxFolders = UtOutboxFolders(stores)
     val saveData = utSaveMessageDataCreator()
-    val notifier = UtSyncNotifier()
+    val notifier = UtSyncNotifier(errors)
     val controller = MessagingController(
         notifier,
         UtNotificationStrategy(
@@ -963,6 +975,7 @@ internal fun utSharedSyncDiModule() = module {
             logger = engineLogger(get()),
             featureFlags = get(),
             newMail = get(),
+            errors = get(),
             stored = get(),
             notifications = get(),
             identities = get(),

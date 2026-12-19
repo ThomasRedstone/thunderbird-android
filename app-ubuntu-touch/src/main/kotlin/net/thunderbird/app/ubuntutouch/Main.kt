@@ -163,6 +163,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single<OAuthBrowser> { if (isUbuntuTouch) LomiriOAuthBrowser() else DesktopOAuthBrowser() }
             single { OAuthAccountAuthorization(get(), get(), get(), get(), identity = get()) }
             single<NewMailNotifier> { newMailNotifier(isUbuntuTouch, get(), get()) }
+            single<AccountErrorNotifier> { accountErrorNotifier(isUbuntuTouch, get(), get()) }
             single<LiveMailRepository> {
                 PersistentLiveMailRepository(
                     get(),

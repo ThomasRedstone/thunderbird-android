@@ -27,8 +27,8 @@ internal fun interface NewMailNotifier {
     }
 }
 
-/** One Lomiri notification card. Carries no sender, subject or preview text by construction. */
-internal data class PostalCard(val tag: String, val summary: String, val body: String, val counter: Int)
+/** One Lomiri notification card, with no sender, subject or preview text by construction. Null [counter]: no emblem. */
+internal data class PostalCard(val tag: String, val summary: String, val body: String, val counter: Int? = null)
 
 /** What each account currently has posted, kept across restarts so the launcher emblem total survives them. */
 internal interface NotifiedCounts {

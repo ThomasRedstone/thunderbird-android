@@ -31,6 +31,7 @@ dependencies {
     testImplementation(projects.core.android.account.fake)
     testImplementation(projects.feature.account.fake)
     testImplementation(libs.mockito.kotlin)
+    testImplementation(libs.tb.mobile.components.core.logging.testing)
 }
 
 codeCoverage {

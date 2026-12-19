@@ -234,6 +234,7 @@ private fun OutgoingDetails(state: ComposerState, onEvent: (ComposerEvent) -> Un
     TextTitleLarge(item.subject.ifBlank { "(No subject)" })
     TextBodyLarge(item.body)
     AttachmentList(state, onEvent, removable = false)
+    item.error?.let { TextBodyLarge("Reason: $it") }
     if (item.hasUncertainAttempt && item.state in setOf(OutgoingState.QUEUED, OutgoingState.FAILED)) {
         UncertainDelivery(state, onEvent)
         return

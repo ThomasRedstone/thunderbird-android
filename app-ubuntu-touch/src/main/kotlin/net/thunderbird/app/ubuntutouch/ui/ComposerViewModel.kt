@@ -16,9 +16,11 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.thunderbird.app.ubuntutouch.ComposeField
 import net.thunderbird.app.ubuntutouch.ComposerEvent
+import net.thunderbird.app.ubuntutouch.ComposerOutbox
 import net.thunderbird.app.ubuntutouch.ComposerState
 import net.thunderbird.app.ubuntutouch.ImportedFile
 import net.thunderbird.app.ubuntutouch.MailOperation
+import net.thunderbird.app.ubuntutouch.OutgoingMail
 import net.thunderbird.app.ubuntutouch.OutgoingMailSender
 import net.thunderbird.app.ubuntutouch.OutgoingMailStore
 import net.thunderbird.app.ubuntutouch.OutgoingState
@@ -42,6 +44,8 @@ internal class ComposerViewModel(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
     private val filing: SentCopyFiler? = null,
     private val identityStore: UtIdentityStore? = null,
+    /** With the shared engine on, queued mail lives in Thunderbird's Outbox and is sent by its controller. */
+    private val outbox: ComposerOutbox? = null,
 ) : BaseViewModel<ComposerState, ComposerEvent, Nothing>(initialState = ComposerState(manager.findAll())),
     AutoCloseable {
     private var uiState: ComposerState
@@ -74,8 +78,13 @@ internal class ComposerViewModel(
                 val saved = saveDraft(it)
                 val account = checkNotNull(manager.findById(checkNotNull(saved.account)))
                 val id = checkNotNull(saved.selected).id
-                store.queue(account, id, identityStore?.list(account)?.getOrNull(saved.identity)?.identity)
-                reload(saved, checkNotNull(saved.selected).id)
+                val identity = identityStore?.list(account)?.getOrNull(saved.identity)?.identity
+                if (outbox != null) {
+                    reload(saved, outbox.queue(account, id, identity).id)
+                } else {
+                    store.queue(account, id, identity)
+                    reload(saved, checkNotNull(saved.selected).id)
+                }
             }
 
             ComposerEvent.Send -> send(retry = false, acknowledge = false)
@@ -236,6 +245,10 @@ internal class ComposerViewModel(
         operate(operation) { current ->
             val account = checkNotNull(current.account)
             val id = checkNotNull(current.selected).id
+            if (outbox != null && outbox.owns(id)) {
+                val notice = outbox.send(account, id, operation, retry, acknowledge)
+                return@operate reload(current, id).copy(notice = notice)
+            }
             if (retry) store.retry(account, id, acknowledge)
             sender.send(account, id, operation, acknowledgeDuplicateRisk = acknowledge) {
                 updateState { latest ->
@@ -319,14 +332,14 @@ internal class ComposerViewModel(
             cc = current.fields.getValue(ComposeField.CC).text,
             bcc = current.fields.getValue(ComposeField.BCC).text,
         )
-        return current.copy(selected = saved, items = store.list(account), dirty = false, notice = "Draft saved")
+        return current.copy(selected = saved, items = items(account), dirty = false, notice = "Draft saved")
     }
 
     private fun reload(current: ComposerState, id: String?): ComposerState {
         val account = checkNotNull(current.account)
-        val selected = id?.let { store.get(account, it) }
+        val selected = id?.let { lookup(account, it) }
         return current.copy(
-            items = store.list(account),
+            items = items(account),
             selected = selected,
             fields = selected?.let {
                 mapOf(
@@ -358,6 +371,11 @@ internal class ComposerViewModel(
             attachments = selected?.let { store.attachments(account, it.id) }.orEmpty(),
         )
     }
+
+    private fun items(account: AccountId): List<OutgoingMail> = outbox?.list(account).orEmpty() + store.list(account)
+
+    private fun lookup(account: AccountId, id: String): OutgoingMail? =
+        if (outbox != null && outbox.owns(id)) outbox.find(account, id) else store.get(account, id)
 
     private fun identitiesOf(account: AccountId): List<IdentityOption> {
         val owner = manager.findById(account)

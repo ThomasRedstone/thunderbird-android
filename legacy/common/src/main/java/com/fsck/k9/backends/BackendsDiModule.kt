@@ -50,5 +50,9 @@ internal val backendsDiModule = module {
             logger = get(),
         )
     }
-    single<OAuth2TokenProviderFactory> { RealOAuth2TokenProviderFactory(context = get(), logger = get(), engineFactory = get()) }
+    single<OAuth2TokenProviderFactory> { RealOAuth2TokenProviderFactory(
+            context = get(),
+            logger = get(),
+            engineFactory = get(),
+        ) }
 }

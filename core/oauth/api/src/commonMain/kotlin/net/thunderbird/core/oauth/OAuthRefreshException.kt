@@ -37,5 +37,7 @@ fun classifyTokenEndpointError(httpStatus: Int, oauthError: String?): OAuthRefre
 
 private const val HTTP_BAD_REQUEST = 400
 private const val HTTP_TOO_MANY_REQUESTS = 429
-private val HTTP_SERVER_ERROR_RANGE = 500..599
+private const val FIRST_SERVER_ERROR = 500
+private const val LAST_SERVER_ERROR = 599
+private val HTTP_SERVER_ERROR_RANGE = FIRST_SERVER_ERROR..LAST_SERVER_ERROR
 private val CONFIGURATION_ERRORS = setOf("invalid_client", "unauthorized_client", "invalid_scope")

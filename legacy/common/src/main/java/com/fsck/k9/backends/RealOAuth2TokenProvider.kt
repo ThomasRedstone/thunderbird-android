@@ -93,7 +93,7 @@ class RealOAuth2TokenProvider internal constructor(
             }
         }
 
-    @Suppress("TooGenericExceptionCaught", "ThrowsCount")
+    @Suppress("TooGenericExceptionCaught", "ThrowsCount", "SwallowedException")
     override fun getToken(timeoutMillis: Long): String {
         val authState = parseAuthState()
         val oldAccessToken = authState.accessToken
@@ -150,7 +150,7 @@ class RealOAuth2TokenProvider internal constructor(
     ) : OAuthTokenSource<AppAuthTokenState> {
         override suspend fun read() = AppAuthTokenState(authState)
 
-        @Suppress("TooGenericExceptionCaught")
+        @Suppress("TooGenericExceptionCaught", "ThrowsCount")
         override suspend fun refresh(current: AppAuthTokenState): AppAuthTokenState {
             val outcome = try {
                 suspendCancellableCoroutine<AuthorizationException?> { continuation ->

@@ -222,7 +222,7 @@ class OAuthTokenCoordinatorTest {
     }
 
     @Test
-    fun `invalid grant keeps the stored tokens, asks for sign-in and does not retry on every operation`() = runBlocking {
+    fun `invalid grant keeps the tokens, asks for sign-in and is not retried on every operation`() = runBlocking {
         expired(account)
         val testSubject = coordinator { _, _ ->
             calls.incrementAndGet()

@@ -88,6 +88,7 @@ class RealOAuthRefreshEngine<S : OAuthTokenState>(private val options: OAuthRefr
     }
 
     // Once a rotated credential exists its write must finish even if the caller is cancelled.
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun flushPending(source: OAuthTokenSource<S>): S? {
         val state = pending ?: return null
         return withContext(NonCancellable) {

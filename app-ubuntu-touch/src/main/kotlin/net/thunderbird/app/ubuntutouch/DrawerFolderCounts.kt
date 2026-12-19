@@ -4,23 +4,37 @@ import app.k9mail.legacy.mailstore.RemoteFolderTypeMapper
 import app.k9mail.legacy.mailstore.displayFolderOrder
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.folder.FolderType
+import net.thunderbird.feature.search.legacy.LocalMessageSearch
 import com.fsck.k9.mail.FolderType as RemoteFolderType
 
-/** A cached folder, how many of its cached messages are unread, and whether the user hid it from the drawer. */
-internal data class DrawerFolderCount(val folder: MailFolder, val unread: Int, val hidden: Boolean = false)
+/**
+ * A cached folder, how many of its cached messages are unread and how many are starred (flagged), and whether the user
+ * hid it from the drawer.
+ */
+internal data class DrawerFolderCount(
+    val folder: MailFolder,
+    val unread: Int,
+    val hidden: Boolean = false,
+    val starred: Int = 0,
+)
 
 /** Reads every account's cached folders and unread counts for the drawer, opened or not. */
 internal fun interface DrawerFolderCounts {
     fun folders(account: AccountId): List<DrawerFolderCount>
 }
 
-/** Folder names and unread counts from Thunderbird's own store, which keeps them per folder. */
+/** Folder names, unread and starred counts from Thunderbird's own store, which keeps them per folder. */
 internal class StoreDrawerFolderCounts(private val stores: UtMessageStoreProvider) : DrawerFolderCounts {
     override fun folders(account: AccountId): List<DrawerFolderCount> {
         val store = stores.get(account)
         val shown = stores.foldersInDisplayOrder(account, includeHidden = false).map { it.first }.toSet()
         return stores.foldersInDisplayOrder(account).map { (id, folder) ->
-            DrawerFolderCount(folder, store.getUnreadMessageCount(id), hidden = id !in shown)
+            DrawerFolderCount(
+                folder,
+                store.getUnreadMessageCount(id),
+                hidden = id !in shown,
+                starred = store.getStarredMessageCount(LocalMessageSearch().apply { addAllowedFolder(id) }.conditions),
+            )
         }
     }
 }

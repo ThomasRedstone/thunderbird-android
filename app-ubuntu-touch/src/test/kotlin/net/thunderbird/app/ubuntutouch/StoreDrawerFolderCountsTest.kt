@@ -50,12 +50,24 @@ class StoreDrawerFolderCountsTest {
             }
             inbox.setMessageFlag("2", Flag.SEEN, true)
             inbox.setMessageFlag("3", Flag.DELETED, true)
+            inbox.setMessageFlag("3", Flag.FLAGGED, true)
             inbox.setMessageFlag("4", Flag.FLAGGED, true)
+            val archive = storage.getFolder("Archive")
+            archive.saveMessage(
+                MimeMessage().apply {
+                    uid = "9"
+                    setHeader("Subject", "s")
+                },
+                MessageDownloadState.FULL,
+            )
+            archive.setMessageFlag("9", Flag.SEEN, true)
+            archive.setMessageFlag("9", Flag.FLAGGED, true)
 
             // Thunderbird's display order: Inbox first, then the special folders, then the rest by name.
             assertThat(testSubject.folders(account)).containsExactly(
-                DrawerFolderCount(MailFolder("INBOX", "Inbox"), 2),
-                DrawerFolderCount(MailFolder("Archive", "Archive"), 0),
+                // Starred counts skip deleted messages: uid 3 is flagged and deleted, so only uid 4 counts.
+                DrawerFolderCount(MailFolder("INBOX", "Inbox"), 2, starred = 1),
+                DrawerFolderCount(MailFolder("Archive", "Archive"), 0, starred = 1),
                 DrawerFolderCount(MailFolder("Sent", "Sent"), 0),
                 DrawerFolderCount(MailFolder("Alpha", "Alpha"), 0),
             )

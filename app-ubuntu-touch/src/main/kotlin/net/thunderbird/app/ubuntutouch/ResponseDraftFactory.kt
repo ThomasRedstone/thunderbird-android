@@ -35,7 +35,7 @@ internal class ResponseDraftFactory(
     /** When set, a forward carries the original's attachments (Thunderbird's inline forward), read from the cache. */
     private val attachments: CachedAttachmentStore? = null,
 ) {
-    /** The account settings the user changed (quote style, prefix, reply after quote), as the settings screens saved. */
+    /** The account's own quote style, prefix and reply-after-quote, as the settings screens saved them. */
     private val settings by lazy { UtAccountLegacySettings(database, UtAccountSyncSettings(database)) }
 
     /**

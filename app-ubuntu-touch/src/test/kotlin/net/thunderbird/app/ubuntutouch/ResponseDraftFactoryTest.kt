@@ -233,7 +233,9 @@ private fun ResponseDraftFactory.seed(
     text: String,
     own: List<String>,
     mode: ResponseMode,
-    withSettings: (net.thunderbird.core.android.account.LegacyAccount) -> net.thunderbird.core.android.account.LegacyAccount = { it },
+    withSettings: (
+        net.thunderbird.core.android.account.LegacyAccount,
+    ) -> net.thunderbird.core.android.account.LegacyAccount = { it },
 ): ResponseSeed {
     val accounts = (own.ifEmpty { listOf("nobody@example.invalid") }).mapIndexed { index, address ->
         UtMailAccount(

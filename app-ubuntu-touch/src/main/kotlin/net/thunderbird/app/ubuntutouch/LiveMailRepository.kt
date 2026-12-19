@@ -171,7 +171,7 @@ internal class PersistentLiveMailRepository(
     private val attachmentRoot: Path? = null,
 ) : LiveMailRepository {
     private val actions by lazy { PendingFlagStore(database, stores) }
-    private val migration = shared?.let { LegacyWriteMigration(database, stores, it) }
+    private val migration = shared?.let { LegacyWriteMigration(database, stores, it, accounts) }
 
     /** The shared engine, after the account's unsent UT changes have been handed to it (once); null on the old path. */
     private fun engine(account: AccountId): UtSharedSync? = shared?.also { migration?.migrate(account) }

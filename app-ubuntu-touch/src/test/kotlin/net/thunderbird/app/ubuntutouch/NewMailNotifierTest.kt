@@ -251,11 +251,29 @@ class NewMailNotifierTest {
         }
     }
 
-    private fun storageWithInbox(validity: Long?): DemoBackendStorage = DemoBackendStorage().also {
-        val inbox = DemoBackendFolder("INBOX", FolderType.INBOX)
-        validity?.let { v -> inbox.setFolderExtraNumber("imapUidValidity", v) }
-        it.folders["INBOX"] = inbox
+    @get:org.junit.Rule val storeFolder = org.junit.rules.TemporaryFolder()
+    private val storeRoot by lazy { storeFolder.newFolder("stores").toPath() }
+    private val stores by lazy {
+        UtMessageStoreProvider(
+            storeRoot,
+            net.thunderbird.components.core.logging.DefaultLogger(
+                object : net.thunderbird.components.core.logging.LogSink {
+                    override val level = net.thunderbird.components.core.logging.LogLevel.VERBOSE
+                    override fun log(event: net.thunderbird.components.core.logging.LogEvent) = Unit
+                },
+            ),
+        )
     }
+
+    /** Thunderbird's own backend storage over a real store, as the sync engine writes through it. */
+    private fun storageWithInbox(validity: Long?): com.fsck.k9.backend.api.BackendStorage = emptyStorage().also {
+        it.createFolderUpdater().use { updater ->
+            updater.createFolders(listOf(com.fsck.k9.backend.api.FolderInfo("INBOX", "INBOX", FolderType.INBOX)))
+        }
+        validity?.let { v -> it.getFolder("INBOX").setFolderExtraNumber("imapUidValidity", v) }
+    }
+
+    private fun emptyStorage() = stores.backendStorage(AccountIdFactory.create())
 
     @Test
     fun baselineIsKeptWhileUidValidityIsUnchanged() {
@@ -295,7 +313,7 @@ class NewMailNotifierTest {
 
     @Test
     fun baselineOfAFolderNotStoredYetIsNotEstablished() {
-        val baseline = StoredFolderBaseline(DemoBackendStorage())
+        val baseline = StoredFolderBaseline(emptyStorage())
         assertThat(baseline.isEstablished("INBOX")).isFalse()
         assertThat(baseline.isCurrent("INBOX")).isTrue()
     }

@@ -20,6 +20,7 @@ import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.power.PowerManager
 import com.fsck.k9.mail.power.WakeLock
+import com.fsck.k9.mail.ssl.PlainSocketFactory
 import com.fsck.k9.mail.ssl.TrustedSocketFactory
 import com.fsck.k9.mail.store.imap.DefaultImapStoreFactory
 import com.fsck.k9.mail.store.imap.IdleRefreshManager
@@ -339,10 +340,15 @@ internal class ActiveOperation(val sockets: CancellableSocketFactory, val resour
 internal class OperationSockets(
     private val connections: UtEngineConnections,
     private val id: AccountId,
-) : TrustedSocketFactory {
+) : TrustedSocketFactory, PlainSocketFactory {
+    private fun active() = connections.active[id]?.sockets ?: throw java.io.IOException("No mail operation in progress")
+
+    // STARTTLS connects in the clear first; that socket must be the operation's too, or closing it cannot interrupt a
+    // server that never answers.
+    override fun createPlainSocket(): java.net.Socket = active().createPlainSocket()
+
     override fun createSocket(socket: java.net.Socket?, host: String, port: Int, clientCertificateAlias: String?) =
-        (connections.active[id]?.sockets ?: throw java.io.IOException("No mail operation in progress"))
-            .createSocket(socket, host, port, clientCertificateAlias)
+        active().createSocket(socket, host, port, clientCertificateAlias)
 }
 
 /**

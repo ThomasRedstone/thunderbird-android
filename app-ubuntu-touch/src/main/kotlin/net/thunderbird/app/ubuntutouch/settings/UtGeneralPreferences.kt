@@ -16,10 +16,10 @@ import net.thunderbird.core.preference.notification.NOTIFICATION_PREFERENCE_DEFA
  * App wide settings of the Ubuntu Touch client, kept in one small private `key=value` file.
  *
  * Only values the client really applies are stored, each as Thunderbird's own type: [AppTheme], the message list
- * options [UiDensity] and [MessageListDateTimeFormat], and the notification privacy
- * [LockScreenNotificationVisibility] with Thunderbird's default (account name and count only). Unknown or invalid
- * lines read as defaults, and keys this version does not know are kept when writing. It also holds the choice of sync
- * engine ([sharedSync], on by default), which Main reads once at start.
+ * options [UiDensity] and [MessageListDateTimeFormat], the drawer options ([UtDrawerSettings]), and the notification
+ * privacy [LockScreenNotificationVisibility] with Thunderbird's default (account name and count only). Unknown or
+ * invalid lines read as defaults, and keys this version does not know are kept when writing. It also holds the choice
+ * of sync engine ([sharedSync], on by default), which Main reads once at start.
  */
 internal class UtGeneralPreferences(private val path: Path) {
     private val values = readValues()
@@ -32,6 +32,7 @@ internal class UtGeneralPreferences(private val path: Path) {
         AppTheme.entries.firstOrNull { it.name == values[THEME_KEY] } ?: AppTheme.FOLLOW_SYSTEM,
     )
     private val mutableMessageList = MutableStateFlow(readMessageList())
+    private val mutableDrawer = MutableStateFlow(readDrawer())
     private val mutableLockScreen = MutableStateFlow(
         LockScreenNotificationVisibility.entries.firstOrNull { it.name == values[LOCK_SCREEN_KEY] }
             ?: NOTIFICATION_PREFERENCE_DEFAULT_LOCK_SCREEN_NOTIFICATION_VISIBILITY,
@@ -42,6 +43,9 @@ internal class UtGeneralPreferences(private val path: Path) {
     /** Sync through Thunderbird's engine; false keeps the older UT session sync. Applies after a restart. */
     val sharedSync: StateFlow<Boolean> = mutableSharedSync
     val messageList: StateFlow<UtMessageListSettings> = mutableMessageList
+
+    /** The navigation drawer options: unified inbox, starred counts and expanded folders. */
+    val drawer: StateFlow<UtDrawerSettings> = mutableDrawer
 
     /** What new-mail notifications may show on the lock screen. */
     val lockScreenNotificationVisibility: StateFlow<LockScreenNotificationVisibility> = mutableLockScreen
@@ -72,6 +76,18 @@ internal class UtGeneralPreferences(private val path: Path) {
             ),
         )
         mutableMessageList.value = value
+    }
+
+    @Synchronized
+    fun setDrawer(value: UtDrawerSettings) {
+        write(
+            mapOf(
+                SHOW_UNIFIED_INBOX_KEY to value.showUnifiedInbox.toString(),
+                SHOW_STARRED_COUNT_KEY to value.showStarredCount.toString(),
+                DRAWER_EXPAND_ALL_FOLDER_KEY to value.expandAllFolders.toString(),
+            ),
+        )
+        mutableDrawer.value = value
     }
 
     @Synchronized
@@ -136,6 +152,16 @@ internal class UtGeneralPreferences(private val path: Path) {
         )
     }
 
+    private fun readDrawer(): UtDrawerSettings {
+        val defaults = UtDrawerSettings()
+        return UtDrawerSettings(
+            showUnifiedInbox = values[SHOW_UNIFIED_INBOX_KEY]?.toBooleanStrictOrNull() ?: defaults.showUnifiedInbox,
+            showStarredCount = values[SHOW_STARRED_COUNT_KEY]?.toBooleanStrictOrNull() ?: defaults.showStarredCount,
+            expandAllFolders = values[DRAWER_EXPAND_ALL_FOLDER_KEY]?.toBooleanStrictOrNull()
+                ?: defaults.expandAllFolders,
+        )
+    }
+
     private fun readValues(): MutableMap<String, String> {
         val text = try {
             Files.readString(path)
@@ -178,5 +204,8 @@ internal class UtGeneralPreferences(private val path: Path) {
         const val CONFIRM_SPAM_KEY = "confirmSpam"
         const val CONFIRM_MARK_ALL_READ_KEY = "confirmMarkAllRead"
         const val SHARED_SYNC_KEY = "sharedSync"
+        const val SHOW_UNIFIED_INBOX_KEY = "showUnifiedInbox"
+        const val SHOW_STARRED_COUNT_KEY = "showStarredCount"
+        const val DRAWER_EXPAND_ALL_FOLDER_KEY = "drawerExpandAllFolder"
     }
 }

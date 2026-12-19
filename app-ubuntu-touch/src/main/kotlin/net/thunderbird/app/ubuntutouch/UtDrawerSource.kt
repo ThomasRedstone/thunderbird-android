@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import net.thunderbird.app.ubuntutouch.settings.UtDrawerSettings
+import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.UnifiedAccountId
@@ -36,7 +38,10 @@ import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.UnifiedD
  * Folder ids are IMAP paths here, so each one gets a stable numeric id for the drawer's lifetime.
  */
 @Suppress("TooManyFunctions") // Implements the drawer's use cases as one source over the same state.
-internal class UtDrawerSource(private val counts: DrawerFolderCounts? = null) :
+internal class UtDrawerSource(
+    private val preferences: UtGeneralPreferences? = null,
+    private val counts: DrawerFolderCounts? = null,
+) :
     UseCase.GetDisplayAccounts,
     UseCase.GetDisplayFoldersForAccount,
     UseCase.SyncAllAccounts,
@@ -45,6 +50,8 @@ internal class UtDrawerSource(private val counts: DrawerFolderCounts? = null) :
 
     private val accounts = MutableStateFlow<List<UtMailAccount>>(emptyList())
     private val folders = MutableStateFlow<Map<AccountId, List<DrawerFolderCount>>>(emptyMap())
+
+    // Without stored preferences (tests, previews) the config lives here, as it did before the settings were wired.
     private val config = MutableStateFlow(
         DrawerConfig(showUnifiedFolders = true, showStarredCount = false, expandAllFolder = true),
     )
@@ -65,7 +72,8 @@ internal class UtDrawerSource(private val counts: DrawerFolderCounts? = null) :
             val rank = stored.withIndex().associate { (index, it) -> it.folder.id to index }
             val hidden = stored.filter { it.hidden }.map { it.folder.id }.toSet()
             val ordered = state.folders.filter { it.id !in hidden }.sortedBy { rank[it.id] ?: Int.MAX_VALUE }
-            mapOf(id to ordered.map { DrawerFolderCount(it, unread[it.id] ?: 0) })
+            val starred = stored.associate { it.folder.id to it.starred }
+            mapOf(id to ordered.map { DrawerFolderCount(it, unread[it.id] ?: 0, starred = starred[it.id] ?: 0) })
         }.orEmpty()
         folders.value = folders.value + shown.filterValues { it.isNotEmpty() } + open.filterValues { it.isNotEmpty() }
         accounts.value = state.accounts
@@ -91,13 +99,17 @@ internal class UtDrawerSource(private val counts: DrawerFolderCounts? = null) :
                 avatar = Avatar.Monogram(account.id, account.displayName.take(1).uppercase()),
                 hasAutoExpandFolder = true,
                 unreadMessageCount = all[account.id].orEmpty().sumOf { it.unread },
-                starredMessageCount = 0,
+                starredMessageCount = all[account.id].orEmpty().sumOf { it.starred },
                 hasError = false,
             )
         }
         if (showUnifiedAccount && unifiedInboxAvailable(list.size)) {
             val unread = list.sumOf { unreadInInbox(all[it.id]) }
-            listOf(UnifiedDisplayAccount(unreadMessageCount = unread, starredMessageCount = 0, hasError = false)) + mail
+            val starred = list.sumOf { starredInInbox(all[it.id]) }
+            listOf(
+                UnifiedDisplayAccount(unreadMessageCount = unread, starredMessageCount = starred, hasError = false),
+            ) +
+                mail
         } else {
             mail
         }
@@ -106,28 +118,44 @@ internal class UtDrawerSource(private val counts: DrawerFolderCounts? = null) :
     override fun invoke(accountId: AccountId): Flow<List<DisplayFolder>> = if (accountId == UnifiedAccountId) {
         combine(accounts, folders) { list, all ->
             val unread = list.sumOf { unreadInInbox(all[it.id]) }
-            listOf<DisplayFolder>(UnifiedDisplayFolder(FolderRole.INBOX, unread, starredMessageCount = 0))
+            val starred = list.sumOf { starredInInbox(all[it.id]) }
+            listOf<DisplayFolder>(UnifiedDisplayFolder(FolderRole.INBOX, unread, starredMessageCount = starred))
         }
     } else {
-        folders.map { all -> all[accountId].orEmpty().map { it.folder.toDisplayFolder(accountId, it.unread) } }
+        folders.map { all ->
+            all[accountId].orEmpty().map { it.folder.toDisplayFolder(accountId, it.unread, it.starred) }
+        }
     }
 
     private fun unreadInInbox(counts: List<DrawerFolderCount>?): Int =
         counts.orEmpty().filter { it.folder.id.equals(INBOX, ignoreCase = true) }.sumOf { it.unread }
 
+    private fun starredInInbox(counts: List<DrawerFolderCount>?): Int =
+        counts.orEmpty().filter { it.folder.id.equals(INBOX, ignoreCase = true) }.sumOf { it.starred }
+
     override fun invoke(): Flow<Result<Unit>> = flowOf(Result.success(syncRequests.tryEmit(null).let { }))
 
-    override fun loadDrawerConfigFlow(): Flow<DrawerConfig> = config
+    override fun loadDrawerConfigFlow(): Flow<DrawerConfig> = preferences?.drawer?.map { it.toConfig() } ?: config
 
     override fun writeDrawerConfig(drawerConfig: DrawerConfig) {
-        config.value = drawerConfig
+        if (preferences != null) {
+            preferences.setDrawer(
+                UtDrawerSettings(
+                    showUnifiedInbox = drawerConfig.showUnifiedFolders,
+                    showStarredCount = drawerConfig.showStarredCount,
+                    expandAllFolders = drawerConfig.expandAllFolder,
+                ),
+            )
+        } else {
+            config.value = drawerConfig
+        }
     }
 
     /** Backs [UseCase.SyncAccount], whose signature clashes with [UseCase.GetDisplayFoldersForAccount]. */
     fun syncAccount(accountId: AccountId): Flow<Result<Unit>> =
         flowOf(Result.success(syncRequests.tryEmit(accountId).let { }))
 
-    private fun MailFolder.toDisplayFolder(accountId: AccountId, unread: Int): DisplayFolder {
+    private fun MailFolder.toDisplayFolder(accountId: AccountId, unread: Int, starred: Int): DisplayFolder {
         val inbox = id.equals(INBOX, ignoreCase = true)
         return MailDisplayFolder(
             accountId = accountId,
@@ -139,7 +167,7 @@ internal class UtDrawerSource(private val counts: DrawerFolderCounts? = null) :
             ),
             isInTopGroup = inbox,
             unreadMessageCount = unread,
-            starredMessageCount = 0,
+            starredMessageCount = starred,
             pathDelimiter = "/",
         )
     }
@@ -147,6 +175,12 @@ internal class UtDrawerSource(private val counts: DrawerFolderCounts? = null) :
     @Synchronized
     private fun numericId(accountId: AccountId, folderId: String): Long =
         numericIds.getOrPut(accountId to folderId) { numericIds.size + 1L }
+
+    private fun UtDrawerSettings.toConfig() = DrawerConfig(
+        showUnifiedFolders = showUnifiedInbox,
+        showStarredCount = showStarredCount,
+        expandAllFolder = expandAllFolders,
+    )
 
     private companion object {
         const val INBOX = "INBOX"

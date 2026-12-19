@@ -11,14 +11,23 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import net.thunderbird.app.ubuntutouch.settings.UtDrawerSettings
+import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.account.UnifiedAccountId
 import net.thunderbird.feature.mail.folder.FolderType
+import net.thunderbird.feature.navigation.drawer.api.NavigationDrawerExternalContract.DrawerConfig
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisplayAccount
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisplayFolder
+import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.UnifiedDisplayFolder
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class UtDrawerSourceTest {
+    @get:Rule val directory = TemporaryFolder()
+
     private val server = ServerSettings(
         "imap",
         "imap.example.invalid",
@@ -120,6 +129,42 @@ class UtDrawerSourceTest {
 
         val open = source(account.id).first().map { it as MailDisplayFolder }
         assertThat(open.map { it.folder.name }).containsExactly("Inbox")
+    }
+
+    @Test
+    fun `starred counts reach the folder, account and unified rows`() = runTest {
+        val other = account.copy(id = AccountIdFactory.create(), displayName = "other")
+        val cache = mapOf(
+            account.id to listOf(DrawerFolderCount(inbox, 3, starred = 2), DrawerFolderCount(archive, 1, starred = 4)),
+            other.id to listOf(DrawerFolderCount(inbox, 5, starred = 7)),
+        )
+        val source = UtDrawerSource { cache[it].orEmpty() }
+        source.publish(LiveMailState(listOf(account, other), account.id, listOf(inbox)))
+
+        val folders = source(account.id).first().map { it as MailDisplayFolder }
+        assertThat(folders.map { it.folder.name to it.starredMessageCount }).containsExactly("Inbox" to 2)
+        val accounts = source(showUnifiedAccount = true).first()
+        assertThat(accounts.map { it.starredMessageCount }).containsExactly(9, 2, 7)
+        val unified = source(UnifiedAccountId).first().single() as UnifiedDisplayFolder
+        assertThat(unified.starredMessageCount).isEqualTo(9)
+    }
+
+    @Test
+    fun `the drawer config follows the stored settings`() = runTest {
+        val path = directory.root.toPath().resolve("general-settings")
+        val preferences = UtGeneralPreferences(path)
+        val source = UtDrawerSource(preferences = preferences)
+        assertThat(source.loadDrawerConfigFlow().first())
+            .isEqualTo(DrawerConfig(showUnifiedFolders = true, showStarredCount = false, expandAllFolder = false))
+
+        source.writeDrawerConfig(
+            DrawerConfig(showUnifiedFolders = false, showStarredCount = true, expandAllFolder = true),
+        )
+
+        assertThat(preferences.drawer.value).isEqualTo(UtDrawerSettings(false, true, true))
+        assertThat(source.loadDrawerConfigFlow().first())
+            .isEqualTo(DrawerConfig(showUnifiedFolders = false, showStarredCount = true, expandAllFolder = true))
+        assertThat(UtGeneralPreferences(path).drawer.value).isEqualTo(UtDrawerSettings(false, true, true))
     }
 
     @Test

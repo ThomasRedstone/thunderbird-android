@@ -15,20 +15,26 @@ import com.fsck.k9.mail.ServerSettings
 import java.io.File
 import java.util.UUID
 import javax.imageio.ImageIO
+import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
 import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.theme.thunderbird.ThunderbirdBoltTheme
 import net.thunderbird.components.ui.testing.ComposeUiTestHarness
+import net.thunderbird.components.ui.testing.ComposeUiTestScope
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.koin.core.context.loadKoinModules
 import org.koin.dsl.module
 
 class MailNavigationDrawerTest : ComposeUiTestHarness() {
     @get:Rule
     val koin = DrawerKoinRule()
+
+    @get:Rule
+    val directory = TemporaryFolder()
 
     @Test
     fun `Thunderbird drawer opens a folder from the selected cached account`() = runComposeTest {
@@ -75,7 +81,7 @@ class MailNavigationDrawerTest : ComposeUiTestHarness() {
                 emptyList()
             }
         }
-        loadKoinModules(module { single { UtDrawerSource(counts) } })
+        loadKoinModules(module { single { UtDrawerSource(counts = counts) } })
         val events = mutableListOf<LiveMailEvent>()
 
         setContent {
@@ -92,6 +98,48 @@ class MailNavigationDrawerTest : ComposeUiTestHarness() {
         waitForIdle()
 
         assertThat(events.last()).isEqualTo(LiveMailEvent.OpenAccount(account.id, folder = folder))
+    }
+
+    @Test
+    fun `starred counts show in the drawer while the setting is on`() = runComposeTest {
+        openDrawer(showStarredCount = true)
+
+        onNodeWithText("7").assertExists()
+    }
+
+    @Test
+    fun `starred counts stay out of the drawer while the setting is off`() = runComposeTest {
+        openDrawer(showStarredCount = false)
+
+        onNodeWithText("7").assertDoesNotExist()
+    }
+
+    private fun ComposeUiTestScope.openDrawer(showStarredCount: Boolean) {
+        val account = fixtureAccount()
+        val inbox = MailFolder("INBOX", "Inbox")
+        val archive = MailFolder("Archive", "Archive")
+        // Two folders so the account row (7 + 5 = 12) never repeats a folder count.
+        val counts = DrawerFolderCounts { id ->
+            if (id == account.id) {
+                listOf(DrawerFolderCount(inbox, unread = 0, starred = 7), DrawerFolderCount(archive, 0, starred = 5))
+            } else {
+                emptyList()
+            }
+        }
+        val preferences = UtGeneralPreferences(directory.root.toPath().resolve("general-settings"))
+        preferences.setDrawer(preferences.drawer.value.copy(showStarredCount = showStarredCount))
+        loadKoinModules(module { single { UtDrawerSource(preferences, counts) } })
+        setContent {
+            ThunderbirdBoltTheme {
+                MailNavigationDrawer(
+                    LiveMailState(listOf(account), account.id, listOf(inbox, archive)),
+                    {},
+                    {},
+                ) { open -> ButtonText("Menu", open) }
+            }
+        }
+        onNodeWithText("Menu").performClick()
+        waitForIdle()
     }
 
     private fun fixtureAccount(): UtMailAccount {

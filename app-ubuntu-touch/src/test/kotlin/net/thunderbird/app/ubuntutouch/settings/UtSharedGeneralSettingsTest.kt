@@ -74,7 +74,9 @@ class UtSharedGeneralSettingsTest {
         assertThat(ids).contains(GeneralSettingKeys.MESSAGE_LIST_SHOW_CORRESPONDENT_NAMES)
         assertThat(ids).contains(GeneralSettingKeys.MESSAGE_LIST_BACKGROUND_AS_UNREAD_INDICATOR)
         assertThat(ids).doesNotContain(GeneralSettingKeys.MESSAGE_LIST_SHOW_CONTACT_PICTURE)
-        assertThat(ids).doesNotContain(GeneralSettingKeys.SHOW_STARRED_COUNT)
+        assertThat(ids).contains(GeneralSettingKeys.SHOW_STARRED_COUNT)
+        assertThat(ids).contains(GeneralSettingKeys.SHOW_UNIFIED_INBOX)
+        assertThat(ids).contains(GeneralSettingKeys.DRAWER_EXPAND_ALL_FOLDER)
         assertThat(ids).contains("confirm_actions/delete_starred")
         assertThat(ids).contains(GeneralSettingKeys.MESSAGE_VIEW_FIXED_WIDTH_FONT)
         // The Qt viewer has no overview mode, so auto-fit width is not offered.
@@ -115,6 +117,29 @@ class UtSharedGeneralSettingsTest {
         assertThat(reopened.messageList.value.confirmDeleteStarred).isFalse()
         assertThat(reopened.messageList.value.confirmSpam).isTrue()
         assertThat(reopened.messageList.value.confirmMarkAllRead).isFalse()
+    }
+
+    @Test
+    fun `the drawer options default as described and are stored under Thunderbird's keys`() {
+        val preferences = UtGeneralPreferences(path)
+        assertThat(preferences.drawer.value).isEqualTo(UtDrawerSettings(true, false, false))
+        val definitions = definitions(preferences)
+        fun toggle(id: String) {
+            val row = preferences.rows().first { it.id == id } as SettingValue.Switch
+            assertThat(definitions.apply(row.copy(value = !row.value))).isTrue()
+        }
+
+        toggle(GeneralSettingKeys.SHOW_STARRED_COUNT)
+        toggle(GeneralSettingKeys.SHOW_UNIFIED_INBOX)
+        toggle(GeneralSettingKeys.DRAWER_EXPAND_ALL_FOLDER)
+
+        val text = Files.readString(path)
+        assertThat(text).contains("showStarredCount=true")
+        assertThat(text).contains("showUnifiedInbox=false")
+        assertThat(text).contains("drawerExpandAllFolder=true")
+        assertThat(UtGeneralPreferences(path).drawer.value).isEqualTo(UtDrawerSettings(false, true, true))
+        // The message list options are untouched.
+        assertThat(UtGeneralPreferences(path).messageList.value).isEqualTo(UtMessageListSettings())
     }
 
     @Test

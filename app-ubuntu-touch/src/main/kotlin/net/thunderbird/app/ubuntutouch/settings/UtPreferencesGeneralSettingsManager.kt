@@ -40,12 +40,14 @@ internal class UtPreferencesGeneralSettingsManager(
         preferences.theme.value,
         preferences.messageList.value,
         preferences.lockScreenNotificationVisibility.value,
+        preferences.drawer.value,
     )
 
     override fun getConfigFlow(): Flow<GeneralSettings> = combine(
         preferences.theme,
         preferences.messageList,
         preferences.lockScreenNotificationVisibility,
+        preferences.drawer,
         ::build,
     )
 
@@ -72,6 +74,12 @@ internal class UtPreferencesGeneralSettingsManager(
             confirmMarkAllRead = interaction.isConfirmMarkAllRead,
         )
         if (messageList != preferences.messageList.value) preferences.setMessageList(messageList)
+        val drawer = UtDrawerSettings(
+            showUnifiedInbox = inbox.isShowUnifiedInbox,
+            showStarredCount = inbox.isShowStarredCount,
+            expandAllFolders = config.display.visualSettings.drawerExpandAllFolder,
+        )
+        if (drawer != preferences.drawer.value) preferences.setDrawer(drawer)
         val lockScreen = config.notification.lockScreenNotificationVisibility
         if (lockScreen != preferences.lockScreenNotificationVisibility.value) {
             preferences.setLockScreenNotificationVisibility(lockScreen)
@@ -82,17 +90,21 @@ internal class UtPreferencesGeneralSettingsManager(
         theme: AppTheme,
         messageList: UtMessageListSettings,
         lockScreen: LockScreenNotificationVisibility,
+        drawer: UtDrawerSettings,
     ) = GeneralSettings(
         platformConfigProvider = UtPlatformConfigProvider,
         notification = NotificationPreference(lockScreenNotificationVisibility = lockScreen),
         display = DisplaySettings(
             coreSettings = DisplayCoreSettings(appTheme = theme),
             inboxSettings = DisplayInboxSettings(
+                isShowUnifiedInbox = drawer.showUnifiedInbox,
+                isShowStarredCount = drawer.showStarredCount,
                 isShowMessageListStars = messageList.showStars,
                 isMessageListSenderAboveSubject = messageList.senderAboveSubject,
                 isThreadedViewEnabled = messageList.groupConversations,
             ),
             visualSettings = DisplayVisualSettings(
+                drawerExpandAllFolder = drawer.expandAllFolders,
                 isUseMessageViewFixedWidthFont = messageList.fixedWidthFont,
                 messageListSettings = DisplayMessageListSettings(
                     uiDensity = messageList.density,
@@ -114,11 +126,11 @@ internal class UtPreferencesGeneralSettingsManager(
 /**
  * The general settings the Ubuntu Touch file stores, so the ones [UtPreferencesGeneralSettingsManager] can honour:
  * theme, message list density, date format, preview lines, stars, correspondent names, sender above subject,
- * the unread background, conversation grouping, the delete, spam and mark all read confirmations and the fixed-width
- * message font. Auto-fit width stays out: the Qt web viewer has no overview mode. The lock screen row is a Thunderbird
- * setting too, but it keeps its own Ubuntu Touch wording and sits in the Ubuntu Touch section. Everything else in
- * Thunderbird's general settings is left out; the list is in
- * docs/engineering/ubuntu-touch-settings-port-plan.md.
+ * the unread background, conversation grouping, the drawer options (unified inbox, starred counts, expanded folders),
+ * the delete, spam and mark all read confirmations and the fixed-width message font. Auto-fit width stays out:
+ * the Qt web viewer has no overview mode. The lock screen row is a Thunderbird setting too, but it keeps its own
+ * Ubuntu Touch wording and sits in the Ubuntu Touch section. Everything else in Thunderbird's general settings is left
+ * out; the list is in docs/engineering/ubuntu-touch-settings-port-plan.md.
  */
 internal val UT_GENERAL_SETTING_KEYS: Set<String> = setOf(
     GeneralSettingKeys.THEME,
@@ -130,6 +142,9 @@ internal val UT_GENERAL_SETTING_KEYS: Set<String> = setOf(
     GeneralSettingKeys.MESSAGE_LIST_BACKGROUND_AS_UNREAD_INDICATOR,
     GeneralSettingKeys.MESSAGE_LIST_SENDER_ABOVE_SUBJECT,
     GeneralSettingKeys.THREADED_VIEW,
+    GeneralSettingKeys.DRAWER_EXPAND_ALL_FOLDER,
+    GeneralSettingKeys.SHOW_UNIFIED_INBOX,
+    GeneralSettingKeys.SHOW_STARRED_COUNT,
     GeneralSettingKeys.MESSAGE_VIEW_FIXED_WIDTH_FONT,
     confirmActionKey(GeneralSettingKeys.ConfirmAction.DELETE),
     confirmActionKey(GeneralSettingKeys.ConfirmAction.DELETE_STARRED),

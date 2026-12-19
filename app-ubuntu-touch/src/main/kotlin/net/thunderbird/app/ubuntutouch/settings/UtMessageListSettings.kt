@@ -1,6 +1,8 @@
 package net.thunderbird.app.ubuntutouch.settings
 
+import net.thunderbird.core.preference.display.inboxSettings.DISPLAY_SETTINGS_DEFAULT_IS_SHOW_STAR_COUNT
 import net.thunderbird.core.preference.display.inboxSettings.DISPLAY_SETTINGS_DEFAULT_IS_THREAD_VIEW_ENABLED
+import net.thunderbird.core.preference.display.visualSettings.DISPLAY_SETTINGS_DEFAULT_DRAWER_EXPAND_ALL_FOLDER
 import net.thunderbird.core.preference.display.visualSettings.DISPLAY_SETTINGS_DEFAULT_IS_USE_MESSAGE_VIEW_FIXED_WIDTH_FONT
 import net.thunderbird.core.preference.display.visualSettings.message.list.MESSAGE_LIST_SETTINGS_DEFAULT_IS_SHOW_CORRESPONDENT_NAMES
 import net.thunderbird.core.preference.display.visualSettings.message.list.MESSAGE_LIST_SETTINGS_DEFAULT_IS_USE_BACKGROUND_AS_INDICATOR
@@ -45,4 +47,16 @@ internal fun UtMessageListSettings.toInteractionSettings() = InteractionSettings
     isConfirmDeleteStarred = confirmDeleteStarred,
     isConfirmSpam = confirmSpam,
     isConfirmMarkAllRead = confirmMarkAllRead,
+)
+
+/**
+ * The navigation drawer options of Thunderbird's display settings, stored under its own keys (`showUnifiedInbox`,
+ * `showStarredCount`, `drawerExpandAllFolder`). Starred counts and expanded folders default as Thunderbird does. The
+ * unified inbox defaults to on: Thunderbird's `UnifiedInboxConfigurator` turns it on once there are two accounts, and
+ * this client has no configurator, so the drawer offers it from two accounts unless the user switches it off.
+ */
+internal data class UtDrawerSettings(
+    val showUnifiedInbox: Boolean = true,
+    val showStarredCount: Boolean = DISPLAY_SETTINGS_DEFAULT_IS_SHOW_STAR_COUNT,
+    val expandAllFolders: Boolean = DISPLAY_SETTINGS_DEFAULT_DRAWER_EXPAND_ALL_FOLDER,
 )

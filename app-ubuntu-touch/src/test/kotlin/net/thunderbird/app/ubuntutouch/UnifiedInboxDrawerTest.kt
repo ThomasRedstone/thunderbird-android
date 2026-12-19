@@ -43,7 +43,7 @@ class UnifiedInboxDrawerTest : ComposeUiTestHarness() {
 
     @Test
     fun `two accounts get a unified account that sums the inbox unread counts`() = runTest {
-        val source = UtDrawerSource(counts)
+        val source = UtDrawerSource(counts = counts)
         source.publish(LiveMailState(listOf(first, second)))
 
         val accounts = source.invoke(showUnifiedAccount = true).first()
@@ -57,7 +57,7 @@ class UnifiedInboxDrawerTest : ComposeUiTestHarness() {
 
     @Test
     fun `a single account gets no unified account`() = runTest {
-        val source = UtDrawerSource(counts)
+        val source = UtDrawerSource(counts = counts)
         source.publish(LiveMailState(listOf(first)))
 
         assertThat(source.invoke(showUnifiedAccount = true).first()).hasSize(1)
@@ -65,7 +65,7 @@ class UnifiedInboxDrawerTest : ComposeUiTestHarness() {
 
     @Test
     fun `the setting can hide the unified account`() = runTest {
-        val source = UtDrawerSource(counts)
+        val source = UtDrawerSource(counts = counts)
         source.publish(LiveMailState(listOf(first, second)))
 
         assertThat(source.invoke(showUnifiedAccount = false).first()).hasSize(2)
@@ -73,7 +73,7 @@ class UnifiedInboxDrawerTest : ComposeUiTestHarness() {
 
     @Test
     fun `the unified account lists one unified inbox folder with the summed unread count`() = runTest {
-        val source = UtDrawerSource(counts)
+        val source = UtDrawerSource(counts = counts)
         source.publish(LiveMailState(listOf(first, second)))
 
         val folders: List<DisplayFolder> = source.invoke(UnifiedAccountId).first()
@@ -85,7 +85,7 @@ class UnifiedInboxDrawerTest : ComposeUiTestHarness() {
 
     @Test
     fun `picking the unified inbox in the drawer opens the unified list`() = runComposeTest {
-        loadKoinModules(module { single { UtDrawerSource(counts) } })
+        loadKoinModules(module { single { UtDrawerSource(counts = counts) } })
         val events = mutableListOf<LiveMailEvent>()
 
         setContent {

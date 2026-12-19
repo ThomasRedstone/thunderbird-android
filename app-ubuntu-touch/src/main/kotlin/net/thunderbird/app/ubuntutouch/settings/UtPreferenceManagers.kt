@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch.settings
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import net.thunderbird.core.preference.display.inboxSettings.DisplayInboxSettings
 import net.thunderbird.core.preference.display.inboxSettings.DisplayInboxSettingsPreferenceManager
@@ -67,8 +68,9 @@ internal class UtNotificationPreferenceManager(
 }
 
 /**
- * Thunderbird's inbox display manager over the same file: conversation grouping, stars and sender-above-subject are
- * stored (conversation grouping under Thunderbird's `isThreadedViewEnabled` key); the rest read as defaults.
+ * Thunderbird's inbox display manager over the same file: conversation grouping, stars, sender-above-subject and the
+ * drawer's unified inbox and starred count are stored (conversation grouping under Thunderbird's
+ * `isThreadedViewEnabled` key); the rest read as defaults.
  */
 internal class UtDisplayInboxSettingsPreferenceManager(
     private val preferences: UtGeneralPreferences,
@@ -81,16 +83,25 @@ internal class UtDisplayInboxSettingsPreferenceManager(
                 senderAboveSubject = config.isMessageListSenderAboveSubject,
             ),
         )
+        preferences.setDrawer(
+            preferences.drawer.value.copy(
+                showUnifiedInbox = config.isShowUnifiedInbox,
+                showStarredCount = config.isShowStarredCount,
+            ),
+        )
     }
 
-    override fun getConfig(): DisplayInboxSettings = preferences.messageList.value.toInbox()
+    override fun getConfig(): DisplayInboxSettings = toInbox(preferences.messageList.value, preferences.drawer.value)
 
-    override fun getConfigFlow(): Flow<DisplayInboxSettings> = preferences.messageList.map { it.toInbox() }
+    override fun getConfigFlow(): Flow<DisplayInboxSettings> =
+        combine(preferences.messageList, preferences.drawer, ::toInbox)
 
-    private fun UtMessageListSettings.toInbox() = DisplayInboxSettings(
-        isShowMessageListStars = showStars,
-        isMessageListSenderAboveSubject = senderAboveSubject,
-        isThreadedViewEnabled = groupConversations,
+    private fun toInbox(messageList: UtMessageListSettings, drawer: UtDrawerSettings) = DisplayInboxSettings(
+        isShowUnifiedInbox = drawer.showUnifiedInbox,
+        isShowStarredCount = drawer.showStarredCount,
+        isShowMessageListStars = messageList.showStars,
+        isMessageListSenderAboveSubject = messageList.senderAboveSubject,
+        isThreadedViewEnabled = messageList.groupConversations,
     )
 }
 

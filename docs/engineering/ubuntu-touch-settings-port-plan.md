@@ -103,6 +103,13 @@ correspondent names (off shows the bare address), sender above subject, the back
 for delete and delete starred. Kept as Ubuntu Touch rows in their own section: the lock screen visibility (Ubuntu Touch
 wording) and the sync engine choice (`sharedSync`, no Thunderbird equivalent).
 
+Drawer options, stored under Thunderbird's keys (`showUnifiedInbox`, `showStarredCount`, `drawerExpandAllFolder`) and
+read by `UtDrawerSource` as its `DrawerConfig`: show unified inbox, show starred count and expand all folders.
+Starred counts are the cached flagged messages per folder (deleted ones excluded), summed for the account and the
+unified inbox row. The unified inbox defaults to on, because Thunderbird's `UnifiedInboxConfigurator` turns it on at two
+accounts and this client has none; it still only appears from two accounts. Starred counts and expand all folders default
+as Thunderbird does (off).
+
 Migrated once on first read of the file: `density`, `dateFormat`, `senderAboveSubject` and `showStars` became
 `messageListDensity`, `messageListDateTimeFormat`, `messageListSenderAboveSubject` and `messageListStars`, which are
 Thunderbird's keys with the same meaning. A value already under the new key wins; the old key is dropped.
@@ -110,8 +117,6 @@ Thunderbird's keys with the same meaning. A value already under the new key wins
 ### Hidden because Ubuntu Touch cannot honour them yet
 
 - Animations (the UT shell has no animation switch to drive).
-- Expand folders, unified inbox, starred count: need the folder tree of the other settings slices. The drawer shows
-  unread counts only, so there is no starred count to switch on.
 - Contact name, contact picture, contact colour, colourize missing pictures: need a contact source; UT has no contact
   photos or names to show.
 - Message view: fixed-width font, auto-fit width, refile actions: owned by the reader port.

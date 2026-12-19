@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">全部标记为已读</string>
     <string name="ut_action_mark_read">标记为已读</string>
     <string name="ut_action_mark_unread">标记为未读</string>
+    <string name="ut_action_remote_search">在服务器上搜索邮件</string>
     <string name="ut_action_remove_account">移除账号</string>
     <string name="ut_action_remove_star">移除星标</string>
     <string name="ut_action_search">搜索</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">邮件计数和发件人</string>
     <string name="ut_lock_screen_title">锁屏通知</string>
     <string name="ut_notify_label">新邮件通知</string>
+    <string name="ut_notify_self_label">包含外发邮件</string>
+    <string name="ut_notify_self_summary">为我发送的邮件显示通知</string>
     <string name="ut_notify_summary">邮件到达时在状态栏显示通知</string>
+    <string name="ut_search_results">搜索结果</string>
+    <string name="ut_search_sending_query">正在将查询发送到服务器</string>
     <string name="ut_switch_off">关</string>
     <string name="ut_switch_on">开</string>
     <string name="ut_title_accounts">账号</string>

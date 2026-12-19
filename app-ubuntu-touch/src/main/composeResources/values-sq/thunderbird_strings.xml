@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Vëru Shenjë të Tërëvë Si të Lexuar</string>
     <string name="ut_action_mark_read">Vëri shenjë si të lexuar</string>
     <string name="ut_action_mark_unread">Vëri shenjë si të palexuar</string>
+    <string name="ut_action_remote_search">Kërko mesazhe në shërbyes</string>
     <string name="ut_action_remove_account">Hiqe llogarinë</string>
     <string name="ut_action_remove_star">Hiqi yll</string>
     <string name="ut_action_search">Kërko</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Numër mesazhesh dhe dërgues</string>
     <string name="ut_lock_screen_title">Njoftime Nën Ekran të Kyçur</string>
     <string name="ut_notify_label">Njoftime email-i të ri</string>
+    <string name="ut_notify_self_label">Përfshi email që dërgohet</string>
+    <string name="ut_notify_self_summary">Shfaq një njoftim për mesazhet që dërgoj</string>
     <string name="ut_notify_summary">Njofto në shtyllë gjendjeje, kur mbërrin postë</string>
+    <string name="ut_search_results">Përfundime kërkimi</string>
+    <string name="ut_search_sending_query">Po dërgohet kërkesa te shërbyesi</string>
     <string name="ut_switch_off">Off</string>
     <string name="ut_switch_on">On</string>
     <string name="ut_title_accounts">Llogari</string>

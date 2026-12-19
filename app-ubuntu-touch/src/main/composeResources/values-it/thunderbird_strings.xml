@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Segna tutti come letti</string>
     <string name="ut_action_mark_read">Letto</string>
     <string name="ut_action_mark_unread">Segna come da leggere</string>
+    <string name="ut_action_remote_search">Cerca messaggi sul server</string>
     <string name="ut_action_remove_account">Rimuovi account</string>
     <string name="ut_action_remove_star">Rimuovi stella</string>
     <string name="ut_action_search">Cerca</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Conteggio messaggi e mittenti</string>
     <string name="ut_lock_screen_title">Notifiche schermata di blocco</string>
     <string name="ut_notify_label">Notifiche nuovi messaggi</string>
+    <string name="ut_notify_self_label">Includi posta in uscita</string>
+    <string name="ut_notify_self_summary">Mostra notifica per i messaggi inviati</string>
     <string name="ut_notify_summary">Notifica nella barra di stato la ricezione di un nuovi messaggi</string>
+    <string name="ut_search_results">Risultati ricerca</string>
+    <string name="ut_search_sending_query">Invio richiesta al server</string>
     <string name="ut_switch_off">Spento</string>
     <string name="ut_switch_on">On</string>
     <string name="ut_title_accounts">Account</string>

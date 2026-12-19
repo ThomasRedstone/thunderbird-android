@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Oznacz wszystkie jako przeczytane</string>
     <string name="ut_action_mark_read">Oznacz jako przeczytane</string>
     <string name="ut_action_mark_unread">Oznacz jako nieprzeczytane</string>
+    <string name="ut_action_remote_search">Wyszukuj wiadomości na serwerze</string>
     <string name="ut_action_remove_account">Usuń konto</string>
     <string name="ut_action_remove_star">Usuń gwiazdkę</string>
     <string name="ut_action_search">Szukaj</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Nadawcy i liczba wiadomości</string>
     <string name="ut_lock_screen_title">Powiadomienia na ekranie blokady</string>
     <string name="ut_notify_label">Powiadomienia o nowej poczcie</string>
+    <string name="ut_notify_self_label">Uwzględnij pocztę wychodzącą</string>
+    <string name="ut_notify_self_summary">Pokaż powiadomienie dla wiadomości wysłanych przeze mnie</string>
     <string name="ut_notify_summary">Powiadomiaj na pasku stanu, gdy jest nowa wiadomość</string>
+    <string name="ut_search_results">Wyniki wyszukiwania</string>
+    <string name="ut_search_sending_query">Wysyłam żądanie do serwera</string>
     <string name="ut_switch_off">Wyłącz</string>
     <string name="ut_switch_on">Włącz</string>
     <string name="ut_title_accounts">Konta</string>

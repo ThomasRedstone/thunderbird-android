@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Označi vsa kot prebrana</string>
     <string name="ut_action_mark_read">Označi kot prebrano</string>
     <string name="ut_action_mark_unread">Označi kot neprebrano</string>
+    <string name="ut_action_remote_search">Poišči sporočila na strežniku</string>
     <string name="ut_action_remove_account">Odstrani račun</string>
     <string name="ut_action_remove_star">Odstrani zvezdico</string>
     <string name="ut_action_search">Poišči</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Število sporočil in pošiljateljev</string>
     <string name="ut_lock_screen_title">Obvestila zaklenjenega zaslona</string>
     <string name="ut_notify_label">Obvestila za prejem nove pošte</string>
+    <string name="ut_notify_self_label">Obveščaj ob pošiljanju sporočil</string>
+    <string name="ut_notify_self_summary">Pokaže obvestilo tudi za poslana sporočila</string>
     <string name="ut_notify_summary">Pokaže obvestilo v vrstici stanja ob prihodu novega sporočila</string>
+    <string name="ut_search_results">Rezultati iskanja</string>
+    <string name="ut_search_sending_query">Pošiljanje poizvedbe na strežnik</string>
     <string name="ut_switch_off">Izključi</string>
     <string name="ut_switch_on">Vključi</string>
     <string name="ut_title_accounts">Računi</string>

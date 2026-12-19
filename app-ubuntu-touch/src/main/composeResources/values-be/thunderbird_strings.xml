@@ -8,6 +8,7 @@
     <string name="ut_action_mark_all_read">Пазначыць усё прачытаным</string>
     <string name="ut_action_mark_read">Пазначыць прачытаным</string>
     <string name="ut_action_mark_unread">Пазначыць як нечытанае</string>
+    <string name="ut_action_remote_search">Пошук лістоў на серверы</string>
     <string name="ut_action_remove_account">Выдаліць акаўнт</string>
     <string name="ut_action_remove_star">Выдаліць адзнаку</string>
     <string name="ut_action_search">Пошук</string>
@@ -32,7 +33,11 @@
     <string name="ut_lock_screen_senders">Лічыльнік лістоў і адпраўнікі</string>
     <string name="ut_lock_screen_title">Апавяшчэнні на экране блакавання</string>
     <string name="ut_notify_label">Атрыманне пошты</string>
+    <string name="ut_notify_self_label">Адпраўленне пошты</string>
+    <string name="ut_notify_self_summary">Паказваць апавяшчэнні пры атрыманні пошты</string>
     <string name="ut_notify_summary">Паказваць на панэлі стану апавяшчэнні пра новую пошту</string>
+    <string name="ut_search_results">Вынікі пошуку</string>
+    <string name="ut_search_sending_query">Адпраўленне запытаў на сервер</string>
     <string name="ut_switch_off">Выкл</string>
     <string name="ut_switch_on">Укл</string>
     <string name="ut_title_accounts">Акаўнты</string>

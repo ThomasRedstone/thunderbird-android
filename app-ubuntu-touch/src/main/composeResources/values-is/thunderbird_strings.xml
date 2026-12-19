@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Merkja allt sem lesið</string>
     <string name="ut_action_mark_read">Merkja sem lesið</string>
     <string name="ut_action_mark_unread">Merkja sem ólesið</string>
+    <string name="ut_action_remote_search">Leita að skilaboðum á póstþjóni</string>
     <string name="ut_action_remove_account">Fjarlægja aðganginn</string>
     <string name="ut_action_remove_star">Fjarlægja stjörnu</string>
     <string name="ut_action_search">Leita</string>
@@ -35,7 +36,11 @@
     <string name="ut_lock_screen_senders">Fjöldi skilaboða og sendenda</string>
     <string name="ut_lock_screen_title">Tilkynningar á skjálæsingu</string>
     <string name="ut_notify_label">Tilkynningar um nýjan póst</string>
+    <string name="ut_notify_self_label">Hafa með útsendan póst</string>
+    <string name="ut_notify_self_summary">Birta tilkynningu fyrir skilaboð sem ég sendi</string>
     <string name="ut_notify_summary">Gefa merki á stöðustiku þegar nýr póstur berst</string>
+    <string name="ut_search_results">Leitarniðurstöður</string>
+    <string name="ut_search_sending_query">Sendi fyrirspurn á póstþjón</string>
     <string name="ut_switch_off">Slökkt</string>
     <string name="ut_switch_on">Kveikt</string>
     <string name="ut_title_accounts">Aðgangar</string>

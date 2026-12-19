@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Alle als gelesen markieren</string>
     <string name="ut_action_mark_read">Als gelesen markieren</string>
     <string name="ut_action_mark_unread">Als ungelesen markieren</string>
+    <string name="ut_action_remote_search">Nachrichten auf Server suchen</string>
     <string name="ut_action_remove_account">Konto entfernen</string>
     <string name="ut_action_remove_star">Als unwichtig markieren</string>
     <string name="ut_action_search">Suchen</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Nachrichtenanzahl und Absender</string>
     <string name="ut_lock_screen_title">Sperrbildschirm-Benachrichtigungen</string>
     <string name="ut_notify_label">Bei neuen Nachrichten</string>
+    <string name="ut_notify_self_label">Bei eigenen Nachrichten</string>
+    <string name="ut_notify_self_summary">Benachrichtigungen für Nachrichten, die eine deiner eigenen E-Mail-Adressen als Absender tragen</string>
     <string name="ut_notify_summary">Benachrichtigung in der Statuszeile anzeigen, wenn eine neue Nachricht empfangen wird</string>
+    <string name="ut_search_results">Suchergebnisse</string>
+    <string name="ut_search_sending_query">Anfrage an den Server senden</string>
     <string name="ut_switch_off">Aus</string>
     <string name="ut_switch_on">An</string>
     <string name="ut_title_accounts">Konten</string>

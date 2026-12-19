@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Tout marquer comme lu</string>
     <string name="ut_action_mark_read">Marquer comme lu</string>
     <string name="ut_action_mark_unread">Marquer comme non lu</string>
+    <string name="ut_action_remote_search">Chercher des courriels sur le serveur</string>
     <string name="ut_action_remove_account">Supprimer le compte</string>
     <string name="ut_action_remove_star">Supprimer l’étoile</string>
     <string name="ut_action_search">Chercher</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Nombre de courriels et expéditeurs</string>
     <string name="ut_lock_screen_title">Notifications sur l’écran verrouillé</string>
     <string name="ut_notify_label">Notifications de nouveaux courriels</string>
+    <string name="ut_notify_self_label">Courriels sortants</string>
+    <string name="ut_notify_self_summary">Afficher une notification pour les courriels que j’ai envoyés</string>
     <string name="ut_notify_summary">Notification dans la barre d’état dès réception de courriels</string>
+    <string name="ut_search_results">Résultats de la recherche</string>
+    <string name="ut_search_sending_query">Envoi de la requête au serveur</string>
     <string name="ut_switch_off">Désactiver</string>
     <string name="ut_switch_on">Activer</string>
     <string name="ut_title_accounts">Comptes</string>

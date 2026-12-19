@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">סמן הכל כנקרא</string>
     <string name="ut_action_mark_read">סמן כנקראה</string>
     <string name="ut_action_mark_unread">סמן כלא נקרא</string>
+    <string name="ut_action_remote_search">חפש הודעות בשרת</string>
     <string name="ut_action_remove_account">הסר חשבון</string>
     <string name="ut_action_remove_star">הסר כוכב</string>
     <string name="ut_action_search">חיפוש</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">כמות הודעות ושולחים</string>
     <string name="ut_lock_screen_title">התראות מסך נעילה</string>
     <string name="ut_notify_label">התראות על הודעה חדשה</string>
+    <string name="ut_notify_self_label">כלול את הדואר היוצא</string>
+    <string name="ut_notify_self_summary">הצג התראה להודעות ששלחתי</string>
     <string name="ut_notify_summary">נא הודע לי בשורת מצב כאשר מגיע דואר</string>
+    <string name="ut_search_results">תוצאות חיפוש</string>
+    <string name="ut_search_sending_query">שולח שאילתה לשרת</string>
     <string name="ut_switch_off">מכובה</string>
     <string name="ut_switch_on">מופעל</string>
     <string name="ut_title_accounts">חשבונות</string>

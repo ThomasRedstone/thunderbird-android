@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Σήμανση όλων ως αναγνωσμένων</string>
     <string name="ut_action_mark_read">Σήμανση ως αναγνωσμένο</string>
     <string name="ut_action_mark_unread">Σήμανση ως μη αναγνωσμένο</string>
+    <string name="ut_action_remote_search">Αναζήτηση μηνυμάτων στον διακομιστή</string>
     <string name="ut_action_remove_account">Διαγραφή λογαριασμού</string>
     <string name="ut_action_remove_star">Αφαίρεση αστεριού</string>
     <string name="ut_action_search">Αναζήτηση</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Αριθμός μηνυμάτων και αποστολείς</string>
     <string name="ut_lock_screen_title">Ειδοποιήσεις οθόνης κλειδώματος</string>
     <string name="ut_notify_label">Ειδοποιήσεις νέων μηνυμάτων</string>
+    <string name="ut_notify_self_label">Συμπερίληψη εξερχόμενου ταχυδρομείου</string>
+    <string name="ut_notify_self_summary">Προβολή ειδοποίησης για μηνύματα που απέστειλα</string>
     <string name="ut_notify_summary">Ειδοποίηση στη γραμμή κατάστασης όταν φτάνει νέο μήνυμα</string>
+    <string name="ut_search_results">Αποτελέσματα αναζήτησης</string>
+    <string name="ut_search_sending_query">Αποστολή αιτήματος στον διακομιστή</string>
     <string name="ut_switch_off">Ανενεργό</string>
     <string name="ut_switch_on">Ενεργό</string>
     <string name="ut_title_accounts">Λογαριασμοί</string>

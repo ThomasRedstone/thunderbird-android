@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Tandai Semua Sudah Dibaca</string>
     <string name="ut_action_mark_read">Tandai telah dibaca</string>
     <string name="ut_action_mark_unread">Tandai belum dibaca</string>
+    <string name="ut_action_remote_search">Cari pesan di server</string>
     <string name="ut_action_remove_account">Hapus akun</string>
     <string name="ut_action_remove_star">Hapus bintang</string>
     <string name="ut_action_search">Cari</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Jumlah pesan dan pengirim</string>
     <string name="ut_lock_screen_title">Notifikasi Layar Penguncian</string>
     <string name="ut_notify_label">Notifikasi surat baru</string>
+    <string name="ut_notify_self_label">Sertakan surat keluar</string>
+    <string name="ut_notify_self_summary">Tampilkan notifikasi untuk pesan yang saya kirim</string>
     <string name="ut_notify_summary">Beri tahu di bilah status saat ada surat masuk</string>
+    <string name="ut_search_results">Hasil pencarian</string>
+    <string name="ut_search_sending_query">Mengirim kueri ke server</string>
     <string name="ut_switch_off">Mati</string>
     <string name="ut_switch_on">Aktif</string>
     <string name="ut_title_accounts">Akun</string>

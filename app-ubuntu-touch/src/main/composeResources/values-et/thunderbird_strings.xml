@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Märgi kõik loetuks</string>
     <string name="ut_action_mark_read">Märgi loetuks</string>
     <string name="ut_action_mark_unread">Märgi mitteloetuks</string>
+    <string name="ut_action_remote_search">Otsi serveris olevate kirjade seast</string>
     <string name="ut_action_remove_account">Eemalda konto</string>
     <string name="ut_action_remove_star">Eemalda tärn</string>
     <string name="ut_action_search">Otsi</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Kirjade arv ja saatjad</string>
     <string name="ut_lock_screen_title">Lukustuskuva teatised</string>
     <string name="ut_notify_label">Uue sõnumi teated</string>
+    <string name="ut_notify_self_label">Kaasa väljuvad sõnumid</string>
+    <string name="ut_notify_self_summary">Näita teadet minu saadetud kirjade kohta</string>
     <string name="ut_notify_summary">Teata uue sõnumi saabumisest olekuribal</string>
+    <string name="ut_search_results">Otsingu tulemused</string>
+    <string name="ut_search_sending_query">Saadab serverile päringut</string>
     <string name="ut_switch_off">Välja</string>
     <string name="ut_switch_on">Sisse</string>
     <string name="ut_title_accounts">Kontod</string>

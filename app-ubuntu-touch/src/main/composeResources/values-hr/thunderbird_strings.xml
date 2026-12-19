@@ -7,6 +7,7 @@
     <string name="ut_action_empty_trash">Isprazni Smeće</string>
     <string name="ut_action_mark_all_read">Označi sve kao pročitane</string>
     <string name="ut_action_mark_unread">Označi nepročitanim</string>
+    <string name="ut_action_remote_search">Pretraži poruke na poslužitelju</string>
     <string name="ut_action_remove_account">Obriši račun</string>
     <string name="ut_action_remove_star">Ukloni zvjezdicu</string>
     <string name="ut_action_search">Pretraži</string>
@@ -31,7 +32,11 @@
     <string name="ut_lock_screen_senders">Broj poruka i pošiljatelja</string>
     <string name="ut_lock_screen_title">Obavijesti Zaključanog Zaslona</string>
     <string name="ut_notify_label">Nova obavijest pošte</string>
+    <string name="ut_notify_self_label">Uključi odlaznu poštu</string>
+    <string name="ut_notify_self_summary">Prikaži obavijest za poruke koje ja pošaljem</string>
     <string name="ut_notify_summary">Obavijesti me u traci stanja o pristigloj pošti</string>
+    <string name="ut_search_results">Rezultati pretraživanja</string>
+    <string name="ut_search_sending_query">Šaljem upit poslužitelju</string>
     <string name="ut_switch_off">Isključeno</string>
     <string name="ut_switch_on">Uključeno</string>
     <string name="ut_title_accounts">Računi</string>

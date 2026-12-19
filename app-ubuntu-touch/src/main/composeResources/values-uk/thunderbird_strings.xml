@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Позначити Всі Прочитаними</string>
     <string name="ut_action_mark_read">Позначити прочитаним</string>
     <string name="ut_action_mark_unread">Позначити як непрочитане</string>
+    <string name="ut_action_remote_search">Шукати повідомлення на сервері</string>
     <string name="ut_action_remove_account">Вилучити обліковий запис</string>
     <string name="ut_action_remove_star">Прибрати зірочку</string>
     <string name="ut_action_search">Пошук</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Кількість повідомлень і відправники</string>
     <string name="ut_lock_screen_title">Сповіщення на Заблокованому Екрані</string>
     <string name="ut_notify_label">Сповіщення нового листа</string>
+    <string name="ut_notify_self_label">Включити вихідні листи</string>
+    <string name="ut_notify_self_summary">Показувати сповіщення про надіслані мною повідомлення</string>
     <string name="ut_notify_summary">Сповіщати в рядку статусу коли приходять листи</string>
+    <string name="ut_search_results">Результати пошуку</string>
+    <string name="ut_search_sending_query">Надсилання запиту до сервера</string>
     <string name="ut_switch_off">Вимкнено</string>
     <string name="ut_switch_on">Увімкнено</string>
     <string name="ut_title_accounts">Облікові записи</string>

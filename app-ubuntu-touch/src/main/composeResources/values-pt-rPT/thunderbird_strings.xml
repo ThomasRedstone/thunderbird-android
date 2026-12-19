@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Marcar tudo como lido</string>
     <string name="ut_action_mark_read">Marcar como lido</string>
     <string name="ut_action_mark_unread">Marcar como não lido</string>
+    <string name="ut_action_remote_search">Pesquisar mensagens no servidor</string>
     <string name="ut_action_remove_account">Remover conta</string>
     <string name="ut_action_remove_star">Remover estrela</string>
     <string name="ut_action_search">Pesquisar</string>
@@ -35,7 +36,11 @@
     <string name="ut_lock_screen_senders">Número de mensagens e remetentes</string>
     <string name="ut_lock_screen_title">Notificações no ecrã de bloqueio</string>
     <string name="ut_notify_label">Notificação de novos emails</string>
+    <string name="ut_notify_self_label">Incluir email de saída</string>
+    <string name="ut_notify_self_summary">Mostrar uma notificação para as mensagens que envio</string>
     <string name="ut_notify_summary">Notificar na barra de estado na chegada de novos emails</string>
+    <string name="ut_search_results">Resultados da pesquisa</string>
+    <string name="ut_search_sending_query">A enviar consulta ao servidor</string>
     <string name="ut_switch_off">Desativado</string>
     <string name="ut_switch_on">Ativado</string>
     <string name="ut_title_accounts">Contas</string>

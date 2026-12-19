@@ -6,6 +6,7 @@
     <string name="ut_action_empty_trash">ചവറ്റുകുട്ട ശൂന്യമാക്കുക</string>
     <string name="ut_action_mark_all_read">എല്ലാത്തിലും വായന അടയാളപ്പെടുത്തുക</string>
     <string name="ut_action_mark_unread">വായിക്കാത്തതായി അടയാളപ്പെടുത്തുക</string>
+    <string name="ut_action_remote_search">സെർവറിൽ സന്ദേശങ്ങൾ തിരയുക</string>
     <string name="ut_action_remove_account">അക്കൗണ്ട് നീക്കംചെയ്യുക</string>
     <string name="ut_action_remove_star">നക്ഷത്രം കളയുക</string>
     <string name="ut_action_search">തിരയുക</string>
@@ -30,7 +31,11 @@
     <string name="ut_lock_screen_senders">സന്ദേശങ്ങളുടെ എണ്ണവും അയച്ചവരും</string>
     <string name="ut_lock_screen_title">ലോക്ക് സ്ക്രീൻ അറിയിപ്പുകൾ</string>
     <string name="ut_notify_label">പുതിയ മെയിൽ അറിയിപ്പുകൾ</string>
+    <string name="ut_notify_self_label">ഔട്ട്‌ഗോയിംഗ് മെയിൽ ഉൾപ്പെടുത്തുക</string>
+    <string name="ut_notify_self_summary">ഞാൻ അയച്ച സന്ദേശങ്ങൾക്കായി ഒരു അറിയിപ്പ് കാണിക്കുക</string>
     <string name="ut_notify_summary">മെയിൽ വരുമ്പോൾ സ്റ്റാറ്റസ് ബാറിൽ അറിയിക്കുക</string>
+    <string name="ut_search_results">ഫലങ്ങൾ തിരയുക</string>
+    <string name="ut_search_sending_query">സെർവറിലേക്ക് അന്വേഷണം അയയ്ക്കുന്നു</string>
     <string name="ut_switch_off">ഓഫ്</string>
     <string name="ut_switch_on">ഓൺ</string>
     <string name="ut_title_accounts">അക്കൗണ്ടുകൾ</string>

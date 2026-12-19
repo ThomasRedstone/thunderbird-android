@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Markatu denak irakurritako gisa</string>
     <string name="ut_action_mark_read">Markatu irakurritako gisa</string>
     <string name="ut_action_mark_unread">Markatu irakurri gabeko gisa</string>
+    <string name="ut_action_remote_search">Bilatu mezuak zerbitzarian</string>
     <string name="ut_action_remove_account">Kendu kontua</string>
     <string name="ut_action_remove_star">Kendu izarra</string>
     <string name="ut_action_search">Bilatu</string>
@@ -35,7 +36,11 @@
     <string name="ut_lock_screen_senders">Mezu kopurua eta bidaltzaileak</string>
     <string name="ut_lock_screen_title">Jakinarazpenak Blokeatutako Pantailan</string>
     <string name="ut_notify_label">Posta berrien jakinarazpenak</string>
+    <string name="ut_notify_self_label">Gehitu irteerako posta</string>
+    <string name="ut_notify_self_summary">Erakutsi jakinarazpen bat bidaltzen ditudan mezuetarako</string>
     <string name="ut_notify_summary">Jakinarazi egoera barran posta iristean</string>
+    <string name="ut_search_results">Bilaketaren emaitzak</string>
+    <string name="ut_search_sending_query">Kontsulta zerbitzarira bidaltzen</string>
     <string name="ut_switch_off">Itzali</string>
     <string name="ut_switch_on">Bai</string>
     <string name="ut_title_accounts">Kontuak</string>

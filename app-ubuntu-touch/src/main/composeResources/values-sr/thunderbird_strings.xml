@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Означи све као прочитано</string>
     <string name="ut_action_mark_read">Означи као прочитано</string>
     <string name="ut_action_mark_unread">Означи као непрочитано</string>
+    <string name="ut_action_remote_search">Претражи поруке на серверу</string>
     <string name="ut_action_remove_account">Уклони налог</string>
     <string name="ut_action_remove_star">Уклони звездицу</string>
     <string name="ut_action_search">Претрага</string>
@@ -35,7 +36,11 @@
     <string name="ut_lock_screen_senders">Број порука и пошиљаоци</string>
     <string name="ut_lock_screen_title">Обавештења на закључаном екрану</string>
     <string name="ut_notify_label">Обавештења о новом мејлу</string>
+    <string name="ut_notify_self_label">Укључи одлазни мејл</string>
+    <string name="ut_notify_self_summary">Прикажи обавештење и за послате поруке</string>
     <string name="ut_notify_summary">Обавештавање у статусној траци када стигне мејл</string>
+    <string name="ut_search_results">Резултати претраге</string>
+    <string name="ut_search_sending_query">Слање упита серверу</string>
     <string name="ut_switch_off">Искључено</string>
     <string name="ut_switch_on">Укључено</string>
     <string name="ut_title_accounts">Налози</string>

@@ -10,6 +10,7 @@
     <string name="ut_action_remove_star">Ulduzu sil</string>
     <string name="ut_action_search">Axtar</string>
     <string name="ut_action_spam">Spam</string>
+    <string name="ut_search_results">Axtarış nəticələri</string>
     <string name="ut_title_accounts">Hesablar</string>
     <string name="ut_title_move_to">Bura Köçür…</string>
 </resources>

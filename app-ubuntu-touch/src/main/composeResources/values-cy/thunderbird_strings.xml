@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Nodi\'r Cwbl wedi eu Darllen</string>
     <string name="ut_action_mark_read">Marcio wedi\'i ddarllen</string>
     <string name="ut_action_mark_unread">Marcio heb ei darllen</string>
+    <string name="ut_action_remote_search">Chwilio negeseuon ar y gweinydd</string>
     <string name="ut_action_remove_account">Tynnu\'r cyfrif</string>
     <string name="ut_action_remove_star">Tynnu seren</string>
     <string name="ut_action_search">Chwilio</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Anfonwyr a nifer o negeseuon</string>
     <string name="ut_lock_screen_title">Hysbysiadau ar y Sgrin Cloi</string>
     <string name="ut_notify_label">Hysbysiadau negeseuon newydd</string>
+    <string name="ut_notify_self_label">Cynnwys negeseuon i\'w hanfon</string>
+    <string name="ut_notify_self_summary">Dangos hysbysiad am negeseuon rwy\'n eu hanfon</string>
     <string name="ut_notify_summary">Dangos yn y bar statws pan fo neges newydd</string>
+    <string name="ut_search_results">Canlyniadau Chwilio</string>
+    <string name="ut_search_sending_query">Yn anfon ymholiad at y gweinydd</string>
     <string name="ut_switch_off">I ffwrdd</string>
     <string name="ut_switch_on">Ymlaen</string>
     <string name="ut_title_accounts">Cyfrifon</string>

@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Mark All Read</string>
     <string name="ut_action_mark_read">Mark read</string>
     <string name="ut_action_mark_unread">Mark unread</string>
+    <string name="ut_action_remote_search">Search messages on server</string>
     <string name="ut_action_remove_account">Remove account</string>
     <string name="ut_action_remove_star">Remove star</string>
     <string name="ut_action_search">Search</string>
@@ -37,9 +38,12 @@
     <string name="ut_lock_screen_title">Lock Screen Notifications</string>
     <string name="ut_message_list_empty">No messages</string>
     <string name="ut_notify_label">New mail notifications</string>
-    <string name="ut_notify_summary">Notify in status bar when mail arrives</string>
     <string name="ut_notify_self_label">Include outgoing mail</string>
     <string name="ut_notify_self_summary">Show a notification for messages I sent</string>
+    <string name="ut_notify_summary">Notify in status bar when mail arrives</string>
+    <string name="ut_search_no_results">No results</string>
+    <string name="ut_search_results">Search results</string>
+    <string name="ut_search_sending_query">Sending query to server</string>
     <string name="ut_switch_off">Off</string>
     <string name="ut_switch_on">On</string>
     <string name="ut_title_accounts">Accounts</string>

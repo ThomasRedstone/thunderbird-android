@@ -54,15 +54,12 @@ class GeneralSettingsDataStore(
     }
 
     override fun putInt(key: String?, value: Int) {
-        if (key == null) return
-        if (mapping.putInt(key, value)) return
+        if (key == null || mapping.putInt(key, value)) return
 
-        when (key) {
-            "message_view_content_font_slider" -> K9.fontSizes.messageViewContentAsPercent = value
-            else -> return
+        if (key == "message_view_content_font_slider") {
+            K9.fontSizes.messageViewContentAsPercent = value
+            saveSettings()
         }
-
-        saveSettings()
     }
 
     @Suppress("CyclomaticComplexMethod")
@@ -84,21 +81,19 @@ class GeneralSettingsDataStore(
         }
     }
 
-    @Suppress("CyclomaticComplexMethod")
     override fun putString(key: String, value: String?) {
         if (value == null) return
 
         when (key) {
-            GeneralSettingKeys.LANGUAGE -> {
-                appLanguageManager.setAppLanguage(value)
-                return
-            }
+            GeneralSettingKeys.LANGUAGE -> appLanguageManager.setAppLanguage(value)
+            GeneralSettingKeys.BACKGROUND_OPS -> setBackgroundOps(value)
+            else -> if (!putFontSize(key, value)) mapping.putString(key, value)
+        }
+    }
 
-            GeneralSettingKeys.BACKGROUND_OPS -> {
-                setBackgroundOps(value)
-                return
-            }
-
+    @Suppress("CyclomaticComplexMethod")
+    private fun putFontSize(key: String, value: String): Boolean {
+        when (key) {
             "message_list_subject_font" -> K9.fontSizes.messageListSubject = value.toInt()
             "message_list_sender_font" -> K9.fontSizes.messageListSender = value.toInt()
             "message_list_date_font" -> K9.fontSizes.messageListDate = value.toInt()
@@ -109,13 +104,11 @@ class GeneralSettingsDataStore(
             "message_view_subject_font" -> K9.fontSizes.messageViewSubject = value.toInt()
             "message_view_date_font" -> K9.fontSizes.messageViewDate = value.toInt()
             "message_compose_input_font" -> K9.fontSizes.messageComposeInput = value.toInt()
-            else -> {
-                mapping.putString(key, value)
-                return
-            }
+            else -> return false
         }
 
         saveSettings()
+        return true
     }
 
     override fun getStringSet(key: String, defValues: Set<String>?): Set<String>? {

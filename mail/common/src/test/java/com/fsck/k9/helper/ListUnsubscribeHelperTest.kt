@@ -1,21 +1,20 @@
 package com.fsck.k9.helper
 
-import androidx.core.net.toUri
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import com.fsck.k9.mail.internet.MimeMessage
-import net.thunderbird.core.android.testing.RobolectricTest
+import java.net.URI
 import org.junit.Test
 
-class ListUnsubscribeHelperTest : RobolectricTest() {
+class ListUnsubscribeHelperTest {
     @Test
     fun `get list unsubscribe url - should accept mailto`() {
         val message = buildMimeMessageWithListUnsubscribeValue(
             "<mailto:unsubscribe@example.com>",
         )
         val result = ListUnsubscribeHelper.getPreferredListUnsubscribeUri(message)
-        assertThat(result).isEqualTo(MailtoUnsubscribeUri("mailto:unsubscribe@example.com".toUri()))
+        assertThat(result).isEqualTo(MailtoUnsubscribeUri(URI.create("mailto:unsubscribe@example.com")))
     }
 
     @Test
@@ -24,7 +23,7 @@ class ListUnsubscribeHelperTest : RobolectricTest() {
             "<mailto:unsubscribe@example.com>, <https://example.com/unsubscribe>",
         )
         val result = ListUnsubscribeHelper.getPreferredListUnsubscribeUri(message)
-        assertThat(result).isEqualTo(MailtoUnsubscribeUri("mailto:unsubscribe@example.com".toUri()))
+        assertThat(result).isEqualTo(MailtoUnsubscribeUri(URI.create("mailto:unsubscribe@example.com")))
     }
 
     @Test
@@ -33,7 +32,7 @@ class ListUnsubscribeHelperTest : RobolectricTest() {
             "<https://example.com/unsubscribe>, <mailto:unsubscribe@example.com>",
         )
         val result = ListUnsubscribeHelper.getPreferredListUnsubscribeUri(message)
-        assertThat(result).isEqualTo(MailtoUnsubscribeUri("mailto:unsubscribe@example.com".toUri()))
+        assertThat(result).isEqualTo(MailtoUnsubscribeUri(URI.create("mailto:unsubscribe@example.com")))
     }
 
     @Test
@@ -42,7 +41,7 @@ class ListUnsubscribeHelperTest : RobolectricTest() {
             "<https://example.com/unsubscribe>",
         )
         val result = ListUnsubscribeHelper.getPreferredListUnsubscribeUri(message)
-        assertThat(result).isEqualTo(HttpsUnsubscribeUri("https://example.com/unsubscribe".toUri()))
+        assertThat(result).isEqualTo(HttpsUnsubscribeUri(URI.create("https://example.com/unsubscribe")))
     }
 
     @Test
@@ -51,7 +50,7 @@ class ListUnsubscribeHelperTest : RobolectricTest() {
             "<https://domain.example/one,two>",
         )
         val result = ListUnsubscribeHelper.getPreferredListUnsubscribeUri(message)
-        assertThat(result).isEqualTo(HttpsUnsubscribeUri("https://domain.example/one,two".toUri()))
+        assertThat(result).isEqualTo(HttpsUnsubscribeUri(URI.create("https://domain.example/one,two")))
     }
 
     @Test
@@ -69,7 +68,7 @@ class ListUnsubscribeHelperTest : RobolectricTest() {
             "<http://example.com/unsubscribe>, <https://example.com/unsubscribe>",
         )
         val result = ListUnsubscribeHelper.getPreferredListUnsubscribeUri(message)
-        assertThat(result).isEqualTo(HttpsUnsubscribeUri("https://example.com/unsubscribe".toUri()))
+        assertThat(result).isEqualTo(HttpsUnsubscribeUri(URI.create("https://example.com/unsubscribe")))
     }
 
     @Test

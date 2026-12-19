@@ -1096,13 +1096,13 @@ class MessageViewFragment :
             is MailtoUnsubscribeUri -> {
                 Intent(requireContext(), MessageCompose::class.java).apply {
                     action = Intent.ACTION_VIEW
-                    data = unsubscribeUri.uri
+                    data = Uri.parse(unsubscribeUri.uri.toString())
                     putExtra(MessageCompose.EXTRA_ACCOUNT, messageReference.accountId.toString())
                 }
             }
 
             is HttpsUnsubscribeUri -> {
-                Intent(Intent.ACTION_VIEW, unsubscribeUri.uri)
+                Intent(Intent.ACTION_VIEW, Uri.parse(unsubscribeUri.uri.toString()))
             }
 
             else -> error("Unknown UnsubscribeUri - $unsubscribeUri")

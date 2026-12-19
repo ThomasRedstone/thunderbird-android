@@ -2,8 +2,10 @@ package net.thunderbird.feature.search.legacy
 
 import assertk.assertThat
 import assertk.assertions.containsExactlyInAnyOrder
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
+import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.search.legacy.api.MessageSearchField
 import net.thunderbird.feature.search.legacy.api.SearchAttribute
 import net.thunderbird.feature.search.legacy.sql.SqlWhereClause
@@ -36,5 +38,38 @@ class QuickMessageSearchTest {
             listOf("%a b%", "%a b%", "%a b%", "%a b%", "%a b%", "a b"),
         )
         assertThat(clause.selection.contains("messages_fulltext")).isTrue()
+    }
+
+    @Test
+    fun `searches every account when no account is given`() {
+        val testSubject = quickMessageSearch("invoice")
+
+        assertThat(testSubject.searchAllAccounts()).isTrue()
+        assertThat(testSubject.folderIds).isEmpty()
+    }
+
+    @Test
+    fun `an account limits the search to it and its folders stay open`() {
+        val account = AccountIdFactory.create()
+
+        val testSubject = quickMessageSearch("invoice", account)
+
+        assertThat(testSubject.accountIds).isEqualTo(setOf(account))
+        assertThat(testSubject.folderIds).isEmpty()
+    }
+
+    @Test
+    fun `a folder limits the search of an account to it`() {
+        val account = AccountIdFactory.create()
+
+        val testSubject = quickMessageSearch("invoice", account, folderId = 7)
+
+        assertThat(testSubject.accountIds).isEqualTo(setOf(account))
+        assertThat(testSubject.folderIds).isEqualTo(listOf(7L))
+    }
+
+    @Test
+    fun `a folder without an account is ignored as Thunderbird does`() {
+        assertThat(quickMessageSearch("invoice", folderId = 7).folderIds).isEmpty()
     }
 }

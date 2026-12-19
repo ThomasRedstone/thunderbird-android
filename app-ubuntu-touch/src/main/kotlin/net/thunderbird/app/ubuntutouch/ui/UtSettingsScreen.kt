@@ -17,6 +17,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.UtAccountManager
@@ -32,12 +33,10 @@ import net.thunderbird.app.ubuntutouch.resources.ut_notify_label
 import net.thunderbird.app.ubuntutouch.resources.ut_notify_summary
 import net.thunderbird.app.ubuntutouch.resources.ut_switch_off
 import net.thunderbird.app.ubuntutouch.resources.ut_switch_on
+import net.thunderbird.app.ubuntutouch.settings.UT_GENERAL_SETTING_KEYS
 import net.thunderbird.app.ubuntutouch.settings.UtAccountNotificationSettings
 import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
-import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
-import net.thunderbird.app.ubuntutouch.settings.messageListSettingRows
-import net.thunderbird.app.ubuntutouch.settings.with
-import net.thunderbird.core.preference.AppTheme
+import net.thunderbird.app.ubuntutouch.settings.UtPreferencesGeneralSettingsManager
 import net.thunderbird.core.preference.LockScreenNotificationVisibility
 import net.thunderbird.core.ui.setting.Setting
 import net.thunderbird.core.ui.setting.SettingDecoration
@@ -55,6 +54,9 @@ import net.thunderbird.feature.account.settings.resources.account_settings_compo
 import net.thunderbird.feature.account.settings.resources.account_settings_fetching_mail
 import net.thunderbird.feature.account.settings.resources.account_settings_reading_mail
 import net.thunderbird.feature.account.settings.resources.account_settings_search_action
+import net.thunderbird.feature.settings.general.GeneralSettingsDefinitions
+import net.thunderbird.feature.settings.general.GeneralSettingsPreferenceMapping
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import net.thunderbird.feature.account.settings.resources.Res as SettingsRes
 
@@ -100,6 +102,14 @@ internal fun UtSettingsScreen(
     }
     val theme by preferences.theme.collectAsState()
     val messageList by preferences.messageList.collectAsState()
+    val generalDefinitions = remember(preferences) {
+        GeneralSettingsDefinitions(
+            GeneralSettingsPreferenceMapping(UtPreferencesGeneralSettingsManager(preferences)),
+        ) { resource -> runBlocking { getString(resource) } }
+    }
+    val sharedSettings = remember(generalDefinitions, theme, messageList) {
+        generalDefinitions.settings(UT_GENERAL_SETTING_KEYS)
+    }
     val lockScreen by preferences.lockScreenNotificationVisibility.collectAsState()
     val sharedSync by preferences.sharedSync.collectAsState()
     val lockScreenTitle = stringResource(Res.string.ut_lock_screen_title)
@@ -122,8 +132,7 @@ internal fun UtSettingsScreen(
         SettingsPage.Root -> provider.SettingView(
             title = "Settings",
             settings = rootSettings(
-                theme = theme,
-                messageList = messageList,
+                shared = sharedSettings,
                 lockScreen = LockScreenRow(lockScreenTitle, lockScreen, lockScreenLabels),
                 sharedSync = sharedSync,
                 accounts = accountList.map { it.id to it.displayName },
@@ -138,17 +147,15 @@ internal fun UtSettingsScreen(
             ),
             onSettingValueChange = { setting ->
                 val selected = (setting as? SettingValue.Select)?.value
-                if (setting.id == THEME_ID && selected != null) {
-                    preferences.setTheme(AppTheme.valueOf(selected.id))
-                } else if (setting.id == SYNC_ENGINE_ID && selected != null) {
+                if (setting.id == SYNC_ENGINE_ID && selected != null) {
                     preferences.setSharedSync(selected.id.toBoolean())
                 } else if (setting.id == LOCK_SCREEN_ID && selected != null) {
                     preferences.setLockScreenNotificationVisibility(
                         LockScreenNotificationVisibility.valueOf(selected.id),
                     )
                 } else {
-                    val updated = messageList.with(setting)
-                    if (updated != messageList) preferences.setMessageList(updated)
+                    // Stored through the shared mapping; the screen follows the preference flows.
+                    generalDefinitions.apply(setting)
                 }
             },
             onBack = onClose,
@@ -270,7 +277,6 @@ internal fun UtSettingsScreen(
     }
 }
 
-private const val THEME_ID = "theme"
 private const val LOCK_SCREEN_ID = "lock_screen_notifications"
 private const val SYNC_ENGINE_ID = "sync_engine"
 private const val NOTIFY_ID = "account_notify"
@@ -354,17 +360,8 @@ private fun syncEngineSetting(shared: Boolean): SettingValue.Select {
     )
 }
 
-private fun themeOption(theme: AppTheme) = SettingValue.Select.SelectOption(theme.name) {
-    when (theme) {
-        AppTheme.LIGHT -> "Light"
-        AppTheme.DARK -> "Dark"
-        AppTheme.FOLLOW_SYSTEM -> "Follow system"
-    }
-}
-
 private fun rootSettings(
-    theme: AppTheme,
-    messageList: UtMessageListSettings,
+    shared: List<Setting>,
     lockScreen: LockScreenRow,
     sharedSync: Boolean,
     accounts: List<Pair<AccountId, String>>,
@@ -372,21 +369,10 @@ private fun rootSettings(
     cleanupPending: Boolean,
     onRetryCleanup: () -> Unit,
 ): ImmutableList<Setting> = buildList<Setting> {
-    add(SettingDecoration.SectionHeader("general_header", { "General" }))
-    add(
-        SettingValue.Select(
-            id = THEME_ID,
-            title = { "Theme" },
-            displayValueAsSecondaryText = true,
-            value = themeOption(theme),
-            options = AppTheme.entries.map(::themeOption).toImmutableList(),
-        ),
-    )
-    add(SettingDecoration.SectionDivider("message_list_divider"))
-    addAll(messageListSettingRows(messageList))
-    add(SettingDecoration.SectionDivider("notifications_divider"))
+    addAll(shared)
+    add(SettingDecoration.SectionDivider("ubuntu_touch_divider"))
+    add(SettingDecoration.SectionHeader("ubuntu_touch_header", { "Ubuntu Touch" }))
     add(lockScreenSetting(lockScreen))
-    add(SettingDecoration.SectionDivider("sync_divider"))
     add(syncEngineSetting(sharedSync))
     add(SettingDecoration.SectionDivider("accounts_divider"))
     add(SettingDecoration.SectionHeader("accounts_header", { "Accounts" }))

@@ -90,3 +90,31 @@ delete policy, push folder count and idle refresh, message format, quote style a
 signature stripping, read receipts, upload of sent messages, remote search result limit, display count, and mark as
 read on view or delete. Show pictures, polled age and auto-download size are stored but the reader and engine do
 not read them from here yet.
+
+## General settings (shared screen)
+
+The root page's Thunderbird rows now come from `feature:settings:general`. Its `GeneralSettingsPreferenceMapping` is
+the key mapping the Android `GeneralSettingsDataStore` uses, and `GeneralSettingsDefinitions` builds Thunderbird's
+sections and wording from it. Ubuntu Touch backs it with `UtPreferencesGeneralSettingsManager` over the `general-settings`
+file, and passes the keys it can honour (`UT_GENERAL_SETTING_KEYS`) so the other rows are not drawn.
+
+Shown: theme, message list density, date format, stars, sender above subject, conversation grouping, and the confirmations
+for delete and delete starred. Kept as Ubuntu Touch rows in their own section: the lock screen visibility (Ubuntu Touch
+wording) and the sync engine choice (`sharedSync`, no Thunderbird equivalent).
+
+Migrated once on first read of the file: `density`, `dateFormat`, `senderAboveSubject` and `showStars` became
+`messageListDensity`, `messageListDateTimeFormat`, `messageListSenderAboveSubject` and `messageListStars`, which are
+Thunderbird's keys with the same meaning. A value already under the new key wins; the old key is dropped.
+
+### Hidden because Ubuntu Touch cannot honour them yet
+
+- Animations (the UT shell has no animation switch to drive).
+- Expand folders, unified inbox, starred count, message list preview lines, correspondent names, contact name, contact
+  picture, contact colour, colourize missing pictures, background unread indicator: need the folder tree and contact
+  sources of the other settings slices.
+- Message view: fixed-width font, auto-fit width, refile actions: owned by the reader port.
+- Volume key navigation, post-remove and post-mark navigation, swipe actions: touch-only or not present in the list.
+- Confirmations for spam, discard, mark all read and delete from notification: those actions do not exist on UT yet.
+- Quiet time and notification extras: need the notification slice.
+- Background operations, telemetry, debug logging, language, font sizes, privacy: no UT equivalent (system service,
+  no telemetry by policy, system language, fixed type scale).

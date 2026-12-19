@@ -35,6 +35,7 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.android.account)
     implementation(projects.core.preference.api)
+    implementation(projects.feature.settings.general)
     implementation(projects.legacy.syncPush)
     implementation(projects.legacy.sync)
     implementation(projects.legacy.syncStore)

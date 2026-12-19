@@ -27,7 +27,6 @@ import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.preference.AppTheme
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat
 import net.thunderbird.core.preference.display.visualSettings.message.list.UiDensity
-import net.thunderbird.core.ui.setting.SettingValue
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
@@ -81,24 +80,6 @@ class UtMessageListSettingsTest {
     }
 
     @Test
-    fun `changed rows update the matching option only`() {
-        val rows = messageListSettingRows(UtMessageListSettings())
-        fun row(id: String) = rows.filterIsInstance<SettingValue<*>>().first { it.id == id }
-        val density = row(DENSITY_ID) as SettingValue.Select
-        val compact = density.options.first { it.id == UiDensity.Compact.name }
-
-        var result = UtMessageListSettings().with(density.copy(value = compact))
-        result = result.with((row(SENDER_ABOVE_SUBJECT_ID) as SettingValue.Switch).copy(value = false))
-        result = result.with((row(SHOW_STARS_ID) as SettingValue.Switch).copy(value = false))
-        val date = row(DATE_FORMAT_ID) as SettingValue.Select
-        result = result.with(date.copy(value = date.options.first { it.id == "Full" }))
-
-        assertThat(result).isEqualTo(
-            UtMessageListSettings(UiDensity.Compact, MessageListDateTimeFormat.Full, false, false),
-        )
-    }
-
-    @Test
     fun `conversation grouping and delete confirmations persist under Thunderbird's keys`() {
         val path = directory.root.toPath().resolve("general-settings")
         val chosen = UtMessageListSettings(
@@ -130,20 +111,6 @@ class UtMessageListSettingsTest {
         assertThat(interaction.getConfig().isConfirmDeleteStarred).isEqualTo(false)
         assertThat(inbox.getConfig().isThreadedViewEnabled).isEqualTo(false)
         assertThat(preferences.messageList.value.groupConversations).isEqualTo(false)
-    }
-
-    @Test
-    fun `changed rows update the grouping and confirmation options`() {
-        val rows = messageListSettingRows(UtMessageListSettings())
-        fun row(id: String) = rows.filterIsInstance<SettingValue<*>>().first { it.id == id } as SettingValue.Switch
-
-        var result = UtMessageListSettings().with(row(GROUP_CONVERSATIONS_ID).copy(value = false))
-        result = result.with(row(CONFIRM_DELETE_ID).copy(value = true))
-        result = result.with(row(CONFIRM_DELETE_STARRED_ID).copy(value = true))
-
-        assertThat(result).isEqualTo(
-            UtMessageListSettings(groupConversations = false, confirmDelete = true, confirmDeleteStarred = true),
-        )
     }
 
     @Test

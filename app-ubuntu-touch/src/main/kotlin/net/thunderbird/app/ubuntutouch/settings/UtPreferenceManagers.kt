@@ -14,7 +14,7 @@ import net.thunderbird.core.preference.notification.NotificationPreferenceManage
 /**
  * Thunderbird's message list preference manager over the Ubuntu Touch `general-settings` file.
  *
- * Only density and date format exist in the file (under their original `density` and `dateFormat` keys); the other
+ * Only density and date format exist in the file (under Thunderbird's own keys); the other
  * [DisplayMessageListSettings] fields read as Thunderbird's defaults and are not stored, because the UT list has no
  * avatars, previews or name colouring. The UT only options (sender above subject, stars) are left as they are on save.
  */

@@ -1,0 +1,119 @@
+package net.thunderbird.app.ubuntutouch.settings
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import net.thunderbird.core.common.appConfig.PlatformConfigProvider
+import net.thunderbird.core.preference.AppTheme
+import net.thunderbird.core.preference.GeneralSettings
+import net.thunderbird.core.preference.GeneralSettingsManager
+import net.thunderbird.core.preference.LockScreenNotificationVisibility
+import net.thunderbird.core.preference.display.DisplaySettings
+import net.thunderbird.core.preference.display.coreSettings.DisplayCoreSettings
+import net.thunderbird.core.preference.display.inboxSettings.DisplayInboxSettings
+import net.thunderbird.core.preference.display.visualSettings.DisplayVisualSettings
+import net.thunderbird.core.preference.display.visualSettings.message.list.DisplayMessageListSettings
+import net.thunderbird.core.preference.notification.NotificationPreference
+import net.thunderbird.feature.settings.general.GeneralSettingKeys
+import net.thunderbird.feature.settings.general.confirmActionKey
+
+/**
+ * Thunderbird's [GeneralSettings] aggregate over the Ubuntu Touch `general-settings` file, so the shared general
+ * settings screen can read and write it through the same mapping Android uses.
+ *
+ * Only what the file stores is read and written: the theme, the message list options, the delete confirmations and the
+ * lock screen visibility. Every other field reads as Thunderbird's default and is dropped on [save], which is why the
+ * shared screen is only given the rows for the stored ones (see [UT_GENERAL_SETTING_KEYS]).
+ *
+ * This is not the fixed-default `UtGeneralSettingsManager` that the message store and quoting read.
+ */
+internal class UtPreferencesGeneralSettingsManager(
+    private val preferences: UtGeneralPreferences,
+) : GeneralSettingsManager {
+    @Deprecated("Use getConfig()", ReplaceWith("getConfig()"))
+    override fun getSettings(): GeneralSettings = getConfig()
+
+    @Deprecated("Use getConfigFlow()", ReplaceWith("getConfigFlow()"))
+    override fun getSettingsFlow(): Flow<GeneralSettings> = getConfigFlow()
+
+    override fun getConfig(): GeneralSettings = build(
+        preferences.theme.value,
+        preferences.messageList.value,
+        preferences.lockScreenNotificationVisibility.value,
+    )
+
+    override fun getConfigFlow(): Flow<GeneralSettings> = combine(
+        preferences.theme,
+        preferences.messageList,
+        preferences.lockScreenNotificationVisibility,
+        ::build,
+    )
+
+    override fun save(config: GeneralSettings) {
+        val list = config.display.visualSettings.messageListSettings
+        val inbox = config.display.inboxSettings
+        val interaction = config.interaction
+        if (config.display.coreSettings.appTheme != preferences.theme.value) {
+            preferences.setTheme(config.display.coreSettings.appTheme)
+        }
+        val messageList = preferences.messageList.value.copy(
+            density = list.uiDensity,
+            dateTimeFormat = list.dateTimeFormat,
+            senderAboveSubject = inbox.isMessageListSenderAboveSubject,
+            showStars = inbox.isShowMessageListStars,
+            groupConversations = inbox.isThreadedViewEnabled,
+            confirmDelete = interaction.isConfirmDelete,
+            confirmDeleteStarred = interaction.isConfirmDeleteStarred,
+        )
+        if (messageList != preferences.messageList.value) preferences.setMessageList(messageList)
+        val lockScreen = config.notification.lockScreenNotificationVisibility
+        if (lockScreen != preferences.lockScreenNotificationVisibility.value) {
+            preferences.setLockScreenNotificationVisibility(lockScreen)
+        }
+    }
+
+    private fun build(
+        theme: AppTheme,
+        messageList: UtMessageListSettings,
+        lockScreen: LockScreenNotificationVisibility,
+    ) = GeneralSettings(
+        platformConfigProvider = UtPlatformConfigProvider,
+        notification = NotificationPreference(lockScreenNotificationVisibility = lockScreen),
+        display = DisplaySettings(
+            coreSettings = DisplayCoreSettings(appTheme = theme),
+            inboxSettings = DisplayInboxSettings(
+                isShowMessageListStars = messageList.showStars,
+                isMessageListSenderAboveSubject = messageList.senderAboveSubject,
+                isThreadedViewEnabled = messageList.groupConversations,
+            ),
+            visualSettings = DisplayVisualSettings(
+                messageListSettings = DisplayMessageListSettings(
+                    uiDensity = messageList.density,
+                    dateTimeFormat = messageList.dateTimeFormat,
+                ),
+            ),
+        ),
+        interaction = messageList.toInteractionSettings(),
+    )
+
+    private object UtPlatformConfigProvider : PlatformConfigProvider {
+        override val isDebug: Boolean = false
+    }
+}
+
+/**
+ * The general settings the Ubuntu Touch file stores, so the ones [UtPreferencesGeneralSettingsManager] can honour:
+ * theme, message list density, date format, stars, sender above subject, conversation grouping, and the two delete
+ * confirmations. The lock screen row is a Thunderbird setting too, but it keeps its own Ubuntu Touch wording and sits
+ * in the Ubuntu Touch section. Everything else in Thunderbird's general settings is left out; the list is in
+ * docs/engineering/ubuntu-touch-settings-port-plan.md.
+ */
+internal val UT_GENERAL_SETTING_KEYS: Set<String> = setOf(
+    GeneralSettingKeys.THEME,
+    GeneralSettingKeys.MESSAGE_LIST_DENSITY,
+    GeneralSettingKeys.MESSAGE_LIST_DATE_TIME_FORMAT,
+    GeneralSettingKeys.MESSAGE_LIST_STARS,
+    GeneralSettingKeys.MESSAGE_LIST_SENDER_ABOVE_SUBJECT,
+    GeneralSettingKeys.THREADED_VIEW,
+    confirmActionKey(GeneralSettingKeys.ConfirmAction.DELETE),
+    confirmActionKey(GeneralSettingKeys.ConfirmAction.DELETE_STARRED),
+)

@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch
 
 import assertk.assertThat
+import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
 import com.fsck.k9.backend.api.FolderInfo
@@ -97,7 +98,8 @@ class CachedMailSearchTest {
                 assertThat(testSubject.search(account, "Other", "budget", {})).isEqualTo(emptyList())
                 val hits = testSubject.searchAccount(account, "", {})
                 assertThat(hits.map { it.message.id }).isEqualTo(listOf("1", "1"))
-                assertThat(hits.map { it.folder.id }).isEqualTo(listOf("INBOX", "Other"))
+                // One account-wide query lists the messages by date, not folder by folder.
+                assertThat(hits.map { it.folder.id }).containsExactlyInAnyOrder("INBOX", "Other")
                 assertThat(testSubject.searchAccount(account, "Otherneedle", {}).single().folder.id).isEqualTo("Other")
                 assertThat(testSubject.searchAccount(account, "Foreignneedle", {})).isEqualTo(emptyList())
                 assertThat(hits.first().toString()).isEqualTo("CachedMailHit(redacted)")

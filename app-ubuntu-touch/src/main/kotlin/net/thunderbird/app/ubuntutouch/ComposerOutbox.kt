@@ -8,6 +8,12 @@ internal interface ComposerOutbox {
     /** Builds the draft with Thunderbird's message builder, saves it in the Outbox and removes the draft. */
     fun queue(account: UtMailAccount, draft: String, identity: Identity?): OutgoingMail
 
+    /**
+     * Copies the draft into the account's Drafts folder so other clients see it. Returns false when the account has
+     * no Drafts folder or the copy could not be stored; the draft is kept either way.
+     */
+    fun saveDraftCopy(account: UtMailAccount, draft: String, identity: Identity?): Boolean = false
+
     fun list(account: AccountId): List<OutgoingMail>
 
     fun find(account: AccountId, id: String): OutgoingMail?
@@ -23,6 +29,7 @@ internal class SharedComposerOutbox(
     private val shared: UtSharedSync,
     private val drafts: OutgoingMailStore,
     private val accounts: UtAccountManager,
+    private val mirror: ComposerDraftMirror,
 ) : ComposerOutbox {
     private val outbox get() = shared.outbox
 
@@ -31,7 +38,14 @@ internal class SharedComposerOutbox(
         // Saved first: a crash before the draft goes leaves a draft nobody sends, never a lost message.
         val id = outbox.enqueue(account.id, message)
         drafts.handedOver(account.id, draft)
+        // The Outbox now holds the message, so the copy in Drafts goes.
+        mirror.discard(account.id, draft)
         return checkNotNull(outbox.find(account.id, id))
+    }
+
+    override fun saveDraftCopy(account: UtMailAccount, draft: String, identity: Identity?): Boolean {
+        if (!shared.hasDraftsFolder(account.id)) return false
+        return mirror.save(account.id, draft) { drafts.buildDraft(account, draft, identity) }
     }
 
     override fun list(account: AccountId) = outbox.list(account)

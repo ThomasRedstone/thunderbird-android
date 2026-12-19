@@ -69,6 +69,13 @@ class SharedSendPathTest {
     @Before
     fun setupAccount() {
         server.purgeEmailFromAllMailboxes()
+        // The controller's draft operations take their logger from Koin.
+        val testLogger = logger
+        org.koin.core.context.startKoin {
+            modules(
+                org.koin.dsl.module { single<net.thunderbird.components.core.logging.Logger> { testLogger } },
+            )
+        }
         previousMimeDirectory = BinaryTempFileBody.getTempDirectory()
         BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
         database = MailDatabase(directory.root.toPath().resolve("mail.sqlite"))
@@ -89,6 +96,7 @@ class SharedSendPathTest {
 
     @After
     fun tearDown() {
+        org.koin.core.context.stopKoin()
         engines.forEach { it.close() }
         reopened.forEach { it.close() }
         stores.close()
@@ -119,7 +127,7 @@ class SharedSendPathTest {
         val shared = engine(provider)
         shared.begin(account.id).use { it.refreshFolders() }
         SentCopyStore(database, provider).seed(account.id, sentFolder)
-        return shared to SharedComposerOutbox(shared, drafts, accounts)
+        return shared to SharedComposerOutbox(shared, drafts, accounts, ComposerDraftMirror(database, shared))
     }
 
     private fun queue(outbox: ComposerOutbox, subject: String = "Hello"): OutgoingMail {
@@ -244,6 +252,59 @@ class SharedSendPathTest {
         send(again, items.single { it.subject == "Queued" }.id)
         assertThat(delivered()).isEqualTo(listOf("Queued"))
         assertThat(again.list(account.id).map { it.subject }).isEqualTo(listOf("Risky"))
+    }
+
+    @Test
+    fun `a saved draft is filed in the Drafts folder, replaced on the next save, uploaded and removed on queueing`() {
+        withOracleStore {
+            it.getFolder("Drafts").takeUnless { f -> f.exists() }?.create(jakarta.mail.Folder.HOLDS_MESSAGES)
+        }
+        val (shared, outbox) = ready()
+        MailFolderRoleStore(database, stores).seed(account, MailFolderRole.DRAFTS, "Drafts")
+        assertThat(shared.hasDraftsFolder(account.id)).isEqualTo(true)
+        val draft = drafts.create(account.id, ResponseSeed(to = RECIPIENT, subject = "Plan", body = "First"))
+
+        assertThat(outbox.saveDraftCopy(account, draft.id, null)).isEqualTo(true)
+        assertThat(localDrafts()).isEqualTo(1)
+        drafts.save(account.id, draft.id, RECIPIENT, "Plan", "Second")
+        assertThat(outbox.saveDraftCopy(account, draft.id, null)).isEqualTo(true)
+        assertThat(localDrafts()).isEqualTo(1)
+        // The row is still the edit buffer and nothing was sent.
+        assertThat(delivered()).hasSize(0)
+
+        assertThat(remoteDrafts()).isEqualTo(listOf("Plan"))
+
+        // A draft with no recipient yet is stored too; queueing removes the copy and keeps the strict checks.
+        val bare = drafts.create(account.id, ResponseSeed(subject = "Bare", body = "Text"))
+        assertThat(outbox.saveDraftCopy(account, bare.id, null)).isEqualTo(true)
+        assertThat(localDrafts()).isEqualTo(2)
+        outbox.queue(account, draft.id, null)
+        assertThat(localDrafts()).isEqualTo(1)
+        assertThat(remoteDrafts()).isEqualTo(listOf("Bare"))
+    }
+
+    @Test
+    fun `an account with no Drafts folder keeps the draft on the phone only`() {
+        val (shared, outbox) = ready()
+        assertThat(shared.hasDraftsFolder(account.id)).isEqualTo(false)
+        val draft = drafts.create(account.id, ResponseSeed(to = RECIPIENT, subject = "Plan", body = "First"))
+        assertThat(outbox.saveDraftCopy(account, draft.id, null)).isEqualTo(false)
+    }
+
+    private fun localDrafts(): Int {
+        val folder = checkNotNull(stores.get(account.id).getFolderId("Drafts"))
+        return stores.get(account.id).getMessageCount(folder)
+    }
+
+    private fun remoteDrafts(): List<String> {
+        var subjects = emptyList<String>()
+        withOracleStore { store ->
+            val folder = store.getFolder("Drafts")
+            folder.open(jakarta.mail.Folder.READ_ONLY)
+            subjects = folder.messages.filterNot { it.isSet(jakarta.mail.Flags.Flag.DELETED) }.map { it.subject }
+            folder.close(false)
+        }
+        return subjects
     }
 
     /** What reached the recipient (not the Sent copy filed in the sender's own mailbox). */

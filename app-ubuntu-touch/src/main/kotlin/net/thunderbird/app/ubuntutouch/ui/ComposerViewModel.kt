@@ -72,7 +72,7 @@ internal class ComposerViewModel(
                 applyMaliitEdit(current.fields.getValue(event.field), event.edit),
             )
 
-            ComposerEvent.Save -> operate { saveDraft(it) }
+            ComposerEvent.Save -> operate { mirrored(saveDraft(it)) }
 
             ComposerEvent.Queue -> operate {
                 val saved = saveDraft(it)
@@ -317,6 +317,17 @@ internal class ComposerViewModel(
         val saved = saveDraft(current)
         store.removeAttachment(checkNotNull(saved.account), checkNotNull(saved.selected).id, id)
         return reload(saved, checkNotNull(saved.selected).id)
+    }
+
+    /** An explicit save also files the draft in the account's Drafts folder, where the shared engine is on. */
+    private fun mirrored(saved: ComposerState): ComposerState {
+        val selected = saved.selected?.takeIf { it.state == OutgoingState.DRAFT }
+        val account = saved.account?.let(manager::findById)
+        val copies = outbox
+        if (copies == null || selected == null || account == null) return saved
+        val identity = identityStore?.list(account)?.getOrNull(saved.identity)?.identity
+        val stored = runCatching { copies.saveDraftCopy(account, selected.id, identity) }.getOrDefault(false)
+        return if (stored) saved else saved.copy(notice = "Draft saved on this phone only")
     }
 
     private fun saveDraft(current: ComposerState): ComposerState {

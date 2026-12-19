@@ -148,6 +148,9 @@ internal class UtLegacyAccounts(
         }
     }
 
+    /** The server id of [account]'s folder for [role], as the folder roles stand now. */
+    fun serverFolder(account: UtMailAccount, role: MailFolderRole): String? = specialFolders(account)[role]
+
     /** Where Thunderbird files deletes, archives and spam: the account's folder roles, re-read on every lookup. */
     private fun LegacyAccount.withSpecialFolders(account: UtMailAccount): LegacyAccount {
         val roles = specialFolders(account)
@@ -157,6 +160,7 @@ internal class UtLegacyAccounts(
             archiveFolderId = id(MailFolderRole.ARCHIVE),
             spamFolderId = id(MailFolderRole.SPAM),
             sentFolderId = sentFolder(account)?.let { folderId(account.id, it) },
+            draftsFolderId = id(MailFolderRole.DRAFTS),
         )
     }
 
@@ -572,6 +576,35 @@ internal class UtSharedSync(
             return OutboxRun(unsent = outbox.waiting(id).size, copyPending = !copied)
         }
 
+        /**
+         * Thunderbird's saveDraft over this operation's connections: stores [message] in the account's Drafts folder
+         * (replacing [existing] when given) and uploads it at once. Returns the stored id, or null on failure.
+         */
+        fun saveDraft(message: com.fsck.k9.mail.Message, existing: Long?): Long? {
+            ensureActive()
+            if (existing != null) settleDrafts()
+            val saved = controller.saveDraft(id, message, existing, message.subject)
+            awaitLocalWork()
+            flush()
+            return saved
+        }
+
+        // Changing a message by id needs the folder's UIDVALIDITY on record (see ValidatingBackend), and a Drafts
+        // folder that only ever had uploads has none yet: sync it once, which is cheap for a Drafts folder.
+        private fun settleDrafts() {
+            val folder = accounts.serverFolder(account, MailFolderRole.DRAFTS) ?: return
+            if (StoreMailReads(stores).uidValidity(id, folder) == null) sync(folder)
+        }
+
+        /** Thunderbird's deleteDraft for a message [saveDraft] stored; a draft is removed, not moved to Trash. */
+        fun deleteDraft(messageId: Long) {
+            ensureActive()
+            settleDrafts()
+            controller.deleteDraftSkippingTrashFolder(id, messageId)
+            awaitLocalWork()
+            flush()
+        }
+
         /** Downloads the whole message through the engine, like opening it in Thunderbird; throws if it fails. */
         fun downloadMessage(folder: String, uid: String) {
             ensureActive()
@@ -609,6 +642,9 @@ internal class UtSharedSync(
     // The writes. Each applies to the local store at once (the UI reads it) and queues Thunderbird's own pending
     // command, which the controller sends in order whenever an operation has connections; with none running the
     // command simply stays queued (it is persisted in the account store, so it survives a restart).
+
+    /** Whether [id] has a Drafts folder to save into, as the folder roles stand now. */
+    fun hasDraftsFolder(id: AccountId): Boolean = accounts.findById(id)?.draftsFolderId != null
 
     /** The engine's queued commands for [id], none of which has reached the server yet. */
     fun pendingCount(id: AccountId): Int = localStores.getInstance(id).pendingCommands.size

@@ -217,7 +217,11 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
                     get(),
                     filing = get(),
                     identityStore = get(),
-                    outbox = if (sharedSync) SharedComposerOutbox(get(), get(), get()) else null,
+                    outbox = if (sharedSync) {
+                        SharedComposerOutbox(get(), get(), get(), ComposerDraftMirror(get(), get()))
+                    } else {
+                        null
+                    },
                 )
             }
             single<Logger> { DefaultLogger(sink = ConsoleLogSink()) }

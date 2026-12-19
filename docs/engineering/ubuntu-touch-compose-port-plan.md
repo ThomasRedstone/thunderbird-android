@@ -80,3 +80,27 @@ and in the steps Android only offers.
 | Permissions step (contacts, notifications) is a no-op on JVM                                                                                               | Not a gap: the step is skipped, the OS grants implicitly                       |
 | Account owner name suggestion (`AccountOwnerNameProvider`) returns null                                                                                    | Open: no profile source on UT                                                  |
 
+
+## Sending, replies and forwards: gap list
+
+When the shared sync engine is on (`shared != null`, the default), sending goes through Thunderbird's
+`MessagingController` and its Outbox. The pieces below are what Ubuntu Touch had before and what replaces them.
+
+|                              UT piece                              |                                    Thunderbird counterpart                                    |                                 JVM-usable now?                                  |
+|--------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| `OutgoingMailStore` (`outgoing` table, state machine)              | Outbox local-only folder plus `outbox_state` table, `MessagingController.sendMessage`         | Yes: controller and `K9MessageStore` are JVM. UT supplies `OutboxFolderManager` and `OutboxStateRepository` adapters (the Android ones use `ContentValues` and `LockableDatabase`) |
+| `OutgoingMailSender` (claim, SMTP, finish)                         | `MessagingController.sendPendingMessagesSynchronous` over `backend.sendMessage`               | Yes. Needs `SyncLocalFolder.fetch` (UT adapter over `K9MessageStore.loadMessage`)  |
+| `SessionOutgoingTransport`                                         | `SmtpTransport` inside the engine backend, on the `OperationSockets`                          | Yes, already built by `DefaultImapBackendFactory`                                |
+| `SentCopyStore`, `SentCopyFiler`, `sent_settings`                  | `LegacyAccount.sentFolderId` and `isUploadSentMessages`; `moveOrDeleteSentMessage`, `PendingAppend` | Yes. UT maps its Sent folder choice onto the two account fields                  |
+| `OutgoingMailStore.queue` (MIME build, `mail.invalid` Message-ID)  | `MessageBuilder.buildHeader` (header part) and `SimpleMessageBuilder`                         | No: both are Android-bound (Activity, AsyncTask, `DI.get`). The header part is pure and needs moving to commonJvm in `:feature:mail:message:composer:response` |
+| Body, signature and attachment assembly                            | `MessageBuilder` body parts                                                                   | Already shared: `AttachmentParts`, `IdentitySignature`                           |
+| `ResponseDraftFactory` (reply, reply-all, forward, attachments)    | `ReplyToParser`, `ReplyThreading`, `TextQuoteCreator`, `QuoteDateFormatter`, `IdentityHelper` | Already shared (step 3). Forwards keep attachments and In-Reply-To/References    |
+| Drafts (`DRAFT` rows in `outgoing`)                                | Drafts folder, `MessagingController.saveDraft`                                                | Partly: not moved. Drafts stay local until the composer moves (open)             |
+| Outbox failure display (`FAILED`, `UNCERTAIN`)                     | `SendState.ERROR`, `RETRIES_EXCEEDED`, `showSendFailedNotification`                           | Yes. UT captures the failure in `UtSyncNotifier` and shows it in the composer     |
+| `ComposerViewModel`, `ComposerScreen`                              | `MessageCompose`, `MessageActions`                                                            | UI stays UT; it talks to an outbox gateway                                       |
+
+Not moved: drafts in the Drafts folder, HTML bodies, PGP.
+
+Old path: `OutgoingMailStore`, `OutgoingMailSender`, `SentCopyFiler` and the transports remain only for
+`shared == null` (the General setting or `MAIL_DEMO_SHARED_SYNC=0`). In shared mode they are used for drafts only,
+and to hand old queued mail over once to the Outbox.

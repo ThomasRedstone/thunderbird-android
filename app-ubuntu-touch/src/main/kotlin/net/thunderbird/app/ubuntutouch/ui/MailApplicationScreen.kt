@@ -59,7 +59,6 @@ internal fun MailApplicationScreen(
     createMoves: (() -> MailMoveViewModel)? = null,
     messageListRenderer: MessageListContract.MessageListScreenRenderer? = null,
     messageListStateMachineFactory: MessageListContract.StateMachineFactory? = null,
-    createServerSearch: (() -> ServerSearchViewModel)? = null,
     importRuntime: ContentImportRuntime? = null,
     hasAccounts: () -> Boolean = { true },
     settings: (@Composable (onClose: () -> Unit, fixPasswordOf: AccountId?) -> Unit)? = null,
@@ -69,10 +68,6 @@ internal fun MailApplicationScreen(
     if (save != null) RegisterMailClose(save, lifecycle, save::flushForClose, {})
     val moves = createMoves?.let { loadOwnedMailModel(it) }
     if (moves != null) RegisterMailClose(moves, lifecycle, moves::flushForClose, moves::background)
-    val serverSearch = createServerSearch?.let { loadOwnedMailModel(it) }
-    if (serverSearch != null) {
-        RegisterMailClose(serverSearch, lifecycle, serverSearch::flushForClose, serverSearch::background)
-    }
     val transfers = collectMailboxTransfers(save?.state, { save?.event(it) }, moves?.state, { moves?.event(it) })
     var destination by remember {
         mutableStateOf(if (hasAccounts()) MailDestination.MAILBOX else MailDestination.ONBOARDING)
@@ -138,34 +133,26 @@ internal fun MailApplicationScreen(
                 )
                 val state by mailbox.state.collectAsState()
                 val canonicalState = controller?.state?.collectAsState()?.value
-                val searchState = serverSearch?.state?.collectAsState()?.value
-                ServerSearchPanel(
+                MailboxDestination(
                     state,
-                    searchState,
-                    { serverSearch?.event(it) },
-                    { mailbox.event(LiveMailEvent.ReloadCached) },
-                ) {
-                    MailboxDestination(
-                        state,
-                        mailbox::event,
-                        MailboxNavigation(
-                            { destination = it },
-                            {
-                                composeRequest = it
-                                destination = MailDestination.COMPOSE
-                            },
-                            {
-                                passwordFix = it
-                                destination = MailDestination.SETTINGS
-                            },
-                        ),
-                        transfers,
-                        messageListRenderer,
-                        canonicalState,
-                        controller.eventHandlerFor(canonicalState),
-                        messageListOptions.collectAsState().value,
-                    )
-                }
+                    mailbox::event,
+                    MailboxNavigation(
+                        { destination = it },
+                        {
+                            composeRequest = it
+                            destination = MailDestination.COMPOSE
+                        },
+                        {
+                            passwordFix = it
+                            destination = MailDestination.SETTINGS
+                        },
+                    ),
+                    transfers,
+                    messageListRenderer,
+                    canonicalState,
+                    controller.eventHandlerFor(canonicalState),
+                    messageListOptions.collectAsState().value,
+                )
             }
         }
     }

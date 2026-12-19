@@ -13,7 +13,6 @@ import net.thunderbird.app.ubuntutouch.MailMessageKey
 import net.thunderbird.app.ubuntutouch.MailMove
 import net.thunderbird.app.ubuntutouch.MailMoveKind
 import net.thunderbird.app.ubuntutouch.MailMoveOperations
-import net.thunderbird.app.ubuntutouch.MailMoveState
 import net.thunderbird.app.ubuntutouch.MailOperation
 import net.thunderbird.app.ubuntutouch.MailSourcePage
 import net.thunderbird.app.ubuntutouch.MoveOverview
@@ -34,12 +33,9 @@ internal data class MailMoveUiState(
     val busy: Boolean = false,
     val canCancel: Boolean = false,
     val cancelling: Boolean = false,
-    val confirmRetry: Boolean = false,
     val notice: String? = null,
     val kind: MailMoveKind = MailMoveKind.MOVE,
     val confirmCopyAgain: Boolean = false,
-    /** Moves and copies run on Thunderbird's controller, so there is no queue to review before they start. */
-    val shared: Boolean = false,
     /** Folders last chosen as a destination for this account, newest first. */
     val recent: List<String> = emptyList(),
 ) {
@@ -61,25 +57,18 @@ internal sealed interface MailMoveEvent {
     }
     data class Select(val move: MailMove) : MailMoveEvent
     data class Source(val offset: Long = 0) : MailMoveEvent
-    data object Verify : MailMoveEvent
-    data object SyncDestination : MailMoveEvent
     data object ConfigureRole : MailMoveEvent
     data object ClearRole : MailMoveEvent
     data object ReviewCopyAgain : MailMoveEvent
     data object ConfirmCopyAgain : MailMoveEvent
     data object KeepCopies : MailMoveEvent
     data object Queue : MailMoveEvent
-    data object Submit : MailMoveEvent
-    data object Reconcile : MailMoveEvent
-    data object ReviewRetry : MailMoveEvent
-    data object ConfirmRetry : MailMoveEvent
-    data object Keep : MailMoveEvent
     data object CancelQueued : MailMoveEvent
     data object Cancel : MailMoveEvent
     data object Back : MailMoveEvent
 }
 
-/** Single app owner; all writes are journaled and no init/background handler replays a move. */
+/** Single app owner; moves and copies are queued with Thunderbird's controller, and no handler replays one. */
 internal class MailMoveViewModel(
     private val operations: MailMoveOperations,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
@@ -105,23 +94,12 @@ internal class MailMoveViewModel(
             when (event) {
                 is MailMoveEvent.Target -> {
                     require(current.overview.destinations.any { it.folder.id == event.folder })
-                    uiState = current.copy(
-                        target = event.folder,
-                        confirmRetry = false,
-                        confirmCopyAgain = false,
-                    )
+                    uiState = current.copy(target = event.folder, confirmCopyAgain = false)
                 }
-
-                MailMoveEvent.ReviewRetry -> if (current.selected?.state == MailMoveState.UNKNOWN) {
-                    uiState = current.copy(confirmRetry = true)
-                }
-
-                MailMoveEvent.Keep -> uiState = current.copy(confirmRetry = false)
 
                 MailMoveEvent.Back -> uiState = current.copy(
                     page = null,
                     selected = current.page?.let { current.selected },
-                    confirmRetry = false,
                     confirmCopyAgain = false,
                 )
 
@@ -131,14 +109,13 @@ internal class MailMoveViewModel(
     }
 
     private fun perform(event: MailMoveEvent, initial: MailMoveUiState) {
-        val network = event in NETWORK_EVENTS || (operations.shared && event.files())
+        val network = event.files()
         val operation = if (network) MailOperation() else null
         active = operation
         uiState =
             initial.copy(
                 busy = true,
                 canCancel = network,
-                confirmRetry = false,
                 confirmCopyAgain = false,
                 notice = null,
             )
@@ -154,7 +131,6 @@ internal class MailMoveViewModel(
                         busy = false,
                         canCancel = false,
                         cancelling = false,
-                        confirmRetry = false,
                         confirmCopyAgain = false,
                         notice = "Unable to complete message operation. Review the saved state before retrying.",
                     )
@@ -165,7 +141,7 @@ internal class MailMoveViewModel(
     }
 
     private fun execute(event: MailMoveEvent, initial: MailMoveUiState, operation: MailOperation?): MailMoveUiState {
-        val prepared = initial.copy(page = null, confirmRetry = false, confirmCopyAgain = false, notice = null)
+        val prepared = initial.copy(page = null, confirmCopyAgain = false, notice = null)
         val next = when (event) {
             is MailMoveEvent.Open -> MailMoveUiState(request = event.source, role = event.role, kind = event.kind)
 
@@ -189,23 +165,20 @@ internal class MailMoveViewModel(
                 prepared
             }
 
-            MailMoveEvent.Queue, MailMoveEvent.ConfirmCopyAgain -> if (operations.shared) {
+            MailMoveEvent.Queue, MailMoveEvent.ConfirmCopyAgain ->
                 file(initial, event == MailMoveEvent.ConfirmCopyAgain, checkNotNull(operation))
-            } else {
-                prepared.copy(selected = queue(initial, event == MailMoveEvent.ConfirmCopyAgain))
-            }
 
             MailMoveEvent.CancelQueued -> {
                 operations.cancelQueued(checkNotNull(initial.selected))
                 prepared.copy(selected = null)
             }
 
-            else -> networkAction(event, initial, checkNotNull(operation))
+            else -> prepared
         }
         return refresh(next)
     }
 
-    /** Shared engine: the controller applies the move or copy locally at once and queues it as a pending command. */
+    /** The controller applies the move or copy locally at once and queues it as a pending command. */
     private fun file(initial: MailMoveUiState, anotherCopy: Boolean, operation: MailOperation): MailMoveUiState {
         check(initial.overview.source != null)
         check(initial.overview.destinations.any { it.folder.id == initial.target && it.ready })
@@ -219,62 +192,7 @@ internal class MailMoveViewModel(
         )
         val title = if (initial.kind == MailMoveKind.COPY) "Copied" else initial.role.refileKind().title
         recents.add(checkNotNull(initial.request).account, checkNotNull(initial.target))
-        return MailMoveUiState(shared = true, kind = initial.kind, notice = result.notice(title))
-    }
-
-    private fun queue(initial: MailMoveUiState, anotherCopy: Boolean): MailMove {
-        check(initial.overview.source?.verified == true)
-        check(initial.overview.destinations.any { it.folder.id == initial.target && it.ready })
-        if (anotherCopy) check(initial.confirmCopyAgain && initial.needsCopyReview())
-        return operations.enqueue(
-            checkNotNull(initial.request),
-            checkNotNull(initial.target),
-            initial.role,
-            initial.kind,
-            anotherCopy,
-        ).also { recents.add(it.account, it.target) }
-    }
-
-    private fun networkAction(
-        event: MailMoveEvent,
-        initial: MailMoveUiState,
-        operation: MailOperation,
-    ): MailMoveUiState {
-        var prepared = initial.copy(page = null, confirmRetry = false, confirmCopyAgain = false, notice = null)
-        when (event) {
-            MailMoveEvent.Verify -> operations.verify(checkNotNull(initial.request), operation)
-
-            MailMoveEvent.SyncDestination -> operations.syncDestination(
-                checkNotNull(initial.request),
-                checkNotNull(initial.target),
-                operation,
-            )
-
-            MailMoveEvent.Submit, MailMoveEvent.ConfirmRetry -> {
-                if (event == MailMoveEvent.ConfirmRetry) check(initial.confirmRetry)
-                prepared = prepared.copy(
-                    selected = operations.submit(
-                        checkNotNull(initial.selected),
-                        operation,
-                        event == MailMoveEvent.ConfirmRetry,
-                    ),
-                )
-            }
-
-            MailMoveEvent.Reconcile -> {
-                val synced = operations.reconcile(checkNotNull(initial.selected), operation)
-                prepared = prepared.copy(
-                    notice = if (synced) {
-                        "Folder sync completed. Unknown operations still require review."
-                    } else {
-                        "Some folders could not sync; any available retained copy is kept."
-                    },
-                )
-            }
-
-            else -> Unit
-        }
-        return prepared
+        return MailMoveUiState(kind = initial.kind, notice = result.notice(title))
     }
 
     private fun refresh(initial: MailMoveUiState): MailMoveUiState {
@@ -286,7 +204,6 @@ internal class MailMoveViewModel(
             }?.move
         }
         return initial.copy(
-            shared = operations.shared,
             recent = initial.request?.let { recents.get(it.account) }.orEmpty(),
             overview = overview,
             target = initial.target ?: initial.role?.let { overview.roles[it] },
@@ -294,7 +211,6 @@ internal class MailMoveViewModel(
             busy = false,
             canCancel = false,
             cancelling = false,
-            confirmRetry = false,
             confirmCopyAgain = false,
         )
     }
@@ -315,11 +231,3 @@ internal class MailMoveViewModel(
 }
 
 private fun MailMoveEvent.files() = this == MailMoveEvent.Queue || this == MailMoveEvent.ConfirmCopyAgain
-
-private val NETWORK_EVENTS = setOf(
-    MailMoveEvent.Verify,
-    MailMoveEvent.SyncDestination,
-    MailMoveEvent.Submit,
-    MailMoveEvent.ConfirmRetry,
-    MailMoveEvent.Reconcile,
-)

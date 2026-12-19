@@ -78,18 +78,15 @@ object ConfinedComposerProbe {
             val store = OutgoingMailStore(database)
             val draft = store.create(account.id)
             store.save(account.id, draft.id, "recipient@example.invalid", "Phone fixture", "Controlled body λ")
-            store.queue(account, draft.id)
-            check(checkNotNull(store.claim(account.id, draft.id)).isNotEmpty())
-            check(store.claim(account.id, draft.id) == null)
+            // A row the retired send path left mid-attempt, as an upgrading install still holds it.
+            store.legacyFreeze(database, account, draft.id, OutgoingState.UNCERTAIN, uncertainAttempt = true)
             draft.id
         }
         MailDatabase(path).use { database ->
             val store = OutgoingMailStore(database)
             check(store.get(account.id, id).state == OutgoingState.UNCERTAIN)
             check(store.get(account.id, id).hasUncertainAttempt)
-            check(runCatching { store.retry(account.id, id) }.isFailure)
-            store.retry(account.id, id, acknowledgeDuplicateRisk = true)
-            check(store.get(account.id, id).state == OutgoingState.QUEUED)
+            check(store.handOverCandidates(account.id).single().risky)
             check(store.get(account.id, id).body == "Controlled body λ")
         }
         checkLifecycle(path, account)
@@ -123,8 +120,7 @@ object ConfinedComposerProbe {
                 ComposerViewModel(
                     manager,
                     store,
-                    OutgoingMailSender(store) { _, _ -> error("Must not send") },
-                    filing = SentCopyFiler(SentCopyStore(database, stores)) { _, _, _, _ -> error("Must not file") },
+                    FakeComposerOutbox(store) { error("Must not send") },
                 )
             }
             try {

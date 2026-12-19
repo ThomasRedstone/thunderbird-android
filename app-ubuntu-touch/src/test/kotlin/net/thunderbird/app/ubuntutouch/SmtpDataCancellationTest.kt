@@ -4,15 +4,12 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
-import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
-import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.mail.internet.BinaryTempFileBody
 import java.net.InetAddress
 import java.net.Socket
 import java.nio.file.Files
 import java.security.KeyStore
-import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -25,12 +22,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import net.thunderbird.app.ubuntutouch.ui.ComposerViewModel
-import net.thunderbird.components.core.logging.DefaultLogger
-import net.thunderbird.components.core.logging.LogEvent
-import net.thunderbird.components.core.logging.LogLevel
-import net.thunderbird.components.core.logging.LogSink
 import net.thunderbird.components.core.logging.testing.TestLogger
-import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.core.featureflag.FeatureFlagProvider
+import net.thunderbird.core.featureflag.FeatureFlagResult
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -42,6 +36,7 @@ class SmtpDataCancellationTest {
     @Test
     fun `cancel after DATA without final acknowledgement persists uncertain and cannot blindly resend`() = runTest {
         val previousMime = BinaryTempFileBody.getTempDirectory()
+        BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
         try {
             DataStallServer().use { server ->
                 MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
@@ -53,57 +48,44 @@ class SmtpDataCancellationTest {
         }
     }
 
-    private fun privacyLogger() = DefaultLogger(object : LogSink {
-        override val level = LogLevel.VERBOSE
-        override fun log(event: LogEvent) = error("Mail content must not be logged")
-    })
+    private val recorder = RecordingLogger()
+
+    private fun privacyLogger() = recorder.logger
 
     private suspend fun checkCancellation(database: MailDatabase, server: DataStallServer, scope: TestScope) {
         val manager = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
-        val settings = ServerSettings(
-            "imap",
-            "localhost",
-            server.port,
-            ConnectionSecurity.SSL_TLS_REQUIRED,
-            AuthType.PLAIN,
-            "fixture",
-            null,
-            null,
-        )
-        val account = UtMailAccount(
-            AccountIdFactory.create(),
-            "Fixture",
-            "fixture@example.invalid",
-            settings,
-            settings.copy(type = "smtp"),
-            UUID.randomUUID().toString(),
-        )
-        manager.createWithPasswords(account, AccountPasswords("fixture", "fixture"))
-        val sessions = ForegroundMailSessionFactory(
-            manager,
-            database,
-            JvmTrustedSocketFactory(systemTrustManager(server.trust)),
-            privacyLogger(),
-            directory.root.toPath().resolve("mime"),
-            stores = UtMessageStoreProvider(directory.root.toPath(), TestLogger()),
+        val settings = fixtureImap("localhost", server.port, ConnectionSecurity.SSL_TLS_REQUIRED)
+        val account = fixtureAccount(manager, "Fixture", settings)
+        val stores = UtMessageStoreProvider(directory.root.toPath(), TestLogger())
+        val engine = buildUtSharedSync(
+            ut = manager,
+            stores = stores,
+            database = database,
+            sockets = JvmTrustedSocketFactory(systemTrustManager(server.trust)),
+            oauth = null,
+            logger = privacyLogger(),
+            featureFlags = FeatureFlagProvider { FeatureFlagResult.Disabled },
+            newMail = NewMailNotifier { _, _, _ -> },
         )
         val store = OutgoingMailStore(database)
         val draft = store.create(account.id)
         store.save(account.id, draft.id, "recipient@example.invalid", "Cancellation fixture", "Controlled body")
-        store.queue(account, draft.id)
         val testSubject = ComposerViewModel(
             manager,
             store,
-            OutgoingMailSender(store, SessionOutgoingTransport(sessions)),
+            SharedComposerOutbox(engine, store, manager, ComposerDraftMirror(database, engine)),
             scope.backgroundScope,
         )
         testSubject.event(ComposerEvent.Account(account.id))
         testSubject.state.first { !it.busy }
         testSubject.event(ComposerEvent.Open(draft.id))
         testSubject.state.first { !it.busy }
-        testSubject.event(ComposerEvent.Send)
+        testSubject.event(ComposerEvent.Queue)
         scope.runCurrent()
-        check(server.receivedData.await(10, TimeUnit.SECONDS)) { "SMTP did not reach the DATA terminator" }
+        check(server.receivedData.await(10, TimeUnit.SECONDS)) {
+            "SMTP did not reach the DATA terminator: ${testSubject.state.value.notice} " +
+                "${testSubject.state.value.selected?.error} ${recorder.dump()}"
+        }
         val cancelledAt = System.nanoTime()
         testSubject.event(ComposerEvent.Cancel)
         assertThat(testSubject.state.value.busy).isTrue()
@@ -116,7 +98,10 @@ class SmtpDataCancellationTest {
         assertThat(testSubject.state.value.canCancel).isFalse()
         testSubject.event(ComposerEvent.Send)
         testSubject.state.first { !it.busy }
-        assertThat(store.get(account.id, draft.id).state).isEqualTo(OutgoingState.UNCERTAIN)
+        assertThat(testSubject.state.value.selected?.state).isEqualTo(OutgoingState.UNCERTAIN)
+        recorder.assertNoneContain("Controlled body")
+        engine.close()
+        stores.close()
     }
 }
 

@@ -16,17 +16,19 @@ import java.net.SocketTimeoutException
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import net.thunderbird.app.ubuntutouch.ui.ComposerViewModel
 import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
 import net.thunderbird.app.ubuntutouch.ui.LiveMailViewModel
-import net.thunderbird.components.core.logging.DefaultLogger
-import net.thunderbird.components.core.logging.LogEvent
-import net.thunderbird.components.core.logging.LogLevel
-import net.thunderbird.components.core.logging.LogSink
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.After
 import org.junit.Before
@@ -39,14 +41,13 @@ class MailOperationViewModelTest {
     @get:Rule val directory = TemporaryFolder()
     private var previousMime: java.io.File? = null
     private val registry = StoreFixtureRegistry { directory.root }
-    private val logger = DefaultLogger(object : LogSink {
-        override val level = LogLevel.VERBOSE
-        override fun log(event: LogEvent) = error("Mail engine must not log fixture content")
-    })
+    private val recorder = RecordingLogger()
+    private val logger = recorder.logger
 
     @Before
     fun prepare() {
         previousMime = BinaryTempFileBody.getTempDirectory()
+        BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
     }
 
     @After
@@ -56,23 +57,22 @@ class MailOperationViewModelTest {
     }
 
     @Test
-    fun `mailbox cancel interrupts a real greeting wait and only then clears busy state`() = runTest {
+    fun `mailbox cancel interrupts a real greeting wait and only then clears busy state`() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         server().use { server ->
             MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
                 val manager = manager(database, server)
-                val factory = factory(manager, database)
                 val testSubject =
                     LiveMailViewModel(
                         manager,
-                        PersistentLiveMailRepository(database, factory, registry.of(database).stores),
-                        backgroundScope,
+                        repository(manager, database),
+                        scope,
                     )
                 val account = manager.findAll().single().id
                 testSubject.event(LiveMailEvent.OpenAccount(account))
                 testSubject.state.first { !it.busy }
                 testSubject.event(LiveMailEvent.Refresh)
-                runCurrent()
-                server.accept().use {
+                withContext(Dispatchers.IO) { server.accept() }.use {
                     testSubject.event(LiveMailEvent.Cancel)
                     assertThat(testSubject.state.value.busy).isTrue()
                     assertThat(testSubject.state.value.cancelling).isTrue()
@@ -84,10 +84,13 @@ class MailOperationViewModelTest {
                 }
             }
         }
+        scope.cancel()
+        recorder.assertNoneContain("LOGIN", "AUTH ")
     }
 
     @Test
     fun `composer cancellation before DATA is failed safely and retains the outbox row`() = runTest {
+        val started = CountDownLatch(1)
         server().use { server ->
             MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
                 val manager = manager(database, server)
@@ -95,24 +98,30 @@ class MailOperationViewModelTest {
                 val account = manager.findAll().single()
                 val draft = store.create(account.id)
                 store.save(account.id, draft.id, "recipient@example.invalid", "Fixture", "Body")
-                store.queue(account, draft.id)
-                val sender = OutgoingMailSender(store, SessionOutgoingTransport(factory(manager, database)))
-                val testSubject = ComposerViewModel(manager, store, sender, backgroundScope)
+                val outbox = FakeComposerOutbox(store, during = { operation ->
+                    started.countDown()
+                    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+                    while (!operation.cancellationRequested) {
+                        check(System.nanoTime() < deadline) { "Cancellation never arrived" }
+                        Thread.sleep(5)
+                    }
+                    operation.ensureActive()
+                })
+                val testSubject = ComposerViewModel(manager, store, outbox, backgroundScope)
                 testSubject.event(ComposerEvent.Account(account.id))
                 testSubject.state.first { !it.busy }
                 testSubject.event(ComposerEvent.Open(draft.id))
                 testSubject.state.first { !it.busy }
-                testSubject.event(ComposerEvent.Send)
+                testSubject.event(ComposerEvent.Queue)
                 runCurrent()
-                server.accept().use {
-                    testSubject.event(ComposerEvent.Cancel)
-                    assertThat(testSubject.state.value.busy).isTrue()
-                    assertThat(testSubject.state.value.cancelling).isTrue()
-                    testSubject.state.first { !it.busy }
-                    assertThat(testSubject.state.value.selected?.state).isEqualTo(OutgoingState.FAILED)
-                    assertThat(testSubject.state.value.canCancel).isFalse()
-                    assertThat(store.get(account.id, draft.id).state).isEqualTo(OutgoingState.FAILED)
-                }
+                check(started.await(5, TimeUnit.SECONDS))
+                testSubject.event(ComposerEvent.Cancel)
+                assertThat(testSubject.state.value.busy).isTrue()
+                assertThat(testSubject.state.value.cancelling).isTrue()
+                testSubject.state.first { !it.busy }
+                assertThat(testSubject.state.value.selected?.state).isEqualTo(OutgoingState.FAILED)
+                assertThat(testSubject.state.value.canCancel).isFalse()
+                assertThat(outbox.list(account.id).single().state).isEqualTo(OutgoingState.FAILED)
             }
         }
     }
@@ -137,7 +146,7 @@ class MailOperationViewModelTest {
                 val manager = manager(database, server, secrets)
                 val testSubject = LiveMailViewModel(
                     manager,
-                    PersistentLiveMailRepository(database, factory(manager, database), registry.of(database).stores),
+                    repository(manager, database),
                     backgroundScope,
                 )
                 testSubject.event(LiveMailEvent.OpenAccount(manager.findAll().single().id))
@@ -171,17 +180,16 @@ class MailOperationViewModelTest {
                 val store = OutgoingMailStore(database)
                 val draft = store.create(account.id)
                 store.save(account.id, draft.id, "recipient@example.invalid", "Fixture", "Body")
-                store.queue(account, draft.id)
-                val sender = OutgoingMailSender(store) { _, _ ->
+                val outbox = FakeComposerOutbox(store, during = {
                     accepted.countDown()
                     check(release.await(5, TimeUnit.SECONDS))
-                }
-                val testSubject = ComposerViewModel(manager, store, sender, backgroundScope)
+                })
+                val testSubject = ComposerViewModel(manager, store, outbox, backgroundScope)
                 testSubject.event(ComposerEvent.Account(account.id))
                 testSubject.state.first { !it.busy }
                 testSubject.event(ComposerEvent.Open(draft.id))
                 testSubject.state.first { !it.busy }
-                testSubject.event(ComposerEvent.Send)
+                testSubject.event(ComposerEvent.Queue)
                 runCurrent()
                 try {
                     check(accepted.await(5, TimeUnit.SECONDS))
@@ -191,22 +199,16 @@ class MailOperationViewModelTest {
                     release.countDown()
                 }
                 testSubject.state.first { !it.busy }
-                assertThat(testSubject.state.value.selected?.state).isEqualTo(OutgoingState.SENT)
-                assertThat(store.get(account.id, draft.id).state).isEqualTo(OutgoingState.SENT)
+                assertThat(outbox.sent).isEqualTo(1)
+                assertThat(outbox.list(account.id).isEmpty()).isTrue()
             }
         }
     }
 
     private fun server() = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).apply { soTimeout = 5000 }
 
-    private fun factory(manager: UtAccountManager, database: MailDatabase) = ForegroundMailSessionFactory(
-        manager,
-        database,
-        JvmTrustedSocketFactory(),
-        logger,
-        directory.root.toPath().resolve("mime"),
-        stores = registry.of(database).stores,
-    )
+    private fun repository(manager: UtAccountManager, database: MailDatabase) =
+        localRepository(database, manager, registry.of(database).stores, logger)
 
     private fun manager(
         database: MailDatabase,

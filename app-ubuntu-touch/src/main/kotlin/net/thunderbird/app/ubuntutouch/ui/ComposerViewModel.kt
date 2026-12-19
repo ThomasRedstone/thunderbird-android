@@ -21,10 +21,9 @@ import net.thunderbird.app.ubuntutouch.ComposerState
 import net.thunderbird.app.ubuntutouch.ImportedFile
 import net.thunderbird.app.ubuntutouch.MailOperation
 import net.thunderbird.app.ubuntutouch.OutgoingMail
-import net.thunderbird.app.ubuntutouch.OutgoingMailSender
 import net.thunderbird.app.ubuntutouch.OutgoingMailStore
 import net.thunderbird.app.ubuntutouch.OutgoingState
-import net.thunderbird.app.ubuntutouch.SentCopyFiler
+import net.thunderbird.app.ubuntutouch.SentCopyStore
 import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.UtIdentityStore
 import net.thunderbird.app.ubuntutouch.UtQuoteResources
@@ -40,12 +39,11 @@ import net.thunderbird.feature.mail.message.composer.ui.initialQuotedTextMode
 internal class ComposerViewModel(
     private val manager: UtAccountManager,
     private val store: OutgoingMailStore,
-    private val sender: OutgoingMailSender,
+    /** Queued mail lives in Thunderbird's Outbox and is sent by its controller. */
+    private val outbox: ComposerOutbox,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
-    private val filing: SentCopyFiler? = null,
+    private val sentFolders: SentCopyStore? = null,
     private val identityStore: UtIdentityStore? = null,
-    /** With the shared engine on, queued mail lives in Thunderbird's Outbox and is sent by its controller. */
-    private val outbox: ComposerOutbox? = null,
 ) : BaseViewModel<ComposerState, ComposerEvent, Nothing>(initialState = ComposerState(manager.findAll())),
     AutoCloseable {
     private var uiState: ComposerState
@@ -89,41 +87,36 @@ internal class ComposerViewModel(
     }
 
     /**
-     * Sends the draft, unless the subject is empty and the user has not yet been told (Thunderbird's prompt). With
-     * Thunderbird's Outbox this is Thunderbird's Send: the message goes into the Outbox and the Outbox is sent at
-     * once (MessagingController.sendMessage); one that cannot go now stays there with its reason.
+     * Sends the draft, unless the subject is empty and the user has not yet been told (Thunderbird's prompt). This is
+     * Thunderbird's Send: the message goes into the Outbox and the Outbox is sent at once
+     * (MessagingController.sendMessage); one that cannot go now stays there with its reason.
      */
     private fun queue(current: ComposerState) {
         if (warnsEmptySubject(current)) {
             uiState = current.copy(emptySubjectNotified = true)
             return
         }
-        val operation = outbox?.let { MailOperation() }
+        val operation = MailOperation()
         operate(operation) {
             val saved = saveDraft(it)
             val account = checkNotNull(manager.findById(checkNotNull(saved.account)))
             val id = checkNotNull(saved.selected).id
             val identity = identityStore?.list(account)?.getOrNull(saved.identity)?.identity
-            if (outbox != null && operation != null) {
-                val queued = outbox.queue(account, id, identity).id
-                val notice = try {
-                    outbox.send(account.id, queued, operation, retry = false, acknowledge = false)
-                } catch (exception: CancellationException) {
-                    throw exception
-                } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
-                    "Saved in the Outbox but not sent yet. Open it from the Outbox and tap Send now."
-                }
-                reload(saved, queued).copy(notice = notice)
-            } else {
-                store.queue(account, id, identity)
-                reload(saved, checkNotNull(saved.selected).id)
+            val queued = outbox.queue(account, id, identity).id
+            val notice = try {
+                outbox.send(account.id, queued, operation, retry = false, acknowledge = false)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
+                "Saved in the Outbox but not sent yet. Open it from the Outbox and tap Send now."
             }
+            reload(saved, queued).copy(notice = notice)
         }
     }
 
     /** Thunderbird warns once about an empty subject and sends on the next try (MessageCompose.checkToSendMessage). */
     private fun warnsEmptySubject(current: ComposerState): Boolean =
-        outbox != null && !current.emptySubjectNotified &&
+        !current.emptySubjectNotified &&
             current.fields[ComposeField.SUBJECT]?.text.orEmpty().isEmpty()
 
     private fun reviewRetry(current: ComposerState) {
@@ -155,32 +148,14 @@ internal class ComposerViewModel(
 
             is ComposerEvent.SentFolder -> if (!current.dirty) {
                 operate {
-                    checkNotNull(filing).configure(checkNotNull(it.account), event.folder)
+                    checkNotNull(sentFolders).configure(checkNotNull(it.account), event.folder)
                     reload(it, it.selected?.id)
                 }
             }
 
-            ComposerEvent.FileSent -> fileSent(acknowledge = false)
-
-            ComposerEvent.ReviewCopy -> uiState = current.copy(confirmCopy = true)
-
-            ComposerEvent.CancelCopy -> uiState = current.copy(confirmCopy = false)
-
-            ComposerEvent.ConfirmCopy -> if (current.confirmCopy) fileSent(acknowledge = true)
-
             else -> return false
         }
         return true
-    }
-
-    private fun fileSent(acknowledge: Boolean) {
-        val operation = MailOperation()
-        operate(operation) {
-            val selected = checkNotNull(it.selected)
-            check(selected.state == OutgoingState.SENT)
-            checkNotNull(filing).file(checkNotNull(it.account), selected.id, operation, acknowledge)
-            reload(it, selected.id)
-        }
     }
 
     private fun cancel(current: ComposerState) {
@@ -272,24 +247,9 @@ internal class ComposerViewModel(
         operate(operation) { current ->
             val account = checkNotNull(current.account)
             val id = checkNotNull(current.selected).id
-            if (outbox != null && outbox.owns(id)) {
-                val notice = outbox.send(account, id, operation, retry, acknowledge)
-                return@operate reload(current, id).copy(notice = notice)
-            }
-            if (retry) store.retry(account, id, acknowledge)
-            sender.send(account, id, operation, acknowledgeDuplicateRisk = acknowledge) {
-                updateState { latest ->
-                    val selected = latest.selected
-                    if (selected?.id ==
-                        id
-                    ) {
-                        latest.copy(selected = selected.copy(state = OutgoingState.SENT))
-                    } else {
-                        latest
-                    }
-                }
-            }
-            reload(current, id)
+            if (!outbox.owns(id)) return@operate reload(current, id)
+            val notice = outbox.send(account, id, operation, retry, acknowledge)
+            reload(current, id).copy(notice = notice)
         }
     }
 
@@ -350,10 +310,9 @@ internal class ComposerViewModel(
     private fun mirrored(saved: ComposerState): ComposerState {
         val selected = saved.selected?.takeIf { it.state == OutgoingState.DRAFT }
         val account = saved.account?.let(manager::findById)
-        val copies = outbox
-        if (copies == null || selected == null || account == null) return saved
+        if (selected == null || account == null) return saved
         val identity = identityStore?.list(account)?.getOrNull(saved.identity)?.identity
-        val stored = runCatching { copies.saveDraftCopy(account, selected.id, identity) }.getOrDefault(false)
+        val stored = runCatching { outbox.saveDraftCopy(account, selected.id, identity) }.getOrDefault(false)
         return if (stored) saved else saved.copy(notice = "Draft saved on this phone only")
     }
 
@@ -392,7 +351,6 @@ internal class ComposerViewModel(
             busy = false,
             notice = null,
             confirmRetry = false,
-            confirmCopy = false,
             emptySubjectNotified = false,
             identities = identitiesOf(account),
             identity = pickedIdentity(account, selected?.id),
@@ -404,17 +362,18 @@ internal class ComposerViewModel(
                 current.selected?.id == id && current.quoteMode != QuotedTextMode.NONE -> current.quoteMode
                 else -> initialQuotedTextMode(selected.body, UtQuoteResources.messageHeaderSeparator())
             },
-            sentFolders = filing?.folders(account).orEmpty(),
-            sentTarget = filing?.target(account),
-            sentCopy = selected?.let { filing?.status(account, it.id) },
-            attachments = selected?.let { store.attachments(account, it.id) }.orEmpty(),
+            sentFolders = sentFolders?.folders(account).orEmpty(),
+            sentTarget = sentFolders?.target(account),
+            // A message in the Outbox is frozen MIME; only the edit buffer has attachment rows.
+            attachments = selected?.takeIf { !outbox.owns(it.id) }
+                ?.let { store.attachments(account, it.id) }.orEmpty(),
         )
     }
 
-    private fun items(account: AccountId): List<OutgoingMail> = outbox?.list(account).orEmpty() + store.list(account)
+    private fun items(account: AccountId): List<OutgoingMail> = outbox.list(account) + store.list(account)
 
     private fun lookup(account: AccountId, id: String): OutgoingMail? =
-        if (outbox != null && outbox.owns(id)) outbox.find(account, id) else store.get(account, id)
+        if (outbox.owns(id)) outbox.find(account, id) else store.get(account, id)
 
     private fun identitiesOf(account: AccountId): List<IdentityOption> {
         val owner = manager.findById(account)

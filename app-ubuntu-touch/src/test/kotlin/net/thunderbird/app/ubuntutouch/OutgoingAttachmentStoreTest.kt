@@ -40,9 +40,7 @@ class OutgoingAttachmentStoreTest {
         store.attach(account.id, draft.id, "report.pdf", "Application/PDF", bytes)
         store.attach(account.id, draft.id, "notes.txt", "text/plain", "hello".toByteArray())
 
-        store.queue(account, draft.id)
-        val raw = checkNotNull(store.claim(account.id, draft.id))
-        val message = MimeMessage.parseMimeMessage(raw.inputStream(), true, silentEngineLogger)
+        val message = built(store, account, draft.id)
 
         assertThat(message.mimeType).isEqualTo("multipart/mixed")
         val parts = (message.body as Multipart).bodyParts
@@ -63,12 +61,7 @@ class OutgoingAttachmentStoreTest {
     fun `a draft without attachments is still a single text part`() = withStore { store, account ->
         val draft = store.create(account.id)
         store.save(account.id, draft.id, "recipient@example.invalid", "Plain", "Body")
-        store.queue(account, draft.id)
-        val message = MimeMessage.parseMimeMessage(
-            checkNotNull(store.claim(account.id, draft.id)).inputStream(),
-            true,
-            silentEngineLogger,
-        )
+        val message = built(store, account, draft.id)
         assertThat(message.mimeType).isEqualTo("text/plain")
     }
 
@@ -100,14 +93,14 @@ class OutgoingAttachmentStoreTest {
     }
 
     @Test
-    fun `attachments can be removed while drafting and not after queueing`() = withStore { store, account ->
+    fun `attachments can be removed while drafting and not once the row is frozen`() = withStore { store, account ->
         val draft = store.create(account.id)
         store.save(account.id, draft.id, "recipient@example.invalid", "S", "B")
         val first = store.attach(account.id, draft.id, "a.txt", "text/plain", byteArrayOf(1))
         val second = store.attach(account.id, draft.id, "b.txt", "text/plain", byteArrayOf(2))
         store.removeAttachment(account.id, draft.id, first.id)
         assertThat(store.attachments(account.id, draft.id).map { it.id }).isEqualTo(listOf(second.id))
-        store.queue(account, draft.id)
+        store.legacyFreeze(databaseForTest, account, draft.id)
         assertThat(runCatching { store.removeAttachment(account.id, draft.id, second.id) }.isFailure).isTrue()
         assertThat(
             runCatching { store.attach(account.id, draft.id, "c", "text/plain", byteArrayOf(1)) }.isFailure,
@@ -127,6 +120,12 @@ class OutgoingAttachmentStoreTest {
     private fun OutgoingMailStore.databaseCount(sql: String): Long = databaseForTest.query(sql) { getLong(0) }.single()
 
     private lateinit var databaseForTest: MailDatabase
+
+    /** The built message as the Outbox stores it: written out and parsed back. */
+    private fun built(store: OutgoingMailStore, account: UtMailAccount, id: String): MimeMessage {
+        val raw = java.io.ByteArrayOutputStream().also { store.build(account, id).writeTo(it) }.toByteArray()
+        return MimeMessage.parseMimeMessage(raw.inputStream(), true, silentEngineLogger)
+    }
 
     private fun withStore(block: (OutgoingMailStore, UtMailAccount) -> Unit) {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->

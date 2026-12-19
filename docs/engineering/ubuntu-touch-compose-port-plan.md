@@ -100,9 +100,8 @@ When the shared sync engine is on (`shared != null`, the default), sending goes 
 
 Not moved: drafts in the Drafts folder, HTML bodies, PGP.
 
-Old path: `OutgoingMailStore`, `OutgoingMailSender`, `SentCopyFiler` and the transports remain only for
-`shared == null` (the General setting or `MAIL_DEMO_SHARED_SYNC=0`). In shared mode they are used for drafts only,
-and to hand old queued mail over once to the Outbox.
+Old path: `OutgoingMailStore`, `OutgoingMailSender`, `SentCopyFiler` and the transports were removed with the old path (see `ubuntu-touch-retirement.md`). `OutgoingMailStore` now holds drafts only,
+and hands old queued mail over once to the Outbox.
 
 ### State after the send-path move
 

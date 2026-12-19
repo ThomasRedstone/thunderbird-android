@@ -3,22 +3,16 @@ package net.thunderbird.app.ubuntutouch
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
-import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
-import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.mail.internet.BinaryTempFileBody
 import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeUtility
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetup
 import java.util.Properties
-import java.util.UUID
-import net.thunderbird.components.core.logging.DefaultLogger
-import net.thunderbird.components.core.logging.LogEvent
-import net.thunderbird.components.core.logging.LogLevel
-import net.thunderbird.components.core.logging.LogSink
 import net.thunderbird.components.core.logging.testing.TestLogger
-import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.core.featureflag.FeatureFlagProvider
+import net.thunderbird.core.featureflag.FeatureFlagResult
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -29,6 +23,7 @@ class StartTlsIntegrationTest {
     @Test
     fun `required STARTTLS upgrades before authentication and supports receiving and sending`() {
         val previous = BinaryTempFileBody.getTempDirectory()
+        BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
         val server = GreenMail(
             arrayOf(
                 ServerSetup(0, "127.0.0.1", ServerSetup.PROTOCOL_IMAP),
@@ -64,44 +59,27 @@ class StartTlsIntegrationTest {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val manager = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
             val stores = UtMessageStoreProvider(directory.root.toPath(), TestLogger())
-            val settings = ServerSettings(
-                "imap",
-                "localhost",
-                imap.port,
-                ConnectionSecurity.STARTTLS_REQUIRED,
-                AuthType.PLAIN,
-                "fixture",
-                null,
-                null,
-            )
-            val account = UtMailAccount(
-                AccountIdFactory.create(),
-                "Fixture",
-                "fixture@example.invalid",
-                settings,
-                settings.copy(type = "smtp", port = smtp.port),
-                UUID.randomUUID().toString(),
-            )
-            manager.createWithPasswords(account, AccountPasswords("fixture", "fixture"))
-            val logger = DefaultLogger(object : LogSink {
-                override val level = LogLevel.VERBOSE
-                override fun log(event: LogEvent) = error("Mail must not be logged")
-            })
-            val testSubject = ForegroundMailSessionFactory(
-                manager,
-                database,
-                JvmTrustedSocketFactory(systemTrustManager(tls.trust)),
-                logger,
-                directory.root.toPath().resolve("mime"),
+            val settings = fixtureImap("localhost", imap.port, ConnectionSecurity.STARTTLS_REQUIRED)
+            val account = fixtureAccount(manager, "Fixture", settings, settings.copy(type = "smtp", port = smtp.port))
+            val recorder = RecordingLogger()
+            val testSubject = buildUtSharedSync(
+                ut = manager,
                 stores = stores,
+                database = database,
+                sockets = JvmTrustedSocketFactory(systemTrustManager(tls.trust)),
+                oauth = null,
+                logger = recorder.logger,
+                featureFlags = FeatureFlagProvider { FeatureFlagResult.Disabled },
+                newMail = NewMailNotifier { _, _, _ -> },
             )
-            testSubject.open(account.id).use { session ->
-                session.checkSettings()
-                session.send(message())
-                assertThat(server.waitForIncomingEmail(5000, 2)).isTrue()
-                session.refreshFolders()
-                session.sync("INBOX")
-            }
+            testSubject.begin(account.id).use { it.refreshFolders() }
+            val seed =
+                ResponseSeed(to = "recipient@example.invalid", subject = "STARTTLS fixture", body = "Controlled body")
+            val notice = sendFixtureMail(testSubject, database, stores, manager, account, seed)
+            check(notice.orEmpty().startsWith("Sent")) { "$notice ${recorder.dump()}" }
+            assertThat(server.waitForIncomingEmail(5000, 2)).isTrue()
+            testSubject.begin(account.id).use { it.sync("INBOX") }
+            testSubject.close()
             val uid = stores.backendStorage(account.id).getFolder("INBOX").getMessageServerIds().single()
             stores.withStoredMessage(account.id, "INBOX", uid) { received ->
                 assertThat(received.subject).isEqualTo("Received over STARTTLS")
@@ -114,17 +92,10 @@ class StartTlsIntegrationTest {
             assertThat(sent.allRecipients.single().toString())
                 .isEqualTo("recipient@example.invalid")
             assertThat(imap.upgrades.get() >= 2).isTrue()
-            assertThat(smtp.upgrades.get() >= 2).isTrue()
+            // One send is one SMTP connection; the settings check is the account wizard's and has its own tests.
+            assertThat(smtp.upgrades.get() >= 1).isTrue()
+            recorder.assertNoneContain("Controlled body", "Incoming body")
             stores.close()
         }
     }
-
-    private fun message() = MimeMessage.parseMimeMessage(
-        (
-            "From: fixture@example.invalid\r\nTo: recipient@example.invalid\r\n" +
-                "Subject: STARTTLS fixture\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nControlled body\r\n"
-            ).byteInputStream(),
-        true,
-        silentEngineLogger,
-    )
 }

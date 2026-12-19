@@ -20,7 +20,7 @@ Thunderbird's stores before the code goes), **remove** (only the old path or the
 | `pending_flags`                                                                                      | Queued read/star changes                                                | `LegacyWriteMigration` (rewritten with direct SQL, no `PendingFlagStore`) hands them to the controller once.                                                                                                                                 |
 | `mail_moves` QUEUED MOVE rows                                                                        | Queued, never submitted moves                                           | Same migration; handed to the controller, then removed from the journal.                                                                                                                                                                     |
 | `mail_moves` WORKING/UNKNOWN/COPY/COMPLETE rows and `mail_move_payloads`                             | Review history and retained payloads                                    | Left on disk untouched. The Move screen keeps showing history.                                                                                                                                                                               |
-| `sent_copies`                                                                                        | Per-message Sent copy state of the old sender                           | Left on disk, unread once the filer goes.                                                                                                                                                                                                    |
+| `sent_copies`                                                                                        | Per-message Sent copy state of the old sender                           | Left on disk, never read: `SentCopyFiler` is gone and `SentCopyStore` keeps only the Sent folder choice (`sent_settings`).                                                                                                                   |
 | `sent_settings`, `signatures`, `folder_roles`, `recipients`, `message_origins`, OAuth, signon tables | Settings and credentials                                                | Kept, still used.                                                                                                                                                                                                                            |
 
 ## Inventory
@@ -38,14 +38,36 @@ Main-source classes in `net.thunderbird.app.ubuntutouch` (24.6k lines, 187 types
 `SessionSentCopyTransport`, the non-shared branches of `ui/ComposerViewModel` and of `OutgoingMailStore`
 (`queue`, `claim`, `finish`, `retry`, `cancelQueued`). Sending, retry and the Sent copy are Thunderbird's.
 
+**Done.** The composer always queues into Thunderbird's Outbox and sends at once (`ComposerOutbox`, a required
+constructor argument of `ComposerViewModel`). `SentCopyStore` lost its per-message state (`SentCopyState`,
+`SentCopyClaim`, `claim`, `finish`, `status`) and `ForegroundMailSession` lost `send` and `saveSentCopy`. Rows already
+in `sent_copies` and any QUEUED/SENDING/FAILED/UNKNOWN `outgoing` rows stay on disk; `handOverCandidates`/`handedOver`
+still move the latter into the Outbox. Tests: the old sender's retry and rejection cases are deleted (the engine owns
+them); the user-visible Send, draft, attachment, identity, cancel and uncertain-delivery cases run against
+`FakeComposerOutbox` (view model) or GreenMail with the real stores (`SharedSendPathTest`, STARTTLS, OAuth, cancellation).
+
 ### Remove: old sync path
 
-`ForegroundMailSession`/`ForegroundMailSessionFactory` and their server-search users (`ServerMailSearch`,
-`ServerResultFetch`, `ServerSearchOperations`, `ui/ServerSearchViewModel`, `ui/ServerSearchPanel`,
-`ui/ServerSearchScreen`; shared mode already passes no server search), `PendingFlagStore`, `FlagSyncResult` (old
-flag sync), `MailMoveRunner`, the journal-submission branches of `PersistentMailMoveOperations`, the non-shared
-branches of `PersistentLiveMailRepository`, `CachedMailSearch` and `CachedMessageListBridge` where only the old cache
-used them.
+`ForegroundMailSession`/`ForegroundMailSessionFactory`, `PendingFlagStore`, `MailMoveRunner` (with `AccountHandoff`,
+`MailMoveTransport`, `SessionMailMoveTransport`), `BulkRefile`, `ServerMailSearch`, `ServerResultFetch`,
+`ServerSearchOperations`, `ui/ServerSearchViewModel`, `ui/ServerSearchPanel`, `ui/ServerSearchScreen`, and the
+non-shared branches of `PersistentLiveMailRepository` and `PersistentMailMoveOperations`.
+
+**Done.** `PersistentLiveMailRepository` and `PersistentMailMoveOperations` take the `UtSharedSync` engine as a required
+argument and run `LegacyWriteMigration` before the first use of an account. Search on the server is Thunderbird's
+(`ui/ServerSearchControls`: the button and failure text under the local list). `PreviewImapConfig` moved out of
+`ForegroundMailSession` because the engine's validity store still uses it. `FlagSyncResult` stays under the name
+`QueuedSyncResult` (it is the count the sync-all path reports, not old-path state). The Move screen keeps the
+journal view of earlier moves and the "Cancel queued operation" button; Verify, Sync destination, Submit, Retry and
+Reconcile are gone. Left on disk and unused by new code: `pending_flags` rows the migration refused (another mailbox
+generation), `mail_moves` WORKING/UNKNOWN rows and payloads, `sent_copies`. The write methods of `MailMoveStore`
+(`enqueue`, `claim`, `finish`) and `MailMovePayloadStore`'s writers have no caller in main now and go in a later pass
+with the tables. Tests: the old session, bulk-refile, server-search and journal-runner cases are deleted (the engine
+owns them; GreenMail `SharedSyncCutoverTest` covers refresh, flags, moves, search on the server and the legacy
+hand-over). `ConfinedMoveProtocolProbe` is deleted (it drove the old move runner; `ubuntu-touch-device-protocol.md` and
+`ubuntu-touch-m2-evidence.md` still describe it as history). `ConfinedProtocolProbe` and `ConfinedSearchProbe` now drive
+the shared engine; the search probe lost its flag-change step, because a flag change through Thunderbird's engine needs
+the server and credentials and is no longer a local-only write. Repository tests build the real engine over the real stores with `localRepository`/`fixtureEngine`.
 
 ### Keep: UT adapters and shared-mode support
 
@@ -60,5 +82,7 @@ message list, reader, composer and settings.
 
 ### Mode switch
 
-`sharedSyncEnabled`, `SHARED_SYNC_ENV`, `UtGeneralPreferences.sharedSync` and the setting in `UtSettingsScreen`
-disappear with the last non-shared branch.
+**Done.** `sharedSyncEnabled`, `SHARED_SYNC_ENV` (`MAIL_DEMO_SHARED_SYNC`), `UtGeneralPreferences.sharedSync`/
+`SHARED_SYNC_KEY` and the Sync engine row in `UtSettingsScreen` are gone. A `sharedSync=` line already in a user's
+general-settings file is ignored and kept, like any unknown key. Stale comments in `UtSharedSync` and the compose port
+plan that described a fallback to the old path are corrected.

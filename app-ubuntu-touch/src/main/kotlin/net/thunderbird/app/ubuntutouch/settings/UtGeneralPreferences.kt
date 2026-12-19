@@ -19,8 +19,7 @@ import net.thunderbird.core.preference.notification.NOTIFICATION_PREFERENCE_DEFA
  * Only values the client really applies are stored, each as Thunderbird's own type: [AppTheme], the message list
  * options [UiDensity] and [MessageListDateTimeFormat], the drawer options ([UtDrawerSettings]), and the notification
  * privacy [LockScreenNotificationVisibility] with Thunderbird's default (account name and count only). Unknown or
- * invalid lines read as defaults, and keys this version does not know are kept when writing. It also holds the choice
- * of sync engine ([sharedSync], on by default), which Main reads once at start.
+ * invalid lines read as defaults, and keys this version does not know are kept when writing.
  */
 internal class UtGeneralPreferences(private val path: Path) {
     private val values = readValues()
@@ -39,11 +38,8 @@ internal class UtGeneralPreferences(private val path: Path) {
             ?: NOTIFICATION_PREFERENCE_DEFAULT_LOCK_SCREEN_NOTIFICATION_VISIBILITY,
     )
     private val mutableQuietTime = MutableStateFlow(readQuietTime(values))
-    private val mutableSharedSync = MutableStateFlow(values[SHARED_SYNC_KEY]?.toBooleanStrictOrNull() ?: true)
     val theme: StateFlow<AppTheme> = mutableTheme
 
-    /** Sync through Thunderbird's engine; false keeps the older UT session sync. Applies after a restart. */
-    val sharedSync: StateFlow<Boolean> = mutableSharedSync
     val messageList: StateFlow<UtMessageListSettings> = mutableMessageList
 
     /** The navigation drawer options: unified inbox, starred counts and expanded folders. */
@@ -123,12 +119,6 @@ internal class UtGeneralPreferences(private val path: Path) {
             ),
         )
         mutableQuietTime.value = value
-    }
-
-    @Synchronized
-    fun setSharedSync(value: Boolean) {
-        write(mapOf(SHARED_SYNC_KEY to value.toString()))
-        mutableSharedSync.value = value
     }
 
     /**
@@ -233,7 +223,6 @@ internal class UtGeneralPreferences(private val path: Path) {
         const val FIXED_WIDTH_FONT_KEY = "messageViewFixedWidthFont"
         const val CONFIRM_SPAM_KEY = "confirmSpam"
         const val CONFIRM_MARK_ALL_READ_KEY = "confirmMarkAllRead"
-        const val SHARED_SYNC_KEY = "sharedSync"
         const val SHOW_UNIFIED_INBOX_KEY = "showUnifiedInbox"
         const val SHOW_STARRED_COUNT_KEY = "showStarredCount"
         const val DRAWER_EXPAND_ALL_FOLDER_KEY = "drawerExpandAllFolder"

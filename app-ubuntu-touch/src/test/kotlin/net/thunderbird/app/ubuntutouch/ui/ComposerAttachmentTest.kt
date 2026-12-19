@@ -6,6 +6,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
+import com.fsck.k9.mail.Multipart
 import com.fsck.k9.mail.ServerSettings
 import java.util.UUID
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -15,10 +16,10 @@ import net.thunderbird.app.ubuntutouch.AccountPasswords
 import net.thunderbird.app.ubuntutouch.AccountSettingsStorage
 import net.thunderbird.app.ubuntutouch.ComposeField
 import net.thunderbird.app.ubuntutouch.ComposerEvent
+import net.thunderbird.app.ubuntutouch.FakeComposerOutbox
 import net.thunderbird.app.ubuntutouch.FakeCredentialStore
 import net.thunderbird.app.ubuntutouch.ImportedFile
 import net.thunderbird.app.ubuntutouch.MailDatabase
-import net.thunderbird.app.ubuntutouch.OutgoingMailSender
 import net.thunderbird.app.ubuntutouch.OutgoingMailStore
 import net.thunderbird.app.ubuntutouch.OutgoingState
 import net.thunderbird.app.ubuntutouch.UtAccountManager
@@ -37,7 +38,7 @@ class ComposerAttachmentTest {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val manager = manager(database)
             val store = OutgoingMailStore(database)
-            val testSubject = ComposerViewModel(manager, store, OutgoingMailSender(store) { _, _ -> }, backgroundScope)
+            val testSubject = ComposerViewModel(manager, store, FakeComposerOutbox(store), backgroundScope)
             testSubject.event(ComposerEvent.Account(manager.findAll().single().id))
             testSubject.state.first { !it.busy }
             testSubject.event(ComposerEvent.New)
@@ -59,7 +60,7 @@ class ComposerAttachmentTest {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val manager = manager(database)
             val store = OutgoingMailStore(database)
-            val testSubject = ComposerViewModel(manager, store, OutgoingMailSender(store) { _, _ -> }, backgroundScope)
+            val testSubject = ComposerViewModel(manager, store, FakeComposerOutbox(store), backgroundScope)
             testSubject.event(ComposerEvent.Account(manager.findAll().single().id))
             testSubject.state.first { !it.busy }
             testSubject.event(ComposerEvent.New)
@@ -77,13 +78,15 @@ class ComposerAttachmentTest {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val manager = manager(database)
             val store = OutgoingMailStore(database)
-            val testSubject = ComposerViewModel(manager, store, OutgoingMailSender(store) { _, _ -> }, backgroundScope)
+            val outbox = FakeComposerOutbox(store)
+            val testSubject = ComposerViewModel(manager, store, outbox, backgroundScope)
             testSubject.event(ComposerEvent.Account(manager.findAll().single().id))
             testSubject.state.first { !it.busy }
             testSubject.event(ComposerEvent.New)
             testSubject.state.first { !it.busy }
             val id = checkNotNull(testSubject.state.value.selected).id
             testSubject.event(ComposerEvent.Change(ComposeField.TO, TextFieldValue("recipient@example.invalid")))
+            testSubject.event(ComposerEvent.Change(ComposeField.SUBJECT, TextFieldValue("Attached")))
             testSubject.event(ComposerEvent.Attach("a.txt", "text/plain", "x".toByteArray()))
             testSubject.state.first { !it.busy }
             testSubject.event(ComposerEvent.Back)
@@ -91,9 +94,9 @@ class ComposerAttachmentTest {
             testSubject.event(ComposerEvent.Open(id))
             assertThat(testSubject.state.first { !it.busy }.attachments.size).isEqualTo(1)
             testSubject.event(ComposerEvent.Queue)
-            val queued = testSubject.state.first { !it.busy }
-            assertThat(queued.selected?.state).isEqualTo(OutgoingState.QUEUED)
-            assertThat(queued.attachments.size).isEqualTo(1)
+            testSubject.state.first { !it.busy && outbox.queued == 1 }
+            val frozen = outbox.built.single().body as Multipart
+            assertThat(frozen.count).isEqualTo(2)
         }
     }
 
@@ -102,7 +105,7 @@ class ComposerAttachmentTest {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val manager = manager(database)
             val store = OutgoingMailStore(database)
-            val testSubject = ComposerViewModel(manager, store, OutgoingMailSender(store) { _, _ -> }, backgroundScope)
+            val testSubject = ComposerViewModel(manager, store, FakeComposerOutbox(store), backgroundScope)
             val account = manager.findAll().single().id
             testSubject.event(ComposerEvent.Account(account))
             testSubject.state.first { !it.busy }

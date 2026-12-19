@@ -43,15 +43,7 @@ class CachedMimeResourcesTest {
             UtMessageStoreProvider(directory.root.toPath(), logger).use { stores ->
                 val account = seed(database, stores)
                 val manager = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
-                val sessions = ForegroundMailSessionFactory(
-                    manager,
-                    database,
-                    JvmTrustedSocketFactory(),
-                    logger,
-                    directory.root.toPath(),
-                    stores = stores,
-                )
-                val testSubject = PersistentLiveMailRepository(database, sessions, stores)
+                val testSubject = localRepository(database, manager, stores, logger = logger)
                 val before = bodyFiles()
                 repeat(3) {
                     assertThat(testSubject.messages(account.id, "INBOX").single().subject).isEqualTo("Resource fixture")
@@ -78,15 +70,7 @@ class CachedMimeResourcesTest {
                     "<a href='https://remote.example.invalid/click'>offer</a></body></html>"
                 stores.seedMessage(account.id, "1", html)
                 val manager = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
-                val sessions = ForegroundMailSessionFactory(
-                    manager,
-                    database,
-                    JvmTrustedSocketFactory(),
-                    logger,
-                    directory.root.toPath(),
-                    stores = stores,
-                )
-                val content = PersistentLiveMailRepository(database, sessions, stores)
+                val content = localRepository(database, manager, stores, logger = logger)
                     .content(account.id, "INBOX", "1")
                 assertThat(content.body).isEqualTo("Hello & World offer")
                 assertThat(content.plainText).isEqualTo(false)

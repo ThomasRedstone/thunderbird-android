@@ -36,15 +36,15 @@ class MailCopyControlsTest : ComposeUiTestHarness() {
         )
         val events = mutableListOf<MailMoveEvent>()
         setContent { ThunderbirdBoltTheme { Column { FilingQueueControls(current.value, events::add) } } }
-        onNodeWithText("Queue copy").assertDoesNotExist()
-        onNodeWithText("Queue another copy").assertDoesNotExist()
+        onNodeWithText("Copy").assertDoesNotExist()
+        onNodeWithText("Copy again").assertDoesNotExist()
         onNodeWithText("Review another copy").performClick()
         assertThat(events).isEqualTo(listOf(MailMoveEvent.ReviewCopyAgain))
         current.value = current.value.copy(confirmCopyAgain = true)
-        onNodeWithText("Queue another copy").performClick()
+        onNodeWithText("Copy again").performClick()
         assertThat(events.last()).isEqualTo(MailMoveEvent.ConfirmCopyAgain)
         current.value = current.value.copy(busy = true)
-        onNodeWithText("Queue another copy").assertIsNotEnabled()
+        onNodeWithText("Copy again").assertIsNotEnabled()
         current.value = current.value.copy(
             busy = false,
             overview = current.value.overview.copy(
@@ -53,7 +53,7 @@ class MailCopyControlsTest : ComposeUiTestHarness() {
                 ),
             ),
         )
-        onNodeWithText("Queue copy").assertIsEnabled()
-        onNodeWithText("Queue another copy").assertDoesNotExist()
+        onNodeWithText("Copy").assertIsEnabled()
+        onNodeWithText("Copy again").assertDoesNotExist()
     }
 }

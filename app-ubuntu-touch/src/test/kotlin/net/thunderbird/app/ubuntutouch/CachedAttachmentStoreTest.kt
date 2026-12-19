@@ -277,11 +277,7 @@ class CachedAttachmentStoreTest {
             override val level = LogLevel.VERBOSE
             override fun log(event: LogEvent) = error("Reader must not log attachment metadata")
         })
-        val testSubject = PersistentLiveMailRepository(
-            database,
-            ForegroundMailSessionFactory(manager, database, JvmTrustedSocketFactory(), logger, stores = stores),
-            stores,
-        )
+        val testSubject = localRepository(database, manager, stores, logger = logger)
         val content = testSubject.content(account, "INBOX", "1")
         assertThat(content.body.trim()).isEqualTo("Body")
         assertThat(content.attachments).isEqualTo(listOf(MailAttachmentInfo("café.bin", "application/octet-stream", 6)))

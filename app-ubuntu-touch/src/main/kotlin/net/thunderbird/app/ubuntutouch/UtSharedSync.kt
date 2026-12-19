@@ -20,6 +20,7 @@ import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.power.PowerManager
 import com.fsck.k9.mail.power.WakeLock
+import com.fsck.k9.mail.ssl.PlainSocketFactory
 import com.fsck.k9.mail.ssl.TrustedSocketFactory
 import com.fsck.k9.mail.store.imap.DefaultImapStoreFactory
 import com.fsck.k9.mail.store.imap.IdleRefreshManager
@@ -64,20 +65,6 @@ import net.thunderbird.feature.notification.api.command.outcome.NotificationComm
 import net.thunderbird.feature.notification.api.content.Notification
 import org.koin.dsl.module
 import org.koin.dsl.onClose
-
-/** Overrides the stored sync engine choice for testing: "1" forces the shared engine, "0" the UT session path. */
-internal const val SHARED_SYNC_ENV = "MAIL_DEMO_SHARED_SYNC"
-
-/**
- * Whether sync goes through the shared Thunderbird engine. Read once at start: the environment override wins, then the
- * user's General setting, which is on by default.
- */
-internal fun sharedSyncEnabled(stored: Boolean, env: (String) -> String? = System::getenv): Boolean =
-    when (env(SHARED_SYNC_ENV)) {
-        "1" -> true
-        "0" -> false
-        else -> stored
-    }
 
 private const val AUTO_DOWNLOAD_BYTES = 1024 * 1024
 private const val BARRIER_TIMEOUT_SECONDS = 180L
@@ -339,10 +326,15 @@ internal class ActiveOperation(val sockets: CancellableSocketFactory, val resour
 internal class OperationSockets(
     private val connections: UtEngineConnections,
     private val id: AccountId,
-) : TrustedSocketFactory {
+) : TrustedSocketFactory, PlainSocketFactory {
+    private fun active() = connections.active[id]?.sockets ?: throw java.io.IOException("No mail operation in progress")
+
+    // STARTTLS connects in the clear first; that socket must be the operation's too, or closing it cannot interrupt a
+    // server that never answers.
+    override fun createPlainSocket(): java.net.Socket = active().createPlainSocket()
+
     override fun createSocket(socket: java.net.Socket?, host: String, port: Int, clientCertificateAlias: String?) =
-        (connections.active[id]?.sockets ?: throw java.io.IOException("No mail operation in progress"))
-            .createSocket(socket, host, port, clientCertificateAlias)
+        active().createSocket(socket, host, port, clientCertificateAlias)
 }
 
 /**
@@ -430,17 +422,13 @@ internal class UtEngineConnections(val sockets: TrustedSocketFactory) {
 }
 
 /**
- * Thunderbird's [MessagingController] driving the UT account stores, behind [sharedSyncEnabled].
- *
- * It is used for what the controller does well: folder lists, mailbox sync and applying a flag. Sending, moves and
- * the safety stores ([PendingFlagStore], [MailMoveStore], [OutgoingMailStore]) stay on the UT path. Two rules keep
- * the controller from acting on its own: it is never asked to `checkMail` (that sends the outbox), and its
- * persisted pending commands are dropped before every call, because the UT flag queue (with its UIDVALIDITY guard)
- * is the only record of intent.
+ * Thunderbird's [MessagingController] driving the UT account stores: folder lists, mailbox sync, flags, moves, copies,
+ * search on the server, drafts and the Outbox. The controller's own pending commands are the record of intent; rows
+ * the older UT queues left behind are handed over once by [LegacyWriteMigration]. It is never asked to `checkMail`
+ * on its own (that sends the Outbox); the UT repositories decide when to send.
  *
  * Work happens inside an [Operation] from [begin]: it owns the operation's sockets, is cancelled with the caller's
- * [MailOperation], and is retired by [UtAccountManager] when the account is removed or its credentials change,
- * exactly as a [ForegroundMailSession] is.
+ * [MailOperation], and is retired by [UtAccountManager] when the account is removed or its credentials change.
  */
 // One engine facade: each controller operation the UT repositories use.
 @Suppress("LongParameterList", "TooManyFunctions")
@@ -963,7 +951,7 @@ internal fun buildUtSharedSync(
     )
 }
 
-/** Loaded only when [sharedSyncEnabled]; without it nothing here is constructed. */
+/** The engine and the Outbox, built once for the app. */
 internal fun utSharedSyncDiModule() = module {
     single {
         buildUtSharedSync(

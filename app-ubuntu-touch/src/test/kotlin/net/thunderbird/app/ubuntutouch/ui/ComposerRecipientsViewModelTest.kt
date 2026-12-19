@@ -18,9 +18,9 @@ import net.thunderbird.app.ubuntutouch.AccountPasswords
 import net.thunderbird.app.ubuntutouch.AccountSettingsStorage
 import net.thunderbird.app.ubuntutouch.ComposeField
 import net.thunderbird.app.ubuntutouch.ComposerEvent
+import net.thunderbird.app.ubuntutouch.FakeComposerOutbox
 import net.thunderbird.app.ubuntutouch.FakeCredentialStore
 import net.thunderbird.app.ubuntutouch.MailDatabase
-import net.thunderbird.app.ubuntutouch.OutgoingMailSender
 import net.thunderbird.app.ubuntutouch.OutgoingMailStore
 import net.thunderbird.app.ubuntutouch.ResponseSeed
 import net.thunderbird.app.ubuntutouch.UtAccountManager
@@ -126,7 +126,7 @@ class ComposerRecipientsViewModelTest {
         }
         val store = OutgoingMailStore(database)
         val account = manager.findAll().single().id
-        val subject = ComposerViewModel(manager, store, OutgoingMailSender(store) { _, _ -> }, scope.backgroundScope)
+        val subject = ComposerViewModel(manager, store, FakeComposerOutbox(store), scope.backgroundScope)
         subject.event(ComposerEvent.Account(account))
         subject.state.first { !it.busy }
         val draft = store.create(account, ResponseSeed(cc = cc, body = body))

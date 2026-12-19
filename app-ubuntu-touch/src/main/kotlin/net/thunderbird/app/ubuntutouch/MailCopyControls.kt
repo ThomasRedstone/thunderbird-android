@@ -50,21 +50,14 @@ internal fun FilingQueueControls(state: MailMoveUiState, onEvent: (MailMoveEvent
     CopySourceNotice(state.kind)
     if (state.needsCopyReview()) {
         if (state.confirmCopyAgain) {
-            val again = if (state.shared) "Copy again" else "Queue another copy"
-            TextBodyLarge("A completed copy is already recorded here. $again only if you want duplicates.")
-            ButtonText(again, { onEvent(MailMoveEvent.ConfirmCopyAgain) }, enabled = ready)
+            TextBodyLarge("A completed copy is already recorded here. Copy again only if you want duplicates.")
+            ButtonText("Copy again", { onEvent(MailMoveEvent.ConfirmCopyAgain) }, enabled = ready)
             ButtonText("Keep existing copies", { onEvent(MailMoveEvent.KeepCopies) }, enabled = !state.busy)
         } else {
             ButtonText("Review another copy", { onEvent(MailMoveEvent.ReviewCopyAgain) }, enabled = ready)
         }
     } else {
         ButtonText(state.fileLabel(), { onEvent(MailMoveEvent.Queue) }, enabled = ready)
-    }
-    // Thunderbird files the message at once and sends the command when it can; only the old path has a queue to review.
-    if (!state.shared) {
-        TextBodyLarge(
-            "Queueing saves intent locally. ${state.kind.title} now contacts the server from the review screen.",
-        )
     }
 }
 
@@ -86,10 +79,9 @@ internal fun CopySourceNotice(kind: MailMoveKind) {
     if (kind == MailMoveKind.COPY) TextBodyLarge("Copy keeps the source message.")
 }
 
-/** "Move" and "Copy" as Thunderbird words them on the shared engine; "Queue ..." on the old journal path. */
+/** "Move" and "Copy" as Thunderbird words them. */
 @Composable
 private fun MailMoveUiState.fileLabel(): String = when {
-    !shared -> "Queue ${kind.title.lowercase()}"
     kind == MailMoveKind.COPY -> stringResource(Res.string.ut_action_copy)
     else -> stringResource(Res.string.ut_action_move)
 }

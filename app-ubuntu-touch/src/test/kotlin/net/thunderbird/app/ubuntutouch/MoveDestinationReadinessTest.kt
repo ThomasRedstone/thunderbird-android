@@ -69,19 +69,7 @@ class MoveDestinationReadinessTest {
             seeds.syncedFolder(id, "INBOX", FolderType.INBOX, validity = 1)
             seeds.syncedFolder(id, "Foreign", validity = 2, binding = "another connection")
             seeds.createFolders(id, com.fsck.k9.backend.api.FolderInfo("Never", "Never", FolderType.REGULAR))
-            val repository = PersistentLiveMailRepository(
-                database,
-                ForegroundMailSessionFactory(
-                    manager,
-                    database,
-                    JvmTrustedSocketFactory(),
-                    TestLogger(),
-                    directory.root.toPath().resolve("mime"),
-                    stores = seeds.stores,
-                ),
-                seeds.stores,
-                accounts = manager,
-            )
+            val repository = localRepository(database, manager, seeds.stores, logger = TestLogger())
             assertThat(repository.canAcceptMoves(id, "INBOX")).isEqualTo(true)
             assertThat(repository.canAcceptMoves(id, "Foreign")).isEqualTo(false)
             assertThat(repository.canAcceptMoves(id, "Never")).isEqualTo(false)

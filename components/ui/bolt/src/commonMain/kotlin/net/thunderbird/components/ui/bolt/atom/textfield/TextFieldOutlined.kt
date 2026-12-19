@@ -1,5 +1,6 @@
 package net.thunderbird.components.ui.bolt.atom.textfield
 
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,6 +25,7 @@ fun TextFieldOutlined(
     hasError: Boolean = false,
     isSingleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     Material3OutlinedTextField(
         value = value,
@@ -36,6 +38,7 @@ fun TextFieldOutlined(
         isError = hasError,
         singleLine = isSingleLine,
         keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
     )
 }
 
@@ -56,6 +59,7 @@ fun TextFieldOutlined(
     hasError: Boolean = false,
     isSingleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     Material3OutlinedTextField(
         value = value,
@@ -68,6 +72,7 @@ fun TextFieldOutlined(
         isError = hasError,
         singleLine = isSingleLine,
         keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
     )
 }
 

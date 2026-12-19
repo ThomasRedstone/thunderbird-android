@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextRange
@@ -91,6 +93,8 @@ public fun RecipientField(
     enabled: Boolean = true,
     removeLabel: String = stringResource(Res.string.composer_remove),
     invalidLabel: String = stringResource(Res.string.composer_recipient_invalid),
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     val chips = committedChips(value.text, tokenizer)
     FlowRow(
@@ -111,6 +115,8 @@ public fun RecipientField(
             label = label,
             isSingleLine = true,
             isEnabled = enabled,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
         )
     }
 }

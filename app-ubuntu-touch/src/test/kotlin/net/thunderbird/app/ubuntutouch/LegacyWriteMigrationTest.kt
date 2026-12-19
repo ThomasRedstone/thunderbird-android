@@ -1,12 +1,10 @@
 package net.thunderbird.app.ubuntutouch
 
-import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
-import assertk.assertions.isNotNull
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
@@ -14,8 +12,6 @@ import com.fsck.k9.mail.internet.BinaryTempFileBody
 import com.fsck.k9.mail.ssl.PlainSocketFactory
 import com.fsck.k9.mail.ssl.TrustedSocketFactory
 import com.fsck.k9.mail.ssl.createPlainSocket
-import com.fsck.k9.message.DraftIdentityHeader
-import com.fsck.k9.message.DraftMessageFormat
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetup
 import java.net.Socket
@@ -26,13 +22,10 @@ import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
 import net.thunderbird.components.core.logging.LogSink
-import net.thunderbird.core.android.account.Identity
-import net.thunderbird.core.android.account.QuoteStyle
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.FeatureFlagResult
 import net.thunderbird.feature.account.AccountIdFactory
-import net.thunderbird.feature.mail.message.composer.response.DraftContentReader
 import org.junit.After
 import org.junit.AfterClass
 import org.junit.Before
@@ -255,7 +248,9 @@ class LegacyWriteMigrationTest {
         migration(shared).migrate(account.id)
 
         assertThat(flagRows()).isEqualTo(listOf("SEEN"))
-        assertThat(StoreMailReads(stores).flags(account.id, "INBOX", uid)).contains(net.thunderbird.core.common.mail.Flag.FLAGGED)
+        assertThat(
+            StoreMailReads(stores).flags(account.id, "INBOX", uid),
+        ).contains(net.thunderbird.core.common.mail.Flag.FLAGGED)
         // The marker makes a second run (even from a new instance) a no-op.
         database.execute(
             "INSERT OR REPLACE INTO pending_flags(account,folder,uid,flag,enabled,uid_validity) VALUES(?,?,?,?,?,?)",
@@ -268,13 +263,17 @@ class LegacyWriteMigrationTest {
         )
         migration(shared).migrate(account.id)
         assertThat(flagRows()).isEqualTo(listOf("SEEN"))
-        assertThat(StoreMailReads(stores).flags(account.id, "INBOX", uid).contains(net.thunderbird.core.common.mail.Flag.SEEN))
+        assertThat(
+            StoreMailReads(stores).flags(account.id, "INBOX", uid).contains(net.thunderbird.core.common.mail.Flag.SEEN),
+        )
             .isEqualTo(false)
     }
 
     @Test
     fun `a queued move is handed to the controller, a submitted one and a copy stay for review`() {
-        withOracleStore { it.getFolder("Filed").takeUnless { f -> f.exists() }?.create(jakarta.mail.Folder.HOLDS_MESSAGES) }
+        withOracleStore {
+            it.getFolder("Filed").takeUnless { f -> f.exists() }?.create(jakarta.mail.Folder.HOLDS_MESSAGES)
+        }
         val (shared, _) = ready()
         deliverToInbox("Move me")
         deliverToInbox("Copy me")

@@ -57,7 +57,7 @@ internal class LegacyWriteMigration(
      * folder is known; a draft that cannot be stored is left as it is and tried again next start.
      * Returns how many drafts were copied by this call.
      */
-    @Suppress("TooGenericExceptionCaught")
+    @Suppress("TooGenericExceptionCaught", "ReturnCount")
     fun migrateDrafts(account: AccountId): Int {
         val owner = accounts?.findById(account)
         if (owner == null || account in draftsDone) return 0

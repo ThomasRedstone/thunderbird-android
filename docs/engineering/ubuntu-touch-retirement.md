@@ -82,5 +82,7 @@ message list, reader, composer and settings.
 
 ### Mode switch
 
-`sharedSyncEnabled`, `SHARED_SYNC_ENV`, `UtGeneralPreferences.sharedSync` and the setting in `UtSettingsScreen`
-disappear with the last non-shared branch.
+**Done.** `sharedSyncEnabled`, `SHARED_SYNC_ENV` (`MAIL_DEMO_SHARED_SYNC`), `UtGeneralPreferences.sharedSync`/
+`SHARED_SYNC_KEY` and the Sync engine row in `UtSettingsScreen` are gone. A `sharedSync=` line already in a user's
+general-settings file is ignored and kept, like any unknown key. Stale comments in `UtSharedSync` and the compose port
+plan that described a fallback to the old path are corrected.

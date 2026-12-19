@@ -2,9 +2,7 @@ package net.thunderbird.app.ubuntutouch.settings
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
-import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
-import assertk.assertions.isTrue
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
@@ -54,16 +52,13 @@ class UtSettingsStorageTest {
     }
 
     @Test
-    fun `the Thunderbird sync engine is on by default and can be turned back off`() {
+    fun `a retired sync engine key is kept when other settings are written`() {
         val path = directory.root.toPath().resolve("general-settings")
-        assertThat(UtGeneralPreferences(path).sharedSync.value).isTrue()
-
-        UtGeneralPreferences(path).setSharedSync(false)
+        java.nio.file.Files.writeString(path, "sharedSync=false\n")
         UtGeneralPreferences(path).setTheme(AppTheme.DARK)
 
-        val reopened = UtGeneralPreferences(path)
-        assertThat(reopened.sharedSync.value).isFalse()
-        assertThat(reopened.theme.value).isEqualTo(AppTheme.DARK)
+        assertThat(UtGeneralPreferences(path).theme.value).isEqualTo(AppTheme.DARK)
+        assertThat(java.nio.file.Files.readString(path).contains("sharedSync=false")).isEqualTo(true)
     }
 
     @Test

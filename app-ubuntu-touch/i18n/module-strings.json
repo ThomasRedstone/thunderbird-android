@@ -292,6 +292,10 @@
     }
   },
   "feature/mail/message/composer/ui": {
+    "composer_empty_subject": {
+      "module": "legacy/ui/legacy",
+      "name": "empty_subject"
+    },
     "composer_from": {
       "module": "legacy/ui/legacy",
       "name": "recipient_from"

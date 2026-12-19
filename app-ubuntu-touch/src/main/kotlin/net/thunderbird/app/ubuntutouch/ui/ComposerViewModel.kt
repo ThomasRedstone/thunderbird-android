@@ -74,16 +74,20 @@ internal class ComposerViewModel(
 
             ComposerEvent.Save -> operate { mirrored(saveDraft(it)) }
 
-            ComposerEvent.Queue -> operate {
-                val saved = saveDraft(it)
-                val account = checkNotNull(manager.findById(checkNotNull(saved.account)))
-                val id = checkNotNull(saved.selected).id
-                val identity = identityStore?.list(account)?.getOrNull(saved.identity)?.identity
-                if (outbox != null) {
-                    reload(saved, outbox.queue(account, id, identity).id)
-                } else {
-                    store.queue(account, id, identity)
-                    reload(saved, checkNotNull(saved.selected).id)
+            ComposerEvent.Queue -> if (warnsEmptySubject(current)) {
+                uiState = current.copy(emptySubjectNotified = true)
+            } else {
+                operate {
+                    val saved = saveDraft(it)
+                    val account = checkNotNull(manager.findById(checkNotNull(saved.account)))
+                    val id = checkNotNull(saved.selected).id
+                    val identity = identityStore?.list(account)?.getOrNull(saved.identity)?.identity
+                    if (outbox != null) {
+                        reload(saved, outbox.queue(account, id, identity).id)
+                    } else {
+                        store.queue(account, id, identity)
+                        reload(saved, checkNotNull(saved.selected).id)
+                    }
                 }
             }
 
@@ -98,6 +102,11 @@ internal class ComposerViewModel(
             else -> navigate(event, current)
         }
     }
+
+    /** Thunderbird warns once about an empty subject and sends on the next try (MessageCompose.checkToSendMessage). */
+    private fun warnsEmptySubject(current: ComposerState): Boolean =
+        outbox != null && !current.emptySubjectNotified &&
+            current.fields[ComposeField.SUBJECT]?.text.orEmpty().isEmpty()
 
     private fun reviewRetry(current: ComposerState) {
         if (current.selected?.state == OutgoingState.UNCERTAIN || current.selected?.hasUncertainAttempt == true) {
@@ -366,6 +375,7 @@ internal class ComposerViewModel(
             notice = null,
             confirmRetry = false,
             confirmCopy = false,
+            emptySubjectNotified = false,
             identities = identitiesOf(account),
             identity = pickedIdentity(account, selected?.id),
             signature = signatureOf(account, selected?.id),

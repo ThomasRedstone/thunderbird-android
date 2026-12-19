@@ -12,7 +12,6 @@ import net.thunderbird.core.preference.display.coreSettings.DisplayCoreSettings
 import net.thunderbird.core.preference.display.inboxSettings.DisplayInboxSettings
 import net.thunderbird.core.preference.display.visualSettings.DisplayVisualSettings
 import net.thunderbird.core.preference.display.visualSettings.message.list.DisplayMessageListSettings
-import net.thunderbird.core.preference.notification.NotificationPreference
 import net.thunderbird.feature.settings.general.GeneralSettingKeys
 import net.thunderbird.feature.settings.general.confirmActionKey
 
@@ -21,9 +20,9 @@ import net.thunderbird.feature.settings.general.confirmActionKey
  * settings screen can read and write it through the same mapping Android uses.
  *
  * Only what the file stores is read and written: the theme, the message list options, the delete, spam and
- * mark all read confirmations and the lock screen visibility. Every other field reads as Thunderbird's default and is
- * dropped on [save], which is why the shared screen is only given the rows for the stored ones (see
- * [UT_GENERAL_SETTING_KEYS]).
+ * mark all read confirmations, Quiet Time and the lock screen visibility. Every other field reads as
+ * Thunderbird's default and is dropped on [save], which is why the shared screen is only given the rows for the
+ * stored ones (see [UT_GENERAL_SETTING_KEYS]).
  *
  * This is not the fixed-default `UtGeneralSettingsManager` that the message store and quoting read.
  */
@@ -40,12 +39,14 @@ internal class UtPreferencesGeneralSettingsManager(
         preferences.theme.value,
         preferences.messageList.value,
         preferences.lockScreenNotificationVisibility.value,
+        preferences.quietTime.value,
     )
 
     override fun getConfigFlow(): Flow<GeneralSettings> = combine(
         preferences.theme,
         preferences.messageList,
         preferences.lockScreenNotificationVisibility,
+        preferences.quietTime,
         ::build,
     )
 
@@ -76,15 +77,18 @@ internal class UtPreferencesGeneralSettingsManager(
         if (lockScreen != preferences.lockScreenNotificationVisibility.value) {
             preferences.setLockScreenNotificationVisibility(lockScreen)
         }
+        val quietTime = config.notification.toQuietTime()
+        if (quietTime != preferences.quietTime.value) preferences.setQuietTime(quietTime)
     }
 
     private fun build(
         theme: AppTheme,
         messageList: UtMessageListSettings,
         lockScreen: LockScreenNotificationVisibility,
+        quietTime: UtQuietTime,
     ) = GeneralSettings(
         platformConfigProvider = UtPlatformConfigProvider,
-        notification = NotificationPreference(lockScreenNotificationVisibility = lockScreen),
+        notification = notificationPreference(lockScreen, quietTime),
         display = DisplaySettings(
             coreSettings = DisplayCoreSettings(appTheme = theme),
             inboxSettings = DisplayInboxSettings(
@@ -115,7 +119,8 @@ internal class UtPreferencesGeneralSettingsManager(
  * The general settings the Ubuntu Touch file stores, so the ones [UtPreferencesGeneralSettingsManager] can honour:
  * theme, message list density, date format, preview lines, stars, correspondent names, sender above subject,
  * the unread background, conversation grouping, the delete, spam and mark all read confirmations and the fixed-width
- * message font. Auto-fit width stays out: the Qt web viewer has no overview mode. The lock screen row is a Thunderbird
+ * message font, and Quiet Time (on, disable notifications, start and end). Auto-fit width stays out: the Qt web
+ * viewer has no overview mode. The lock screen row is a Thunderbird
  * setting too, but it keeps its own Ubuntu Touch wording and sits in the Ubuntu Touch section. Everything else in
  * Thunderbird's general settings is left out; the list is in
  * docs/engineering/ubuntu-touch-settings-port-plan.md.
@@ -135,4 +140,8 @@ internal val UT_GENERAL_SETTING_KEYS: Set<String> = setOf(
     confirmActionKey(GeneralSettingKeys.ConfirmAction.DELETE_STARRED),
     confirmActionKey(GeneralSettingKeys.ConfirmAction.SPAM),
     confirmActionKey(GeneralSettingKeys.ConfirmAction.MARK_ALL_READ),
+    GeneralSettingKeys.QUIET_TIME_ENABLED,
+    GeneralSettingKeys.DISABLE_NOTIFICATIONS_DURING_QUIET_TIME,
+    GeneralSettingKeys.QUIET_TIME_STARTS,
+    GeneralSettingKeys.QUIET_TIME_ENDS,
 )

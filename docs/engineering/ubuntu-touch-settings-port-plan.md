@@ -31,7 +31,8 @@ General settings groups in `general_settings.xml`: display (language, theme, fon
 message list (density, preview lines, date format, stars, threading, compose button), message view, interaction (swipe,
 navigation, confirm), notifications, network, privacy, data collection, debug.
 Of these UT can honour: theme, message list density/preview lines/date format/stars/threading, account list, privacy.
-Notification, network (background ops), data collection and debug have no UT meaning and stay hidden.
+Notifications are partly honoured (Quiet Time, lock screen visibility, per account switches, see the notification
+slice below). Network (background ops), data collection and debug have no UT meaning and stay hidden.
 
 ## Plan
 
@@ -63,7 +64,7 @@ Not done:
 
 - Signatures live in identities, as in Thunderbird; there is no separate signature screen.
 - Folder roles stay in the mailbox move panel and are only linked in text.
-- Notifications screens stay hidden. Signature, folder-role and OAuth work are out of this slice.
+- Notification screens: only the rows UT honours are shown (see the notification slice). Signature, folder-role and OAuth work are out of this slice.
 - The display and message list rows in `UtSettingsScreen` are still UT's own rows. Thunderbird has no shared Compose
   display settings screen to move (they are Android preference fragments), so only the stored model is shared. The
   rows keep their values and their keys in `general-settings`.
@@ -84,6 +85,26 @@ Account removal from the shared dialog calls `UtAccountManager.delete`; the side
 
 `UtMessageListPreferencesManager` and `UtNotificationPreferenceManager` implement Thunderbird's preference managers
 over `general-settings` for density, date format and lock screen visibility.
+
+## Notification slice
+
+Moved out of the Android only code, so both apps share it:
+
+- `QuietTimeChecker` (now `core/common`, same package) decides whether now is inside the Quiet Time window, across
+  midnight too.
+- `NewMailNotificationRules` and `isSuppressedByQuietTime` (`legacy/sync`) hold the checks `K9NotificationStrategy`
+  made: account switch, folder visible and enabled, old, read, chat, own message, contacts only. The strategy now calls
+  them, with unchanged behaviour on Android.
+
+UT adapters: `UtNotificationStrategy` asks the shared rules (account "New mail notifications" and "Include outgoing
+mail", with the account's own addresses from the identities); `PostalNewMailNotifier` skips posting inside Quiet Time
+and when the account switch is off. Quiet Time is stored in `general-settings` under Thunderbird's keys and defaults
+(`quietTimeEnabled` off, 21:00 to 7:00, notifications disabled during it only when "Disable notifications" is on);
+"Include outgoing mail" is a per account side table, on by default as in Thunderbird.
+
+Shown on UT: Quiet Time, Disable notifications, start and end times (validated as `H:MM`/`HH:MM`), lock screen
+visibility, per account New mail notifications and Include outgoing mail. Hidden: delete from notification (no
+action), contacts only and chat filtering (no UT contact source or chat headers; the rules take them as off).
 
 Stored but with no effect on UT yet: the check interval (`UtSyncScheduler` is not started in Main), expunge and
 delete policy, push folder count and idle refresh, message format, quote style and prefix, reply after quote,
@@ -118,7 +139,9 @@ Thunderbird's keys with the same meaning. A value already under the new key wins
 - Volume key navigation, post-remove and post-mark navigation, swipe actions: touch-only or not present in the list.
 - Confirmations for discard and delete from notification: those actions do not exist on UT yet. (Spam and mark all
   read are shown: UT has both actions.)
-- Quiet time and notification extras: need the notification slice.
+- Confirm delete from notification (`confirmDeleteFromNotification`) stays hidden: UT's Postal notifications have no
+  delete action to confirm. Other notification extras with no UT notifier equivalent (sound, vibration, LED, actions)
+  stay hidden too.
 - Background operations, telemetry, debug logging, language, font sizes, privacy: no UT equivalent (system service,
   no telemetry by policy, system language, fixed type scale).
 

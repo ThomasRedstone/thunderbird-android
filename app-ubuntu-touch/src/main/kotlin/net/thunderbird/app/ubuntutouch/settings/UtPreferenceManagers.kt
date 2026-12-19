@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch.settings
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import net.thunderbird.core.preference.display.inboxSettings.DisplayInboxSettings
 import net.thunderbird.core.preference.display.inboxSettings.DisplayInboxSettingsPreferenceManager
@@ -54,16 +55,18 @@ internal class UtNotificationPreferenceManager(
     private val preferences: UtGeneralPreferences,
 ) : NotificationPreferenceManager {
     override fun save(config: NotificationPreference) {
-        preferences.setLockScreenNotificationVisibility(config.lockScreenNotificationVisibility)
+        if (config.lockScreenNotificationVisibility != preferences.lockScreenNotificationVisibility.value) {
+            preferences.setLockScreenNotificationVisibility(config.lockScreenNotificationVisibility)
+        }
+        val quietTime = config.toQuietTime()
+        if (quietTime != preferences.quietTime.value) preferences.setQuietTime(quietTime)
     }
 
-    override fun getConfig(): NotificationPreference = NotificationPreference(
-        lockScreenNotificationVisibility = preferences.lockScreenNotificationVisibility.value,
-    )
+    override fun getConfig(): NotificationPreference =
+        notificationPreference(preferences.lockScreenNotificationVisibility.value, preferences.quietTime.value)
 
-    override fun getConfigFlow(): Flow<NotificationPreference> = preferences.lockScreenNotificationVisibility.map {
-        NotificationPreference(lockScreenNotificationVisibility = it)
-    }
+    override fun getConfigFlow(): Flow<NotificationPreference> =
+        combine(preferences.lockScreenNotificationVisibility, preferences.quietTime, ::notificationPreference)
 }
 
 /**

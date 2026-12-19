@@ -30,6 +30,9 @@ import com.fsck.k9.mailstore.SyncLocalFolder
 import com.fsck.k9.mailstore.SyncLocalMessage
 import com.fsck.k9.mailstore.SyncMessageListCache
 import com.fsck.k9.mailstore.SyncMessageListCacheProvider
+import com.fsck.k9.notification.NewMailAccountRules
+import com.fsck.k9.notification.NewMailCandidate
+import com.fsck.k9.notification.NewMailNotificationRules
 import com.fsck.k9.notification.NotificationStrategy
 import java.lang.reflect.Proxy
 import java.util.concurrent.ConcurrentHashMap
@@ -42,6 +45,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import net.thunderbird.app.ubuntutouch.settings.UtAccountLegacySettings
+import net.thunderbird.app.ubuntutouch.settings.UtAccountNotificationSettings
 import net.thunderbird.backend.api.BackendFactory
 import net.thunderbird.backend.api.BackendStorageFactory
 import net.thunderbird.components.core.logging.Logger
@@ -214,15 +218,59 @@ internal class UtSyncNotifier : SyncNotifier {
     override fun clearNewMailNotifications(accountId: AccountId, clearNewMessageState: Boolean) = Unit
 }
 
-/** Like the UT session: only new mail in the Inbox is announced. */
-internal class UtNotificationStrategy(private val stores: UtMessageStoreProvider) : NotificationStrategy {
+/**
+ * What the account settings say about new mail, as Thunderbird's own [NewMailNotificationRules] input.
+ * Contacts only and chat filtering are off: Ubuntu Touch has no address book source and no chat headers to read.
+ */
+internal fun interface UtNotifyAccountRules {
+    fun rules(account: AccountId): NewMailAccountRules
+
+    companion object {
+        val Defaults = UtNotifyAccountRules {
+            NewMailAccountRules(
+                isNotifyNewMail = true,
+                isNotifySelfNewMail = true,
+                isNotifyContactsMailOnly = false,
+                isIgnoreChatMessages = false,
+            )
+        }
+    }
+}
+
+/**
+ * Like the UT session, only new mail in the Inbox is announced; whether it is announced at all is Thunderbird's
+ * [NewMailNotificationRules] over the account's notification settings (New mail notifications, Include outgoing mail).
+ * [ownAddresses] are the account's own addresses, in lower case.
+ */
+internal class UtNotificationStrategy(
+    private val stores: UtMessageStoreProvider,
+    private val accountRules: UtNotifyAccountRules = UtNotifyAccountRules.Defaults,
+    private val ownAddresses: (AccountId) -> Set<String> = { emptySet() },
+    logger: Logger = silentEngineLogger,
+) : NotificationStrategy {
+    private val rules = NewMailNotificationRules(logger)
+
     override fun shouldNotifyForMessage(
         accountId: AccountId,
         localFolder: SyncLocalFolder,
         message: SyncLocalMessage,
         isOldMessage: Boolean,
-    ): Boolean = !isOldMessage &&
-        stores.get(accountId).getFolder(localFolder.serverId) { it.type } == FolderType.INBOX
+    ): Boolean {
+        if (stores.get(accountId).getFolder(localFolder.serverId) { it.type } != FolderType.INBOX) return false
+        val own = ownAddresses(accountId)
+        return rules.shouldNotify(
+            accountRules.rules(accountId),
+            NewMailCandidate(
+                isFolderVisible = true,
+                isFolderNotificationsEnabled = true,
+                isOld = isOldMessage,
+                isSeen = message.isSet(Flag.SEEN),
+                isChatMessage = false,
+                isFromOwnIdentity = message.from.orEmpty().any { it.address.lowercase() in own },
+                isFromKnownContact = { true },
+            ),
+        )
+    }
 }
 
 private object NoMessageListCache : SyncMessageListCache {
@@ -520,6 +568,8 @@ internal fun buildUtSharedSync(
     featureFlags: FeatureFlagProvider,
     newMail: NewMailNotifier,
     stored: UtAccountLegacySettings? = null,
+    notifications: UtAccountNotificationSettings? = null,
+    identities: UtIdentityStore? = null,
 ): UtSharedSync {
     // The sync commands module reads this process-wide hook when it builds pending commands.
     val uidPrefix = UtLocalMessageUidPrefixProvider()
@@ -575,7 +625,23 @@ internal fun buildUtSharedSync(
     val notifier = UtSyncNotifier()
     val controller = MessagingController(
         notifier,
-        UtNotificationStrategy(stores),
+        UtNotificationStrategy(
+            stores,
+            accountRules = notifications?.let { settings ->
+                UtNotifyAccountRules { id ->
+                    UtNotifyAccountRules.Defaults.rules(id).copy(
+                        isNotifyNewMail = settings.isEnabled(id),
+                        isNotifySelfNewMail = settings.notifiesForOwnMessages(id),
+                    )
+                }
+            } ?: UtNotifyAccountRules.Defaults,
+            ownAddresses = { id ->
+                val account = ut.findById(id)
+                val stored = account?.let { identities?.list(it) }.orEmpty().mapNotNull { it.identity.email }
+                (listOfNotNull(account?.address) + stored).map { it.lowercase() }.toSet()
+            },
+            logger = logger,
+        ),
         localStores,
         SyncMessageListCacheProvider { NoMessageListCache },
         backends,
@@ -615,6 +681,8 @@ internal fun utSharedSyncDiModule() = module {
             featureFlags = get(),
             newMail = get(),
             stored = get(),
+            notifications = get(),
+            identities = get(),
         )
     } onClose { it?.close() }
 }

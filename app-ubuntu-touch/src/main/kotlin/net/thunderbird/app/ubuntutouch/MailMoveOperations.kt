@@ -78,9 +78,10 @@ internal class PersistentMailMoveOperations(
         if (source == null || owner == null) return MoveOverview(history = history)
         val folders = reads.folders(source.account).sortedBy { it.name }
         val binding = mailCacheBinding(owner)
+        val hidden = reads.hiddenFolders(source.account)
         val destinations = folders.filter { it.id != source.folder }.map {
             MoveDestination(
-                it,
+                it.copy(hidden = it.id in hidden),
                 reads.folderBinding(source.account, it.id) == binding,
                 reads.uidValidity(source.account, it.id),
             )

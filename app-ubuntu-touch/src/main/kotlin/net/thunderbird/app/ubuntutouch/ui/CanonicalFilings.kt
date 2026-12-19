@@ -43,7 +43,7 @@ internal fun MoveTargetPicker(
     ChooseFolderScreen(
         modifier = modifier,
         title = stringResource(Res.string.ut_title_move_to),
-        folders = targets.map { FolderChoice(it.id, it.name) }.toImmutableList(),
+        folders = targets.map { FolderChoice(it.id, it.name, isHidden = it.hidden) }.toImmutableList(),
         onChoose = { onPick(it.id) },
         onCancel = onClose,
     )

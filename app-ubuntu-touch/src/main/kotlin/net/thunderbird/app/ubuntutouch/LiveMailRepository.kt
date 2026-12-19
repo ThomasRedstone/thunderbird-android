@@ -8,7 +8,8 @@ import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.folder.FolderRole
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
 
-internal data class MailFolder(val id: String, val name: String)
+/** A cached folder; [hidden] is set only where the picker lists it: the user hid it in the folder settings. */
+internal data class MailFolder(val id: String, val name: String, val hidden: Boolean = false)
 internal data class MailSummary(
     val id: String,
     val subject: String,
@@ -184,7 +185,7 @@ internal class PersistentLiveMailRepository(
 
     override fun folders(account: AccountId): List<MailFolder> {
         // An empty store means nothing has been fetched yet; the older cache never stands in.
-        return stores.foldersInDisplayOrder(account).map { it.second }
+        return stores.foldersInDisplayOrder(account, markHidden = true).map { it.second }
     }
 
     override fun canAcceptMoves(account: AccountId, folder: String): Boolean {

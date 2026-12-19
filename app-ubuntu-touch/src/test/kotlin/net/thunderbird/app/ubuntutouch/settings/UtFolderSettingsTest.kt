@@ -3,6 +3,7 @@ package net.thunderbird.app.ubuntutouch.settings
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.doesNotContain
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import com.fsck.k9.backend.api.FolderInfo
@@ -17,8 +18,11 @@ import net.thunderbird.app.ubuntutouch.MailFolderRoleStore
 import net.thunderbird.app.ubuntutouch.SentCopyStore
 import net.thunderbird.app.ubuntutouch.StoreDrawerFolderCounts
 import net.thunderbird.app.ubuntutouch.StoreFixtureRegistry
+import net.thunderbird.app.ubuntutouch.StoreMailReads
 import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.UtMailAccount
+import net.thunderbird.app.ubuntutouch.UtMessageStoreProvider
+import net.thunderbird.app.ubuntutouch.foldersInDisplayOrder
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.settings.impl.ui.folders.FolderDisplayFlags
 import net.thunderbird.feature.account.settings.impl.ui.folders.FolderRoleState
@@ -42,6 +46,7 @@ class UtFolderSettingsTest {
         val sent: SentCopyStore,
         val roles: MailFolderRoleStore,
         val drawer: StoreDrawerFolderCounts,
+        val stores: UtMessageStoreProvider,
     )
 
     private fun fixture(work: (MailDatabase, UtMailAccount, Rig) -> Unit) {
@@ -87,6 +92,7 @@ class UtFolderSettingsTest {
                     sent,
                     roles,
                     StoreDrawerFolderCounts(seeds.stores),
+                    seeds.stores,
                 ),
             )
         }
@@ -152,5 +158,22 @@ class UtFolderSettingsTest {
         assertThat(rig.settings.flags(account.id)["Notes"]).isEqualTo(hidden)
         assertThat(rig.drawer.folders(account.id).filterNot { it.hidden }.map { it.folder.id }).doesNotContain("Notes")
         assertThat(rig.settings.folders(account.id).map { it.id }).contains("Notes")
+    }
+
+    @Test
+    fun `a folder hidden in the settings is marked hidden for the move picker`() = fixture { _, account, rig ->
+        val reads = StoreMailReads(rig.stores)
+        assertThat(reads.hiddenFolders(account.id)).isEmpty()
+        assertThat(rig.stores.foldersInDisplayOrder(account.id, markHidden = true).map { it.second.hidden })
+            .doesNotContain(true)
+
+        rig.settings.setFlags(account.id, "Notes", FolderDisplayFlags(false, isVisible = false, isSyncEnabled = true))
+
+        assertThat(reads.hiddenFolders(account.id)).isEqualTo(setOf("Notes"))
+        val marked = rig.stores.foldersInDisplayOrder(account.id, markHidden = true).map { it.second }
+        assertThat(marked.single { it.hidden }.id).isEqualTo("Notes")
+        assertThat(marked.map { it.id }).contains("Notes")
+        // Callers that do not ask for the mark (the drawer, the store reads) see plain folders.
+        assertThat(rig.stores.foldersInDisplayOrder(account.id).none { it.second.hidden }).isEqualTo(true)
     }
 }

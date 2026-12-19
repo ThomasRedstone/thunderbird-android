@@ -97,7 +97,9 @@ private fun MoveSetup(state: MailMoveUiState, onEvent: (MailMoveEvent) -> Unit) 
         ButtonText("Verify source message", { onEvent(MailMoveEvent.Verify) }, enabled = !state.busy)
     }
     ChooseFolderRows(
-        folders = state.overview.destinations.map { FolderChoice(it.folder.id, it.folder.name, isReady = it.ready) }
+        folders = state.overview.destinations.map {
+            FolderChoice(it.folder.id, it.folder.name, isReady = it.ready, isHidden = it.folder.hidden)
+        }
             .toImmutableList(),
         onChoose = { onEvent(MailMoveEvent.Target(it.id)) },
         selectedId = state.target,

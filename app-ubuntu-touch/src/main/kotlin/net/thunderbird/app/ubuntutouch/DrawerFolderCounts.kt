@@ -41,17 +41,22 @@ internal class StoreDrawerFolderCounts(private val stores: UtMessageStoreProvide
 
 /**
  * The account's stored folders with their store ids, in Thunderbird's display order: Inbox, specials, the rest.
- * Folders the user hid in the folder settings are left out unless [includeHidden].
+ * Folders the user hid in the folder settings are left out unless [includeHidden]; with [markHidden] the ones kept
+ * carry [MailFolder.hidden].
  */
 internal fun UtMessageStoreProvider.foldersInDisplayOrder(
     account: AccountId,
     includeHidden: Boolean = true,
+    markHidden: Boolean = false,
 ): List<Pair<Long, MailFolder>> {
     val fromStore = get(account).getFolders(excludeLocalOnly = true) {
         DisplayOrderFolder(it.id, it.serverIdOrThrow(), it.name, it.type.toDisplayType(), it.isInTopGroup, it.isVisible)
     }.filter { includeHidden || it.visible }
     val order = displayFolderOrder<DisplayOrderFolder>({ it.type }, { it.topGroup }, { it.name })
-    return fromStore.sortedWith(order).map { it.id to MailFolder(it.serverId, it.name) }
+    return fromStore.sortedWith(order).map {
+        it.id to
+            MailFolder(it.serverId, it.name, hidden = markHidden && !it.visible)
+    }
 }
 
 private class DisplayOrderFolder(

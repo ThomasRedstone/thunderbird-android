@@ -20,6 +20,11 @@ internal class StoreMailReads(private val stores: UtMessageStoreProvider) {
     fun folders(account: AccountId): List<MailFolder> =
         stores.get(account).getFolders(excludeLocalOnly = true) { MailFolder(it.serverIdOrThrow(), it.name) }
 
+    /** The server ids of the folders the user hid in the folder settings. */
+    fun hiddenFolders(account: AccountId): Set<String> =
+        stores.get(account).getFolders(excludeLocalOnly = true) { it.serverIdOrThrow() to it.isVisible }
+            .filterNot { it.second }.map { it.first }.toSet()
+
     /** The folders in the shape Thunderbird's special-folder selection takes. */
     fun remoteFolders(account: AccountId): List<RemoteFolder> =
         stores.get(account).getFolders(excludeLocalOnly = true) {

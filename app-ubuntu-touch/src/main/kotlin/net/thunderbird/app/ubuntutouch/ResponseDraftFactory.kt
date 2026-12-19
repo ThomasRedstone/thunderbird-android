@@ -1,9 +1,16 @@
 package net.thunderbird.app.ubuntutouch
 
+import com.fsck.k9.mail.K9MailLib
 import com.fsck.k9.mail.Message
+import com.fsck.k9.message.IdentityField
+import com.fsck.k9.message.IdentityHeaderParser
 import java.nio.file.Files
 import net.thunderbird.app.ubuntutouch.settings.UtAccountLegacySettings
 import net.thunderbird.app.ubuntutouch.settings.UtAccountSyncSettings
+import net.thunderbird.components.core.logging.DefaultLogger
+import net.thunderbird.components.core.logging.Logger
+import net.thunderbird.components.core.logging.ToggleableLogger
+import net.thunderbird.components.core.logging.console.ConsoleLogSink
 import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.QuoteStyle
@@ -15,11 +22,16 @@ import net.thunderbird.feature.mail.message.composer.response.ReplyToParser
 import net.thunderbird.feature.mail.message.composer.response.ResponseSubject
 import net.thunderbird.feature.mail.message.composer.response.TextQuoteCreator
 
-internal enum class ResponseMode { REPLY, REPLY_ALL, FORWARD }
+/** The header holds the user's own names, so the parser's debug log stays off. */
+private val silentLogger: Logger = object : Logger by ToggleableLogger(DefaultLogger(sink = ConsoleLogSink()), false) {}
+
+/** [EDIT_DRAFT] reopens a message of the Drafts folder, as Thunderbird's EDIT_DRAFT action does. */
+internal enum class ResponseMode { REPLY, REPLY_ALL, FORWARD, EDIT_DRAFT }
 
 internal data class ResponseSeed(
     val to: String = "",
     val cc: String = "",
+    val bcc: String = "",
     val subject: String = "",
     val body: String = "",
     val inReplyTo: String = "",
@@ -62,6 +74,70 @@ internal class ResponseDraftFactory(
             attachments?.let { forwardAttachments(it, outgoing, account, folder, uid, draft.id) }
         }
         return draft.id
+    }
+
+    /**
+     * Thunderbird's EDIT_DRAFT for a message of the Drafts folder: a new edit buffer from the saved recipients,
+     * subject and body, from the identity the `X-K9mail-Identity` header names. Returns the buffer and the stored
+     * message it stands for, so the next save replaces that message. A message that already has a buffer ([bufferFor])
+     * reopens that one.
+     */
+    fun openDraft(
+        account: AccountId,
+        folder: String,
+        uid: String,
+        bufferFor: (Long) -> String?,
+    ): Pair<String, Long> {
+        val stored = messageId(account, folder, uid)
+        bufferFor(stored)?.let { return it to stored }
+        val accounts = AccountSettingsStorage(database).all()
+        val owner = accounts.firstOrNull { it.id == account } ?: error("Account absent")
+        val store = UtIdentityStore(database)
+        val identities = store.list(owner)
+        val (seed, picked) = stores.withStoredMessage(account, folder, uid) { message ->
+            check(isStoredMessageComplete(message)) { "Download the complete message first" }
+            val text = plainTextBody(message).orEmpty()
+            draftSeed(message, text) to draftIdentity(message, identities)
+        }
+        val outgoing = OutgoingMailStore(database)
+        val draft = outgoing.create(account, seed)
+        picked?.let { store.pick(draft.id, it) }
+        return draft.id to stored
+    }
+
+    private fun messageId(account: AccountId, folder: String, uid: String): Long {
+        val store = stores.get(account)
+        val folderId = checkNotNull(store.getFolderId(folder)) { "Folder absent from store" }
+        return store.getMessages(
+            "folder_id = ? AND messages.uid = ?",
+            arrayOf(folderId.toString(), uid),
+            "messages.id",
+        ) {
+            it.id
+        }.single()
+    }
+
+    internal fun draftSeed(message: Message, text: String): ResponseSeed {
+        fun recipients(type: Message.RecipientType) = message.getRecipients(type).orEmpty()
+            .joinToString(", ") { it.toEncodedString() }
+        return ResponseSeed(
+            to = recipients(Message.RecipientType.TO),
+            cc = recipients(Message.RecipientType.CC),
+            bcc = recipients(Message.RecipientType.BCC),
+            subject = message.subject.orEmpty().replace(Regex("[\\r\\n]+"), " "),
+            body = text.replace("\r\n", "\n"),
+            inReplyTo = message.getHeader("In-Reply-To").firstOrNull().orEmpty(),
+            references = message.getHeader("References").firstOrNull().orEmpty().replace(Regex("\\s+"), " "),
+        )
+    }
+
+    /** The identity whose name and address the draft header records, as `MessageCompose.processDraftMessage` finds it. */
+    internal fun draftIdentity(message: Message, identities: List<StoredIdentity>): StoredIdentity? {
+        val header = message.getHeader(K9MailLib.IDENTITY_HEADER).firstOrNull()
+        val fields = IdentityHeaderParser.parse(header, silentLogger)
+        val email = fields[IdentityField.EMAIL] ?: return null
+        val sameAddress = identities.filter { it.identity.email.equals(email, ignoreCase = true) }
+        return sameAddress.firstOrNull { it.identity.name == fields[IdentityField.NAME] } ?: sameAddress.firstOrNull()
     }
 
     /**

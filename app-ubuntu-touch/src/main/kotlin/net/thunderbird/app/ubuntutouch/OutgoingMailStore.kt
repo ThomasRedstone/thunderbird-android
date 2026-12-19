@@ -1,11 +1,13 @@
 package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.mail.Address
+import com.fsck.k9.mail.K9MailLib
 import com.fsck.k9.mail.internet.MessageIdGenerator
 import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeMessageHelper
 import com.fsck.k9.mail.internet.MimeMultipart
 import com.fsck.k9.mail.internet.TextBody
+import com.fsck.k9.message.IdentityHeaderWriter
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -52,12 +54,12 @@ internal data class OutgoingAttachment(val id: String, val name: String, val mim
 @Suppress("TooManyFunctions", "MagicNumber") // SQL projections/state transitions form one persistence contract.
 internal class OutgoingMailStore(private val database: MailDatabase) {
     fun create(account: AccountId, seed: ResponseSeed = ResponseSeed()): OutgoingMail {
-        validate(listOf(seed.to, seed.cc, seed.subject, seed.inReplyTo, seed.references), seed.body)
+        validate(listOf(seed.to, seed.cc, seed.bcc, seed.subject, seed.inReplyTo, seed.references), seed.body)
         val id = UUID.randomUUID().toString()
         database.execute(
-            """INSERT INTO outgoing(id,account,recipients,subject,body,message_id,state,cc,in_reply_to,thread_references)
-                VALUES(?,?,?,?,?,?,'DRAFT',?,?,?)""",
-            id, account.toString(), seed.to, seed.subject, seed.body, "<$id@mail.invalid>", seed.cc,
+            """INSERT INTO outgoing(id,account,recipients,subject,body,message_id,state,cc,bcc,in_reply_to,thread_references)
+                VALUES(?,?,?,?,?,?,'DRAFT',?,?,?,?)""",
+            id, account.toString(), seed.to, seed.subject, seed.body, "<$id@mail.invalid>", seed.cc, seed.bcc,
             seed.inReplyTo, seed.references,
         )
         return get(account, id)
@@ -202,7 +204,16 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
             references = draft.references.takeIf { it.isNotEmpty() }
         }.build(message)
         message.setHeader("MIME-Version", "1.0")
-        if (forDrafts) message.setFlag(net.thunderbird.core.common.mail.Flag.DRAFT, true)
+        if (forDrafts) {
+            message.setFlag(net.thunderbird.core.common.mail.Flag.DRAFT, true)
+            // Thunderbird's MessageBuilder adds this to drafts so the identity comes back when the draft is reopened.
+            identity?.let {
+                message.addHeader(
+                    K9MailLib.IDENTITY_HEADER,
+                    IdentityHeaderWriter.build(draft.body.length, it.name.orEmpty(), it.email.orEmpty()),
+                )
+            }
+        }
         if (files.isEmpty()) {
             message.setHeader("Content-Type", "text/plain; charset=utf-8")
             message.body = TextBody(sentBody)

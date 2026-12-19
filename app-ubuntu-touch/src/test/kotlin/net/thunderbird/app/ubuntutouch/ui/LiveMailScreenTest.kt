@@ -140,7 +140,7 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
         setContent { ThunderbirdBoltTheme { LiveMailScreen(state) { event = it } } }
         onNodeWithText("Cached plain text").assertIsDisplayed()
         onNodeWithText("Only a preview is cached.").assertIsDisplayed()
-        onNodeWithText("Download full message").performClick()
+        onNodeWithText("Download complete message").performClick()
         assertThat(event).isEqualTo(LiveMailEvent.Download)
     }
 

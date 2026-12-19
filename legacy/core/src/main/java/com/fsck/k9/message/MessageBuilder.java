@@ -11,7 +11,6 @@ import android.content.Intent;
 import android.os.AsyncTask;
 
 import com.fsck.k9.CoreResourceProvider;
-import com.fsck.k9.mail.internet.AddressHeaderBuilder;
 import net.thunderbird.core.android.account.Identity;
 import net.thunderbird.core.android.account.QuoteStyle;
 import net.thunderbird.feature.mail.message.composer.signature.HtmlSignatureSanitizer;
@@ -24,13 +23,13 @@ import net.thunderbird.core.common.mail.Flag;
 import net.thunderbird.core.common.exception.MessagingException;
 import com.fsck.k9.mail.internet.MessageIdGenerator;
 import com.fsck.k9.mail.internet.MimeBodyPart;
-import com.fsck.k9.mail.internet.MimeHeaderEncoder;
 import com.fsck.k9.mail.internet.MimeMessage;
 import com.fsck.k9.mail.internet.MimeMessageHelper;
 import com.fsck.k9.mail.internet.MimeMultipart;
 import com.fsck.k9.mail.internet.TextBody;
 import net.thunderbird.feature.mail.message.composer.response.AttachmentParts;
 import net.thunderbird.feature.mail.message.composer.response.InsertableHtmlContent;
+import net.thunderbird.feature.mail.message.composer.response.MessageHeaderBuilder;
 import net.thunderbird.core.preference.GeneralSettingsManager;
 import net.thunderbird.components.core.logging.Logger;
 
@@ -107,51 +106,28 @@ public abstract class MessageBuilder {
     }
 
     private void buildHeader(MimeMessage message) throws MessagingException {
-        message.addSentDate(sentDate, hideTimeZone);
-        Address from = new Address(identity.getEmail(), identity.getName());
-        message.setFrom(from);
-
-        setRecipients(message, "To", to);
-        setRecipients(message, "CC", cc);
-        setRecipients(message, "BCC", bcc);
-        message.setSubject(subject);
-
-        if (requestReadReceipt) {
-            message.setHeader("Disposition-Notification-To", from.toEncodedString());
-            message.setHeader("X-Confirm-Reading-To", from.toEncodedString());
-            message.setHeader("Return-Receipt-To", from.toEncodedString());
-        }
-
+        MessageHeaderBuilder headers = new MessageHeaderBuilder(messageIdGenerator);
+        headers.setSentDate(sentDate);
+        headers.setHideTimeZone(hideTimeZone);
+        headers.setFrom(new Address(identity.getEmail(), identity.getName()));
+        headers.setTo(to);
+        headers.setCc(cc);
+        headers.setBcc(bcc);
+        headers.setSubject(subject);
+        headers.setRequestReadReceipt(requestReadReceipt);
         if (!settingsManager.getSettings().getPrivacy().isHideUserAgent()) {
-            String encodedUserAgent = MimeHeaderEncoder.encode("User-Agent", resourceProvider.userAgent());
-            message.setHeader("User-Agent", encodedUserAgent);
+            headers.setUserAgent(resourceProvider.userAgent());
         }
-
-        message.setReplyTo(replyTo);
-
-        if (inReplyTo != null) {
-            message.setInReplyTo(inReplyTo);
-        }
-
-        if (references != null) {
-            message.setReferences(references);
-        }
-
-        String messageId = messageIdGenerator.generateMessageId(message);
-        message.setMessageId(messageId);
+        headers.setReplyTo(replyTo);
+        headers.setInReplyTo(inReplyTo);
+        headers.setReferences(references);
+        headers.build(message);
 
         if (isDraft && isPgpInlineEnabled) {
             message.setFlag(Flag.X_DRAFT_OPENPGP_INLINE, true);
         }
         if (isDraft) {
             message.setFlag(Flag.DRAFT, true);
-        }
-    }
-
-    private void setRecipients(MimeMessage message, String headerName, Address[] addresses) {
-        if (addresses != null && addresses.length > 0) {
-            String headerValue = AddressHeaderBuilder.createHeaderValue(addresses);
-            message.setHeader(headerName, headerValue);
         }
     }
 

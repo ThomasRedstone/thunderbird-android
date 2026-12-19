@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Includi posta in uscita</string>
     <string name="ut_notify_self_summary">Mostra notifica per i messaggi inviati</string>
     <string name="ut_notify_summary">Notifica nella barra di stato la ricezione di un nuovi messaggi</string>
+    <string name="ut_read_receipt_disabled">Non richiede la conferma di lettura</string>
+    <string name="ut_read_receipt_enabled">Richiede la conferma di lettura</string>
     <string name="ut_remote_search_error">Ricerca remota non riuscita</string>
     <string name="ut_remote_search_no_network">Le ricerche sul server richiedono una connessione alla rete</string>
     <string name="ut_search_everywhere">Cerca ovunque</string>

@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Melding foar e-mailberjocht hokker ik ferstjoer</string>
     <string name="ut_notify_self_summary">Melding ek foar e-mailberjocht ferstjoerd fan in identiteit ôf</string>
     <string name="ut_notify_summary">Melding yn steatbalke by in nij e-mailberjocht</string>
+    <string name="ut_read_receipt_disabled">Gjin ûntfangstbefêstiging freegje</string>
+    <string name="ut_read_receipt_enabled">Untfangstbefêstiging freegje</string>
     <string name="ut_remote_search_error">Sykopdracht mislearre</string>
     <string name="ut_remote_search_no_network">Foar sykjen op de server is in netwurkferbining nedich.</string>
     <string name="ut_search_everywhere">Oeral sykje</string>

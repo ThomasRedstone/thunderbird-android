@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Melding voor e-mailbericht welke ik verstuur</string>
     <string name="ut_notify_self_summary">Melding ook voor e-mailbericht verzonden vanaf een identiteit</string>
     <string name="ut_notify_summary">Melding in statusbalk bij een nieuw e-mailbericht</string>
+    <string name="ut_read_receipt_disabled">Geen ontvangstbevestiging vragen</string>
+    <string name="ut_read_receipt_enabled">Ontvangstbevestiging vragen</string>
     <string name="ut_remote_search_error">Zoekopdracht mislukt</string>
     <string name="ut_remote_search_no_network">Er is een netwerkverbinding nodig voor zoeken op de server.</string>
     <string name="ut_search_everywhere">Overal zoeken</string>

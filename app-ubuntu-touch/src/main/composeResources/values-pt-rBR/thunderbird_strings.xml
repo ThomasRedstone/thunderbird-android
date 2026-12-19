@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Incluir e-mails enviados</string>
     <string name="ut_notify_self_summary">Exibe uma notificação de mensagens enviadas</string>
     <string name="ut_notify_summary">Notifica, na barra de status, quando chegarem novas mensagens</string>
+    <string name="ut_read_receipt_disabled">Não será solicitada uma confirmação de leitura</string>
+    <string name="ut_read_receipt_enabled">Será solicitada uma confirmação de leitura</string>
     <string name="ut_remote_search_error">Não foi possível efetuar a pesquisa remota</string>
     <string name="ut_remote_search_no_network">É necessária uma conexão de rede para pesquisar no servidor.</string>
     <string name="ut_search_everywhere">Pesquisar em todos os lugares</string>

@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">כלול את הדואר היוצא</string>
     <string name="ut_notify_self_summary">הצג התראה להודעות ששלחתי</string>
     <string name="ut_notify_summary">נא הודע לי בשורת מצב כאשר מגיע דואר</string>
+    <string name="ut_read_receipt_disabled">לא ידרוש אישור קריאה</string>
+    <string name="ut_read_receipt_enabled">יבקש אישור קריאה</string>
     <string name="ut_remote_search_error">חיפוש מרוחק נכשל</string>
     <string name="ut_remote_search_no_network">נחוץ חיבור לרשת עבור חיפוש בשרת.</string>
     <string name="ut_search_everywhere">חפש בכל מקום</string>

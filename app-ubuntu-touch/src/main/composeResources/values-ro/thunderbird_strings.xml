@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Include mailuri de trimis</string>
     <string name="ut_notify_self_summary">Arată o notificare pentru mesajele pe care le-am trimis</string>
     <string name="ut_notify_summary">Notifică în bara de stare când sosește mail</string>
+    <string name="ut_read_receipt_disabled">Nu se va cere un raport de citire</string>
+    <string name="ut_read_receipt_enabled">Se va cere un raport de citire</string>
     <string name="ut_remote_search_error">Căutare la distanță eșuată</string>
     <string name="ut_remote_search_no_network">Este necesară conexiunea la rețea pentru căutarea pe server.</string>
     <string name="ut_search_everywhere">Caută peste tot</string>

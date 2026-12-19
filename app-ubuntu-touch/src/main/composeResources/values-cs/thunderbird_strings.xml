@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Zahrnout odchozí poštu</string>
     <string name="ut_notify_self_summary">Zobrazovat oznámení pro vlastní odeslanou poštu</string>
     <string name="ut_notify_summary">Oznamovat příchozí poštu ve stavovém řádku</string>
+    <string name="ut_read_receipt_disabled">Potvrzení o přečtení nebude vyžadováno</string>
+    <string name="ut_read_receipt_enabled">Potvrzení o přečtení bude vyžadováno</string>
     <string name="ut_remote_search_error">Vzdálené vyhledávání se nezdařilo</string>
     <string name="ut_remote_search_no_network">Vzdálené vyhledávání není k dispozici bez připojení k síti.</string>
     <string name="ut_search_everywhere">Hledat všude</string>

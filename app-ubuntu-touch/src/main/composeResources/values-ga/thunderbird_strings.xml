@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Cuir post amach san áireamh</string>
     <string name="ut_notify_self_summary">Taispeáin fógra le haghaidh teachtaireachtaí a sheol mé</string>
     <string name="ut_notify_summary">Tabhair fógra sa bharra stádais nuair a thagann an post</string>
+    <string name="ut_read_receipt_disabled">Ní iarrfaidh sé admháil léite</string>
+    <string name="ut_read_receipt_enabled">Iarrfaidh sé admháil léite</string>
     <string name="ut_remote_search_error">Theip ar chianchuardach</string>
     <string name="ut_remote_search_no_network">Tá nasc líonra ag teastáil le haghaidh cuardaigh freastalaí.</string>
     <string name="ut_search_everywhere">Cuardaigh i ngach áit</string>

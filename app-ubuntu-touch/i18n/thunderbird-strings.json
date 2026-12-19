@@ -354,5 +354,13 @@
   "ut_unified_inbox": {
     "module": "legacy/ui/legacy",
     "name": "integrated_inbox_title"
+  },
+  "ut_read_receipt_enabled": {
+    "module": "legacy/ui/legacy",
+    "name": "read_receipt_enabled"
+  },
+  "ut_read_receipt_disabled": {
+    "module": "legacy/ui/legacy",
+    "name": "read_receipt_disabled"
   }
 }

@@ -46,6 +46,8 @@
     <string name="ut_notify_self_label">ഔട്ട്‌ഗോയിംഗ് മെയിൽ ഉൾപ്പെടുത്തുക</string>
     <string name="ut_notify_self_summary">ഞാൻ അയച്ച സന്ദേശങ്ങൾക്കായി ഒരു അറിയിപ്പ് കാണിക്കുക</string>
     <string name="ut_notify_summary">മെയിൽ വരുമ്പോൾ സ്റ്റാറ്റസ് ബാറിൽ അറിയിക്കുക</string>
+    <string name="ut_read_receipt_disabled">വായിച്ചു എന്ന അറിയിപ്പിനായി അപേക്ഷിക്കില്ല</string>
+    <string name="ut_read_receipt_enabled">വായിച്ചു എന്ന അറിയിപ്പിനായി അപേക്ഷിക്കും</string>
     <string name="ut_remote_search_error">വിദൂര തിരയൽ പരാജയപ്പെട്ടു</string>
     <string name="ut_remote_search_no_network">സെർവർ തിരയലിനായി ഒരു നെറ്റ്‌വർക്ക് കണക്ഷൻ ആവശ്യമാണ്.</string>
     <string name="ut_search_everywhere">എല്ലായിടത്തും തിരയുക</string>

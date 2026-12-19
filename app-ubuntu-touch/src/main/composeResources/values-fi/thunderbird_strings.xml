@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Ilmoita lähetetyistä viesteistä</string>
     <string name="ut_notify_self_summary">Näytä ilmoitus lähettämistäni viesteistä</string>
     <string name="ut_notify_summary">Näytä tilapalkissa ilmoitus uusista viesteistä</string>
+    <string name="ut_read_receipt_disabled">Lukukuittausta ei pyydetä</string>
+    <string name="ut_read_receipt_enabled">Lukukuittaus pyydetään</string>
     <string name="ut_remote_search_error">Etähaku epäonnistui</string>
     <string name="ut_remote_search_no_network">Etähaku ei ole käytettävissä ilman verkkoyhteyttä.</string>
     <string name="ut_search_everywhere">Etsi kaikkialta</string>

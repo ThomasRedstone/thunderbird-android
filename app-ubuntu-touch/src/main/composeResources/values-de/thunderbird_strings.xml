@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Bei eigenen Nachrichten</string>
     <string name="ut_notify_self_summary">Benachrichtigungen für Nachrichten, die eine deiner eigenen E-Mail-Adressen als Absender tragen</string>
     <string name="ut_notify_summary">Benachrichtigung in der Statuszeile anzeigen, wenn eine neue Nachricht empfangen wird</string>
+    <string name="ut_read_receipt_disabled">Es wird keine Empfangsbestätigung angefordert</string>
+    <string name="ut_read_receipt_enabled">Eine Empfangsbestätigung wird angefordert</string>
     <string name="ut_remote_search_error">Suche fehlgeschlagen</string>
     <string name="ut_remote_search_no_network">Für die Suche auf dem Server ist eine Netzwerkverbindung nötig.</string>
     <string name="ut_search_everywhere">Überall suchen</string>

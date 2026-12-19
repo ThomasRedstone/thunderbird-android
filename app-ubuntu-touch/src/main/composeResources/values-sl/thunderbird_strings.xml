@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Obveščaj ob pošiljanju sporočil</string>
     <string name="ut_notify_self_summary">Pokaže obvestilo tudi za poslana sporočila</string>
     <string name="ut_notify_summary">Pokaže obvestilo v vrstici stanja ob prihodu novega sporočila</string>
+    <string name="ut_read_receipt_disabled">Sporočilo bo poslano brez povratnice</string>
+    <string name="ut_read_receipt_enabled">Sporočilo bo poslano s povratnico</string>
     <string name="ut_remote_search_error">Oddaljeno iskanje je spodletelo</string>
     <string name="ut_remote_search_no_network">Za iskanje na strežniku je zahtevana dejavna omrežna povezava.</string>
     <string name="ut_search_everywhere">Poišči povsod</string>

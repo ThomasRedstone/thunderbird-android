@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Inclou correu de sortida</string>
     <string name="ut_notify_self_summary">Mostra una notificació per als missatges que envio</string>
     <string name="ut_notify_summary">Notifica-ho a la barra d\'estat quan arribi correu</string>
+    <string name="ut_read_receipt_disabled">No es demanarà confirmació de lectura</string>
+    <string name="ut_read_receipt_enabled">Es demanarà confirmació de lectura</string>
     <string name="ut_remote_search_error">No s\'ha pogut fer la cerca remota</string>
     <string name="ut_remote_search_no_network">No es pot fer la cerca sense connectivitat a la xarxa.</string>
     <string name="ut_search_everywhere">Cerca-ho per tot arreu</string>

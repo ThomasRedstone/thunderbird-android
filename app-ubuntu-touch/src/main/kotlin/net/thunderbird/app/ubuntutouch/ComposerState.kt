@@ -39,6 +39,9 @@ internal data class ComposerState(
     val signature: String? = null,
     val ccBcc: CcBccVisibility = CcBccVisibility(),
     val quoteMode: QuotedTextMode = QuotedTextMode.NONE,
+
+    /** Thunderbird's "Read receipt" choice for this draft: sending adds `Disposition-Notification-To`. */
+    val readReceipt: Boolean = false,
     /** Thunderbird's alreadyNotifiedUserOfEmptySubject: the next Queue with an empty subject goes through. */
     val emptySubjectNotified: Boolean = false,
 ) {
@@ -77,6 +80,7 @@ internal sealed interface ComposerEvent {
     data class Identity(val index: Int) : ComposerEvent
     data object ExpandCcBcc : ComposerEvent
     data class QuotedText(val mode: QuotedTextMode) : ComposerEvent
+    data class ReadReceipt(val requested: Boolean) : ComposerEvent
     data object Save : ComposerEvent
     data object Queue : ComposerEvent
     data object Send : ComposerEvent

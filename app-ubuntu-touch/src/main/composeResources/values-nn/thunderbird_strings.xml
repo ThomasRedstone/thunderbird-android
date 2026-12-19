@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Inkluder utgåande e-post</string>
     <string name="ut_notify_self_summary">Vis notifikasjonar for meldingar eg har sendt</string>
     <string name="ut_notify_summary">Varsle i statuslinja når e-post kjem</string>
+    <string name="ut_read_receipt_disabled">Vil ikkje be om lesestadfesting</string>
+    <string name="ut_read_receipt_enabled">Vil be om lesestadfesting</string>
     <string name="ut_remote_search_error">Fjernsøket vart mislukka</string>
     <string name="ut_remote_search_no_network">Ei nettverkstilkopling trengst for å søkja på tenaren.</string>
     <string name="ut_search_everywhere">Søk overalt</string>

@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">包含外发邮件</string>
     <string name="ut_notify_self_summary">为我发送的邮件显示通知</string>
     <string name="ut_notify_summary">邮件到达时在状态栏显示通知</string>
+    <string name="ut_read_receipt_disabled">不会要求已读回执</string>
+    <string name="ut_read_receipt_enabled">将会要求已读回执</string>
     <string name="ut_remote_search_error">远程搜索失败</string>
     <string name="ut_remote_search_no_network">服务器搜索需要网络连接。</string>
     <string name="ut_search_everywhere">进行全面搜索</string>

@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Popis računa</string>
     <string name="animations_title">Animacija</string>
+    <string name="archive_action">Arhiva</string>
+    <string name="copy_action">Kopiraj</string>
+    <string name="delete_action">Obriši</string>
     <string name="display_preferences">Zaslon</string>
     <string name="general_settings_left_swipe_title">Povlačenje ulijevo</string>
     <string name="general_settings_message_list_density_title">Gustoća</string>
@@ -42,7 +45,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Obavijesti Zaključanog Zaslona</string>
     <string name="global_settings_messageview_autofit_width_label">Automatska prilstajanje poruke</string>
     <string name="global_settings_messageview_fixedwidth_label">popravljena širina fontova</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Vidljive radnje poruke</string>
     <string name="global_settings_preview_lines_label">Vrta predpregleda</string>
+    <string name="global_settings_privacy_hide_timezone">Sakrij vremensku zonu</string>
+    <string name="global_settings_privacy_hide_useragent">Sakrij klijent e-pošte</string>
     <string name="global_settings_registered_name_color_label">Oboji kontakte</string>
     <string name="global_settings_sender_above_subject_label">Korespodent iznad subjekta</string>
     <string name="global_settings_show_contact_name_label">Prikaži imena kontakata</string>
@@ -52,9 +58,12 @@
     <string name="interaction_preferences">Interakcija</string>
     <string name="messagelist_preferences">Popis poruka</string>
     <string name="messageview_preferences">Poruke</string>
+    <string name="move_action">Premjesti</string>
     <string name="notifications_title">Obavijesti</string>
+    <string name="privacy_preferences">Privatnost</string>
     <string name="setting_theme_dark">Tamna</string>
     <string name="setting_theme_follow_system">Koristi sistemski zadano</string>
     <string name="setting_theme_light">Svijetla</string>
     <string name="settings_theme_label">Tema</string>
+    <string name="spam_action">Neželjena pošta</string>
 </resources>

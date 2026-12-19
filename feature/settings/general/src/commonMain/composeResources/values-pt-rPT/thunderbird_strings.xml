@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Lista de contas</string>
     <string name="animations_title">Animação</string>
+    <string name="archive_action">Arquivar</string>
+    <string name="copy_action">Copiar</string>
+    <string name="delete_action">Eliminar</string>
     <string name="display_preferences">Visualização</string>
     <string name="general_settings_left_swipe_title">Deslizo para a esquerda</string>
     <string name="general_settings_message_list_density_title">Densidade</string>
@@ -43,7 +46,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Notificações no ecrã de bloqueio</string>
     <string name="global_settings_messageview_autofit_width_label">Ajustar automaticamente as mensagens</string>
     <string name="global_settings_messageview_fixedwidth_label">Fontes de largura fixa</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Ações de mensagem visíveis</string>
     <string name="global_settings_preview_lines_label">Pré-visualizar linhas</string>
+    <string name="global_settings_privacy_hide_timezone">Ocultar fuso horário</string>
+    <string name="global_settings_privacy_hide_useragent">Ocultar cliente de email</string>
     <string name="global_settings_registered_name_color_label">Colorir contactos</string>
     <string name="global_settings_sender_above_subject_label">Correspondente acima do assunto</string>
     <string name="global_settings_show_contact_name_label">Mostrar nome dos contactos</string>
@@ -53,12 +59,15 @@
     <string name="interaction_preferences">Interação</string>
     <string name="messagelist_preferences">Listas de mensagens</string>
     <string name="messageview_preferences">Mensagens</string>
+    <string name="move_action">Mover</string>
     <string name="notifications_title">Notificações</string>
+    <string name="privacy_preferences">Privacidade</string>
     <string name="setting_theme_dark">Escuro</string>
     <string name="setting_theme_follow_system">Usar predefinição do sistema</string>
     <string name="setting_theme_light">Claro</string>
     <string name="settings_theme_label">Tema</string>
     <string name="show_starred_count_title">Mostrar contagem de estrelas</string>
     <string name="show_unified_inbox_title">Mostrar caixa de entrada unificada</string>
+    <string name="spam_action">Spam</string>
     <string name="volume_navigation_title_short">Navegação com o botão de volume</string>
 </resources>

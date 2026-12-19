@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Kontu saraksts</string>
     <string name="animations_title">Animācija</string>
+    <string name="archive_action">Arhivēt</string>
+    <string name="copy_action">Kopēt</string>
+    <string name="delete_action">Izdzēst</string>
     <string name="display_preferences">Ekrāns</string>
     <string name="general_settings_left_swipe_title">Vilkt pa kreisi</string>
     <string name="general_settings_message_list_density_title">Blīvums</string>
@@ -43,7 +46,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Paziņojumi bloķētā ekrānā</string>
     <string name="global_settings_messageview_autofit_width_label">Automātiski ietilpināt ziņas</string>
     <string name="global_settings_messageview_fixedwidth_label">Fiksēta platuma šrifti</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Redzamās darbības ar ziņām</string>
     <string name="global_settings_preview_lines_label">Priekšskatīt rindas</string>
+    <string name="global_settings_privacy_hide_timezone">Laika zonu nerādīt</string>
+    <string name="global_settings_privacy_hide_useragent">Paslēpt pasta programmu</string>
     <string name="global_settings_registered_name_color_label">Iekrāsot kontaktus</string>
     <string name="global_settings_sender_above_subject_label">Saņēmējs/nosūtītājs virs temata</string>
     <string name="global_settings_show_contact_name_label">Rādīt kontaktu vārdus</string>
@@ -53,11 +59,14 @@
     <string name="interaction_preferences">Mijiedarbība</string>
     <string name="messagelist_preferences">Ziņu saraksts</string>
     <string name="messageview_preferences">Ziņas</string>
+    <string name="move_action">Pārvietot</string>
     <string name="notifications_title">Paziņojumi</string>
+    <string name="privacy_preferences">Privātums</string>
     <string name="setting_theme_dark">Tumšu</string>
     <string name="setting_theme_follow_system">Izmantot sistēmas noklusējumu</string>
     <string name="setting_theme_light">Gaišu</string>
     <string name="settings_theme_label">Motīvs</string>
     <string name="show_starred_count_title">Parādīt zvaigžņoto ziņu skaitu</string>
     <string name="show_unified_inbox_title">Rādīt Apvienoto pastkasti (Iesūtni)</string>
+    <string name="spam_action">Ievietot mēstulēs</string>
 </resources>

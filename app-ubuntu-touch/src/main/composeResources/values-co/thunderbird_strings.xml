@@ -43,6 +43,7 @@
     <string name="ut_identity_new">Identità nova</string>
     <string name="ut_identity_save">Arregistrà</string>
     <string name="ut_label_signature">Segnatura</string>
+    <string name="ut_load_more_messages">Caricà d’altri messaghji</string>
     <string name="ut_lock_screen_app_name">Nome di l’appiecazione</string>
     <string name="ut_lock_screen_everything">Listessu chè quandu u screnu hè spalancatu</string>
     <string name="ut_lock_screen_message_count">Numeru di messaghji novi</string>

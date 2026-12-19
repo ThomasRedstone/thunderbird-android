@@ -6,6 +6,9 @@
     <string name="animation_setting_off">خاموش</string>
     <string name="animation_setting_on">روشن</string>
     <string name="animations_title">پویانمایی</string>
+    <string name="archive_action">بایگانی</string>
+    <string name="copy_action">کپی</string>
+    <string name="delete_action">حذف</string>
     <string name="display_preferences">نمایش</string>
     <string name="expand_folders">گسترش پوشه‌ها</string>
     <string name="general_settings_left_swipe_title">کشیدن به چپ</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">آگاهی‌های صفحهٔ قفل</string>
     <string name="global_settings_messageview_autofit_width_label">جاگیری خودکار پیام‌ها</string>
     <string name="global_settings_messageview_fixedwidth_label">قلم‌های تک‌عرض</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">کنش‌های پیام نمایان</string>
     <string name="global_settings_preview_lines_label">سطرهای پیش‌نمایش</string>
+    <string name="global_settings_privacy_hide_timezone">منطقهٔ زمانی را مخفی کن</string>
+    <string name="global_settings_privacy_hide_useragent">نهفتن کارخواه نامه</string>
     <string name="global_settings_registered_name_color_label">رنگی‌کردن آشنایان</string>
     <string name="global_settings_sender_above_subject_label">نام متناظر در بالای موضوع</string>
     <string name="global_settings_show_contact_name_label">نمایش نام آشنایان</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">برهم‌کنش</string>
     <string name="messagelist_preferences">لیست‌های پیام</string>
     <string name="messageview_preferences">پیام‌ها</string>
+    <string name="move_action">انتقال</string>
     <string name="navigation_drawer_preferences">فهرست کناری</string>
     <string name="notifications_title">آگاهی‌ها</string>
+    <string name="privacy_preferences">حریم خصوصی</string>
     <string name="setting_theme_dark">تیره</string>
     <string name="setting_theme_follow_system">استفاده از پیشفرض سیستم</string>
     <string name="setting_theme_light">روشن</string>
     <string name="settings_theme_label">پوسته</string>
     <string name="show_starred_count_title">نمایش تعداد ستاره‌دارها</string>
     <string name="show_unified_inbox_title">نمایش صندوق یکپارچه</string>
+    <string name="spam_action">هرزنامه</string>
     <string name="volume_navigation_title_short">پیمایش با دکمه تنظیم صدا</string>
 </resources>

@@ -6,6 +6,9 @@
     <string name="animation_setting_off">Désactivée</string>
     <string name="animation_setting_on">Activée</string>
     <string name="animations_title">Animation</string>
+    <string name="archive_action">Archiver</string>
+    <string name="copy_action">Copier</string>
+    <string name="delete_action">Supprimer</string>
     <string name="display_preferences">Affichage</string>
     <string name="expand_folders">Développer les dossiers</string>
     <string name="general_settings_left_swipe_title">Balayer vers la gauche</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Notifications sur l’écran verrouillé</string>
     <string name="global_settings_messageview_autofit_width_label">Ajustement automatique des courriels</string>
     <string name="global_settings_messageview_fixedwidth_label">Polices à largeur fixe</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Actions visibles dans les courriels</string>
     <string name="global_settings_preview_lines_label">Lignes dʼaperçu</string>
+    <string name="global_settings_privacy_hide_timezone">Cacher le fuseau horaire</string>
+    <string name="global_settings_privacy_hide_useragent">Cacher le client de courriel</string>
     <string name="global_settings_registered_name_color_label">Colorer les contacts</string>
     <string name="global_settings_sender_above_subject_label">Correspondants au-dessus de l’objet</string>
     <string name="global_settings_show_contact_name_label">Afficher le nom des contacts</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Interaction</string>
     <string name="messagelist_preferences">Liste de courriels</string>
     <string name="messageview_preferences">Courriels</string>
+    <string name="move_action">Déplacer</string>
     <string name="navigation_drawer_preferences">Menu latéral</string>
     <string name="notifications_title">Notifications</string>
+    <string name="privacy_preferences">Protection des données personnelles</string>
     <string name="setting_theme_dark">Foncé</string>
     <string name="setting_theme_follow_system">Utiliser le thème par défaut du système</string>
     <string name="setting_theme_light">Clair</string>
     <string name="settings_theme_label">Thème</string>
     <string name="show_starred_count_title">Afficher le compte d’étoilés</string>
     <string name="show_unified_inbox_title">Afficher la boîte de réception unifiée</string>
+    <string name="spam_action">Pourriel (indésirable)</string>
     <string name="volume_navigation_title_short">Se déplacer avec les boutons de volume</string>
 </resources>

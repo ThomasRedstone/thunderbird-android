@@ -12,8 +12,12 @@ import net.thunderbird.core.preference.display.coreSettings.DisplayCoreSettings
 import net.thunderbird.core.preference.display.inboxSettings.DisplayInboxSettings
 import net.thunderbird.core.preference.display.visualSettings.DisplayVisualSettings
 import net.thunderbird.core.preference.display.visualSettings.message.list.DisplayMessageListSettings
+import net.thunderbird.core.preference.interaction.PostRemoveNavigation
+import net.thunderbird.core.preference.privacy.PrivacySettings
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRefileVisibility
 import net.thunderbird.feature.settings.general.GeneralSettingKeys
 import net.thunderbird.feature.settings.general.confirmActionKey
+import net.thunderbird.feature.settings.general.refileActionKey
 
 /**
  * Thunderbird's [GeneralSettings] aggregate over the Ubuntu Touch `general-settings` file, so the shared general
@@ -41,16 +45,15 @@ internal class UtPreferencesGeneralSettingsManager(
         preferences.lockScreenNotificationVisibility.value,
         preferences.drawer.value,
         preferences.quietTime.value,
+        preferences.privacy.value,
     )
 
     override fun getConfigFlow(): Flow<GeneralSettings> = combine(
-        preferences.theme,
-        preferences.messageList,
-        preferences.lockScreenNotificationVisibility,
-        preferences.drawer,
-        preferences.quietTime,
-        ::build,
-    )
+        combine(preferences.theme, preferences.messageList, preferences.lockScreenNotificationVisibility, ::Triple),
+        combine(preferences.drawer, preferences.quietTime, preferences.privacy, ::Triple),
+    ) { (theme, messageList, lockScreen), (drawer, quietTime, privacy) ->
+        build(theme, messageList, lockScreen, drawer, quietTime, privacy)
+    }
 
     override fun save(config: GeneralSettings) {
         val list = config.display.visualSettings.messageListSettings
@@ -75,6 +78,15 @@ internal class UtPreferencesGeneralSettingsManager(
             fixedWidthFont = config.display.visualSettings.isUseMessageViewFixedWidthFont,
             confirmSpam = interaction.isConfirmSpam,
             confirmMarkAllRead = interaction.isConfirmMarkAllRead,
+            swipeActions = interaction.swipeActions,
+            postRemoveNavigation = PostRemoveNavigation.entries
+                .firstOrNull { it.name == interaction.messageViewPostRemoveNavigation }
+                ?: preferences.messageList.value.postRemoveNavigation,
+            refileVisibility = ReaderRefileVisibility(
+                delete = config.display.visualSettings.isMessageViewDeleteActionVisible,
+                archive = config.display.visualSettings.isMessageViewArchiveActionVisible,
+                move = config.display.visualSettings.isMessageViewMoveActionVisible,
+            ),
         )
         if (messageList != preferences.messageList.value) preferences.setMessageList(messageList)
         val drawer = UtDrawerSettings(
@@ -89,6 +101,8 @@ internal class UtPreferencesGeneralSettingsManager(
         }
         val quietTime = config.notification.toQuietTime()
         if (quietTime != preferences.quietTime.value) preferences.setQuietTime(quietTime)
+        val privacy = UtPrivacySettings(config.privacy.isHideUserAgent, config.privacy.isHideTimeZone)
+        if (privacy != preferences.privacy.value) preferences.setPrivacy(privacy)
     }
 
     private fun build(
@@ -97,6 +111,7 @@ internal class UtPreferencesGeneralSettingsManager(
         lockScreen: LockScreenNotificationVisibility,
         drawer: UtDrawerSettings,
         quietTime: UtQuietTime,
+        privacy: UtPrivacySettings,
     ) = GeneralSettings(
         platformConfigProvider = UtPlatformConfigProvider,
         notification = notificationPreference(lockScreen, quietTime),
@@ -111,6 +126,9 @@ internal class UtPreferencesGeneralSettingsManager(
             ),
             visualSettings = DisplayVisualSettings(
                 drawerExpandAllFolder = drawer.expandAllFolders,
+                isMessageViewDeleteActionVisible = messageList.refileVisibility.delete,
+                isMessageViewArchiveActionVisible = messageList.refileVisibility.archive,
+                isMessageViewMoveActionVisible = messageList.refileVisibility.move,
                 isUseMessageViewFixedWidthFont = messageList.fixedWidthFont,
                 messageListSettings = DisplayMessageListSettings(
                     uiDensity = messageList.density,
@@ -124,6 +142,7 @@ internal class UtPreferencesGeneralSettingsManager(
             ),
         ),
         interaction = messageList.toInteractionSettings(),
+        privacy = PrivacySettings(isHideTimeZone = privacy.hideTimeZone, isHideUserAgent = privacy.hideUserAgent),
     )
 
     private object UtPlatformConfigProvider : PlatformConfigProvider {
@@ -166,4 +185,12 @@ internal val UT_GENERAL_SETTING_KEYS: Set<String> = setOf(
     GeneralSettingKeys.DISABLE_NOTIFICATIONS_DURING_QUIET_TIME,
     GeneralSettingKeys.QUIET_TIME_STARTS,
     GeneralSettingKeys.QUIET_TIME_ENDS,
+    GeneralSettingKeys.SWIPE_ACTION_RIGHT,
+    GeneralSettingKeys.SWIPE_ACTION_LEFT,
+    GeneralSettingKeys.POST_REMOVE_NAVIGATION,
+    refileActionKey(GeneralSettingKeys.RefileAction.DELETE),
+    refileActionKey(GeneralSettingKeys.RefileAction.ARCHIVE),
+    refileActionKey(GeneralSettingKeys.RefileAction.MOVE),
+    GeneralSettingKeys.PRIVACY_HIDE_USER_AGENT,
+    GeneralSettingKeys.PRIVACY_HIDE_TIME_ZONE,
 )

@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">ანგარიშების ნუსხა</string>
     <string name="animations_title">ანიმაცია</string>
+    <string name="archive_action">არქივაცია</string>
+    <string name="copy_action">კოპირება</string>
+    <string name="delete_action">წაშლა</string>
     <string name="general_settings_swipe_action_archive">არქივაცია</string>
     <string name="general_settings_swipe_action_delete">წაშლა</string>
     <string name="general_settings_swipe_action_move">გადატანა</string>
@@ -21,10 +24,14 @@
     <string name="global_settings_lock_screen_notification_visibility_senders">მესიჯების რაოდენობა და გამგზავნები</string>
     <string name="global_settings_messageview_fixedwidth_label">მონოგანური ფონტები</string>
     <string name="global_settings_preview_lines_label">სტრიქონების გადახედვა</string>
+    <string name="global_settings_privacy_hide_timezone">დროითი სარტყლის დამალვა</string>
     <string name="global_settings_registered_name_color_label">კონტაქტების გაფერადება</string>
     <string name="global_settings_show_contact_name_label">კონტაქტების სახელების ჩვენება</string>
     <string name="messageview_preferences">მესიჯები</string>
+    <string name="move_action">გადატანა</string>
+    <string name="privacy_preferences">კონფიდენციალურობა</string>
     <string name="setting_theme_dark">მუქი</string>
     <string name="setting_theme_light">ნათელი</string>
     <string name="settings_theme_label">თემა</string>
+    <string name="spam_action">სპამი</string>
 </resources>

@@ -43,6 +43,7 @@
     <string name="ut_identity_new">זהות חדשה</string>
     <string name="ut_identity_save">שמור</string>
     <string name="ut_label_signature">חתימה</string>
+    <string name="ut_load_more_messages">טען עוד הודעות</string>
     <string name="ut_lock_screen_app_name">שם אפליקציה</string>
     <string name="ut_lock_screen_everything">זהה למצב בו המסך אינו נעול</string>
     <string name="ut_lock_screen_message_count">כמות הודעות חדשות</string>

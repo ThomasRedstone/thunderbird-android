@@ -43,6 +43,7 @@
     <string name="ut_identity_new">Nová identita</string>
     <string name="ut_identity_save">Uložit</string>
     <string name="ut_label_signature">Podpis</string>
+    <string name="ut_load_more_messages">Načti více zpráv</string>
     <string name="ut_lock_screen_app_name">Jméno aplikace</string>
     <string name="ut_lock_screen_everything">Stejné jako při odemčené obrazovce</string>
     <string name="ut_lock_screen_message_count">Počet nových zpráv</string>

@@ -42,6 +42,7 @@
     <string name="ut_identity_new">Új személyazonosság</string>
     <string name="ut_identity_save">Mentés</string>
     <string name="ut_label_signature">Aláírás</string>
+    <string name="ut_load_more_messages">További üzenetek betöltése</string>
     <string name="ut_lock_screen_app_name">Alkalmazás neve</string>
     <string name="ut_lock_screen_everything">Feloldott képernyővel megegyező</string>
     <string name="ut_lock_screen_message_count">Új üzenetek száma</string>

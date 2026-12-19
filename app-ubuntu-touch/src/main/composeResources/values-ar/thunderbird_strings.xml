@@ -42,6 +42,7 @@
     <string name="ut_identity_new">هوية جديدة</string>
     <string name="ut_identity_save">احفظ</string>
     <string name="ut_label_signature">التوقيع</string>
+    <string name="ut_load_more_messages">تحميل رسائل إضافية</string>
     <string name="ut_lock_screen_app_name">اسم التطبيق</string>
     <string name="ut_lock_screen_everything">الشيء نفسه عندما تكون الشاشة غير مقفلة</string>
     <string name="ut_lock_screen_message_count">عدد الرسائل الجديدة</string>

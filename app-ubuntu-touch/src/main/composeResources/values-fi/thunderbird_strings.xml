@@ -42,6 +42,7 @@
     <string name="ut_identity_new">Uusi identiteetti</string>
     <string name="ut_identity_save">Tallenna</string>
     <string name="ut_label_signature">Allekirjoitus</string>
+    <string name="ut_load_more_messages">Lataa lisää viestejä</string>
     <string name="ut_lock_screen_app_name">Sovelluksen nimi</string>
     <string name="ut_lock_screen_everything">Sama kuin näytön ollessa lukittuna</string>
     <string name="ut_lock_screen_message_count">Uusien viestien määrä</string>

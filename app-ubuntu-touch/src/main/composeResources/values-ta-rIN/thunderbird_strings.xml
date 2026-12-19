@@ -41,6 +41,7 @@
     <string name="ut_identity_new">புதிய அடையாளம்</string>
     <string name="ut_identity_save">சேமி</string>
     <string name="ut_label_signature">கையொப்பம்</string>
+    <string name="ut_load_more_messages">மேலும் செய்திகளை ஏற்றவும்</string>
     <string name="ut_lock_screen_app_name">பயன்பாட்டு பெயர்</string>
     <string name="ut_lock_screen_everything">திரை திறக்கப்படும் போது</string>
     <string name="ut_lock_screen_message_count">புதிய செய்தி எண்ணிக்கை</string>

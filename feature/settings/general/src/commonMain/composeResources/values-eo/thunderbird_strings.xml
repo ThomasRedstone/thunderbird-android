@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Listo de kontoj</string>
     <string name="animations_title">Movbildoj</string>
+    <string name="archive_action">Arĥivi</string>
+    <string name="copy_action">Kopii</string>
+    <string name="delete_action">Forigi</string>
     <string name="display_preferences">Vido</string>
     <string name="general_settings_left_swipe_title">Viŝado maldekstren</string>
     <string name="general_settings_message_list_density_title">Denseco</string>
@@ -43,7 +46,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Sciigoj sur ŝlos-ekrano</string>
     <string name="global_settings_messageview_autofit_width_label">Aŭtomate adapti mesaĝojn al ekrana larĝo</string>
     <string name="global_settings_messageview_fixedwidth_label">Egallarĝaj tiparoj</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Videblaj mesaĝaj agoj</string>
     <string name="global_settings_preview_lines_label">Antaŭmontri liniojn</string>
+    <string name="global_settings_privacy_hide_timezone">Kaŝi horzonon</string>
+    <string name="global_settings_privacy_hide_useragent">Kaŝi retpoŝtilan nomon</string>
     <string name="global_settings_registered_name_color_label">Kolorigi kontaktojn</string>
     <string name="global_settings_sender_above_subject_label">Korespondanto supre temo</string>
     <string name="global_settings_show_contact_name_label">Montri nomojn de kontaktoj</string>
@@ -53,12 +59,15 @@
     <string name="interaction_preferences">Interago</string>
     <string name="messagelist_preferences">Listoj de mesaĝoj</string>
     <string name="messageview_preferences">Mesaĝoj</string>
+    <string name="move_action">Movi</string>
     <string name="notifications_title">Sciigoj</string>
+    <string name="privacy_preferences">Privateco</string>
     <string name="setting_theme_dark">Malhela</string>
     <string name="setting_theme_follow_system">Uzi sisteman implicitan</string>
     <string name="setting_theme_light">Hela</string>
     <string name="settings_theme_label">Etoso</string>
     <string name="show_starred_count_title">Montri nombron da steletoj</string>
     <string name="show_unified_inbox_title">Montri unuigitan ricevujon</string>
+    <string name="spam_action">Trudmesaĝo</string>
     <string name="volume_navigation_title_short">Navigado per laŭtecklavoj</string>
 </resources>

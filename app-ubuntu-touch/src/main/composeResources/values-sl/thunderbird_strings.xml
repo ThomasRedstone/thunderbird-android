@@ -43,6 +43,7 @@
     <string name="ut_identity_new">Nov profil</string>
     <string name="ut_identity_save">Shrani</string>
     <string name="ut_label_signature">Podpis</string>
+    <string name="ut_load_more_messages">Naloži več sporočil</string>
     <string name="ut_lock_screen_app_name">Ime programa</string>
     <string name="ut_lock_screen_everything">Enako kot pri odklenjenem zaslonu</string>
     <string name="ut_lock_screen_message_count">Število novih sporočil</string>

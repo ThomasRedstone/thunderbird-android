@@ -6,6 +6,9 @@
     <string name="animation_setting_off">No</string>
     <string name="animation_setting_on">Sí</string>
     <string name="animations_title">Animaciones</string>
+    <string name="archive_action">Archivar</string>
+    <string name="copy_action">Copiar</string>
+    <string name="delete_action">Borrar</string>
     <string name="display_preferences">Apariencia</string>
     <string name="expand_folders">Expandir carpetas</string>
     <string name="general_settings_left_swipe_title">Al deslizar a la izquierda</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Ver notificaciones al bloquear la pantalla</string>
     <string name="global_settings_messageview_autofit_width_label">Anchura de línea automática</string>
     <string name="global_settings_messageview_fixedwidth_label">Tipos de letra de ancho fijo</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Acciones visibles al leer</string>
     <string name="global_settings_preview_lines_label">Previsualizar líneas</string>
+    <string name="global_settings_privacy_hide_timezone">Ocultar zona horaria</string>
+    <string name="global_settings_privacy_hide_useragent">Ocultar cliente de correo</string>
     <string name="global_settings_registered_name_color_label">Colorear contactos</string>
     <string name="global_settings_sender_above_subject_label">Remitente encima de Asunto</string>
     <string name="global_settings_show_contact_name_label">Mostrar nombres de contactos</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Interacción</string>
     <string name="messagelist_preferences">Lista de correos</string>
     <string name="messageview_preferences">Correos</string>
+    <string name="move_action">Mover</string>
     <string name="navigation_drawer_preferences">Menú lateral</string>
     <string name="notifications_title">Notificaciones</string>
+    <string name="privacy_preferences">Privacidad</string>
     <string name="setting_theme_dark">Oscuros</string>
     <string name="setting_theme_follow_system">Usar colores del sistema</string>
     <string name="setting_theme_light">Claros</string>
     <string name="settings_theme_label">Esquema de colores</string>
     <string name="show_starred_count_title">Ver número de correos destacados</string>
     <string name="show_unified_inbox_title">Ver bandeja de entrada unificada</string>
+    <string name="spam_action">Spam</string>
     <string name="volume_navigation_title_short">Navegar con botones de volumen</string>
 </resources>

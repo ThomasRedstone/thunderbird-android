@@ -6,6 +6,9 @@
     <string name="animation_setting_off">Av</string>
     <string name="animation_setting_on">På</string>
     <string name="animations_title">Animering</string>
+    <string name="archive_action">Arkivera</string>
+    <string name="copy_action">Kopiera</string>
+    <string name="delete_action">Ta bort</string>
     <string name="display_preferences">Visning</string>
     <string name="expand_folders">Expandera mappar</string>
     <string name="general_settings_left_swipe_title">Svep åt vänster</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Aviseringar på låsskärmen</string>
     <string name="global_settings_messageview_autofit_width_label">Anpassa automatiskt meddelanden</string>
     <string name="global_settings_messageview_fixedwidth_label">Teckensnitt med fast bredd</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Synliga meddelandeåtgärder</string>
     <string name="global_settings_preview_lines_label">Förhandsgranska rader</string>
+    <string name="global_settings_privacy_hide_timezone">Dölj tidszon</string>
+    <string name="global_settings_privacy_hide_useragent">Dölj e-postklient</string>
     <string name="global_settings_registered_name_color_label">Färglägg kontakter</string>
     <string name="global_settings_sender_above_subject_label">Korrespondent ovanför ämnesrad</string>
     <string name="global_settings_show_contact_name_label">Visa kontaktnamn</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Interaktion</string>
     <string name="messagelist_preferences">Meddelandelistor</string>
     <string name="messageview_preferences">Meddelanden</string>
+    <string name="move_action">Flytta</string>
     <string name="navigation_drawer_preferences">Sidomeny</string>
     <string name="notifications_title">Aviseringar</string>
+    <string name="privacy_preferences">Integritet</string>
     <string name="setting_theme_dark">Mörkt</string>
     <string name="setting_theme_follow_system">Använd systemstandard</string>
     <string name="setting_theme_light">Ljust</string>
     <string name="settings_theme_label">Tema</string>
     <string name="show_starred_count_title">Visa antalet stjärnmarkerade</string>
     <string name="show_unified_inbox_title">Visa samlad inkorg</string>
+    <string name="spam_action">Skräppost</string>
     <string name="volume_navigation_title_short">Volymknappsnavigering</string>
 </resources>

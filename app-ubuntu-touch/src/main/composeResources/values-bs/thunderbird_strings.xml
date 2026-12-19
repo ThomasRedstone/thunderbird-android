@@ -25,6 +25,7 @@
     <string name="ut_action_spam">Neželjena pošta</string>
     <string name="ut_read_receipt_disabled">Ne zahtjevaj potvrdu čitanja</string>
     <string name="ut_read_receipt_enabled">Zahtjevaj potvrdu čitanja</string>
+    <string name="ut_load_more_messages">Učitaj više poruka</string>
     <string name="ut_search_everywhere">Pretraži svugdje</string>
     <string name="ut_search_results">Rezultati pretraživanja</string>
     <string name="ut_title_accounts">Računi</string>

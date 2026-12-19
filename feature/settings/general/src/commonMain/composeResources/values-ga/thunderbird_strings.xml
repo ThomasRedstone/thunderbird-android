@@ -6,6 +6,9 @@
     <string name="animation_setting_off">Múchta</string>
     <string name="animation_setting_on">Ar siúl</string>
     <string name="animations_title">Beochan</string>
+    <string name="archive_action">Cartlann</string>
+    <string name="copy_action">Cóipeáil</string>
+    <string name="delete_action">Scrios</string>
     <string name="display_preferences">Taispeáin</string>
     <string name="expand_folders">Leathnaigh Fillteáin</string>
     <string name="general_settings_left_swipe_title">Svaidhpeáil ar chlé</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Cuir Fógraí Scáileáin faoi Ghlas</string>
     <string name="global_settings_messageview_autofit_width_label">Teachtaireachtaí uath-oiriúnacha</string>
     <string name="global_settings_messageview_fixedwidth_label">Clónna leithead seasta</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Gníomhartha teachtaireachta infheicthe</string>
     <string name="global_settings_preview_lines_label">Línte réamhamhairc</string>
+    <string name="global_settings_privacy_hide_timezone">Folaigh crios ama</string>
+    <string name="global_settings_privacy_hide_useragent">Folaigh cliant ríomhphoist</string>
     <string name="global_settings_registered_name_color_label">Dathaigh teagmhálacha</string>
     <string name="global_settings_sender_above_subject_label">Comhfhreagraí os cionn an ábhair</string>
     <string name="global_settings_show_contact_name_label">Taispeáin ainmneacha teagmhála</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Idirghníomhaíocht</string>
     <string name="messagelist_preferences">Liostaí teachtaireachtaí</string>
     <string name="messageview_preferences">Teachtaireachtaí</string>
+    <string name="move_action">Bog</string>
     <string name="navigation_drawer_preferences">Roghchlár Taobh</string>
     <string name="notifications_title">Fógraí</string>
+    <string name="privacy_preferences">Príobháideachas</string>
     <string name="setting_theme_dark">Dorcha</string>
     <string name="setting_theme_follow_system">Úsáid réamhshocrú an chórais</string>
     <string name="setting_theme_light">Solas</string>
     <string name="settings_theme_label">Téama</string>
     <string name="show_starred_count_title">Taispeáin líon na réalta</string>
     <string name="show_unified_inbox_title">Taispeáin Bosca Isteach Aontaithe</string>
+    <string name="spam_action">Turscar</string>
     <string name="volume_navigation_title_short">Nascleanúint eochair toirte</string>
 </resources>

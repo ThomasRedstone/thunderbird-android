@@ -43,6 +43,7 @@
     <string name="ut_identity_new">新しい差出人情報</string>
     <string name="ut_identity_save">保存</string>
     <string name="ut_label_signature">署名</string>
+    <string name="ut_load_more_messages">さらにメールを読み込む</string>
     <string name="ut_lock_screen_app_name">アプリケーション名</string>
     <string name="ut_lock_screen_everything">画面ロックの解除後と同様</string>
     <string name="ut_lock_screen_message_count">新着メッセージ数</string>

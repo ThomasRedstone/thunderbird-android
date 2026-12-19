@@ -8,6 +8,7 @@ import com.fsck.k9.message.IdentityHeaderParser
 import java.nio.file.Files
 import net.thunderbird.app.ubuntutouch.settings.UtAccountLegacySettings
 import net.thunderbird.app.ubuntutouch.settings.UtAccountSyncSettings
+import net.thunderbird.app.ubuntutouch.settings.UtPrivacySettings
 import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.components.core.logging.ToggleableLogger
@@ -49,6 +50,8 @@ internal class ResponseDraftFactory(
     private val stores: UtMessageStoreProvider,
     /** When set, a forward carries the original's attachments (Thunderbird's inline forward), read from the cache. */
     private val attachments: CachedAttachmentStore? = null,
+    /** Thunderbird's privacy settings; hiding the time zone writes the reply header's date in UTC. */
+    private val privacy: () -> UtPrivacySettings = { UtPrivacySettings() },
 ) {
     /** The account's own quote style, prefix and reply-after-quote, as the settings screens saved them. */
     private val settings by lazy { UtAccountLegacySettings(database, UtAccountSyncSettings(database)) }
@@ -251,7 +254,7 @@ internal class ResponseDraftFactory(
     ): ResponseSeed {
         val legacy = withSettings(accounts.first { it.id == account }.toLegacyAccount(accounts, identities))
         val subject = message.subject.orEmpty().replace(Regex("[\\r\\n]+"), " ")
-        val quote = TextQuoteCreator(QuoteDateFormatter(UtGeneralSettingsManager()), UtQuoteResources)
+        val quote = TextQuoteCreator(QuoteDateFormatter(UtGeneralSettingsManager(privacy())), UtQuoteResources)
         fun quoted(style: QuoteStyle) = quote.quoteOriginalTextMessage(message, text, style, legacy.quotePrefix ?: "> ")
             .replace("\r\n", "\n")
         if (mode == ResponseMode.FORWARD) {

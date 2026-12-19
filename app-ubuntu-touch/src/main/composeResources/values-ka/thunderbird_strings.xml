@@ -27,6 +27,7 @@
     <string name="ut_confirm_spam_title">დაადასტურეთ სპამის საკეცში გადატანა</string>
     <string name="ut_identity_save">შენახვა</string>
     <string name="ut_label_signature">ხელმოწერა</string>
+    <string name="ut_load_more_messages">მეტი მესიჯის ჩატვირთვა</string>
     <string name="ut_lock_screen_app_name">აპლიკაციის სახელი</string>
     <string name="ut_lock_screen_senders">მესიჯების რაოდენობა და გამგზავნები</string>
     <string name="ut_notify_label">შეტყობინება ახალ წერილზე</string>

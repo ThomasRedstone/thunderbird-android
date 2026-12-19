@@ -6,6 +6,9 @@
     <string name="animation_setting_off">I Ffwrdd</string>
     <string name="animation_setting_on">Ymlaen</string>
     <string name="animations_title">Animeiddiad</string>
+    <string name="archive_action">Archifo</string>
+    <string name="copy_action">Copïo</string>
+    <string name="delete_action">Dileu</string>
     <string name="display_preferences">Ymddangosiad</string>
     <string name="expand_folders">Ehangu Ffolderi</string>
     <string name="general_settings_left_swipe_title">Llusgo i\'r chwith</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Hysbysiadau ar y Sgrin Cloi</string>
     <string name="global_settings_messageview_autofit_width_label">Awto-ffitio negeseuon</string>
     <string name="global_settings_messageview_fixedwidth_label">Ffontiau lled sefydlog</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Gweithredoedd neges amlwg</string>
     <string name="global_settings_preview_lines_label">Llinellau rhagolwg</string>
+    <string name="global_settings_privacy_hide_timezone">Cuddio cylchfa amser</string>
+    <string name="global_settings_privacy_hide_useragent">Cuddio rhaglen e-bost</string>
     <string name="global_settings_registered_name_color_label">Lliwio cysylltiadau</string>
     <string name="global_settings_sender_above_subject_label">Gohebydd uwchlaw\'r testun</string>
     <string name="global_settings_show_contact_name_label">Dangos enwau cysylltiadau</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Rhyngweithio</string>
     <string name="messagelist_preferences">Rhestrau negeseuon</string>
     <string name="messageview_preferences">Negeseuon</string>
+    <string name="move_action">Symud</string>
     <string name="navigation_drawer_preferences">Dewislen Ochr</string>
     <string name="notifications_title">Hysbysiadau</string>
+    <string name="privacy_preferences">Preifatrwydd</string>
     <string name="setting_theme_dark">Tywyll</string>
     <string name="setting_theme_follow_system">Defnyddio rhagosodiad y system</string>
     <string name="setting_theme_light">Golau</string>
     <string name="settings_theme_label">Thema</string>
     <string name="show_starred_count_title">Dangos cyfrif serennog</string>
     <string name="show_unified_inbox_title">Dangos Blwch Derbyn Cyfun</string>
+    <string name="spam_action">Sbam</string>
     <string name="volume_navigation_title_short">Llywio bysellau sain</string>
 </resources>

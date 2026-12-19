@@ -6,6 +6,9 @@
     <string name="animation_setting_off">Вимкнено</string>
     <string name="animation_setting_on">Увімкнено</string>
     <string name="animations_title">Анімація</string>
+    <string name="archive_action">Архівувати</string>
+    <string name="copy_action">Копіювати</string>
+    <string name="delete_action">Видалити</string>
     <string name="display_preferences">Екран</string>
     <string name="expand_folders">Розгорнути Папки</string>
     <string name="general_settings_left_swipe_title">Посування вліво</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Сповіщення на Заблокованому Екрані</string>
     <string name="global_settings_messageview_autofit_width_label">Авто-заповнення повідомлення на екрані</string>
     <string name="global_settings_messageview_fixedwidth_label">Шрифти з фіксованою шириною</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Дії відображеного повідомлення</string>
     <string name="global_settings_preview_lines_label">Рядки попереднього перегляду</string>
+    <string name="global_settings_privacy_hide_timezone">Сховати часовий пояс</string>
+    <string name="global_settings_privacy_hide_useragent">Сховати поштовий клієнт</string>
     <string name="global_settings_registered_name_color_label">Забарвлювати контакти</string>
     <string name="global_settings_sender_above_subject_label">Кореспондент над темою</string>
     <string name="global_settings_show_contact_name_label">Показувати імена контактів</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Взаємодія</string>
     <string name="messagelist_preferences">Списки повідомлень</string>
     <string name="messageview_preferences">Повідомлення</string>
+    <string name="move_action">Перемістити</string>
     <string name="navigation_drawer_preferences">Бічне Меню</string>
     <string name="notifications_title">Сповіщення</string>
+    <string name="privacy_preferences">Приватність</string>
     <string name="setting_theme_dark">Темна</string>
     <string name="setting_theme_follow_system">Використовувати стандартну системну</string>
     <string name="setting_theme_light">Світла</string>
     <string name="settings_theme_label">Тема</string>
     <string name="show_starred_count_title">Показати кількість помічених зірочкою</string>
     <string name="show_unified_inbox_title">Показувати Об\'єднану Вхідну Скриньку</string>
+    <string name="spam_action">Спам</string>
     <string name="volume_navigation_title_short">Навігація кнопками гучності</string>
 </resources>

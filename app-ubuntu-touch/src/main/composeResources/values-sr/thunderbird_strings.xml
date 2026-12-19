@@ -42,6 +42,7 @@
     <string name="ut_identity_new">Нови идентитет</string>
     <string name="ut_identity_save">Сачувај</string>
     <string name="ut_label_signature">Потпис</string>
+    <string name="ut_load_more_messages">Учитај још порука</string>
     <string name="ut_lock_screen_app_name">Назив апликације</string>
     <string name="ut_lock_screen_everything">Исто као и када је откључан екран</string>
     <string name="ut_lock_screen_message_count">Број нових порука</string>

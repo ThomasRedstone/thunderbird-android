@@ -5,6 +5,9 @@
     <string name="animation_setting_off">Fra</string>
     <string name="animation_setting_on">Til</string>
     <string name="animations_title">Animation af Animation</string>
+    <string name="archive_action">Arkiver</string>
+    <string name="copy_action">Kopier</string>
+    <string name="delete_action">Slet</string>
     <string name="display_preferences">Visning</string>
     <string name="expand_folders">Udvid mapper</string>
     <string name="general_settings_left_swipe_title">Venstre stryg</string>
@@ -44,7 +47,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Besked på låseskærmen</string>
     <string name="global_settings_messageview_autofit_width_label">Auto tilpas størrelse på meddelelser</string>
     <string name="global_settings_messageview_fixedwidth_label">Tegnsæt med fast bredde</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Visning af handlinger for valgte meddelelser</string>
     <string name="global_settings_preview_lines_label">Linjer i forhåndsvisning</string>
+    <string name="global_settings_privacy_hide_timezone">Skjul tidszone</string>
+    <string name="global_settings_privacy_hide_useragent">Skjul mail klient</string>
     <string name="global_settings_registered_name_color_label">Farvelæg kontakter</string>
     <string name="global_settings_sender_above_subject_label">Afsender over emne</string>
     <string name="global_settings_show_contact_name_label">Vis kontaktnavne</string>
@@ -54,12 +60,15 @@
     <string name="interaction_preferences">Interaktion</string>
     <string name="messagelist_preferences">Mailliste</string>
     <string name="messageview_preferences">Mails</string>
+    <string name="move_action">Flyt</string>
     <string name="navigation_drawer_preferences">Sidemenu</string>
     <string name="notifications_title">Beskeder</string>
+    <string name="privacy_preferences">Privatliv</string>
     <string name="setting_theme_dark">Mørk</string>
     <string name="setting_theme_follow_system">Brug systemstandard</string>
     <string name="setting_theme_light">Lys</string>
     <string name="settings_theme_label">Tema</string>
     <string name="show_starred_count_title">Vis antal af stjernemarkeret</string>
     <string name="show_unified_inbox_title">Vis Fælles Indbakke</string>
+    <string name="spam_action">Spam</string>
 </resources>

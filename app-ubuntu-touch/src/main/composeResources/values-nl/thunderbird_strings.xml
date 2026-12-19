@@ -43,6 +43,7 @@
     <string name="ut_identity_new">Nieuwe identiteit</string>
     <string name="ut_identity_save">Opslaan</string>
     <string name="ut_label_signature">Handtekening</string>
+    <string name="ut_load_more_messages">Meer berichten laden</string>
     <string name="ut_lock_screen_app_name">Applicatienaam</string>
     <string name="ut_lock_screen_everything">Hetzelfde. Ook na schermontgrendeling</string>
     <string name="ut_lock_screen_message_count">Aantal nieuwe berichten</string>

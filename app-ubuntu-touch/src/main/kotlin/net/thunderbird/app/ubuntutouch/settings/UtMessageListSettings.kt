@@ -1,5 +1,6 @@
 package net.thunderbird.app.ubuntutouch.settings
 
+import net.thunderbird.core.common.action.SwipeActions
 import net.thunderbird.core.common.contact.ContactLookup
 import net.thunderbird.core.preference.display.inboxSettings.DISPLAY_SETTINGS_DEFAULT_IS_SHOW_STAR_COUNT
 import net.thunderbird.core.preference.display.inboxSettings.DISPLAY_SETTINGS_DEFAULT_IS_THREAD_VIEW_ENABLED
@@ -16,7 +17,10 @@ import net.thunderbird.core.preference.interaction.INTERACTION_SETTINGS_DEFAULT_
 import net.thunderbird.core.preference.interaction.INTERACTION_SETTINGS_DEFAULT_CONFIRM_DELETE_STARRED
 import net.thunderbird.core.preference.interaction.INTERACTION_SETTINGS_DEFAULT_CONFIRM_MARK_ALL_READ
 import net.thunderbird.core.preference.interaction.INTERACTION_SETTINGS_DEFAULT_CONFIRM_SPAM
+import net.thunderbird.core.preference.interaction.INTERACTION_SETTINGS_DEFAULT_SWIPE_ACTION
 import net.thunderbird.core.preference.interaction.InteractionSettings
+import net.thunderbird.core.preference.interaction.PostRemoveNavigation
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRefileVisibility
 
 /**
  * The message list options of Thunderbird's display settings that the Ubuntu Touch list renders.
@@ -51,6 +55,12 @@ internal data class UtMessageListSettings(
     val fixedWidthFont: Boolean = DISPLAY_SETTINGS_DEFAULT_IS_USE_MESSAGE_VIEW_FIXED_WIDTH_FONT,
     val confirmSpam: Boolean = INTERACTION_SETTINGS_DEFAULT_CONFIRM_SPAM,
     val confirmMarkAllRead: Boolean = INTERACTION_SETTINGS_DEFAULT_CONFIRM_MARK_ALL_READ,
+    /** Thunderbird's swipe actions (`INTERACTION_SETTINGS_DEFAULT_SWIPE_ACTION` by default). */
+    val swipeActions: SwipeActions = INTERACTION_SETTINGS_DEFAULT_SWIPE_ACTION,
+    /** Where the reader goes once the open message is deleted, archived or moved. */
+    val postRemoveNavigation: PostRemoveNavigation = PostRemoveNavigation.ReturnToMessageList,
+    /** Which refile actions the reader shows in its bar (Thunderbird's `isMessageView*ActionVisible`). */
+    val refileVisibility: ReaderRefileVisibility = ReaderRefileVisibility(),
 )
 
 /** Thunderbird's interaction settings with the delete confirmations this client stores; the rest are defaults. */
@@ -59,6 +69,8 @@ internal fun UtMessageListSettings.toInteractionSettings() = InteractionSettings
     isConfirmDeleteStarred = confirmDeleteStarred,
     isConfirmSpam = confirmSpam,
     isConfirmMarkAllRead = confirmMarkAllRead,
+    swipeActions = swipeActions,
+    messageViewPostRemoveNavigation = postRemoveNavigation.name,
 )
 
 /**
@@ -71,4 +83,13 @@ internal data class UtDrawerSettings(
     val showUnifiedInbox: Boolean = true,
     val showStarredCount: Boolean = DISPLAY_SETTINGS_DEFAULT_IS_SHOW_STAR_COUNT,
     val expandAllFolders: Boolean = DISPLAY_SETTINGS_DEFAULT_DRAWER_EXPAND_ALL_FOLDER,
+)
+
+/**
+ * Thunderbird's privacy settings (`isHideUserAgent`, `isHideTimeZone`), read when a message is built: the sent date is
+ * written in UTC and no User-Agent header is added.
+ */
+internal data class UtPrivacySettings(
+    val hideUserAgent: Boolean = false,
+    val hideTimeZone: Boolean = false,
 )

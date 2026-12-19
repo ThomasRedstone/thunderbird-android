@@ -43,6 +43,7 @@
     <string name="ut_identity_new">새로운 신원</string>
     <string name="ut_identity_save">저장</string>
     <string name="ut_label_signature">서명</string>
+    <string name="ut_load_more_messages">메시지 불러오기</string>
     <string name="ut_lock_screen_app_name">앱 이름</string>
     <string name="ut_lock_screen_everything">화면이 잠금 해제되었을때와 동일</string>
     <string name="ut_lock_screen_message_count">새 메시지 수</string>

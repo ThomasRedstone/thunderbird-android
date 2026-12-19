@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Tililista</string>
     <string name="animations_title">Animaatio</string>
+    <string name="archive_action">Arkistoi</string>
+    <string name="copy_action">Kopioi</string>
+    <string name="delete_action">Poista</string>
     <string name="display_preferences">Näyttö</string>
     <string name="general_settings_left_swipe_title">Veto vasemmalle</string>
     <string name="general_settings_message_list_density_title">Tiheys</string>
@@ -43,7 +46,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Lukitusnäytön ilmoitukset</string>
     <string name="global_settings_messageview_autofit_width_label">Sovita viestit automaattisesti</string>
     <string name="global_settings_messageview_fixedwidth_label">Kiinteä kirjasinleveys</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Näytettävät viestitoiminnot</string>
     <string name="global_settings_preview_lines_label">Rivien esikatselu</string>
+    <string name="global_settings_privacy_hide_timezone">Piilota aikavyöhyke</string>
+    <string name="global_settings_privacy_hide_useragent">Piilota sähköpostisovellus</string>
     <string name="global_settings_registered_name_color_label">Väritä yhteystiedot</string>
     <string name="global_settings_sender_above_subject_label">Yhteyshenkilö aiheen yläpuolella</string>
     <string name="global_settings_show_contact_name_label">Näytä yhteystietojen nimet</string>
@@ -53,12 +59,15 @@
     <string name="interaction_preferences">Toimintoasetukset</string>
     <string name="messagelist_preferences">Viestilistat</string>
     <string name="messageview_preferences">Viestit</string>
+    <string name="move_action">Siirrä</string>
     <string name="notifications_title">Ilmoitukset</string>
+    <string name="privacy_preferences">Tietosuoja</string>
     <string name="setting_theme_dark">Tumma</string>
     <string name="setting_theme_follow_system">Käytä järjestelmän oletusta</string>
     <string name="setting_theme_light">Vaalea</string>
     <string name="settings_theme_label">Teema</string>
     <string name="show_starred_count_title">Näytä tähdellä merkittyjen viestien määrä</string>
     <string name="show_unified_inbox_title">Näytä \"Yhdistetty saapuneet\"</string>
+    <string name="spam_action">Roskaposti</string>
     <string name="volume_navigation_title_short">Äänenvoimakkuusnäppäimen navigointi</string>
 </resources>

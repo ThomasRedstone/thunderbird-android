@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Llista de comptes</string>
     <string name="animations_title">Animació</string>
+    <string name="archive_action">Arxiva</string>
+    <string name="copy_action">Copia</string>
+    <string name="delete_action">Suprimeix</string>
     <string name="display_preferences">Visualització</string>
     <string name="expand_folders">Expandeix les carpetes</string>
     <string name="general_settings_left_swipe_title">Llisca a l\'esquerra</string>
@@ -48,7 +51,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Bloca les notificacions de pantalla</string>
     <string name="global_settings_messageview_autofit_width_label">Ajusta l\'amplada dels missatges automàticament</string>
     <string name="global_settings_messageview_fixedwidth_label">Tipus de lletra d\'amplada fixa</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Accions de missatge visibles</string>
     <string name="global_settings_preview_lines_label">Previsualització de línies</string>
+    <string name="global_settings_privacy_hide_timezone">Amaga el fus horari</string>
+    <string name="global_settings_privacy_hide_useragent">Amaga el client de correu</string>
     <string name="global_settings_registered_name_color_label">Acoloreix els contactes</string>
     <string name="global_settings_sender_above_subject_label">Remitent damunt de l\'assumpte</string>
     <string name="global_settings_show_contact_name_label">Mostra els noms dels contactes</string>
@@ -58,13 +64,16 @@
     <string name="interaction_preferences">Interacció</string>
     <string name="messagelist_preferences">Llista de missatges</string>
     <string name="messageview_preferences">Missatges</string>
+    <string name="move_action">Mou</string>
     <string name="navigation_drawer_preferences">Menú lateral</string>
     <string name="notifications_title">Notificacions</string>
+    <string name="privacy_preferences">Privadesa</string>
     <string name="setting_theme_dark">Fosc</string>
     <string name="setting_theme_follow_system">Fes servir el valor per defecte del sistema</string>
     <string name="setting_theme_light">Clar</string>
     <string name="settings_theme_label">Tema</string>
     <string name="show_starred_count_title">Mostra el recompte de destacats</string>
     <string name="show_unified_inbox_title">Mostra la safata d\'entrada unificada</string>
+    <string name="spam_action">Brossa</string>
     <string name="volume_navigation_title_short">Navegació amb els botons de volum</string>
 </resources>

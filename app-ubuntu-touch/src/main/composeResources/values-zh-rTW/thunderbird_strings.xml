@@ -42,6 +42,7 @@
     <string name="ut_identity_new">新身份識別</string>
     <string name="ut_identity_save">儲存</string>
     <string name="ut_label_signature">簽名</string>
+    <string name="ut_load_more_messages">載入更多訊息</string>
     <string name="ut_lock_screen_app_name">應用程式名稱</string>
     <string name="ut_lock_screen_everything">與解除螢幕鎖定時相同</string>
     <string name="ut_lock_screen_message_count">新訊息總數</string>

@@ -4,6 +4,9 @@
     <string name="accountlist_preferences">Roll ar c’hontoù</string>
     <string name="animation_setting_off">Diweredekaet</string>
     <string name="animations_title">Bliverezh</string>
+    <string name="archive_action">Diellaouiñ</string>
+    <string name="copy_action">Eilañ</string>
+    <string name="delete_action">Dilemel</string>
     <string name="display_preferences">Skrammañ</string>
     <string name="general_settings_left_swipe_title">Riklañ etrezek an tu kleiz</string>
     <string name="general_settings_message_list_date_time_format_full">Leun</string>
@@ -45,7 +48,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Rebuzadurioù ar skramm-prennañ</string>
     <string name="global_settings_messageview_autofit_width_label">Klotañ ar c’hemennadennoù</string>
     <string name="global_settings_messageview_fixedwidth_label">Nodrezhoù digemm o ledander</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Gweredoù kemennadennoù gwelus</string>
     <string name="global_settings_preview_lines_label">Linennoù alberz</string>
+    <string name="global_settings_privacy_hide_timezone">Kuzhat ar gwerzhid-eur</string>
+    <string name="global_settings_privacy_hide_useragent">Kuzhat an arval postel</string>
     <string name="global_settings_registered_name_color_label">Livañ an darempredoù</string>
     <string name="global_settings_sender_above_subject_label">Kenskriver a-us d’an danvez</string>
     <string name="global_settings_show_contact_name_label">Diskouez anvioù an darempred</string>
@@ -55,12 +61,15 @@
     <string name="interaction_preferences">Etrewezhiañ</string>
     <string name="messagelist_preferences">Roll ar c’hemennadennoù</string>
     <string name="messageview_preferences">Kemennadennoù</string>
+    <string name="move_action">Dilec’hiañ</string>
     <string name="notifications_title">Rebuzadurioù</string>
+    <string name="privacy_preferences">Buhez prevez</string>
     <string name="setting_theme_dark">Teñval</string>
     <string name="setting_theme_follow_system">Ober gant neuz dre ziouer ar reizhiad</string>
     <string name="setting_theme_light">Sklaer</string>
     <string name="settings_theme_label">Neuz</string>
     <string name="show_starred_count_title">Diskouez an niver a stered</string>
     <string name="show_unified_inbox_title">Diskouez ar voest degemer unanet</string>
+    <string name="spam_action">Lastez</string>
     <string name="volume_navigation_title_short">Merdeiñ gant boutonoù an ampled</string>
 </resources>

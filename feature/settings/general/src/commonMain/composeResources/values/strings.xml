@@ -82,4 +82,13 @@
     <string name="animation_setting_on">On</string>
     <string name="animation_setting_off">Off</string>
     <string name="animation_setting_follow_system">Use system default</string>
+    <string name="privacy_preferences">Privacy</string>
+    <string name="global_settings_privacy_hide_useragent">Hide mail client</string>
+    <string name="global_settings_privacy_hide_timezone">Hide timezone</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Visible message actions</string>
+    <string name="delete_action">Delete</string>
+    <string name="archive_action">Archive</string>
+    <string name="move_action">Move</string>
+    <string name="copy_action">Copy</string>
+    <string name="spam_action">Spam</string>
 </resources>

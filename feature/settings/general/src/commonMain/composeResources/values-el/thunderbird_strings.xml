@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Λίστα λογαριασμών</string>
     <string name="animations_title">Κινούμενα σχέδια</string>
+    <string name="archive_action">Αρχειοθέτηση</string>
+    <string name="copy_action">Αντιγραφή</string>
+    <string name="delete_action">Διαγραφή</string>
     <string name="display_preferences">Εμφάνιση</string>
     <string name="expand_folders">Ανάπτυξη φακέλων</string>
     <string name="general_settings_left_swipe_title">Ολίσθηση αριστερά</string>
@@ -47,7 +50,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Ειδοποιήσεις οθόνης κλειδώματος</string>
     <string name="global_settings_messageview_autofit_width_label">Αυτόματη προσαρμογή</string>
     <string name="global_settings_messageview_fixedwidth_label">Γραμματοσειρά σταθερού πλάτους</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Ορατές ενέργειες μηνυμάτων</string>
     <string name="global_settings_preview_lines_label">Γραμμές προεπισκόπησης</string>
+    <string name="global_settings_privacy_hide_timezone">Απόκρυψη ζώνης ώρας</string>
+    <string name="global_settings_privacy_hide_useragent">Απόκρυψη προγράμματος-πελάτη αλληλογραφίας</string>
     <string name="global_settings_registered_name_color_label">Χρωματισμός Επαφών</string>
     <string name="global_settings_sender_above_subject_label">Αποστολέας πάνω από το θέμα</string>
     <string name="global_settings_show_contact_name_label">Εμφάνιση ονομάτων επαφών</string>
@@ -57,13 +63,16 @@
     <string name="interaction_preferences">Αλληλεπίδραση</string>
     <string name="messagelist_preferences">Λίστες μηνυμάτων</string>
     <string name="messageview_preferences">Μηνύματα</string>
+    <string name="move_action">Μετακίνηση</string>
     <string name="navigation_drawer_preferences">Πλευρικό μενού</string>
     <string name="notifications_title">Ειδοποιήσεις</string>
+    <string name="privacy_preferences">Ιδιωτικό</string>
     <string name="setting_theme_dark">Σκοτεινό</string>
     <string name="setting_theme_follow_system">Χρήση προεπιλεγμένου</string>
     <string name="setting_theme_light">Ανοιχτόχρωμο</string>
     <string name="settings_theme_label">Θέμα</string>
     <string name="show_starred_count_title">Εμφάνιση πλήθους επιλεγμένων</string>
     <string name="show_unified_inbox_title">Εμφάνιση Ενιαία Εισερχόμενα</string>
+    <string name="spam_action">Ανεπιθύμητα</string>
     <string name="volume_navigation_title_short">Πλοήγηση με πλήκτρα έντασης</string>
 </resources>

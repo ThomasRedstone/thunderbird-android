@@ -38,6 +38,7 @@
     <string name="ut_identity_new">Jauna identitāte</string>
     <string name="ut_identity_save">Saglabāt</string>
     <string name="ut_label_signature">Paraksts</string>
+    <string name="ut_load_more_messages">Ielādēt vairāk ziņu</string>
     <string name="ut_lock_screen_app_name">Aplikācijas nosaukums</string>
     <string name="ut_lock_screen_everything">Tāds pats, kā kad ekrāns ir atbloķēts</string>
     <string name="ut_lock_screen_message_count">Jauno ziņu skaits</string>

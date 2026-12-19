@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Account list</string>
     <string name="animations_title">Animation</string>
+    <string name="archive_action">Archive</string>
+    <string name="copy_action">Copy</string>
+    <string name="delete_action">Delete</string>
     <string name="display_preferences">Display</string>
     <string name="expand_folders">Expand Folders</string>
     <string name="general_settings_left_swipe_title">Left swipe</string>
@@ -48,7 +51,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Lock Screen Notifications</string>
     <string name="global_settings_messageview_autofit_width_label">Auto-fit messages</string>
     <string name="global_settings_messageview_fixedwidth_label">Fixed-width fonts</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Visible message actions</string>
     <string name="global_settings_preview_lines_label">Preview lines</string>
+    <string name="global_settings_privacy_hide_timezone">Hide timezone</string>
+    <string name="global_settings_privacy_hide_useragent">Hide mail client</string>
     <string name="global_settings_registered_name_color_label">Colourise contacts</string>
     <string name="global_settings_sender_above_subject_label">Correspondent above subject</string>
     <string name="global_settings_show_contact_name_label">Show contact names</string>
@@ -58,13 +64,16 @@
     <string name="interaction_preferences">Interaction</string>
     <string name="messagelist_preferences">Message lists</string>
     <string name="messageview_preferences">Messages</string>
+    <string name="move_action">Move</string>
     <string name="navigation_drawer_preferences">Side Menu</string>
     <string name="notifications_title">Notifications</string>
+    <string name="privacy_preferences">Privacy</string>
     <string name="setting_theme_dark">Dark</string>
     <string name="setting_theme_follow_system">Use system default</string>
     <string name="setting_theme_light">Light</string>
     <string name="settings_theme_label">Theme</string>
     <string name="show_starred_count_title">Show starred count</string>
     <string name="show_unified_inbox_title">Show Unified Inbox</string>
+    <string name="spam_action">Spam</string>
     <string name="volume_navigation_title_short">Volume key navigation</string>
 </resources>

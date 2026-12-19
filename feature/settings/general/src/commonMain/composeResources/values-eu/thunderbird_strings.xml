@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Kontuen zerrenda</string>
     <string name="animations_title">Animazioak</string>
+    <string name="archive_action">Artxibatu</string>
+    <string name="copy_action">Kopiatu</string>
+    <string name="delete_action">Ezabatu</string>
     <string name="display_preferences">Bistaratzea</string>
     <string name="expand_folders">Zabaldu karpetak</string>
     <string name="general_settings_left_swipe_title">Pasatu hatza ezkerrerantz</string>
@@ -47,7 +50,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Jakinarazpenak Blokeatutako Pantailan</string>
     <string name="global_settings_messageview_autofit_width_label">Doitu mezuak automatikoki</string>
     <string name="global_settings_messageview_fixedwidth_label">Zabalera finkoko letra-tipoak</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Mezu-ekintza ikusgaiak</string>
     <string name="global_settings_preview_lines_label">Aurreikuspen lerroak</string>
+    <string name="global_settings_privacy_hide_timezone">Ezkutatu ordu-zona</string>
+    <string name="global_settings_privacy_hide_useragent">Ezkutatu posta bezeroa</string>
     <string name="global_settings_registered_name_color_label">Koloreztatu kontaktuak</string>
     <string name="global_settings_sender_above_subject_label">Izena gaiaren gainean</string>
     <string name="global_settings_show_contact_name_label">Erakutsi kontaktuen izenak</string>
@@ -57,13 +63,16 @@
     <string name="interaction_preferences">Interakzioa</string>
     <string name="messagelist_preferences">Mezu-zerrendak</string>
     <string name="messageview_preferences">Mezuak</string>
+    <string name="move_action">Mugitu</string>
     <string name="navigation_drawer_preferences">Alboko menua</string>
     <string name="notifications_title">Jakinarazpenak</string>
+    <string name="privacy_preferences">Pribatutasuna</string>
     <string name="setting_theme_dark">Iluna</string>
     <string name="setting_theme_follow_system">Erabili sisteman lehenetsitakoa</string>
     <string name="setting_theme_light">Argia</string>
     <string name="settings_theme_label">Itxura</string>
     <string name="show_starred_count_title">Erakutsi kontu izardunak</string>
     <string name="show_unified_inbox_title">Erakutsi Sarrera Ontzi Bateratua</string>
+    <string name="spam_action">Zabor-posta</string>
     <string name="volume_navigation_title_short">Bolumen teklaz nabigazioa</string>
 </resources>

@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Fióklista</string>
     <string name="animations_title">Animációk</string>
+    <string name="archive_action">Archiválás</string>
+    <string name="copy_action">Másolás</string>
+    <string name="delete_action">Törlés</string>
     <string name="display_preferences">Megjelenés</string>
     <string name="expand_folders">Mappák kibontása</string>
     <string name="general_settings_left_swipe_title">Balra csúsztatás</string>
@@ -48,7 +51,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Képernyőzár-értesítések</string>
     <string name="global_settings_messageview_autofit_width_label">Üzenetek automatikus méretezése</string>
     <string name="global_settings_messageview_fixedwidth_label">Rögzített szélességű betűk</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Látható üzenetműveletek</string>
     <string name="global_settings_preview_lines_label">Előnézeti sorok</string>
+    <string name="global_settings_privacy_hide_timezone">Időzóna elrejtése</string>
+    <string name="global_settings_privacy_hide_useragent">Levelező alkalmazás elrejtése</string>
     <string name="global_settings_registered_name_color_label">Partnerek színezése</string>
     <string name="global_settings_sender_above_subject_label">Levelezési név a tárgy fölött</string>
     <string name="global_settings_show_contact_name_label">Partnernevek megjelenítése</string>
@@ -58,13 +64,16 @@
     <string name="interaction_preferences">Interakció</string>
     <string name="messagelist_preferences">Üzenetlisták</string>
     <string name="messageview_preferences">Üzenetek</string>
+    <string name="move_action">Áthelyezés</string>
     <string name="navigation_drawer_preferences">Oldalsó menü</string>
     <string name="notifications_title">Értesítések</string>
+    <string name="privacy_preferences">Adatvédelem</string>
     <string name="setting_theme_dark">Sötét</string>
     <string name="setting_theme_follow_system">Rendszer alapértelmezésének használata</string>
     <string name="setting_theme_light">Világos</string>
     <string name="settings_theme_label">Téma</string>
     <string name="show_starred_count_title">Csillagszámláló megjelenítése</string>
     <string name="show_unified_inbox_title">Beérkezett üzenetek egyesített megjelenítése</string>
+    <string name="spam_action">Levélszemét</string>
     <string name="volume_navigation_title_short">Hangerőszabályzó-gombos navigáció</string>
 </resources>

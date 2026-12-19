@@ -43,6 +43,7 @@
     <string name="ut_identity_new">Aitheantas nua</string>
     <string name="ut_identity_save">Sábháil</string>
     <string name="ut_label_signature">Síniú</string>
+    <string name="ut_load_more_messages">Luchtaigh tuilleadh teachtaireachtaí</string>
     <string name="ut_lock_screen_app_name">Ainm an fheidhmchláir</string>
     <string name="ut_lock_screen_everything">Mar an gcéanna nuair a dhíghlasáil an scáileán</string>
     <string name="ut_lock_screen_message_count">Líon nua teachtaireachtaí</string>

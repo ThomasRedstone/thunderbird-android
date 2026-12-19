@@ -11,6 +11,7 @@ import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.mail.internet.BinaryTempFileBody
 import com.fsck.k9.mail.internet.MimeUtility
 import java.util.UUID
+import net.thunderbird.app.ubuntutouch.settings.UtPrivacySettings
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.After
 import org.junit.Before
@@ -402,6 +403,26 @@ class OutgoingMailStoreTest {
             assertThat(testSubject.get(account, id).inReplyTo).isEqualTo("<parent@example.invalid>")
             assertThat(testSubject.handOverCandidates(account).single().mime.contentEquals(raw)).isTrue()
             assertThat(database.query("SELECT COUNT(*) FROM sent_copies") { getLong(0) }.single()).isEqualTo(0L)
+        }
+    }
+
+    @Test
+    fun `privacy settings drop the User-Agent and write the date in UTC`() {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            val account = account(database)
+            fun built(privacy: UtPrivacySettings): com.fsck.k9.mail.internet.MimeMessage {
+                val store = OutgoingMailStore(database) { privacy }
+                val draft = store.create(account.id)
+                store.save(account.id, draft.id, "recipient@example.invalid", "Hi", "Body")
+                return store.build(account, draft.id)
+            }
+
+            val open = built(UtPrivacySettings())
+            val hidden = built(UtPrivacySettings(hideUserAgent = true, hideTimeZone = true))
+
+            assertThat(open.getHeader("User-Agent").single()).isEqualTo(OutgoingMailStore.USER_AGENT)
+            assertThat(hidden.getHeader("User-Agent").toList()).isEqualTo(emptyList())
+            assertThat(hidden.getHeader("Date").single().endsWith("+0000")).isTrue()
         }
     }
 

@@ -6,6 +6,9 @@
     <string name="animation_setting_off">Nonaktif</string>
     <string name="animation_setting_on">Aktif</string>
     <string name="animations_title">Animasi</string>
+    <string name="archive_action">Arsip</string>
+    <string name="copy_action">Salin</string>
+    <string name="delete_action">Hapus</string>
     <string name="display_preferences">Tampilan</string>
     <string name="expand_folders">Perluas Folder</string>
     <string name="general_settings_left_swipe_title">Geser kiri</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Notifikasi Layar Penguncian</string>
     <string name="global_settings_messageview_autofit_width_label">Pesan pas otomatis</string>
     <string name="global_settings_messageview_fixedwidth_label">Fon lebar tetap</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Tindakan pesan terlihat</string>
     <string name="global_settings_preview_lines_label">Garis pratinjau</string>
+    <string name="global_settings_privacy_hide_timezone">Sembunyikan zona waktu</string>
+    <string name="global_settings_privacy_hide_useragent">Sembunyikan klien surat</string>
     <string name="global_settings_registered_name_color_label">Warnai kontak</string>
     <string name="global_settings_sender_above_subject_label">Koresponden di atas subjek</string>
     <string name="global_settings_show_contact_name_label">Tampilkan nama kontak</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Interaksi</string>
     <string name="messagelist_preferences">Daftar pesan</string>
     <string name="messageview_preferences">Pesan</string>
+    <string name="move_action">Pindahkan</string>
     <string name="navigation_drawer_preferences">Menu Samping</string>
     <string name="notifications_title">Notifikasi</string>
+    <string name="privacy_preferences">Privasi</string>
     <string name="setting_theme_dark">Gelap</string>
     <string name="setting_theme_follow_system">Pakai standar sistem</string>
     <string name="setting_theme_light">Terang</string>
     <string name="settings_theme_label">Tema</string>
     <string name="show_starred_count_title">Tampilkan jumlah pesan berbintang</string>
     <string name="show_unified_inbox_title">Tampilkan Kotak Masuk Terpadu</string>
+    <string name="spam_action">Spam</string>
     <string name="volume_navigation_title_short">Navigasi kunci volume</string>
 </resources>

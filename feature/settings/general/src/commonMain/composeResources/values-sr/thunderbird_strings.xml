@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Листа налога</string>
     <string name="animations_title">Анимација</string>
+    <string name="archive_action">Архивирај</string>
+    <string name="copy_action">Копирај</string>
+    <string name="delete_action">Избриши</string>
     <string name="display_preferences">Приказ</string>
     <string name="general_settings_left_swipe_title">Превлачење улево</string>
     <string name="general_settings_message_list_density_title">Густина</string>
@@ -43,7 +46,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Обавештења на закључаном екрану</string>
     <string name="global_settings_messageview_autofit_width_label">Аутоматски уклопи поруке</string>
     <string name="global_settings_messageview_fixedwidth_label">Фонтови фиксне ширине</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Видљиве радње за поруке</string>
     <string name="global_settings_preview_lines_label">Линије прегледа</string>
+    <string name="global_settings_privacy_hide_timezone">Сакриј временску зону</string>
+    <string name="global_settings_privacy_hide_useragent">Сакриј клијент мејла</string>
     <string name="global_settings_registered_name_color_label">Обоји контакте</string>
     <string name="global_settings_sender_above_subject_label">Дописник изнад теме</string>
     <string name="global_settings_show_contact_name_label">Прикажи имена контаката</string>
@@ -53,12 +59,15 @@
     <string name="interaction_preferences">Интеракција</string>
     <string name="messagelist_preferences">Листа порука</string>
     <string name="messageview_preferences">Поруке</string>
+    <string name="move_action">Премести</string>
     <string name="notifications_title">Обавештења</string>
+    <string name="privacy_preferences">Приватност</string>
     <string name="setting_theme_dark">Тамна</string>
     <string name="setting_theme_follow_system">Користи системски подразумевану</string>
     <string name="setting_theme_light">Светла</string>
     <string name="settings_theme_label">Тема</string>
     <string name="show_starred_count_title">Прикажи број означених са звездицом</string>
     <string name="show_unified_inbox_title">Прикажи обједињено сандуче</string>
+    <string name="spam_action">Непожељно</string>
     <string name="volume_navigation_title_short">Навигација тастером за јачину звука</string>
 </resources>

@@ -42,6 +42,7 @@
     <string name="ut_identity_new">Nauja tapatybė</string>
     <string name="ut_identity_save">Išsaugoti</string>
     <string name="ut_label_signature">Parašas</string>
+    <string name="ut_load_more_messages">Įkelti daugiau laiškų</string>
     <string name="ut_lock_screen_app_name">Programos pavadinimas</string>
     <string name="ut_lock_screen_everything">Tas pats, kaip ir atrakinus ekraną</string>
     <string name="ut_lock_screen_message_count">Naujų laiškų skaičius</string>

@@ -4,8 +4,10 @@ import app.k9mail.legacy.mailstore.FolderDetailsAccessor
 import app.k9mail.legacy.mailstore.MessageDetailsAccessor
 import com.fsck.k9.helper.ListUnsubscribeHelper
 import com.fsck.k9.helper.UnsubscribeUri
+import app.k9mail.legacy.mailstore.MoreMessages
 import java.nio.file.Path
 import kotlinx.coroutines.CancellationException
+import net.thunderbird.app.ubuntutouch.settings.UtPrivacySettings
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.folder.FolderRole
@@ -151,6 +153,13 @@ internal interface LiveMailRepository {
     /** Thunderbird's remote search: stores the server's matches in [folder], where [search] then lists them. */
     fun searchOnServer(account: AccountId, folder: String, query: String, operation: MailOperation): Unit =
         throw UnsupportedOperationException("Server search is not available")
+
+    /** Whether the server holds messages of [folder] beyond its visible limit (Thunderbird's `moreMessages`). */
+    fun hasMoreMessages(account: AccountId, folder: String): Boolean = false
+
+    /** Thunderbird's "Load more messages": raises [folder]'s visible limit by the display count and syncs it. */
+    fun loadMore(account: AccountId, folder: String, operation: MailOperation): Unit =
+        throw UnsupportedOperationException("Loading more messages is not available")
     fun content(account: AccountId, folder: String, uid: String): MailContent
     fun refresh(account: AccountId, folder: String?)
     fun refresh(account: AccountId, folder: String?, operation: MailOperation) = refresh(account, folder)
@@ -177,6 +186,7 @@ internal class PersistentLiveMailRepository(
     private val accounts: UtAccountManager? = null,
     /** A private directory for reading cached attachments when a forward copies them; null forwards without them. */
     private val attachmentRoot: Path? = null,
+    private val privacy: () -> UtPrivacySettings = { UtPrivacySettings() },
 ) : LiveMailRepository {
     private val migration = LegacyWriteMigration(database, stores, shared, accounts)
 
@@ -188,7 +198,12 @@ internal class PersistentLiveMailRepository(
 
     @Suppress("ReturnCount") // One early exit per way of opening a message in the composer.
     override fun respond(account: AccountId, folder: String, uid: String, mode: ResponseMode): String {
-        val factory = ResponseDraftFactory(database, stores, attachmentRoot?.let { CachedAttachmentStore(stores, it) })
+        val factory = ResponseDraftFactory(
+            database,
+            stores,
+            attachmentRoot?.let { CachedAttachmentStore(stores, it) },
+            privacy,
+        )
         if (mode == ResponseMode.EDIT_AS_NEW) return factory.editAsNew(account, folder, uid)
         if (mode != ResponseMode.EDIT_DRAFT) return factory.create(account, folder, uid, mode)
         val mirror = ComposerDraftMirror(database, shared)
@@ -497,6 +512,13 @@ internal class PersistentLiveMailRepository(
             operation,
             { account -> if (engine(account).pendingCount(account) == 0) emptyList() else listOf("") },
         ) { account, _, active -> sendQueued(shared, account, emptyList(), active) }
+
+    override fun hasMoreMessages(account: AccountId, folder: String): Boolean =
+        storedFolder(account, folder) { it.moreMessages == MoreMessages.TRUE }?.value == true
+
+    override fun loadMore(account: AccountId, folder: String, operation: MailOperation) {
+        engine(account).begin(account, operation).use { it.loadMore(folder) }
+    }
 
     override fun canSearchOnServer(account: AccountId): Boolean = true
 

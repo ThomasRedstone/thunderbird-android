@@ -6,6 +6,9 @@
     <string name="animation_setting_off">Aus</string>
     <string name="animation_setting_on">Ein</string>
     <string name="animations_title">Animationen</string>
+    <string name="archive_action">Archivieren</string>
+    <string name="copy_action">Kopieren</string>
+    <string name="delete_action">Löschen</string>
     <string name="display_preferences">Anzeige</string>
     <string name="expand_folders">Ordner erweitern</string>
     <string name="general_settings_left_swipe_title">Nach links wischen</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Sperrbildschirm-Benachrichtigungen</string>
     <string name="global_settings_messageview_autofit_width_label">Nachrichtendarstellung</string>
     <string name="global_settings_messageview_fixedwidth_label">Monotype-Schriftart</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Sichtbare Nachrichtenaktionen</string>
     <string name="global_settings_preview_lines_label">Vorschauzeilen</string>
+    <string name="global_settings_privacy_hide_timezone">Zeitzone ausblenden</string>
+    <string name="global_settings_privacy_hide_useragent">E-Mail-Client ausblenden</string>
     <string name="global_settings_registered_name_color_label">Farbe von bekannten Namen</string>
     <string name="global_settings_sender_above_subject_label">Korrespondent über Betreff</string>
     <string name="global_settings_show_contact_name_label">Namen aus Adressbuch</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Interaktion</string>
     <string name="messagelist_preferences">Nachrichtenliste</string>
     <string name="messageview_preferences">Nachrichten</string>
+    <string name="move_action">Verschieben</string>
     <string name="navigation_drawer_preferences">Seitenmenü</string>
     <string name="notifications_title">Benachrichtigungen</string>
+    <string name="privacy_preferences">Datenschutz</string>
     <string name="setting_theme_dark">Dunkel</string>
     <string name="setting_theme_follow_system">Systemvorgabe verwenden</string>
     <string name="setting_theme_light">Hell</string>
     <string name="settings_theme_label">Design</string>
     <string name="show_starred_count_title">Anzahl der wichtigen Nachrichten anzeigen</string>
     <string name="show_unified_inbox_title">Gemeinsamen Posteingang anzeigen</string>
+    <string name="spam_action">Spam</string>
     <string name="volume_navigation_title_short">Navigation mit Lautstärketasten</string>
 </resources>

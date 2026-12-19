@@ -6,6 +6,9 @@
     <string name="animation_setting_off">关</string>
     <string name="animation_setting_on">开</string>
     <string name="animations_title">动画</string>
+    <string name="archive_action">归档</string>
+    <string name="copy_action">复制</string>
+    <string name="delete_action">删除</string>
     <string name="display_preferences">显示</string>
     <string name="expand_folders">展开文件夹</string>
     <string name="general_settings_left_swipe_title">向左滑动</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">锁屏通知</string>
     <string name="global_settings_messageview_autofit_width_label">自适应邮件</string>
     <string name="global_settings_messageview_fixedwidth_label">等宽字体</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">可见的邮件操作</string>
     <string name="global_settings_preview_lines_label">预览行数</string>
+    <string name="global_settings_privacy_hide_timezone">隐藏时区</string>
+    <string name="global_settings_privacy_hide_useragent">隐藏邮件客户端</string>
     <string name="global_settings_registered_name_color_label">为联系人着色</string>
     <string name="global_settings_sender_above_subject_label">通信者在主题上方</string>
     <string name="global_settings_show_contact_name_label">显示联系人名称</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">互动</string>
     <string name="messagelist_preferences">邮件列表</string>
     <string name="messageview_preferences">邮件</string>
+    <string name="move_action">移动</string>
     <string name="navigation_drawer_preferences">侧边菜单</string>
     <string name="notifications_title">通知</string>
+    <string name="privacy_preferences">隐私</string>
     <string name="setting_theme_dark">深色</string>
     <string name="setting_theme_follow_system">使用系统默认</string>
     <string name="setting_theme_light">浅色</string>
     <string name="settings_theme_label">主题</string>
     <string name="show_starred_count_title">显示星标邮件数</string>
     <string name="show_unified_inbox_title">显示统一收件箱</string>
+    <string name="spam_action">标记为垃圾邮件</string>
     <string name="volume_navigation_title_short">音量键导航</string>
 </resources>

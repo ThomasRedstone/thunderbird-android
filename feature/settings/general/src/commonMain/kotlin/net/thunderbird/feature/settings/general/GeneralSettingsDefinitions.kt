@@ -1,6 +1,7 @@
 package net.thunderbird.feature.settings.general
 
 import kotlinx.collections.immutable.toImmutableList
+import net.thunderbird.core.preference.interaction.PostRemoveNavigation
 import net.thunderbird.core.ui.setting.Setting
 import net.thunderbird.core.ui.setting.SettingDecoration
 import net.thunderbird.core.ui.setting.SettingValue
@@ -11,13 +12,21 @@ import net.thunderbird.feature.settings.general.resources.animation_setting_foll
 import net.thunderbird.feature.settings.general.resources.animation_setting_off
 import net.thunderbird.feature.settings.general.resources.animation_setting_on
 import net.thunderbird.feature.settings.general.resources.animations_title
+import net.thunderbird.feature.settings.general.resources.archive_action
+import net.thunderbird.feature.settings.general.resources.copy_action
+import net.thunderbird.feature.settings.general.resources.delete_action
 import net.thunderbird.feature.settings.general.resources.display_preferences
 import net.thunderbird.feature.settings.general.resources.expand_folders
+import net.thunderbird.feature.settings.general.resources.general_settings_left_swipe_title
 import net.thunderbird.feature.settings.general.resources.general_settings_message_list_date_time_format_contextual
 import net.thunderbird.feature.settings.general.resources.general_settings_message_list_date_time_format_full
 import net.thunderbird.feature.settings.general.resources.general_settings_message_list_date_time_format_iso
 import net.thunderbird.feature.settings.general.resources.general_settings_message_list_date_time_format_title
 import net.thunderbird.feature.settings.general.resources.general_settings_message_list_density_title
+import net.thunderbird.feature.settings.general.resources.general_settings_post_remove_action_return_to_list
+import net.thunderbird.feature.settings.general.resources.general_settings_post_remove_action_show_next_message
+import net.thunderbird.feature.settings.general.resources.general_settings_post_remove_action_show_previous_message
+import net.thunderbird.feature.settings.general.resources.general_settings_post_remove_action_title
 import net.thunderbird.feature.settings.general.resources.general_settings_preview_lines_0
 import net.thunderbird.feature.settings.general.resources.general_settings_preview_lines_1
 import net.thunderbird.feature.settings.general.resources.general_settings_preview_lines_2
@@ -25,6 +34,16 @@ import net.thunderbird.feature.settings.general.resources.general_settings_previ
 import net.thunderbird.feature.settings.general.resources.general_settings_preview_lines_4
 import net.thunderbird.feature.settings.general.resources.general_settings_preview_lines_5
 import net.thunderbird.feature.settings.general.resources.general_settings_preview_lines_6
+import net.thunderbird.feature.settings.general.resources.general_settings_right_swipe_title
+import net.thunderbird.feature.settings.general.resources.general_settings_swipe_action_archive
+import net.thunderbird.feature.settings.general.resources.general_settings_swipe_action_delete
+import net.thunderbird.feature.settings.general.resources.general_settings_swipe_action_move
+import net.thunderbird.feature.settings.general.resources.general_settings_swipe_action_none
+import net.thunderbird.feature.settings.general.resources.general_settings_swipe_action_spam
+import net.thunderbird.feature.settings.general.resources.general_settings_swipe_action_toggle_read
+import net.thunderbird.feature.settings.general.resources.general_settings_swipe_action_toggle_selection
+import net.thunderbird.feature.settings.general.resources.general_settings_swipe_action_toggle_star
+import net.thunderbird.feature.settings.general.resources.general_settings_swipe_actions_title
 import net.thunderbird.feature.settings.general.resources.general_settings_ui_density_compact
 import net.thunderbird.feature.settings.general.resources.general_settings_ui_density_default
 import net.thunderbird.feature.settings.general.resources.general_settings_ui_density_relaxed
@@ -46,16 +65,22 @@ import net.thunderbird.feature.settings.general.resources.global_settings_lock_s
 import net.thunderbird.feature.settings.general.resources.global_settings_lock_screen_notification_visibility_title
 import net.thunderbird.feature.settings.general.resources.global_settings_messageview_autofit_width_label
 import net.thunderbird.feature.settings.general.resources.global_settings_messageview_fixedwidth_label
+import net.thunderbird.feature.settings.general.resources.global_settings_messageview_visible_refile_actions_title
 import net.thunderbird.feature.settings.general.resources.global_settings_preview_lines_label
+import net.thunderbird.feature.settings.general.resources.global_settings_privacy_hide_timezone
+import net.thunderbird.feature.settings.general.resources.global_settings_privacy_hide_useragent
 import net.thunderbird.feature.settings.general.resources.global_settings_sender_above_subject_label
 import net.thunderbird.feature.settings.general.resources.global_settings_show_contact_name_label
 import net.thunderbird.feature.settings.general.resources.global_settings_show_contact_picture_label
 import net.thunderbird.feature.settings.general.resources.global_settings_show_correspondent_names_label
 import net.thunderbird.feature.settings.general.resources.global_settings_threaded_view_label
+import net.thunderbird.feature.settings.general.resources.interaction_preferences
 import net.thunderbird.feature.settings.general.resources.messagelist_preferences
 import net.thunderbird.feature.settings.general.resources.messageview_preferences
+import net.thunderbird.feature.settings.general.resources.move_action
 import net.thunderbird.feature.settings.general.resources.navigation_drawer_preferences
 import net.thunderbird.feature.settings.general.resources.notifications_title
+import net.thunderbird.feature.settings.general.resources.privacy_preferences
 import net.thunderbird.feature.settings.general.resources.quiet_time
 import net.thunderbird.feature.settings.general.resources.quiet_time_ends
 import net.thunderbird.feature.settings.general.resources.quiet_time_notification
@@ -66,14 +91,21 @@ import net.thunderbird.feature.settings.general.resources.setting_theme_light
 import net.thunderbird.feature.settings.general.resources.settings_theme_label
 import net.thunderbird.feature.settings.general.resources.show_starred_count_title
 import net.thunderbird.feature.settings.general.resources.show_unified_inbox_title
+import net.thunderbird.feature.settings.general.resources.spam_action
 import net.thunderbird.feature.settings.general.resources.time_of_day_invalid
 import org.jetbrains.compose.resources.StringResource
 
 /** Id prefix of the per-action switches that stand in for the multi-select `confirm_actions` preference. */
 private const val CONFIRM_ACTION_ID_PREFIX = "confirm_actions/"
 
+/** Id prefix of the per-action switches that stand in for the multi-select `messageview_visible_refile_actions`. */
+private const val REFILE_ACTION_ID_PREFIX = "messageview_visible_refile_actions/"
+
 /** The key to list in `visibleKeys` to show the confirmation switch for [action] (a `ConfirmAction` value). */
 fun confirmActionKey(action: String): String = CONFIRM_ACTION_ID_PREFIX + action
+
+/** The key to list in `visibleKeys` to show the visibility switch for [action] (a `RefileAction` value). */
+fun refileActionKey(action: String): String = REFILE_ACTION_ID_PREFIX + action
 
 private val TIME_OF_DAY = Regex("""([01]?\d|2[0-3]):[0-5]\d""")
 
@@ -101,9 +133,9 @@ private class TimeRow(val key: String, val title: StringResource) : Row {
     override val keys = listOf(key)
 }
 
-/** Thunderbird's multi-select `confirm_actions`, shown as one switch per action. */
-private class ConfirmRow(val choices: List<Choice>) : Row {
-    override val keys = choices.map { CONFIRM_ACTION_ID_PREFIX + it.value }
+/** One of Thunderbird's multi-select preferences ([setKey]), shown as one switch per action. */
+private class SetRow(val setKey: String, val idPrefix: String, val choices: List<Choice>) : Row {
+    override val keys = choices.map { idPrefix + it.value }
     override fun isVisible(visibleKeys: Set<String>?) = visibleKeys == null || keys.any { it in visibleKeys }
 }
 
@@ -146,7 +178,17 @@ class GeneralSettingsDefinitions(
      */
     fun apply(setting: SettingValue<*>): Boolean = when {
         setting is SettingValue.Switch && setting.id.startsWith(CONFIRM_ACTION_ID_PREFIX) ->
-            applyConfirmAction(setting.id.removePrefix(CONFIRM_ACTION_ID_PREFIX), setting.value)
+            applyToSet(
+                GeneralSettingKeys.CONFIRM_ACTIONS,
+                setting.id.removePrefix(CONFIRM_ACTION_ID_PREFIX),
+                setting.value,
+            )
+
+        setting is SettingValue.Switch && setting.id.startsWith(REFILE_ACTION_ID_PREFIX) -> applyToSet(
+            GeneralSettingKeys.MESSAGE_VIEW_VISIBLE_REFILE_ACTIONS,
+            setting.id.removePrefix(REFILE_ACTION_ID_PREFIX),
+            setting.value,
+        )
 
         setting is SettingValue.Switch -> mapping.putBoolean(setting.id, setting.value)
 
@@ -158,10 +200,10 @@ class GeneralSettingsDefinitions(
         else -> false
     }
 
-    private fun applyConfirmAction(action: String, enabled: Boolean): Boolean {
-        val current = mapping.getStringSet(GeneralSettingKeys.CONFIRM_ACTIONS) ?: return false
+    private fun applyToSet(setKey: String, action: String, enabled: Boolean): Boolean {
+        val current = mapping.getStringSet(setKey) ?: return false
         val updated = if (enabled) current + action else current - action
-        return mapping.putStringSet(GeneralSettingKeys.CONFIRM_ACTIONS, updated)
+        return mapping.putStringSet(setKey, updated)
     }
 
     private fun settingsFor(row: Row, visibleKeys: Set<String>?): List<Setting> = when (row) {
@@ -177,7 +219,7 @@ class GeneralSettingsDefinitions(
 
         is TimeRow -> listOf(time(row))
 
-        is ConfirmRow -> confirmActions(row, visibleKeys)
+        is SetRow -> setSwitches(row, visibleKeys)
     }
 
     private fun time(row: TimeRow): Setting = SettingValue.Text(
@@ -202,11 +244,11 @@ class GeneralSettingsDefinitions(
         )
     }
 
-    private fun confirmActions(row: ConfirmRow, visibleKeys: Set<String>?): List<Setting> {
-        val enabled = mapping.getStringSet(GeneralSettingKeys.CONFIRM_ACTIONS).orEmpty()
-        return row.choices.filter { visibleKeys == null || confirmActionKey(it.value) in visibleKeys }.map { choice ->
+    private fun setSwitches(row: SetRow, visibleKeys: Set<String>?): List<Setting> {
+        val enabled = mapping.getStringSet(row.setKey).orEmpty()
+        return row.choices.filter { visibleKeys == null || row.idPrefix + it.value in visibleKeys }.map { choice ->
             SettingValue.Switch(
-                id = CONFIRM_ACTION_ID_PREFIX + choice.value,
+                id = row.idPrefix + choice.value,
                 title = { string(choice.label) },
                 value = choice.value in enabled,
             )
@@ -214,6 +256,17 @@ class GeneralSettingsDefinitions(
     }
 
     private companion object {
+        val SWIPE_CHOICES: List<Choice> = listOf(
+            Choice("none", Res.string.general_settings_swipe_action_none),
+            Choice("toggle_selection", Res.string.general_settings_swipe_action_toggle_selection),
+            Choice("toggle_read", Res.string.general_settings_swipe_action_toggle_read),
+            Choice("toggle_star", Res.string.general_settings_swipe_action_toggle_star),
+            Choice("archive", Res.string.general_settings_swipe_action_archive),
+            Choice("delete", Res.string.general_settings_swipe_action_delete),
+            Choice("spam", Res.string.general_settings_swipe_action_spam),
+            Choice("move", Res.string.general_settings_swipe_action_move),
+        )
+
         val SECTIONS: List<Section> = listOf(
             Section(
                 id = "display",
@@ -333,7 +386,9 @@ class GeneralSettingsDefinitions(
                 id = "confirm_actions",
                 title = Res.string.global_settings_confirm_actions_title,
                 rows = listOf(
-                    ConfirmRow(
+                    SetRow(
+                        GeneralSettingKeys.CONFIRM_ACTIONS,
+                        CONFIRM_ACTION_ID_PREFIX,
                         listOf(
                             Choice(
                                 GeneralSettingKeys.ConfirmAction.DELETE,
@@ -360,6 +415,77 @@ class GeneralSettingsDefinitions(
                                 Res.string.global_settings_confirm_menu_mark_all_read,
                             ),
                         ),
+                    ),
+                ),
+            ),
+            Section(
+                id = "swipe_actions",
+                title = Res.string.general_settings_swipe_actions_title,
+                rows = listOf(
+                    SelectRow(
+                        GeneralSettingKeys.SWIPE_ACTION_RIGHT,
+                        Res.string.general_settings_right_swipe_title,
+                        SWIPE_CHOICES,
+                    ),
+                    SelectRow(
+                        GeneralSettingKeys.SWIPE_ACTION_LEFT,
+                        Res.string.general_settings_left_swipe_title,
+                        SWIPE_CHOICES,
+                    ),
+                ),
+            ),
+            Section(
+                id = "interaction",
+                title = Res.string.interaction_preferences,
+                rows = listOf(
+                    SelectRow(
+                        GeneralSettingKeys.POST_REMOVE_NAVIGATION,
+                        Res.string.general_settings_post_remove_action_title,
+                        listOf(
+                            Choice(
+                                PostRemoveNavigation.ReturnToMessageList.name,
+                                Res.string.general_settings_post_remove_action_return_to_list,
+                            ),
+                            Choice(
+                                PostRemoveNavigation.ShowPreviousMessage.name,
+                                Res.string.general_settings_post_remove_action_show_previous_message,
+                            ),
+                            Choice(
+                                PostRemoveNavigation.ShowNextMessage.name,
+                                Res.string.general_settings_post_remove_action_show_next_message,
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+            Section(
+                id = "message_actions",
+                title = Res.string.global_settings_messageview_visible_refile_actions_title,
+                rows = listOf(
+                    SetRow(
+                        GeneralSettingKeys.MESSAGE_VIEW_VISIBLE_REFILE_ACTIONS,
+                        REFILE_ACTION_ID_PREFIX,
+                        listOf(
+                            Choice(GeneralSettingKeys.RefileAction.DELETE, Res.string.delete_action),
+                            Choice(GeneralSettingKeys.RefileAction.ARCHIVE, Res.string.archive_action),
+                            Choice(GeneralSettingKeys.RefileAction.MOVE, Res.string.move_action),
+                            Choice(GeneralSettingKeys.RefileAction.COPY, Res.string.copy_action),
+                            Choice(GeneralSettingKeys.RefileAction.SPAM, Res.string.spam_action),
+                        ),
+                    ),
+                ),
+            ),
+            Section(
+                id = "privacy",
+                title = Res.string.privacy_preferences,
+                rows = listOf(
+                    SwitchRow(
+                        GeneralSettingKeys.PRIVACY_HIDE_USER_AGENT,
+                        Res.string.global_settings_privacy_hide_useragent,
+                    ),
+                    SwitchRow(
+                        GeneralSettingKeys.PRIVACY_HIDE_TIME_ZONE,
+                        Res.string.global_settings_privacy_hide_timezone,
                     ),
                 ),
             ),

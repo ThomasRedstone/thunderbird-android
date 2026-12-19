@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Списък на профилите</string>
     <string name="animations_title">Анимация</string>
+    <string name="archive_action">Архивиране</string>
+    <string name="copy_action">Копиране</string>
+    <string name="delete_action">Изтриване</string>
     <string name="display_preferences">Екран</string>
     <string name="expand_folders">Разгъване на папките</string>
     <string name="general_settings_left_swipe_title">Жест наляво</string>
@@ -44,7 +47,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Известия при заключен екран</string>
     <string name="global_settings_messageview_autofit_width_label">Автоматично мащабиране</string>
     <string name="global_settings_messageview_fixedwidth_label">Шрифт с фиксирана широчина</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Действия с видимите съобщения</string>
     <string name="global_settings_preview_lines_label">Редове за преглед</string>
+    <string name="global_settings_privacy_hide_timezone">Скриване на времевата зона</string>
+    <string name="global_settings_privacy_hide_useragent">Скриване на имейл програмата</string>
     <string name="global_settings_registered_name_color_label">Оцветяване на контактите</string>
     <string name="global_settings_sender_above_subject_label">Кореспондент над темата</string>
     <string name="global_settings_show_contact_name_label">Показване на контактите</string>
@@ -54,13 +60,16 @@
     <string name="interaction_preferences">Взаимодействие</string>
     <string name="messagelist_preferences">Списък на съобщенията</string>
     <string name="messageview_preferences">Съобщения</string>
+    <string name="move_action">Преместване</string>
     <string name="navigation_drawer_preferences">Странично меню</string>
     <string name="notifications_title">Известявания</string>
+    <string name="privacy_preferences">Сигурност</string>
     <string name="setting_theme_dark">Тъмна</string>
     <string name="setting_theme_follow_system">Използване на системната настройка по подразбиране</string>
     <string name="setting_theme_light">Светла</string>
     <string name="settings_theme_label">Тема</string>
     <string name="show_starred_count_title">Брой важни съобщения</string>
     <string name="show_unified_inbox_title">Показване на обединената входяща папка</string>
+    <string name="spam_action">Спам</string>
     <string name="volume_navigation_title_short">Навигация с клавиша за силата на звука</string>
 </resources>

@@ -172,6 +172,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
                     shared = get(),
                     accounts = get(),
                     attachmentRoot = privateExportDirectory(mailDatabasePath().parent.resolve("forward-attachments")),
+                    privacy = { get<UtGeneralPreferences>().privacy.value },
                 )
             }
             single { UtMessageStoreProvider(mailDatabasePath().parent, engineLogger(get())) } onClose { it?.close() }
@@ -185,6 +186,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
                     htmlViewer = get(),
                     notifications = get(),
                     linkOpener = if (isUbuntuTouch) LomiriLinkOpener() else DesktopLinkOpener(),
+                    postRemoveNavigation = { get<UtGeneralPreferences>().messageList.value.postRemoveNavigation },
                 )
             }
             single { MessageSaveRuntime(get(), get(), mailDatabasePath().parent, currentAppId()) }
@@ -192,7 +194,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
                 { it?.close() }
             single<MailMoveOperations> { PersistentMailMoveOperations(get(), get(), get(), get()) }
             single { MailMoveViewModel(get()) }
-            single { OutgoingMailStore(get()) }
+            single { OutgoingMailStore(get(), privacy = { get<UtGeneralPreferences>().privacy.value }) }
             single { SentCopyStore(get(), get()) }
             single { UtIdentityStore(get()) }
             factory {

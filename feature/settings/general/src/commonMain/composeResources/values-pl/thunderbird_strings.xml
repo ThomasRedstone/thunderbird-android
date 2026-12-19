@@ -6,6 +6,9 @@
     <string name="animation_setting_off">Wyłącz</string>
     <string name="animation_setting_on">Włącz</string>
     <string name="animations_title">Animacje</string>
+    <string name="archive_action">Archiwizuj</string>
+    <string name="copy_action">Skopiuj</string>
+    <string name="delete_action">Usuń</string>
     <string name="display_preferences">Wyświetlanie</string>
     <string name="expand_folders">Rozwiń foldery</string>
     <string name="general_settings_left_swipe_title">Przesuń w lewo</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Powiadomienia na ekranie blokady</string>
     <string name="global_settings_messageview_autofit_width_label">Dopasuj wiadomość do rozmiaru ekranu</string>
     <string name="global_settings_messageview_fixedwidth_label">Czcionka o stałej szerokości</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Widoczne czynności wiadomości</string>
     <string name="global_settings_preview_lines_label">Podgląd wierszy</string>
+    <string name="global_settings_privacy_hide_timezone">Ukryj strefę czasową</string>
+    <string name="global_settings_privacy_hide_useragent">Ukryj klienta poczty</string>
     <string name="global_settings_registered_name_color_label">Koloruj kontakty</string>
     <string name="global_settings_sender_above_subject_label">Korespondent powyżej tematu</string>
     <string name="global_settings_show_contact_name_label">Pokazuj imiona i nazwiska kontaktów</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Interakcja</string>
     <string name="messagelist_preferences">Listy wiadomości</string>
     <string name="messageview_preferences">Wiadomości</string>
+    <string name="move_action">Przenieś</string>
     <string name="navigation_drawer_preferences">Menu boczne</string>
     <string name="notifications_title">Powiadomienia</string>
+    <string name="privacy_preferences">Prywatność</string>
     <string name="setting_theme_dark">Ciemny</string>
     <string name="setting_theme_follow_system">Użyj domyślnego systemu</string>
     <string name="setting_theme_light">Jasny</string>
     <string name="settings_theme_label">Motyw</string>
     <string name="show_starred_count_title">Pokaż liczbę oznaczonych gwiazdką</string>
     <string name="show_unified_inbox_title">Pokaż zintegrowaną skrzynkę odbiorczą</string>
+    <string name="spam_action">Spam</string>
     <string name="volume_navigation_title_short">Nawigacja przyciskami głośności</string>
 </resources>

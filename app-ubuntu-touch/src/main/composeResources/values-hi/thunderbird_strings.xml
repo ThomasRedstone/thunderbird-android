@@ -26,6 +26,7 @@
     <string name="ut_action_spam">स्पैम</string>
     <string name="ut_read_receipt_disabled">पढ़ा रसीद नहीं मांगेंगे</string>
     <string name="ut_read_receipt_enabled">पढ़ा रसीद मांगेंगे</string>
+    <string name="ut_load_more_messages">और मैसेज लोड करें</string>
     <string name="ut_search_everywhere">हर जगह खोजें</string>
     <string name="ut_search_results">खोज के रिज़ल्ट</string>
     <string name="ut_search_scope_account">खाता</string>

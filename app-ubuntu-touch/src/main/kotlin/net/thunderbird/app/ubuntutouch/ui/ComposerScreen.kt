@@ -122,8 +122,7 @@ private fun ComposerEditor(
     attach?.invoke()
     TextBodyLarge(if (state.dirty) "Unsaved changes · Saving automatically…" else "Draft saved locally")
     ButtonText("Save draft", { onEvent(ComposerEvent.Save) }, enabled = !state.busy)
-    ButtonText("Queue message", { onEvent(ComposerEvent.Queue) }, enabled = !state.busy)
-    TextBodyLarge("Queueing saves the message offline. Use Send now in the outbox to contact the server.")
+    ButtonText("Send", { onEvent(ComposerEvent.Queue) }, enabled = !state.busy)
 }
 
 @Composable

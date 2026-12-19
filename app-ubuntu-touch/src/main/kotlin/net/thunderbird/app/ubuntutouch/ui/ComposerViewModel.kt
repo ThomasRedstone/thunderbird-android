@@ -88,19 +88,32 @@ internal class ComposerViewModel(
         }
     }
 
-    /** Queues the draft, unless the subject is empty and the user has not yet been told (Thunderbird's prompt). */
+    /**
+     * Sends the draft, unless the subject is empty and the user has not yet been told (Thunderbird's prompt). With
+     * Thunderbird's Outbox this is Thunderbird's Send: the message goes into the Outbox and the Outbox is sent at
+     * once (MessagingController.sendMessage); one that cannot go now stays there with its reason.
+     */
     private fun queue(current: ComposerState) {
         if (warnsEmptySubject(current)) {
             uiState = current.copy(emptySubjectNotified = true)
             return
         }
-        operate {
+        val operation = if (outbox != null) MailOperation() else null
+        operate(operation) {
             val saved = saveDraft(it)
             val account = checkNotNull(manager.findById(checkNotNull(saved.account)))
             val id = checkNotNull(saved.selected).id
             val identity = identityStore?.list(account)?.getOrNull(saved.identity)?.identity
-            if (outbox != null) {
-                reload(saved, outbox.queue(account, id, identity).id)
+            if (outbox != null && operation != null) {
+                val queued = outbox.queue(account, id, identity).id
+                val notice = try {
+                    outbox.send(account.id, queued, operation, retry = false, acknowledge = false)
+                } catch (exception: CancellationException) {
+                    throw exception
+                } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
+                    "Saved in the Outbox but not sent yet. Open it from the Outbox and tap Send now."
+                }
+                reload(saved, queued).copy(notice = notice)
             } else {
                 store.queue(account, id, identity)
                 reload(saved, checkNotNull(saved.selected).id)

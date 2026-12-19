@@ -395,12 +395,15 @@ class ComposerViewModelTest {
             testSubject.state.first { it.selected?.state == OutgoingState.QUEUED }
             assertThat(testSubject.state.value.emptySubjectNotified).isFalse()
             assertThat(outbox.queued).isEqualTo(1)
+            // Thunderbird's Send: queueing in the Outbox sends it at once, no second tap.
+            assertThat(outbox.sent).isEqualTo(1)
         }
     }
 
     /** An Outbox that only counts: queueing freezes the draft in the old store, which is all these tests read. */
     private class QueueingOutbox(private val store: OutgoingMailStore) : ComposerOutbox {
         var queued = 0
+        var sent = 0
 
         override fun queue(account: UtMailAccount, draft: String, identity: AccountIdentity?): OutgoingMail {
             queued++
@@ -419,7 +422,10 @@ class ComposerViewModelTest {
             operation: MailOperation,
             retry: Boolean,
             acknowledge: Boolean,
-        ): String? = null
+        ): String? {
+            sent++
+            return null
+        }
     }
 
     private fun manager(database: MailDatabase): UtAccountManager {

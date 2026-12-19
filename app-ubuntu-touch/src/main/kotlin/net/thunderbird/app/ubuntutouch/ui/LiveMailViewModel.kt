@@ -1,5 +1,6 @@
 package net.thunderbird.app.ubuntutouch.ui
 
+import com.fsck.k9.mail.AuthenticationFailedException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -87,6 +88,8 @@ internal data class LiveMailState(
     val trashFolder: String? = null,
     /** The thread root whose messages the list shows instead of the folder's conversations; null shows the folder. */
     val thread: Long? = null,
+    /** The password account whose server rejected its password on the last sync; Thunderbird's edit screen fixes it. */
+    val passwordRejected: AccountId? = null,
 ) {
     val searchAllFolders: Boolean get() = searchScope != CachedSearchScope.FOLDER
     override fun toString(): String = "LiveMailState(redacted)"
@@ -365,7 +368,13 @@ internal class LiveMailViewModel(
         val transport = usesTransport(network, download, action)
         val operation = if (transport || searching) MailOperation() else null
         activeOperation = operation
-        uiState = initial.copy(busy = true, canCancel = operation != null, cancelling = false, notice = null)
+        uiState = initial.copy(
+            busy = true,
+            canCancel = operation != null,
+            cancelling = false,
+            notice = null,
+            passwordRejected = null,
+        )
         if (action.isLocalMailWrite()) localWriteFailed = false
         val work = scope.launch {
             try {
@@ -383,8 +392,9 @@ internal class LiveMailViewModel(
                 )
             } catch (exception: CancellationException) {
                 throw exception
-            } catch (_: Exception) {
+            } catch (@Suppress("TooGenericExceptionCaught") exception: Exception) {
                 if (action.isLocalMailWrite()) localWriteFailed = true
+                val rejected = (exception as? PasswordRejectedException)?.account
                 val retained =
                     withContext(Dispatchers.IO) {
                         if (keepInitialOnFailure(action, operation)) {
@@ -399,9 +409,12 @@ internal class LiveMailViewModel(
                     cancelling = false,
                     notice = if (operation?.cancellationRequested == true) {
                         "Cancelled. Cached mail is retained."
+                    } else if (rejected != null) {
+                        PASSWORD_REJECTED_NOTICE
                     } else {
                         failureNotice(action)
                     },
+                    passwordRejected = rejected.takeIf { operation?.cancellationRequested != true },
                 )
             } finally {
                 if (activeOperation === operation) activeOperation = null
@@ -494,11 +507,25 @@ internal class LiveMailViewModel(
         operation: MailOperation,
     ) {
         if (action is LiveMailEvent.OpenAccount && action.startup) {
-            repository.refreshStartup(account, operation)
+            rejectingPassword(account) { repository.refreshStartup(account, operation) }
         } else if (initial.searchScope == CachedSearchScope.UNIFIED_INBOX && initial.content == null) {
             refreshUnified(initial, operation)
         } else {
-            repository.refresh(account, initial.folder?.id, operation)
+            rejectingPassword(account) { repository.refresh(account, initial.folder?.id, operation) }
+        }
+    }
+
+    /** Reports a server's rejection of a stored password as [PasswordRejectedException] so the UI can offer a fix. */
+    @Suppress("TooGenericExceptionCaught")
+    private fun rejectingPassword(account: AccountId, refresh: () -> Unit) {
+        try {
+            refresh()
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            val rejected = manager.findById(account)?.isOAuth == false &&
+                generateSequence<Throwable>(exception) { it.cause }.any { it is AuthenticationFailedException }
+            throw if (rejected) PasswordRejectedException(account, exception) else exception
         }
     }
 
@@ -508,7 +535,13 @@ internal class LiveMailViewModel(
         for (account in initial.accounts) {
             operation.ensureActive()
             try {
-                repository.refresh(account.id, repository.folderWithRole(account.id, FolderRole.INBOX)?.id, operation)
+                rejectingPassword(account.id) {
+                    repository.refresh(
+                        account.id,
+                        repository.folderWithRole(account.id, FolderRole.INBOX)?.id,
+                        operation,
+                    )
+                }
             } catch (exception: CancellationException) {
                 throw exception
             } catch (@Suppress("TooGenericExceptionCaught") exception: Exception) {
@@ -613,3 +646,12 @@ private fun LiveMailState.forCachedReload(): LiveMailState = copy(
     content = null,
     source = null,
 )
+
+private const val PASSWORD_REJECTED_NOTICE =
+    "The server rejected the saved password. Update the password in the incoming server settings."
+
+/** A sync failed because the server refused the account's saved password; carries no server message. */
+internal class PasswordRejectedException(
+    val account: AccountId,
+    cause: Throwable,
+) : Exception("Password rejected", cause)

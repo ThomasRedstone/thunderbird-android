@@ -21,7 +21,12 @@ import java.net.Socket
 import java.net.URI
 import java.net.URLDecoder
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import net.thunderbird.core.common.oauth.OAuthConfiguration
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.After
@@ -205,6 +210,60 @@ class UtWizardOAuthHostTest {
         assertThat(accounts.findAll().isEmpty()).isTrue()
     }
 
+    @Test
+    fun `denial then retry succeeds and only the retry holds a grant`() = runBlocking<Unit> {
+        var denied = true
+        val host = host(OAuthBrowser { respond(it, denied) })
+        assertThat(host.signIn(configuration, EMAIL)).isEqualTo(OAuthSignInOutcome.Canceled)
+        assertThat(raw.values.isEmpty()).isTrue()
+        assertThat(accounts.findAll().isEmpty()).isTrue()
+        denied = false
+        val retry = host.signIn(configuration, EMAIL)
+        assertThat(retry).isInstanceOf(OAuthSignInOutcome.Authorized::class)
+        assertThat(host.isAuthorized((retry as OAuthSignInOutcome.Authorized).state)).isTrue()
+        assertThat(exchanges.get()).isEqualTo(1)
+    }
+
+    @Test
+    fun `cancelling the sign-in closes the loopback receiver and holds nothing`() = runBlocking<Unit> {
+        val dispatched = CompletableDeferred<URI>()
+        val host = host(OAuthBrowser { dispatched.complete(it) })
+        val attempt = async(Dispatchers.IO) { host.signIn(configuration, EMAIL) }
+        val uri = withTimeout(5000) { dispatched.await() }
+        attempt.cancelAndJoin()
+        assertClosed(uri)
+        assertThat(exchanges.get()).isEqualTo(0)
+        assertThat(host.take("ut-wizard-oauth:none")).isNull()
+        assertThat(accounts.findAll().isEmpty()).isTrue()
+    }
+
+    @Test
+    fun `an empty registry offers no wizard sign-in and never opens the browser`() = runBlocking<Unit> {
+        providers = OAuthProviderRegistry()
+        val host = host(OAuthBrowser { error("must not open") })
+        assertThat(providers.wizardConfigurations()).isEqualTo(emptyMap())
+        assertThat(host.signIn(configuration, EMAIL)).isInstanceOf(OAuthSignInOutcome.Failed::class)
+    }
+
+    @Test
+    fun `a failed commit leaves the keyring untouched and the wizard can retry`() = runBlocking<Unit> {
+        val host = host()
+        val first = authorize(host)
+        raw.locked = true
+        val failed = UtAccountCreator(
+            accounts,
+            providers,
+            host,
+        ).createAccount(account(AccountIdFactory.create(), first))
+        assertThat(failed).isInstanceOf(AccountCreatorResult.Error::class)
+        assertThat(accounts.findAll().isEmpty()).isTrue()
+        assertThat(raw.values.isEmpty()).isTrue()
+        raw.locked = false
+        val id = AccountIdFactory.create()
+        assertThat(UtAccountCreator(accounts, providers, host).createAccount(account(id, authorize(host))))
+            .isEqualTo(AccountCreatorResult.Success(id))
+    }
+
     private suspend fun authorize(host: UtWizardOAuthHost): String {
         val outcome = host.signIn(configuration, EMAIL) as OAuthSignInOutcome.Authorized
         return checkNotNull(outcome.state.value).also { assertThat(host.take("x")).isNull() }
@@ -301,6 +360,11 @@ class UtWizardOAuthHostTest {
                     ).toByteArray(),
             )
         }
+    }
+
+    private fun assertClosed(uri: URI) {
+        val redirect = URI(query(uri).getValue("redirect_uri"))
+        assertThat(runCatching { Socket(redirect.host, redirect.port).use { } }.isFailure).isTrue()
     }
 
     private companion object {

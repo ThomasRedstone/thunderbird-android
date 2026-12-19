@@ -110,6 +110,55 @@ class UtServerSettingsTest {
     }
 
     @Test
+    fun `a changed outgoing password lands in the credential store and the superseded entry is removed`() {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            val credentials = FakeCredentialStore()
+            val manager = UtAccountManager(AccountSettingsStorage(database), credentials)
+            val account = account()
+            val other = account()
+            manager.createWithPasswords(account, AccountPasswords("old-incoming-fixture", "old-outgoing-fixture"))
+            manager.createWithPasswords(other, AccountPasswords("other-incoming-fixture", "other-outgoing-fixture"))
+            val updater = UtAccountServerSettingsUpdater(manager)
+
+            val edited = account.outgoing.copy(password = "new-outgoing-fixture")
+            val result = runBlocking { updater.updateServerSettings(account.id, false, edited, null) }
+
+            assertThat(result).isEqualTo(AccountUpdaterResult.Success(account.id))
+            val replaced = manager.findById(account.id)!!
+            assertThat(credentials.values.keys).isEqualTo(setOf(replaced.credentialKey, other.credentialKey))
+            val stored = AccountPasswords.decode(credentials.read(replaced.credentialKey)!!)
+            assertThat(stored.incoming).isEqualTo("old-incoming-fixture")
+            assertThat(stored.outgoing).isEqualTo("new-outgoing-fixture")
+            assertThat(manager.passwords(other.id).outgoing).isEqualTo("other-outgoing-fixture")
+            assertThat(manager.hasPendingCredentialCleanup()).isEqualTo(false)
+        }
+    }
+
+    @Test
+    fun `a password changed on the edit screen is accepted by the server on the next sign in`() {
+        withServer { server ->
+            MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+                val manager = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
+                val account = account().copy(incoming = imap(server.imaps.port))
+                manager.createWithPasswords(account, AccountPasswords("rejected-fixture", "rejected-fixture"))
+                val sockets = ControlledTlsFixture.trusted()
+                val before = manager.passwords(account.id).incoming
+                assertThat(validate(sockets, account.incoming, before))
+                    .isInstanceOf(ServerSettingsValidationResult.AuthenticationError::class)
+
+                val entered = account.incoming.copy(password = "fixture-pass")
+                runBlocking {
+                    UtAccountServerSettingsUpdater(manager).updateServerSettings(account.id, true, entered, null)
+                }
+
+                val after = manager.passwords(account.id).incoming
+                assertThat(validate(sockets, manager.findById(account.id)!!.incoming, after))
+                    .isEqualTo(ServerSettingsValidationResult.Success)
+            }
+        }
+    }
+
+    @Test
     fun `unknown account and plaintext security are refused without writing`() {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val manager = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())

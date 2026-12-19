@@ -1,6 +1,9 @@
 package net.thunderbird.app.ubuntutouch.settings
 
 import net.thunderbird.core.preference.display.inboxSettings.DISPLAY_SETTINGS_DEFAULT_IS_THREAD_VIEW_ENABLED
+import net.thunderbird.core.preference.display.visualSettings.message.list.MESSAGE_LIST_SETTINGS_DEFAULT_IS_SHOW_CORRESPONDENT_NAMES
+import net.thunderbird.core.preference.display.visualSettings.message.list.MESSAGE_LIST_SETTINGS_DEFAULT_IS_USE_BACKGROUND_AS_INDICATOR
+import net.thunderbird.core.preference.display.visualSettings.message.list.MESSAGE_LIST_SETTINGS_DEFAULT_PREVIEW_LINES
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat
 import net.thunderbird.core.preference.display.visualSettings.message.list.UiDensity
 import net.thunderbird.core.preference.interaction.INTERACTION_SETTINGS_DEFAULT_CONFIRM_DELETE
@@ -11,8 +14,8 @@ import net.thunderbird.core.preference.interaction.InteractionSettings
  * The message list options of Thunderbird's display settings that the Ubuntu Touch list renders.
  *
  * The types are Thunderbird's own ([UiDensity], [MessageListDateTimeFormat]). Only options the shared list actually
- * reads here are kept: contact pictures, correspondent names and preview lines are not, because the list adapter
- * has no avatar source or message preview to feed them. Conversation grouping and the delete confirmations are
+ * reads here are kept: preview lines, correspondent names and the unread background are; contact pictures are not,
+ * because the list has no avatar source. Conversation grouping and the delete confirmations are
  * Thunderbird's own settings ([groupConversations] is its `isThreadedViewEnabled`, [confirmDelete] and
  * [confirmDeleteStarred] its interaction settings) and default as Thunderbird does.
  */
@@ -24,6 +27,9 @@ internal data class UtMessageListSettings(
     val groupConversations: Boolean = DISPLAY_SETTINGS_DEFAULT_IS_THREAD_VIEW_ENABLED,
     val confirmDelete: Boolean = INTERACTION_SETTINGS_DEFAULT_CONFIRM_DELETE,
     val confirmDeleteStarred: Boolean = INTERACTION_SETTINGS_DEFAULT_CONFIRM_DELETE_STARRED,
+    val previewLines: Int = MESSAGE_LIST_SETTINGS_DEFAULT_PREVIEW_LINES,
+    val showCorrespondentNames: Boolean = MESSAGE_LIST_SETTINGS_DEFAULT_IS_SHOW_CORRESPONDENT_NAMES,
+    val backgroundAsUnreadIndicator: Boolean = MESSAGE_LIST_SETTINGS_DEFAULT_IS_USE_BACKGROUND_AS_INDICATOR,
 )
 
 /** Thunderbird's interaction settings with the delete confirmations this client stores; the rest are defaults. */

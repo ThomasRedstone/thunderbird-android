@@ -58,6 +58,9 @@ internal class UtPreferencesGeneralSettingsManager(
         val messageList = preferences.messageList.value.copy(
             density = list.uiDensity,
             dateTimeFormat = list.dateTimeFormat,
+            previewLines = list.previewLines,
+            showCorrespondentNames = list.isShowCorrespondentNames,
+            backgroundAsUnreadIndicator = list.isUseBackgroundAsUnreadIndicator,
             senderAboveSubject = inbox.isMessageListSenderAboveSubject,
             showStars = inbox.isShowMessageListStars,
             groupConversations = inbox.isThreadedViewEnabled,
@@ -89,6 +92,9 @@ internal class UtPreferencesGeneralSettingsManager(
                 messageListSettings = DisplayMessageListSettings(
                     uiDensity = messageList.density,
                     dateTimeFormat = messageList.dateTimeFormat,
+                    previewLines = messageList.previewLines,
+                    isShowCorrespondentNames = messageList.showCorrespondentNames,
+                    isUseBackgroundAsUnreadIndicator = messageList.backgroundAsUnreadIndicator,
                 ),
             ),
         ),
@@ -102,16 +108,20 @@ internal class UtPreferencesGeneralSettingsManager(
 
 /**
  * The general settings the Ubuntu Touch file stores, so the ones [UtPreferencesGeneralSettingsManager] can honour:
- * theme, message list density, date format, stars, sender above subject, conversation grouping, and the two delete
- * confirmations. The lock screen row is a Thunderbird setting too, but it keeps its own Ubuntu Touch wording and sits
- * in the Ubuntu Touch section. Everything else in Thunderbird's general settings is left out; the list is in
+ * theme, message list density, date format, preview lines, stars, correspondent names, sender above subject,
+ * the unread background, conversation grouping, and the two delete confirmations. The lock screen row is a Thunderbird
+ * setting too, but it keeps its own Ubuntu Touch wording and sits in the Ubuntu Touch section. Everything else in
+ * Thunderbird's general settings is left out; the list is in
  * docs/engineering/ubuntu-touch-settings-port-plan.md.
  */
 internal val UT_GENERAL_SETTING_KEYS: Set<String> = setOf(
     GeneralSettingKeys.THEME,
     GeneralSettingKeys.MESSAGE_LIST_DENSITY,
     GeneralSettingKeys.MESSAGE_LIST_DATE_TIME_FORMAT,
+    GeneralSettingKeys.MESSAGE_LIST_PREVIEW_LINES,
     GeneralSettingKeys.MESSAGE_LIST_STARS,
+    GeneralSettingKeys.MESSAGE_LIST_SHOW_CORRESPONDENT_NAMES,
+    GeneralSettingKeys.MESSAGE_LIST_BACKGROUND_AS_UNREAD_INDICATOR,
     GeneralSettingKeys.MESSAGE_LIST_SENDER_ABOVE_SUBJECT,
     GeneralSettingKeys.THREADED_VIEW,
     confirmActionKey(GeneralSettingKeys.ConfirmAction.DELETE),

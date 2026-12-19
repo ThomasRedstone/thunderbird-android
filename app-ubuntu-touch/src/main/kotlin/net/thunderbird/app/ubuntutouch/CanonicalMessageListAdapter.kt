@@ -44,7 +44,11 @@ internal fun LiveMailState.canonicalMessageList(
             messageReference = summary.id,
             account = owner,
             senders = ComposedAddressUi(
-                displayName = summary.sender,
+                displayName = if (options.showCorrespondentNames) {
+                    summary.sender
+                } else {
+                    summary.senderAddress.ifEmpty { summary.sender }
+                },
                 displayNameStyles = if (summary.unread) {
                     ComposedAddressStyle.AllBold
                 } else {
@@ -52,7 +56,7 @@ internal fun LiveMailState.canonicalMessageList(
                 },
             ),
             subject = summary.subject,
-            excerpt = "",
+            excerpt = summary.preview,
             formattedReceivedAt = summary.effectiveDate?.let {
                 formatMessageListDate(it, options.dateTimeFormat)
             }.orEmpty(),
@@ -91,13 +95,14 @@ internal fun LiveMailState.canonicalMessageList(
 private fun UtMessageListSettings.toPreferences() = MessageListPreferences(
     density = density,
     groupConversations = groupConversations,
-    showCorrespondentNames = true,
+    showCorrespondentNames = showCorrespondentNames,
     showMessageAvatar = false,
     showFavouriteButton = showStars,
     senderAboveSubject = senderAboveSubject,
-    excerptLines = 0,
+    excerptLines = previewLines,
     dateTimeFormat = dateTimeFormat,
     actionRequiringUserConfirmation = toInteractionSettings().actionsRequiringUserConfirmation(),
+    colorizeBackgroundWhenRead = backgroundAsUnreadIndicator,
 )
 
 /**

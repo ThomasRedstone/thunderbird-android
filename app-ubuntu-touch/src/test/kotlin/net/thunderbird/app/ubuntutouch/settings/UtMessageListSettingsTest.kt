@@ -98,6 +98,25 @@ class UtMessageListSettingsTest {
     }
 
     @Test
+    fun `preview lines, correspondent names and the unread background persist and default as Thunderbird does`() {
+        val path = directory.root.toPath().resolve("general-settings")
+        assertThat(UtGeneralPreferences(path).messageList.value.previewLines).isEqualTo(2)
+        assertThat(UtGeneralPreferences(path).messageList.value.showCorrespondentNames).isEqualTo(true)
+        assertThat(UtGeneralPreferences(path).messageList.value.backgroundAsUnreadIndicator).isEqualTo(false)
+        val chosen = UtMessageListSettings(
+            previewLines = 4,
+            showCorrespondentNames = false,
+            backgroundAsUnreadIndicator = true,
+        )
+
+        UtGeneralPreferences(path).setMessageList(chosen)
+
+        assertThat(UtGeneralPreferences(path).messageList.value).isEqualTo(chosen)
+        Files.writeString(path, "messageListPreviewLines=99\n")
+        assertThat(UtGeneralPreferences(path).messageList.value.previewLines).isEqualTo(2)
+    }
+
+    @Test
     fun `the Thunderbird preference managers read and write the same stored options`() = runTest {
         val preferences = UtGeneralPreferences(directory.root.toPath().resolve("general-settings"))
         val interaction = UtInteractionSettingsPreferenceManager(preferences)

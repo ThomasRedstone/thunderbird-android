@@ -14,16 +14,22 @@ import net.thunderbird.core.preference.notification.NotificationPreferenceManage
 /**
  * Thunderbird's message list preference manager over the Ubuntu Touch `general-settings` file.
  *
- * Only density and date format exist in the file (under Thunderbird's own keys); the other
+ * Density, date format, preview lines, correspondent names and the unread background are stored; the other
  * [DisplayMessageListSettings] fields read as Thunderbird's defaults and are not stored, because the UT list has no
- * avatars, previews or name colouring. The UT only options (sender above subject, stars) are left as they are on save.
+ * avatars or contact name colouring. The UT only options (sender above subject, stars) are left as they are on save.
  */
 internal class UtMessageListPreferencesManager(
     private val preferences: UtGeneralPreferences,
 ) : MessageListPreferencesManager {
     override fun save(config: DisplayMessageListSettings) {
         preferences.setMessageList(
-            preferences.messageList.value.copy(density = config.uiDensity, dateTimeFormat = config.dateTimeFormat),
+            preferences.messageList.value.copy(
+                density = config.uiDensity,
+                dateTimeFormat = config.dateTimeFormat,
+                previewLines = config.previewLines,
+                showCorrespondentNames = config.isShowCorrespondentNames,
+                backgroundAsUnreadIndicator = config.isUseBackgroundAsUnreadIndicator,
+            ),
         )
     }
 
@@ -34,6 +40,9 @@ internal class UtMessageListPreferencesManager(
     private fun UtMessageListSettings.toCore() = DisplayMessageListSettings(
         uiDensity = density,
         dateTimeFormat = dateTimeFormat,
+        previewLines = previewLines,
+        isShowCorrespondentNames = showCorrespondentNames,
+        isUseBackgroundAsUnreadIndicator = backgroundAsUnreadIndicator,
     )
 }
 

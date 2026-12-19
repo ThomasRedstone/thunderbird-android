@@ -98,7 +98,8 @@ the key mapping the Android `GeneralSettingsDataStore` uses, and `GeneralSetting
 sections and wording from it. Ubuntu Touch backs it with `UtPreferencesGeneralSettingsManager` over the `general-settings`
 file, and passes the keys it can honour (`UT_GENERAL_SETTING_KEYS`) so the other rows are not drawn.
 
-Shown: theme, message list density, date format, stars, sender above subject, conversation grouping, and the confirmations
+Shown: theme, message list density, date format, preview lines (0 to 6, default 2, from the cached preview), stars,
+correspondent names (off shows the bare address), sender above subject, the background unread indicator, conversation grouping, and the confirmations
 for delete and delete starred. Kept as Ubuntu Touch rows in their own section: the lock screen visibility (Ubuntu Touch
 wording) and the sync engine choice (`sharedSync`, no Thunderbird equivalent).
 
@@ -109,9 +110,10 @@ Thunderbird's keys with the same meaning. A value already under the new key wins
 ### Hidden because Ubuntu Touch cannot honour them yet
 
 - Animations (the UT shell has no animation switch to drive).
-- Expand folders, unified inbox, starred count, message list preview lines, correspondent names, contact name, contact
-  picture, contact colour, colourize missing pictures, background unread indicator: need the folder tree and contact
-  sources of the other settings slices.
+- Expand folders, unified inbox, starred count: need the folder tree of the other settings slices. The drawer shows
+  unread counts only, so there is no starred count to switch on.
+- Contact name, contact picture, contact colour, colourize missing pictures: need a contact source; UT has no contact
+  photos or names to show.
 - Message view: fixed-width font, auto-fit width, refile actions: owned by the reader port.
 - Volume key navigation, post-remove and post-mark navigation, swipe actions: touch-only or not present in the list.
 - Confirmations for spam, discard, mark all read and delete from notification: those actions do not exist on UT yet.

@@ -70,6 +70,11 @@ class UtSharedGeneralSettingsTest {
 
         assertThat(ids).contains(GeneralSettingKeys.THEME)
         assertThat(ids).contains("confirm_actions/delete")
+        assertThat(ids).contains(GeneralSettingKeys.MESSAGE_LIST_PREVIEW_LINES)
+        assertThat(ids).contains(GeneralSettingKeys.MESSAGE_LIST_SHOW_CORRESPONDENT_NAMES)
+        assertThat(ids).contains(GeneralSettingKeys.MESSAGE_LIST_BACKGROUND_AS_UNREAD_INDICATOR)
+        assertThat(ids).doesNotContain(GeneralSettingKeys.MESSAGE_LIST_SHOW_CONTACT_PICTURE)
+        assertThat(ids).doesNotContain(GeneralSettingKeys.SHOW_STARRED_COUNT)
         assertThat(ids).contains("confirm_actions/delete_starred")
         assertThat(ids).doesNotContain("confirm_actions/spam")
         assertThat(ids).doesNotContain(GeneralSettingKeys.LOCK_SCREEN_NOTIFICATION_VISIBILITY)

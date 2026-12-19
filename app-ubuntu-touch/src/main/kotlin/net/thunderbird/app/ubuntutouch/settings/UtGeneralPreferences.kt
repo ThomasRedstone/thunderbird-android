@@ -63,6 +63,9 @@ internal class UtGeneralPreferences(private val path: Path) {
                 THREADED_VIEW_KEY to value.groupConversations.toString(),
                 CONFIRM_DELETE_KEY to value.confirmDelete.toString(),
                 CONFIRM_DELETE_STARRED_KEY to value.confirmDeleteStarred.toString(),
+                PREVIEW_LINES_KEY to value.previewLines.toString(),
+                SHOW_CORRESPONDENT_NAMES_KEY to value.showCorrespondentNames.toString(),
+                BACKGROUND_UNREAD_KEY to value.backgroundAsUnreadIndicator.toString(),
             ),
         )
         mutableMessageList.value = value
@@ -117,6 +120,12 @@ internal class UtGeneralPreferences(private val path: Path) {
             confirmDelete = values[CONFIRM_DELETE_KEY]?.toBooleanStrictOrNull() ?: defaults.confirmDelete,
             confirmDeleteStarred = values[CONFIRM_DELETE_STARRED_KEY]?.toBooleanStrictOrNull()
                 ?: defaults.confirmDeleteStarred,
+            previewLines = values[PREVIEW_LINES_KEY]?.toIntOrNull()?.takeIf { it in PREVIEW_LINES_RANGE }
+                ?: defaults.previewLines,
+            showCorrespondentNames = values[SHOW_CORRESPONDENT_NAMES_KEY]?.toBooleanStrictOrNull()
+                ?: defaults.showCorrespondentNames,
+            backgroundAsUnreadIndicator = values[BACKGROUND_UNREAD_KEY]?.toBooleanStrictOrNull()
+                ?: defaults.backgroundAsUnreadIndicator,
         )
     }
 
@@ -139,6 +148,12 @@ internal class UtGeneralPreferences(private val path: Path) {
         const val DATE_FORMAT_KEY = "messageListDateTimeFormat"
         const val SENDER_ABOVE_SUBJECT_KEY = "messageListSenderAboveSubject"
         const val SHOW_STARS_KEY = "messageListStars"
+        const val PREVIEW_LINES_KEY = "messageListPreviewLines"
+        const val SHOW_CORRESPONDENT_NAMES_KEY = "messageListShowCorrespondentNames"
+        const val BACKGROUND_UNREAD_KEY = "messageListBackgroundAsUnreadIndicator"
+
+        // The shared screen offers 0 to 6 preview lines, as Thunderbird does.
+        val PREVIEW_LINES_RANGE = 0..6
 
         // The Ubuntu Touch keys of earlier versions, renamed to Thunderbird's own by [migrateLegacyKeys].
         val LEGACY_KEYS = mapOf(

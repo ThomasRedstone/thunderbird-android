@@ -18,6 +18,10 @@ internal data class MailSummary(
     val effectiveDate: Long? = null,
     /** Thunderbird's thread root for the message (its `threads` table); null or 0 when it is not threaded. */
     val threadRoot: Long? = null,
+    /** The cached preview text Thunderbird stored for the message; empty when it has none. */
+    val preview: String = "",
+    /** The bare address of the sender, shown instead of [sender] when correspondent names are off. */
+    val senderAddress: String = "",
 )
 internal data class MailContent(
     val summary: MailSummary,
@@ -206,6 +210,8 @@ internal class PersistentLiveMailRepository(
                 Flag.FLAGGED in flags,
                 message.messageDate,
                 message.threadRoot,
+                preview = message.preview.takeIf { it.isPreviewTextAvailable }?.previewText.orEmpty(),
+                senderAddress = message.fromAddresses.joinToString { it.address },
             )
         }
 

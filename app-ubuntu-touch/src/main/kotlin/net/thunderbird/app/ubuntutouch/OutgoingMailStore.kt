@@ -1,16 +1,20 @@
 package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.mail.Address
+import com.fsck.k9.mail.K9MailLib
 import com.fsck.k9.mail.internet.MessageIdGenerator
 import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeMessageHelper
 import com.fsck.k9.mail.internet.MimeMultipart
 import com.fsck.k9.mail.internet.TextBody
+import com.fsck.k9.message.IdentityHeaderWriter
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.Date
 import java.util.UUID
+import net.thunderbird.app.ubuntutouch.settings.UtAccountLegacySettings
+import net.thunderbird.app.ubuntutouch.settings.UtAccountSyncSettings
 import net.thunderbird.core.android.account.Identity
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.composer.response.AttachmentParts
@@ -19,6 +23,7 @@ import net.thunderbird.feature.mail.message.composer.response.MessageAttachment
 import net.thunderbird.feature.mail.message.composer.response.MessageHeaderBuilder
 import net.thunderbird.feature.mail.message.composer.response.fromAddress
 import net.thunderbird.feature.mail.message.composer.response.replyToAddresses
+import net.thunderbird.feature.mail.message.composer.ui.splitQuotedText
 
 internal enum class OutgoingState { DRAFT, QUEUED, SENDING, SENT, FAILED, UNCERTAIN }
 
@@ -49,12 +54,12 @@ internal data class OutgoingAttachment(val id: String, val name: String, val mim
 @Suppress("TooManyFunctions", "MagicNumber") // SQL projections/state transitions form one persistence contract.
 internal class OutgoingMailStore(private val database: MailDatabase) {
     fun create(account: AccountId, seed: ResponseSeed = ResponseSeed()): OutgoingMail {
-        validate(listOf(seed.to, seed.cc, seed.subject, seed.inReplyTo, seed.references), seed.body)
+        validate(listOf(seed.to, seed.cc, seed.bcc, seed.subject, seed.inReplyTo, seed.references), seed.body)
         val id = UUID.randomUUID().toString()
         database.execute(
-            """INSERT INTO outgoing(id,account,recipients,subject,body,message_id,state,cc,in_reply_to,thread_references)
-                VALUES(?,?,?,?,?,?,'DRAFT',?,?,?)""",
-            id, account.toString(), seed.to, seed.subject, seed.body, "<$id@mail.invalid>", seed.cc,
+            """INSERT INTO outgoing(id,account,recipients,subject,body,message_id,state,cc,bcc,in_reply_to,thread_references)
+                VALUES(?,?,?,?,?,?,'DRAFT',?,?,?,?)""",
+            id, account.toString(), seed.to, seed.subject, seed.body, "<$id@mail.invalid>", seed.cc, seed.bcc,
             seed.inReplyTo, seed.references,
         )
         return get(account, id)
@@ -184,8 +189,7 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
         val sentBody = if (forDrafts) {
             draft.body
         } else {
-            identity?.let { IdentitySignature.appendTo(draft.body, it) }
-                ?: draft.body
+            identity?.let { signed(account.id, draft.body, it) } ?: draft.body
         }
         val message = MimeMessage()
         MessageHeaderBuilder(MessageIdGenerator.getInstance()).apply {
@@ -200,7 +204,16 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
             references = draft.references.takeIf { it.isNotEmpty() }
         }.build(message)
         message.setHeader("MIME-Version", "1.0")
-        if (forDrafts) message.setFlag(net.thunderbird.core.common.mail.Flag.DRAFT, true)
+        if (forDrafts) {
+            message.setFlag(net.thunderbird.core.common.mail.Flag.DRAFT, true)
+            // Thunderbird's MessageBuilder adds this to drafts so the identity comes back when the draft is reopened.
+            identity?.let {
+                message.addHeader(
+                    K9MailLib.IDENTITY_HEADER,
+                    IdentityHeaderWriter.build(draft.body.length, it.name.orEmpty(), it.email.orEmpty()),
+                )
+            }
+        }
         if (files.isEmpty()) {
             message.setHeader("Content-Type", "text/plain; charset=utf-8")
             message.body = TextBody(sentBody)
@@ -210,6 +223,22 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
         }
         return message
     }
+
+    /** The body with the identity's signature placed as Thunderbird's `TextBodyBuilder` places it. */
+    private fun signed(account: AccountId, body: String, identity: Identity): String {
+        val quote = if (placement.signatureBeforeQuote(account)) {
+            splitQuotedText(body, UtQuoteResources.messageHeaderSeparator())
+        } else {
+            null
+        }
+        return if (quote == null || quote.reply.length == body.length) {
+            IdentitySignature.appendTo(body, identity)
+        } else {
+            IdentitySignature.insertBeforeQuote(body, identity, quote.reply.length)
+        }
+    }
+
+    private val placement by lazy { UtAccountLegacySettings(database, UtAccountSyncSettings(database)) }
 
     /** A row of the old outbox the shared engine's Outbox has yet to take over. */
     class HandOver(val id: String, val state: OutgoingState, val hasUncertainAttempt: Boolean, val mime: ByteArray) {

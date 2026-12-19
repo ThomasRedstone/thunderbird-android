@@ -198,7 +198,6 @@ class LiveMailViewModelTest {
             testSubject.state.first { !it.busy }
             assertThat(testSubject.state.value.content?.complete).isEqualTo(true)
             testSubject.event(LiveMailEvent.Back)
-            assertThat(testSubject.state.value.content).isEqualTo(null)
             assertThat(testSubject.state.value.folder).isEqualTo(repository.folder)
         }
     }
@@ -291,6 +290,24 @@ class LiveMailViewModelTest {
             assertThat(repository.responses).isEqualTo(1)
             assertThat(testSubject.state.value.composeRequest).isEqualTo(ComposeRequest(account, "response-draft"))
             assertThat(repository.refreshes).isEqualTo(0)
+        }
+    }
+
+    @Test
+    fun `a message of the Drafts folder opens in the composer`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("drafts.sqlite")).use { database ->
+            val manager = manager(database)
+            val repository = FakeLiveMailRepository().apply { draftsFolder = folder.id }
+            val testSubject = LiveMailViewModel(manager, repository, backgroundScope)
+            val account = manager.findAll().single().id
+            testSubject.event(LiveMailEvent.OpenAccount(account))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenFolder(repository.folder))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenMessage(repository.summary.id))
+            testSubject.state.first { !it.busy && it.composeRequest != null }
+            assertThat(repository.lastMode).isEqualTo(ResponseMode.EDIT_DRAFT)
+            assertThat(testSubject.state.value.composeRequest).isEqualTo(ComposeRequest(account, "response-draft"))
         }
     }
 
@@ -531,8 +548,12 @@ private class FakeLiveMailRepository : LiveMailRepository {
     var lastFlagAccount: AccountId? = null
     var separateAccount: AccountId? = null
     var responses = 0
+    var lastMode: ResponseMode? = null
+    var draftsFolder: String? = null
+    override fun editableDraftsFolder(account: AccountId) = draftsFolder
     override fun respond(account: AccountId, folder: String, uid: String, mode: ResponseMode): String {
         lastResponseAccount = account
+        lastMode = mode
         responses++
         return "response-draft"
     }

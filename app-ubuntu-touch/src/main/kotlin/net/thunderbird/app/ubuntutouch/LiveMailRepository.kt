@@ -53,6 +53,12 @@ internal interface LiveMailRepository {
     fun respond(account: AccountId, folder: String, uid: String, mode: ResponseMode): String {
         error("Responses are unavailable")
     }
+
+    /** The Drafts folder whose messages open in the composer (shared engine only), or null. */
+    fun editableDraftsFolder(account: AccountId): String? = null
+
+    /** Whether the stored message is whole, so an edit of it needs no download first. */
+    fun isDownloaded(account: AccountId, folder: String, uid: String): Boolean = true
     fun changeFlag(account: AccountId, folder: String, uid: String, flag: Flag, value: Boolean) {
         error("Message actions are unavailable")
     }
@@ -159,9 +165,20 @@ internal class PersistentLiveMailRepository(
     override fun source(account: AccountId, folder: String, uid: String, offset: Long): MailSourcePage =
         storedMessageSource(stores, account, folder, uid, offset)
 
-    override fun respond(account: AccountId, folder: String, uid: String, mode: ResponseMode): String =
-        ResponseDraftFactory(database, stores, attachmentRoot?.let { CachedAttachmentStore(stores, it) })
-            .create(account, folder, uid, mode)
+    override fun respond(account: AccountId, folder: String, uid: String, mode: ResponseMode): String {
+        val factory = ResponseDraftFactory(database, stores, attachmentRoot?.let { CachedAttachmentStore(stores, it) })
+        if (mode != ResponseMode.EDIT_DRAFT) return factory.create(account, folder, uid, mode)
+        val mirror = ComposerDraftMirror(database, checkNotNull(shared) { "Drafts are edited on the shared engine" })
+        val (draft, messageId) = factory.openDraft(account, folder, uid) { mirror.outgoingFor(account, it) }
+        mirror.link(account, draft, messageId)
+        return draft
+    }
+
+    override fun editableDraftsFolder(account: AccountId): String? =
+        shared?.let { folderWithRole(account, FolderRole.DRAFTS)?.id }
+
+    override fun isDownloaded(account: AccountId, folder: String, uid: String): Boolean =
+        stores.withStoredMessage(account, folder, uid) { isStoredMessageComplete(it) }
 
     override fun changeFlag(account: AccountId, folder: String, uid: String, flag: Flag, value: Boolean) {
         val engine = engine(account) ?: return actions.enqueue(account, folder, uid, flag, value)

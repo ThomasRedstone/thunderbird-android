@@ -39,6 +39,7 @@ import net.thunderbird.feature.mail.message.composer.response.UserInputEmailAddr
 import net.thunderbird.feature.mail.message.composer.ui.AttachmentStrip
 import net.thunderbird.feature.mail.message.composer.ui.CcBccExpander
 import net.thunderbird.feature.mail.message.composer.ui.ComposeAttachmentItem
+import net.thunderbird.feature.mail.message.composer.ui.EmptySubjectNotice
 import net.thunderbird.feature.mail.message.composer.ui.IdentityPicker
 import net.thunderbird.feature.mail.message.composer.ui.QuotedTextToggle
 import net.thunderbird.feature.mail.message.composer.ui.RecipientField
@@ -116,6 +117,7 @@ private fun ComposerEditor(
     attach: (@Composable () -> Unit)?,
 ) {
     ComposerFields(state, onEvent)
+    if (state.emptySubjectNotified) EmptySubjectNotice()
     AttachmentList(state, onEvent, removable = true)
     attach?.invoke()
     TextBodyLarge(if (state.dirty) "Unsaved changes · Saving automatically…" else "Draft saved locally")

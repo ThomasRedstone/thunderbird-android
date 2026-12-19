@@ -41,6 +41,8 @@ internal data class ComposerState(
     val signature: String? = null,
     val ccBcc: CcBccVisibility = CcBccVisibility(),
     val quoteMode: QuotedTextMode = QuotedTextMode.NONE,
+    /** Thunderbird's alreadyNotifiedUserOfEmptySubject: the next Queue with an empty subject goes through. */
+    val emptySubjectNotified: Boolean = false,
 ) {
     override fun toString(): String = "ComposerState(redacted)"
 }

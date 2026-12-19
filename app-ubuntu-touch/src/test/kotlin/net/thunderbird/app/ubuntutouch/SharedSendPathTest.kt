@@ -24,6 +24,7 @@ import net.thunderbird.components.core.logging.DefaultLogger
 import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
 import net.thunderbird.components.core.logging.LogSink
+import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.FeatureFlagResult
@@ -281,6 +282,76 @@ class SharedSendPathTest {
         outbox.queue(account, draft.id, null)
         assertThat(localDrafts()).isEqualTo(1)
         assertThat(remoteDrafts()).isEqualTo(listOf("Bare"))
+    }
+
+    @Test
+    fun `two offline saves leave one draft on the server once the phone is back online`() {
+        withOracleStore {
+            it.getFolder("Drafts").takeUnless { f -> f.exists() }?.create(jakarta.mail.Folder.HOLDS_MESSAGES)
+        }
+        val (shared, outbox) = ready()
+        MailFolderRoleStore(database, stores).seed(account, MailFolderRole.DRAFTS, "Drafts")
+        val draft = drafts.create(account.id, ResponseSeed(to = RECIPIENT, subject = "Plan", body = "First"))
+
+        offline = true
+        assertThat(outbox.saveDraftCopy(account, draft.id, null)).isEqualTo(true)
+        drafts.save(account.id, draft.id, RECIPIENT, "Plan", "Second")
+        assertThat(outbox.saveDraftCopy(account, draft.id, null)).isEqualTo(true)
+        assertThat(localDrafts()).isEqualTo(1)
+        offline = false
+        shared.begin(account.id).use { it.flush() }
+
+        assertThat(remoteDrafts()).isEqualTo(listOf("Plan"))
+        assertThat(localDrafts()).isEqualTo(1)
+        assertThat(shared.pendingCount(account.id)).isEqualTo(0)
+    }
+
+    @Test
+    fun `a draft only the Drafts folder holds reopens whole and a save replaces it`() {
+        withOracleStore {
+            it.getFolder("Drafts").takeUnless { f -> f.exists() }?.create(jakarta.mail.Folder.HOLDS_MESSAGES)
+        }
+        val (shared, outbox) = ready()
+        MailFolderRoleStore(database, stores).seed(account, MailFolderRole.DRAFTS, "Drafts")
+        val identityStore = UtIdentityStore(database)
+        val alternate = StoredIdentity("alt", Identity(name = "Alt Name", email = "alt@example.invalid"))
+        identityStore.save(account, identityStore.list(account) + alternate)
+        val draft = drafts.create(
+            account.id,
+            ResponseSeed(
+                to = RECIPIENT,
+                cc = "copy@example.invalid",
+                bcc = "blind@example.invalid",
+                subject = "Plan",
+                body = "First",
+            ),
+        )
+        assertThat(outbox.saveDraftCopy(account, draft.id, alternate.identity)).isEqualTo(true)
+        // As if another client had saved it: no edit buffer and no link here.
+        drafts.delete(account.id, draft.id)
+        database.execute("DELETE FROM draft_mirror")
+        val folderId = checkNotNull(stores.get(account.id).getFolderId("Drafts"))
+        val uid = stores.get(account.id).getMessageServerIds(folderId).single()
+
+        val factory = ResponseDraftFactory(database, stores)
+        val (reopened, messageId) = factory.openDraft(account.id, "Drafts", uid) { null }
+
+        val buffer = drafts.get(account.id, reopened)
+        assertThat(buffer.recipients).isEqualTo(RECIPIENT)
+        assertThat(buffer.cc).isEqualTo("copy@example.invalid")
+        assertThat(buffer.bcc).isEqualTo("blind@example.invalid")
+        assertThat(buffer.subject).isEqualTo("Plan")
+        assertThat(buffer.body).isEqualTo("First")
+        assertThat(identityStore.forDraft(account, reopened).id).isEqualTo("alt")
+        // Opening it again finds the buffer instead of making a second one.
+        assertThat(factory.openDraft(account.id, "Drafts", uid) { reopened }.first).isEqualTo(reopened)
+
+        ComposerDraftMirror(database, shared).link(account.id, reopened, messageId)
+        drafts.save(account.id, reopened, RECIPIENT, "Plan", "Edited")
+        assertThat(outbox.saveDraftCopy(account, reopened, alternate.identity)).isEqualTo(true)
+
+        assertThat(localDrafts()).isEqualTo(1)
+        assertThat(remoteDrafts()).isEqualTo(listOf("Plan"))
     }
 
     @Test

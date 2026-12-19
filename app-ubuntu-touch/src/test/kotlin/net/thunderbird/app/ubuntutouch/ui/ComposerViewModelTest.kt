@@ -21,9 +21,12 @@ import net.thunderbird.app.ubuntutouch.AccountPasswords
 import net.thunderbird.app.ubuntutouch.AccountSettingsStorage
 import net.thunderbird.app.ubuntutouch.ComposeField
 import net.thunderbird.app.ubuntutouch.ComposerEvent
+import net.thunderbird.app.ubuntutouch.ComposerOutbox
 import net.thunderbird.app.ubuntutouch.FakeCredentialStore
 import net.thunderbird.app.ubuntutouch.MailDatabase
+import net.thunderbird.app.ubuntutouch.MailOperation
 import net.thunderbird.app.ubuntutouch.MaliitTextEdit
+import net.thunderbird.app.ubuntutouch.OutgoingMail
 import net.thunderbird.app.ubuntutouch.OutgoingMailSender
 import net.thunderbird.app.ubuntutouch.OutgoingMailStore
 import net.thunderbird.app.ubuntutouch.OutgoingState
@@ -40,10 +43,12 @@ import net.thunderbird.app.ubuntutouch.UtMailAccount
 import net.thunderbird.app.ubuntutouch.plainTextBody
 import net.thunderbird.app.ubuntutouch.silentEngineLogger
 import net.thunderbird.core.android.account.Identity
+import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import net.thunderbird.core.android.account.Identity as AccountIdentity
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ComposerViewModelTest {
@@ -336,6 +341,85 @@ class ComposerViewModelTest {
             assertThat(testSubject.state.value.sentTarget).isEqualTo(null)
             assertThat(testSubject.state.value.sentCopy?.folder).isEqualTo("Sent")
         }
+    }
+
+    @Test
+    fun `an empty subject is warned about once and the next queue goes through`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            val manager = manager(database)
+            val store = OutgoingMailStore(database)
+            val outbox = QueueingOutbox(store)
+            val testSubject = ComposerViewModel(
+                manager,
+                store,
+                OutgoingMailSender(store) { _, _ -> },
+                backgroundScope,
+                outbox = outbox,
+            )
+            testSubject.event(ComposerEvent.Account(manager.findAll().single().id))
+            testSubject.state.first { !it.busy }
+            testSubject.event(ComposerEvent.New)
+            testSubject.state.first { !it.busy }
+            testSubject.event(ComposerEvent.Change(ComposeField.TO, TextFieldValue("to@example.invalid")))
+
+            testSubject.event(ComposerEvent.Queue)
+            assertThat(testSubject.state.value.emptySubjectNotified).isTrue()
+            assertThat(outbox.queued).isEqualTo(0)
+
+            testSubject.event(ComposerEvent.Queue)
+            testSubject.state.first { it.selected?.state == OutgoingState.QUEUED }
+            assertThat(outbox.queued).isEqualTo(1)
+        }
+    }
+
+    @Test
+    fun `a message with a subject is queued without a warning`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            val manager = manager(database)
+            val store = OutgoingMailStore(database)
+            val outbox = QueueingOutbox(store)
+            val testSubject = ComposerViewModel(
+                manager,
+                store,
+                OutgoingMailSender(store) { _, _ -> },
+                backgroundScope,
+                outbox = outbox,
+            )
+            testSubject.event(ComposerEvent.Account(manager.findAll().single().id))
+            testSubject.state.first { !it.busy }
+            testSubject.event(ComposerEvent.New)
+            testSubject.state.first { !it.busy }
+            testSubject.event(ComposerEvent.Change(ComposeField.TO, TextFieldValue("to@example.invalid")))
+            testSubject.event(ComposerEvent.Change(ComposeField.SUBJECT, TextFieldValue("Hi")))
+            testSubject.event(ComposerEvent.Queue)
+            testSubject.state.first { it.selected?.state == OutgoingState.QUEUED }
+            assertThat(testSubject.state.value.emptySubjectNotified).isFalse()
+            assertThat(outbox.queued).isEqualTo(1)
+        }
+    }
+
+    /** An Outbox that only counts: queueing freezes the draft in the old store, which is all these tests read. */
+    private class QueueingOutbox(private val store: OutgoingMailStore) : ComposerOutbox {
+        var queued = 0
+
+        override fun queue(account: UtMailAccount, draft: String, identity: AccountIdentity?): OutgoingMail {
+            queued++
+            return store.queue(account, draft, identity)
+        }
+
+        override fun list(account: AccountId): List<OutgoingMail> = emptyList()
+
+        override fun find(account: AccountId, id: String): OutgoingMail? = null
+
+        override fun owns(id: String) = false
+
+        override fun send(
+            account: AccountId,
+            id: String,
+            operation: MailOperation,
+            retry: Boolean,
+            acknowledge: Boolean,
+        ): String? = null
     }
 
     private fun manager(database: MailDatabase): UtAccountManager {

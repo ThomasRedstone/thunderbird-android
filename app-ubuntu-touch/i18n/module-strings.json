@@ -292,6 +292,14 @@
     }
   },
   "feature/mail/message/composer/ui": {
+    "composer_empty_subject": {
+      "module": "legacy/ui/legacy",
+      "name": "empty_subject"
+    },
+    "composer_from": {
+      "module": "legacy/ui/legacy",
+      "name": "recipient_from"
+    },
     "composer_remove": {
       "module": "legacy/ui/legacy",
       "name": "manage_identities_remove_action"

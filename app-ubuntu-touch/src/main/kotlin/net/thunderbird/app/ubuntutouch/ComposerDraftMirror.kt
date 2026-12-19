@@ -31,6 +31,23 @@ internal class ComposerDraftMirror(private val database: MailDatabase, private v
         return true
     }
 
+    /** The edit buffer already standing for the stored Drafts message [messageId], if one is. */
+    fun outgoingFor(account: AccountId, messageId: Long): String? = database.query(
+        "SELECT outgoing FROM draft_mirror WHERE account=? AND message_id=?",
+        account.toString(),
+        messageId,
+    ) { getText(0) }.firstOrNull()
+
+    /** Records that [outgoing] is the edit buffer of the stored Drafts message [messageId]: saving replaces it. */
+    fun link(account: AccountId, outgoing: String, messageId: Long) {
+        database.execute(
+            "INSERT OR REPLACE INTO draft_mirror(account,outgoing,message_id) VALUES(?,?,?)",
+            account.toString(),
+            outgoing,
+            messageId,
+        )
+    }
+
     /** Removes the Drafts copy of [outgoing], if one was saved. */
     fun discard(account: AccountId, outgoing: String) {
         val saved = messageId(account, outgoing) ?: return

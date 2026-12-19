@@ -7,6 +7,7 @@ import assertk.assertions.isTrue
 import com.fsck.k9.mail.Address
 import com.fsck.k9.mail.internet.BinaryTempFileBody
 import com.fsck.k9.mail.internet.MimeMessage
+import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.android.account.QuoteStyle
 import org.junit.Rule
 import org.junit.Test
@@ -195,6 +196,33 @@ class ResponseDraftFactoryTest {
             silentEngineLogger,
         )
         assertThat(plainTextBody(source)).isEqualTo("First\nSecond")
+    }
+
+    @Test
+    fun `a stored draft seeds the buffer with its recipients, threading and body`() = withFactory { testSubject ->
+        val seed = testSubject.draftSeed(message(), "Line one\r\nLine two")
+        assertThat(seed.to).isEqualTo("self@example.invalid, other@example.invalid, REPLY@example.invalid")
+        assertThat(seed.cc).isEqualTo("alias@example.invalid, copy@example.invalid, OTHER@example.invalid")
+        assertThat(seed.bcc).isEqualTo("blind@example.invalid")
+        assertThat(seed.subject).isEqualTo("Fixture")
+        assertThat(seed.body).isEqualTo("Line one\nLine two")
+        assertThat(seed.references).isEqualTo("<root@example.invalid>")
+    }
+
+    @Test
+    fun `the draft header picks the identity by address, then by name`() = withFactory { testSubject ->
+        val first = StoredIdentity("1", Identity(name = "First", email = "me@example.invalid"))
+        val second = StoredIdentity("2", Identity(name = "Second", email = "ME@example.invalid"))
+        fun draft(header: String?) = MimeMessage.parseMimeMessage(
+            ((header?.let { "X-K9mail-Identity: $it\r\n" } ?: "") + "Subject: S\r\n\r\nB").byteInputStream(),
+            true,
+            silentEngineLogger,
+        )
+        val both = listOf(first, second)
+        assertThat(testSubject.draftIdentity(draft("!l=1&n=Second&e=me%40example.invalid"), both)).isEqualTo(second)
+        assertThat(testSubject.draftIdentity(draft("!l=1&n=Other&e=me%40example.invalid"), both)).isEqualTo(first)
+        assertThat(testSubject.draftIdentity(draft("!l=1&e=nobody%40example.invalid"), both)).isEqualTo(null)
+        assertThat(testSubject.draftIdentity(draft(null), both)).isEqualTo(null)
     }
 
     private fun withFactory(block: (ResponseDraftFactory) -> Unit) {

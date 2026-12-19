@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Reused from Thunderbird; translations come from i18n/module-strings.json in app-ubuntu-touch. -->
+    <string name="composer_from">From</string>
+    <string name="composer_empty_subject">Subject is empty, click again to send anyway</string>
     <string name="composer_remove">Remove</string>
     <string name="composer_identity_name">Your name</string>
     <string name="composer_identity_email">Email address</string>

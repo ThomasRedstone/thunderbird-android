@@ -47,6 +47,21 @@ internal class UtAccountLegacySettings(
         return withStored.copy(automaticCheckIntervalMinutes = sync.intervalMinutes(base.id))
     }
 
+    /**
+     * Where the signature goes in a reply: before the quote only when the account says so and the reply is above the
+     * quote (Thunderbird's reply-after-quote applies to the prefix style only). Blocking; IO callers only.
+     */
+    fun signatureBeforeQuote(id: AccountId): Boolean {
+        val stored = database.query(
+            "SELECT key,value FROM account_legacy_settings WHERE account=?",
+            id.toString(),
+        ) { getText(0) to getText(1) }.toMap()
+        val before = stored["signatureBeforeQuotedText"] == "true"
+        val afterQuote =
+            stored["replyAfterQuote"] == "true" && stored["quoteStyle"].let { it == null || it == "PREFIX" }
+        return before && !afterQuote
+    }
+
     /** Stores the settings that differ between [before] and [after]. Blocking; IO callers only. */
     fun save(id: AccountId, before: LegacyAccount, after: LegacyAccount) {
         database.transaction {
@@ -131,6 +146,9 @@ internal class UtAccountLegacySettings(
                 it.isDefaultQuotedTextShown
             }, { a, v -> a.copy(isDefaultQuotedTextShown = v) }),
             bool("replyAfterQuote", { it.isReplyAfterQuote }, { a, v -> a.copy(isReplyAfterQuote = v) }),
+            bool("signatureBeforeQuotedText", {
+                it.isSignatureBeforeQuotedText
+            }, { a, v -> a.copy(isSignatureBeforeQuotedText = v) }),
             bool("stripSignature", { it.isStripSignature }, { a, v -> a.copy(isStripSignature = v) }),
             Field("quotePrefix", { it.quotePrefix.orEmpty() }, { a, v -> a.copy(quotePrefix = v) }),
             bool("uploadSentMessages", { it.isUploadSentMessages }, { a, v -> a.copy(isUploadSentMessages = v) }),

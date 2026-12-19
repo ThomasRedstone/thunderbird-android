@@ -91,6 +91,8 @@ internal data class LiveMailState(
     /** The open account's Archive and Trash folders, when it has them; bulk archive and delete file there. */
     val archiveFolder: String? = null,
     val trashFolder: String? = null,
+    /** The open account's Drafts folder when its messages open in the composer; null when they open in the reader. */
+    val draftsFolder: String? = null,
     /** The open account's Spam folder, when it has one; reporting spam files there. */
     val spamFolder: String? = null,
     /** The thread root whose messages the list shows instead of the folder's conversations; null shows the folder. */
@@ -232,7 +234,7 @@ internal class LiveMailViewModel(
 
             is LiveMailEvent.OpenMessage -> {
                 require(!current.searchAllFolders && current.messages.any { it.id == event.uid })
-                load(current, uid = event.uid)
+                openMessage(current, event.uid)
             }
 
             LiveMailEvent.Refresh -> load(current, network = true)
@@ -242,6 +244,15 @@ internal class LiveMailViewModel(
             LiveMailEvent.Back -> back(current)
 
             else -> Unit
+        }
+    }
+
+    /** Like Thunderbird, a message of the Drafts folder opens in the composer (EDIT_DRAFT), others in the reader. */
+    private fun openMessage(current: LiveMailState, uid: String) {
+        if (current.draftsFolder != null && current.folder?.id == current.draftsFolder) {
+            load(current, uid = uid, download = true, action = LiveMailEvent.Respond(ResponseMode.EDIT_DRAFT))
+        } else {
+            load(current, uid = uid)
         }
     }
 
@@ -556,7 +567,9 @@ internal class LiveMailViewModel(
                 )
             }
         }
-        if (download && uid != null) {
+        val wholeDraft = action == LiveMailEvent.Respond(ResponseMode.EDIT_DRAFT) && uid != null &&
+            repository.isDownloaded(account, checkNotNull(initial.folder).id, checkNotNull(uid))
+        if (download && uid != null && !wholeDraft) {
             repository.download(account, checkNotNull(initial.folder).id, uid, checkNotNull(operation))
         }
         operation?.ensureActive()
@@ -668,6 +681,7 @@ internal class LiveMailViewModel(
             moveBlocked = folders.filterNot { repository.canAcceptMoves(account, it.id) }.map { it.id }.toSet(),
             archiveFolder = repository.refileTarget(account, RefileKind.ARCHIVE),
             trashFolder = repository.refileTarget(account, RefileKind.DELETE),
+            draftsFolder = repository.editableDraftsFolder(account),
             spamFolder = repository.refileTarget(account, RefileKind.SPAM),
             pendingActions = if (initial.searchScope.spansAccounts) {
                 manager.findAll().sumOf { repository.pendingFlags(it.id) }

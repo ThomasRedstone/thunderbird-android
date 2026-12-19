@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,12 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.util.UUID
-import net.thunderbird.app.ubuntutouch.MaliitKeyboard
-import net.thunderbird.app.ubuntutouch.MaliitTextEdit
 import net.thunderbird.app.ubuntutouch.StoredIdentity
 import net.thunderbird.app.ubuntutouch.UtIdentityStore
 import net.thunderbird.app.ubuntutouch.UtMailAccount
-import net.thunderbird.app.ubuntutouch.applyMaliitEdit
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_action_back
 import net.thunderbird.app.ubuntutouch.resources.ut_action_cancel
@@ -37,7 +32,6 @@ import net.thunderbird.feature.mail.message.composer.response.IdentityInputError
 import net.thunderbird.feature.mail.message.composer.response.IdentityList
 import net.thunderbird.feature.mail.message.composer.ui.IdentityEditForm
 import net.thunderbird.feature.mail.message.composer.ui.IdentityForm
-import net.thunderbird.feature.mail.message.composer.ui.IdentityFormField
 import net.thunderbird.feature.mail.message.composer.ui.IdentityListContent
 import org.jetbrains.compose.resources.stringResource
 
@@ -56,7 +50,6 @@ internal class IdentitySettingsModel(private val store: UtIdentityStore, private
         private set
     var error: IdentityInputError? by mutableStateOf(null)
         private set
-    var focused: IdentityFormField? by mutableStateOf(null)
 
     fun edit(index: Int) {
         val stored = identities.getOrNull(index) ?: return
@@ -74,17 +67,6 @@ internal class IdentitySettingsModel(private val store: UtIdentityStore, private
     fun change(next: IdentityForm) {
         form = next
         error = null
-    }
-
-    fun keyboard(edit: MaliitTextEdit) {
-        val field = focused ?: return
-        val input = if (edit == MaliitTextEdit.Enter && field == IdentityFormField.SIGNATURE) {
-            MaliitTextEdit.Commit("\n")
-        } else {
-            edit
-        }
-        if (input == MaliitTextEdit.Enter) return
-        change(form.with(field, applyMaliitEdit(form[field], input)))
     }
 
     /** Saves the open editor, or keeps it open with [error] set when Thunderbird would refuse the values. */
@@ -127,15 +109,10 @@ internal class IdentitySettingsModel(private val store: UtIdentityStore, private
 internal fun IdentitySettingsScreen(
     store: UtIdentityStore,
     account: UtMailAccount,
-    keyboard: MaliitKeyboard?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val model = remember(account.id) { IdentitySettingsModel(store, account) }
-    DisposableEffect(keyboard) { onDispose { keyboard?.focus(false) } }
-    LaunchedEffect(keyboard) {
-        keyboard?.events?.collect { edit -> if (keyboard.focused) model.keyboard(edit) }
-    }
     Column(
         modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -167,24 +144,11 @@ internal fun IdentitySettingsScreen(
             IdentityEditForm(
                 model.form,
                 model::change,
-                onFocus = { field, hasFocus ->
-                    if (hasFocus) {
-                        model.focused = field
-                    } else if (model.focused == field) {
-                        model.focused = null
-                    }
-                    keyboard?.focus(hasFocus)
-                },
+                onFocus = { _, _ -> },
                 error = model.error,
             )
-            ButtonText(stringResource(Res.string.ut_identity_save), {
-                keyboard?.focus(false)
-                model.save()
-            })
-            ButtonText(stringResource(Res.string.ut_action_cancel), {
-                keyboard?.focus(false)
-                model.cancel()
-            })
+            ButtonText(stringResource(Res.string.ut_identity_save), { model.save() })
+            ButtonText(stringResource(Res.string.ut_action_cancel), { model.cancel() })
         }
     }
 }

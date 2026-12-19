@@ -24,7 +24,6 @@ import net.thunderbird.app.ubuntutouch.MailDatabase
 import net.thunderbird.app.ubuntutouch.MailFolder
 import net.thunderbird.app.ubuntutouch.MailOperation
 import net.thunderbird.app.ubuntutouch.MailSummary
-import net.thunderbird.app.ubuntutouch.MaliitTextEdit
 import net.thunderbird.app.ubuntutouch.ServerMailQuery
 import net.thunderbird.app.ubuntutouch.ServerMailResults
 import net.thunderbird.app.ubuntutouch.ServerSearchOperations
@@ -105,7 +104,7 @@ class ServerSearchViewModelTest {
         testSubject.event(ServerSearchEvent.Search)
         assertThat(operations.searches).isEqualTo(0)
         testSubject.event(ServerSearchEvent.Text(TextFieldValue("Needle")))
-        testSubject.event(ServerSearchEvent.Keyboard(MaliitTextEdit.Enter))
+        testSubject.event(ServerSearchEvent.Search)
         assertThat(idle(testSubject).results != null).isTrue()
         assertThat(testSubject.state.value.input.text).isEqualTo("Needle")
         testSubject.event(ServerSearchEvent.FullText)

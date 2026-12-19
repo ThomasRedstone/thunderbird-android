@@ -13,16 +13,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -38,7 +35,6 @@ import net.thunderbird.app.ubuntutouch.MailReaderHost
 import net.thunderbird.app.ubuntutouch.MailSelectionAction
 import net.thunderbird.app.ubuntutouch.MailSelectionControls
 import net.thunderbird.app.ubuntutouch.MailSummary
-import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.RefileKind
 import net.thunderbird.app.ubuntutouch.canonicalMessageList
 import net.thunderbird.app.ubuntutouch.readerSender
@@ -82,7 +78,6 @@ import org.jetbrains.compose.resources.stringResource
 @Suppress("LongMethod") // Routes the mailbox, folder, reader and source views within one screen.
 internal fun LiveMailScreen(
     state: LiveMailState,
-    keyboard: MaliitKeyboard? = null,
     openNavigation: (() -> Unit)? = null,
     onCompose: (() -> Unit)? = null,
     banner: @Composable () -> Unit = {},
@@ -95,10 +90,7 @@ internal fun LiveMailScreen(
     readerSettings: UtMessageListSettings = UtMessageListSettings(),
     onEvent: (LiveMailEvent) -> Unit,
 ) {
-    val height = keyboard?.height?.collectAsState()?.value ?: 0
-    val windowHeight = LocalWindowInfo.current.containerSize.height.coerceAtLeast(0)
-    val inset = with(LocalDensity.current) { height.coerceIn(0, windowHeight).toDp() }
-    Column(Modifier.fillMaxSize().padding(bottom = inset)) {
+    Column(Modifier.fillMaxSize()) {
         MailTopAppBar(state, openNavigation, onCompose, onEvent)
         banner()
         Column(
@@ -124,7 +116,6 @@ internal fun LiveMailScreen(
                     MailMessageList(
                         state,
                         onEvent,
-                        keyboard,
                         messageListRenderer,
                         canonicalState,
                         onCanonicalEvent,
@@ -340,13 +331,13 @@ internal fun MailboxControls(state: LiveMailState, onEvent: (LiveMailEvent) -> U
 private fun MailMessageList(
     state: LiveMailState,
     onEvent: (LiveMailEvent) -> Unit,
-    keyboard: MaliitKeyboard?,
     messageListRenderer: MessageListContract.MessageListScreenRenderer?,
     canonicalState: MessageListState?,
     onCanonicalEvent: ((MessageListEvent) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    var editing by rememberMaliitEditor("${state.account}/${state.folder?.id}", state.query, keyboard) {}
+    var editing by remember("${state.account}/${state.folder?.id}") { mutableStateOf(TextFieldValue(state.query)) }
+    val focusManager = LocalFocusManager.current
     val canonicalListShown = messageListRenderer != null && state.canonicalMessageList() != null
     Column(modifier) {
         TextTitleLarge(
@@ -365,18 +356,17 @@ private fun MailMessageList(
             value = editing,
             onValueChange = { editing = it.copy(text = it.text.take(MAX_SEARCH_LENGTH)) },
             label = stringResource(Res.string.ut_action_search),
-            modifier = Modifier.fillMaxWidth().testTag("mail-search-field")
-                .onFocusChanged { keyboard?.focus(it.isFocused) },
+            modifier = Modifier.fillMaxWidth().testTag("mail-search-field"),
             isEnabled = !state.busy,
         )
         Row {
             ButtonText(stringResource(Res.string.ut_action_search), {
-                keyboard?.focus(false)
+                focusManager.clearFocus()
                 onEvent(LiveMailEvent.Search(editing.text))
             }, Modifier.testTag("mail-search-submit"), enabled = !state.busy)
             ButtonText("Clear search", {
                 editing = TextFieldValue("")
-                keyboard?.focus(false)
+                focusManager.clearFocus()
                 onEvent(LiveMailEvent.Search(""))
             }, enabled = !state.busy)
         }

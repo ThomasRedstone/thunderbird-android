@@ -1,5 +1,6 @@
 package net.thunderbird.app.ubuntutouch.ui
 
+import androidx.compose.ui.text.input.TextFieldValue
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
@@ -13,7 +14,6 @@ import net.thunderbird.app.ubuntutouch.AccountPasswords
 import net.thunderbird.app.ubuntutouch.AccountSettingsStorage
 import net.thunderbird.app.ubuntutouch.FakeCredentialStore
 import net.thunderbird.app.ubuntutouch.MailDatabase
-import net.thunderbird.app.ubuntutouch.MaliitTextEdit
 import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.UtIdentityStore
 import net.thunderbird.app.ubuntutouch.UtMailAccount
@@ -30,18 +30,14 @@ class IdentitySettingsModelTest {
     @Test
     fun `a new identity is typed through the keyboard validated and saved`() = withModel { model, store, account ->
         model.add()
-        model.focused = IdentityFormField.EMAIL
-        model.keyboard(MaliitTextEdit.Commit("not an address"))
+        model.type(IdentityFormField.EMAIL, "not an address")
         assertThat(model.save()).isFalse()
         assertThat(model.error).isEqualTo(IdentityInputError.INVALID_EMAIL)
         assertThat(store.list(account).size).isEqualTo(1)
 
-        model.change(model.form.with(IdentityFormField.EMAIL, androidx.compose.ui.text.input.TextFieldValue("")))
-        model.keyboard(MaliitTextEdit.Commit("work@example.invalid"))
-        model.focused = IdentityFormField.SIGNATURE
-        model.keyboard(MaliitTextEdit.Commit("Line one"))
-        model.keyboard(MaliitTextEdit.Enter)
-        model.keyboard(MaliitTextEdit.Commit("Line two"))
+        model.change(model.form.with(IdentityFormField.EMAIL, TextFieldValue("")))
+        model.type(IdentityFormField.EMAIL, "work@example.invalid")
+        model.type(IdentityFormField.SIGNATURE, "Line one\nLine two")
         assertThat(model.save()).isTrue()
 
         val saved = store.list(account)
@@ -58,8 +54,7 @@ class IdentitySettingsModelTest {
             account,
         ->
         model.add()
-        model.focused = IdentityFormField.EMAIL
-        model.keyboard(MaliitTextEdit.Commit("second@example.invalid"))
+        model.type(IdentityFormField.EMAIL, "second@example.invalid")
         model.save()
         val secondId = model.identities[1].id
 
@@ -71,6 +66,9 @@ class IdentitySettingsModelTest {
         model.remove(0)
         assertThat(store.list(account).size).isEqualTo(1)
     }
+
+    private fun IdentitySettingsModel.type(field: IdentityFormField, text: String) =
+        change(form.with(field, TextFieldValue(form[field].text + text)))
 
     private fun withModel(block: (IdentitySettingsModel, UtIdentityStore, UtMailAccount) -> Unit) {
         val account = UtMailAccount(

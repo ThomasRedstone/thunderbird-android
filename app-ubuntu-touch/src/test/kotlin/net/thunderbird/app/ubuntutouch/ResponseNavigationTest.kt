@@ -43,7 +43,6 @@ class ResponseNavigationTest : ComposeUiTestHarness() {
                 val lifecycle = remember { MailWindowLifecycle(scope) }
                 ThunderbirdBoltTheme {
                     MailApplicationScreen(
-                        null,
                         createMailbox = { LiveMailViewModel(manager, repository) },
                         createComposer = {
                             ComposerViewModel(

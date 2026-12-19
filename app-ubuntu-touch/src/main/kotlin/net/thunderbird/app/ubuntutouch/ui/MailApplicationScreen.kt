@@ -35,7 +35,6 @@ import net.thunderbird.app.ubuntutouch.DefaultMessageListOptions
 import net.thunderbird.app.ubuntutouch.ImportedFile
 import net.thunderbird.app.ubuntutouch.MailNavigationDrawer
 import net.thunderbird.app.ubuntutouch.MailWindowLifecycle
-import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.MessageSaveControls
 import net.thunderbird.app.ubuntutouch.MessageSaveRuntime
 import net.thunderbird.app.ubuntutouch.eventHandlerFor
@@ -53,7 +52,6 @@ private enum class MailDestination { ONBOARDING, SETUP, MAILBOX, COMPOSE, SETTIN
 @Composable
 @Suppress("LongMethod", "CyclomaticComplexMethod") // Routes the app destinations.
 internal fun MailApplicationScreen(
-    keyboard: MaliitKeyboard?,
     createMailbox: () -> LiveMailViewModel,
     createComposer: () -> ComposerViewModel,
     lifecycle: MailWindowLifecycle,
@@ -124,7 +122,7 @@ internal fun MailApplicationScreen(
                 }
                 val attach = importRuntime?.let { rememberImportAttach(it, composer::event) }
                 val state by composer.state.collectAsState()
-                ComposerDestination(state, composer::event, keyboard, attach) { destination = it }
+                ComposerDestination(state, composer::event, attach) { destination = it }
             }
         }
 
@@ -145,13 +143,11 @@ internal fun MailApplicationScreen(
                     state,
                     searchState,
                     { serverSearch?.event(it) },
-                    keyboard,
                     { mailbox.event(LiveMailEvent.ReloadCached) },
                 ) {
                     MailboxDestination(
                         state,
                         mailbox::event,
-                        keyboard,
                         MailboxNavigation(
                             { destination = it },
                             {
@@ -204,7 +200,6 @@ private fun collectMailboxTransfers(
 private fun MailboxDestination(
     state: LiveMailState,
     onEvent: (LiveMailEvent) -> Unit,
-    keyboard: MaliitKeyboard?,
     navigation: MailboxNavigation,
     transfers: MailboxTransfers,
     messageListRenderer: MessageListContract.MessageListScreenRenderer?,
@@ -244,7 +239,6 @@ private fun MailboxDestination(
             else -> MailboxContent(
                 state,
                 onEvent,
-                keyboard,
                 navigation,
                 transfers,
                 MailboxPanels({ saving = true }, { moving = true }),
@@ -263,7 +257,6 @@ private class MailboxPanels(val save: () -> Unit, val move: () -> Unit)
 private fun MailboxContent(
     state: LiveMailState,
     onEvent: (LiveMailEvent) -> Unit,
-    keyboard: MaliitKeyboard?,
     navigation: MailboxNavigation,
     transfers: MailboxTransfers,
     panels: MailboxPanels,
@@ -282,7 +275,6 @@ private fun MailboxContent(
     ) { openDrawer ->
         LiveMailScreen(
             state,
-            keyboard,
             openNavigation = openDrawer,
             onCompose = { navigation.navigate(MailDestination.COMPOSE) },
             banner = {
@@ -302,14 +294,12 @@ private fun MailboxContent(
             onAddAccount = { navigation.navigate(MailDestination.SETUP) },
             onSave = saveState?.let { saved ->
                 { request ->
-                    keyboard?.focus(false)
                     if (!saved.busy && saved.pending?.record == null) transfers.saveEvent(request)
                     panels.save()
                 }
             },
             onMove = transfers.moves?.let {
                 { request ->
-                    keyboard?.focus(false)
                     transfers.moveEvent(request)
                     panels.move()
                 }
@@ -343,17 +333,10 @@ private val NAVIGATION_BUTTONS = listOf(
 )
 
 @Composable
-private fun NavigationButtons(busy: Boolean, navigate: (MailDestination) -> Unit, keyboard: MaliitKeyboard?) {
+private fun NavigationButtons(busy: Boolean, navigate: (MailDestination) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState())) {
         NAVIGATION_BUTTONS.forEach { (destination, label) ->
-            ButtonText(
-                label,
-                {
-                    keyboard?.focus(false)
-                    navigate(destination)
-                },
-                enabled = !busy,
-            )
+            ButtonText(label, { navigate(destination) }, enabled = !busy)
         }
     }
 }
@@ -395,17 +378,15 @@ internal fun Modifier.mailBack(enabled: Boolean, back: () -> Unit): Modifier = o
 private fun ComposerDestination(
     state: ComposerState,
     onEvent: (ComposerEvent) -> Unit,
-    keyboard: MaliitKeyboard?,
     attach: (@Composable () -> Unit)?,
     navigate: (MailDestination) -> Unit,
 ) {
     Column(
         Modifier.fillMaxSize().mailBack(!state.busy) {
-            keyboard?.focus(false)
             if (state.account == null) navigate(MailDestination.MAILBOX) else onEvent(ComposerEvent.Back)
         },
     ) {
-        NavigationButtons(state.busy || state.dirty, navigate, keyboard)
-        ComposerScreen(state, onEvent, keyboard, attach)
+        NavigationButtons(state.busy || state.dirty, navigate)
+        ComposerScreen(state, onEvent, attach)
     }
 }

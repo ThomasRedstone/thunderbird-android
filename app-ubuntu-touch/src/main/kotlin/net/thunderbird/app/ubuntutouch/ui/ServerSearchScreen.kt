@@ -7,22 +7,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import net.thunderbird.app.ubuntutouch.MailContent
-import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.readerAttachments
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_action_back
@@ -44,13 +36,9 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ServerSearchScreen(
     state: ServerSearchState,
     onEvent: (ServerSearchEvent) -> Unit,
-    keyboard: MaliitKeyboard? = null,
 ) {
-    val height = keyboard?.height?.collectAsState()?.value ?: 0
-    val windowHeight = LocalWindowInfo.current.containerSize.height.coerceAtLeast(0)
-    val inset = with(LocalDensity.current) { height.coerceIn(0, windowHeight).toDp() }
     Column(
-        Modifier.fillMaxSize().padding(16.dp).padding(bottom = inset),
+        Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TextTitleLarge(stringResource(Res.string.ut_action_remote_search))
@@ -73,7 +61,7 @@ internal fun ServerSearchScreen(
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ServerSearchForm(state, onEvent, keyboard)
+                        ServerSearchForm(state, onEvent)
                     }
                 }
                 if (results != null) {
@@ -92,7 +80,6 @@ internal fun ServerSearchScreen(
                         ButtonText(
                             "${message.subject.ifBlank { "(No subject)" }} · ${message.sender}",
                             {
-                                keyboard?.focus(false)
                                 onEvent(ServerSearchEvent.Read(message.id))
                             },
                             enabled = !state.busy,
@@ -132,17 +119,18 @@ private fun ServerSearchReader(
 private fun ServerSearchForm(
     state: ServerSearchState,
     onEvent: (ServerSearchEvent) -> Unit,
-    keyboard: MaliitKeyboard?,
 ) {
-    val focus = rememberServerSearchFocus(state, onEvent, keyboard)
+    val focusManager = LocalFocusManager.current
     TextBodyLarge("Online search sends your query to this folder's mail server.")
     TextFieldOutlined(
         state.input,
         { onEvent(ServerSearchEvent.Text(it)) },
-        Modifier.fillMaxWidth().onFocusChanged { focus(it.isFocused) },
+        Modifier.fillMaxWidth(),
         label = "Server search query",
         isSingleLine = true,
         isEnabled = !state.busy,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onEvent(ServerSearchEvent.Search) }),
     )
     ButtonText(
         if (state.fullText) "Search headers and message text" else "Search subject and address headers",
@@ -150,28 +138,8 @@ private fun ServerSearchForm(
         enabled = !state.busy,
     )
     ButtonText(stringResource(Res.string.ut_action_search), {
-        keyboard?.focus(false)
+        focusManager.clearFocus()
         onEvent(ServerSearchEvent.Search)
     }, enabled = !state.busy && state.account != null && state.input.text.isNotBlank())
     TextBodyLarge("Matching follows your server's search rules. Opening a result downloads and caches that message.")
-}
-
-@Composable
-private fun rememberServerSearchFocus(
-    state: ServerSearchState,
-    onEvent: (ServerSearchEvent) -> Unit,
-    keyboard: MaliitKeyboard?,
-): (Boolean) -> Unit {
-    var focused by remember { mutableStateOf(false) }
-    val latest by rememberUpdatedState(state)
-    DisposableEffect(keyboard) { onDispose { keyboard?.focus(false) } }
-    LaunchedEffect(keyboard) {
-        keyboard?.events?.collect { edit ->
-            if (focused && keyboard.focused && !latest.busy) onEvent(ServerSearchEvent.Keyboard(edit))
-        }
-    }
-    return { value ->
-        focused = value
-        keyboard?.focus(value)
-    }
 }

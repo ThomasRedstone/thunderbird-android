@@ -15,14 +15,14 @@ import org.freedesktop.dbus.connections.impl.DirectConnection
 import org.freedesktop.dbus.connections.impl.DirectConnectionBuilder
 import org.freedesktop.dbus.interfaces.Properties
 
-internal class MaliitKeyboard(private val logger: Logger) {
+internal class MaliitKeyboard(private val logger: Logger) : OnScreenKeyboard {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val edits = Channel<MaliitTextEdit>(Channel.BUFFERED)
     private val mutableHeight = MutableStateFlow(0)
     private val mutableUnavailable = MutableStateFlow(false)
-    val height = mutableHeight.asStateFlow()
-    val unavailable = mutableUnavailable.asStateFlow()
-    val events = edits.receiveAsFlow()
+    override val height = mutableHeight.asStateFlow()
+    override val unavailable = mutableUnavailable.asStateFlow()
+    override val events = edits.receiveAsFlow()
 
     @Volatile
     var focused = false
@@ -35,7 +35,7 @@ internal class MaliitKeyboard(private val logger: Logger) {
     private var server: MaliitServer? = null
     private val context = InputContext()
 
-    fun focus(focused: Boolean, hiddenText: Boolean = false) {
+    override fun focus(focused: Boolean, hiddenText: Boolean) {
         val modeChanged = focused && this.hiddenText != hiddenText
         if (focused) this.hiddenText = hiddenText
         textFocused = focused

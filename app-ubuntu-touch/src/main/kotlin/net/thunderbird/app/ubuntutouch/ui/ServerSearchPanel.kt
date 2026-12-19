@@ -9,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_action_back
 import net.thunderbird.app.ubuntutouch.resources.ut_action_remote_search
@@ -23,13 +22,11 @@ internal fun ServerSearchPanel(
     mailbox: LiveMailState,
     current: ServerSearchState?,
     onSearchEvent: (ServerSearchEvent) -> Unit,
-    keyboard: MaliitKeyboard?,
     reloadCache: () -> Unit,
     content: @Composable () -> Unit,
 ) {
     var searching by remember { mutableStateOf(false) }
     val exit = {
-        keyboard?.focus(false)
         searching = false
         reloadCache()
     }
@@ -40,14 +37,13 @@ internal fun ServerSearchPanel(
             },
         ) {
             ButtonText(stringResource(Res.string.ut_action_back), exit, enabled = !current.busy)
-            ServerSearchScreen(current, onSearchEvent, keyboard)
+            ServerSearchScreen(current, onSearchEvent)
         }
     } else {
         Column(Modifier.fillMaxSize()) {
             val request = mailbox.serverSearchRequest()
             if (current != null && request != null) {
                 ButtonText(stringResource(Res.string.ut_action_remote_search), {
-                    keyboard?.focus(false)
                     onSearchEvent(request)
                     searching = true
                 })

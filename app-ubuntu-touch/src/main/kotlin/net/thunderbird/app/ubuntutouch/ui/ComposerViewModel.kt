@@ -98,7 +98,7 @@ internal class ComposerViewModel(
             uiState = current.copy(emptySubjectNotified = true)
             return
         }
-        val operation = if (outbox != null) MailOperation() else null
+        val operation = outbox?.let { MailOperation() }
         operate(operation) {
             val saved = saveDraft(it)
             val account = checkNotNull(manager.findById(checkNotNull(saved.account)))

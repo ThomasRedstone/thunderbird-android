@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">E-posta geldiğinde durum çubuğunda bildir</string>
     <string name="ut_remote_search_error">Uzaktan arama başarısız</string>
     <string name="ut_remote_search_no_network">Sunucuda arama için ağ bağlantısı gereklidir.</string>
+    <string name="ut_search_everywhere">Her yerde ara</string>
     <string name="ut_search_results">Arama sonuçları</string>
+    <string name="ut_search_scope_account">Hesap</string>
+    <string name="ut_search_scope_folder">Klasör</string>
     <string name="ut_search_sending_query">Sorgu sunucuya gönderiliyor</string>
     <string name="ut_sort_attach_first">Önce ekli iletiler</string>
     <string name="ut_sort_by">Sırala…</string>
@@ -84,4 +87,5 @@
     <string name="ut_title_copy_to">Buraya kopyala…</string>
     <string name="ut_title_folders">Klasörler</string>
     <string name="ut_title_move_to">Buraya taşı…</string>
+    <string name="ut_unified_inbox">Birleşik Gelen Kutusu</string>
 </resources>

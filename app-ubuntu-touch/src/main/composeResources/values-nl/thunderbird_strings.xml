@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">Melding in statusbalk bij een nieuw e-mailbericht</string>
     <string name="ut_remote_search_error">Zoekopdracht mislukt</string>
     <string name="ut_remote_search_no_network">Er is een netwerkverbinding nodig voor zoeken op de server.</string>
+    <string name="ut_search_everywhere">Overal zoeken</string>
     <string name="ut_search_results">Zoekresultaten</string>
+    <string name="ut_search_scope_account">Account</string>
+    <string name="ut_search_scope_folder">Map</string>
     <string name="ut_search_sending_query">Zoekopdracht naar server sturen</string>
     <string name="ut_sort_attach_first">Berichten met bijlagen eerst</string>
     <string name="ut_sort_by">Sorteren op…</string>
@@ -84,4 +87,5 @@
     <string name="ut_title_copy_to">Kopiëren naar…</string>
     <string name="ut_title_folders">Mappen</string>
     <string name="ut_title_move_to">Verplaatsen naar…</string>
+    <string name="ut_unified_inbox">Samengevoegd Postvak IN</string>
 </resources>

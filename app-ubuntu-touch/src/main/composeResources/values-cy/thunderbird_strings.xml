@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">Dangos yn y bar statws pan fo neges newydd</string>
     <string name="ut_remote_search_error">Methodd y chwilio pell</string>
     <string name="ut_remote_search_no_network">Rhaid bod cysylltiad rhyngrwyd er mwyn chwilio\'r gweinydd.</string>
+    <string name="ut_search_everywhere">Chwilio ym mhobman</string>
     <string name="ut_search_results">Canlyniadau Chwilio</string>
+    <string name="ut_search_scope_account">Cyfrif</string>
+    <string name="ut_search_scope_folder">Ffolder</string>
     <string name="ut_search_sending_query">Yn anfon ymholiad at y gweinydd</string>
     <string name="ut_sort_attach_first">Negeseuon gydag atodiadau\'n gyntaf</string>
     <string name="ut_sort_by">Trefnu yn ôl…</string>
@@ -84,4 +87,5 @@
     <string name="ut_title_copy_to">Copïo i…</string>
     <string name="ut_title_folders">Ffolderi</string>
     <string name="ut_title_move_to">Symud i…</string>
+    <string name="ut_unified_inbox">Blwch Derbyn Cyfun</string>
 </resources>

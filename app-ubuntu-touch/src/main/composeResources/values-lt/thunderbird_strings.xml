@@ -54,7 +54,10 @@
     <string name="ut_notify_summary">Gavus laišką pranešti apie tai būsenos juostoje</string>
     <string name="ut_remote_search_error">Nuotolinė paieška nepavyko</string>
     <string name="ut_remote_search_no_network">Paieškai serveryje reikia interneto ryšio.</string>
+    <string name="ut_search_everywhere">Ieškoti visur</string>
     <string name="ut_search_results">Paieškos rezultatai</string>
+    <string name="ut_search_scope_account">Paskyra</string>
+    <string name="ut_search_scope_folder">Aplankas</string>
     <string name="ut_search_sending_query">Užklausiamas serveris</string>
     <string name="ut_sort_attach_first">Pirmiausia laiškai su priedais</string>
     <string name="ut_sort_by">Rikiuoti pagal…</string>
@@ -82,4 +85,5 @@
     <string name="ut_title_copy_to">Kopijuoti į…</string>
     <string name="ut_title_folders">Aplankai</string>
     <string name="ut_title_move_to">Perkelti į…</string>
+    <string name="ut_unified_inbox">Suvestiniai gautieji</string>
 </resources>

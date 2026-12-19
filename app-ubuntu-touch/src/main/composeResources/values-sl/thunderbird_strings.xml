@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">Pokaže obvestilo v vrstici stanja ob prihodu novega sporočila</string>
     <string name="ut_remote_search_error">Oddaljeno iskanje je spodletelo</string>
     <string name="ut_remote_search_no_network">Za iskanje na strežniku je zahtevana dejavna omrežna povezava.</string>
+    <string name="ut_search_everywhere">Poišči povsod</string>
     <string name="ut_search_results">Rezultati iskanja</string>
+    <string name="ut_search_scope_account">Račun</string>
+    <string name="ut_search_scope_folder">Mapa</string>
     <string name="ut_search_sending_query">Pošiljanje poizvedbe na strežnik</string>
     <string name="ut_sort_attach_first">Najprej sporočila s prilogami</string>
     <string name="ut_sort_by">Razvrsti po …</string>
@@ -84,4 +87,5 @@
     <string name="ut_title_copy_to">Kopiraj v …</string>
     <string name="ut_title_folders">Mape</string>
     <string name="ut_title_move_to">Premakni v …</string>
+    <string name="ut_unified_inbox">Skupna mapa prejetih sporočil</string>
 </resources>

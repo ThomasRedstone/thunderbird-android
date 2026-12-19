@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">Ειδοποίηση στη γραμμή κατάστασης όταν φτάνει νέο μήνυμα</string>
     <string name="ut_remote_search_error">Αποτυχία απομακρυσμένης αναζήτησης</string>
     <string name="ut_remote_search_no_network">Η απομακρυσμένη αναζήτηση δεν είναι διαθέσιμη χωρίς σύνδεση δικτύου.</string>
+    <string name="ut_search_everywhere">Αναζήτηση παντού</string>
     <string name="ut_search_results">Αποτελέσματα αναζήτησης</string>
+    <string name="ut_search_scope_account">Λογαριασμός</string>
+    <string name="ut_search_scope_folder">Φάκελος</string>
     <string name="ut_search_sending_query">Αποστολή αιτήματος στον διακομιστή</string>
     <string name="ut_sort_attach_first">Πρώτα τα μηνύματα με συνημμένα</string>
     <string name="ut_sort_by">Ταξινόμηση κατά…</string>
@@ -83,4 +86,5 @@
     <string name="ut_title_copy_to">Αντιγραφή σε…</string>
     <string name="ut_title_folders">Φάκελοι</string>
     <string name="ut_title_move_to">Μετακίνηση σε…</string>
+    <string name="ut_unified_inbox">Ενοποιημένα εισερχόμενα</string>
 </resources>

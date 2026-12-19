@@ -54,7 +54,10 @@
     <string name="ut_notify_summary">Näytä tilapalkissa ilmoitus uusista viesteistä</string>
     <string name="ut_remote_search_error">Etähaku epäonnistui</string>
     <string name="ut_remote_search_no_network">Etähaku ei ole käytettävissä ilman verkkoyhteyttä.</string>
+    <string name="ut_search_everywhere">Etsi kaikkialta</string>
     <string name="ut_search_results">Hakutulokset</string>
+    <string name="ut_search_scope_account">Tili</string>
+    <string name="ut_search_scope_folder">Kansio</string>
     <string name="ut_search_sending_query">Lähetetään pyyntöä palvelimelle</string>
     <string name="ut_sort_attach_first">Liitteelliset viestit ensin</string>
     <string name="ut_sort_by">Lajittele…</string>
@@ -82,4 +85,5 @@
     <string name="ut_title_copy_to">Kopioi…</string>
     <string name="ut_title_folders">Kansiot</string>
     <string name="ut_title_move_to">Siirrä…</string>
+    <string name="ut_unified_inbox">Yhdistetty saapuneet</string>
 </resources>

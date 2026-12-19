@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">Avisarme no estatus cando chegue correo novo</string>
     <string name="ut_remote_search_error">Fallou a busca remota</string>
     <string name="ut_remote_search_no_network">Precísase conexión a rede para buscar no servidor.</string>
+    <string name="ut_search_everywhere">Buscar en todo</string>
     <string name="ut_search_results">Resultados Búsqueda</string>
+    <string name="ut_search_scope_account">Conta</string>
+    <string name="ut_search_scope_folder">Cartafol</string>
     <string name="ut_search_sending_query">Enviando consulta ao servidor</string>
     <string name="ut_sort_attach_first">Con adxuntos primeiro</string>
     <string name="ut_sort_by">Ordenar por…</string>
@@ -84,4 +87,5 @@
     <string name="ut_title_copy_to">Copiar a…</string>
     <string name="ut_title_folders">Carpetas</string>
     <string name="ut_title_move_to">Mover a…</string>
+    <string name="ut_unified_inbox">Entrada unificada</string>
 </resources>

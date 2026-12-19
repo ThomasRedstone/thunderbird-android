@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">Notifică în bara de stare când sosește mail</string>
     <string name="ut_remote_search_error">Căutare la distanță eșuată</string>
     <string name="ut_remote_search_no_network">Este necesară conexiunea la rețea pentru căutarea pe server.</string>
+    <string name="ut_search_everywhere">Caută peste tot</string>
     <string name="ut_search_results">Rezultate căutare</string>
+    <string name="ut_search_scope_account">Cont</string>
+    <string name="ut_search_scope_folder">Dosar</string>
     <string name="ut_search_sending_query">Se trimite cererea la server</string>
     <string name="ut_sort_attach_first">Mesaje cu anexe primele</string>
     <string name="ut_sort_by">Sortează după…</string>
@@ -84,4 +87,5 @@
     <string name="ut_title_copy_to">Copiază la…</string>
     <string name="ut_title_folders">Dosare</string>
     <string name="ut_title_move_to">Mută la…</string>
+    <string name="ut_unified_inbox">Căsuță poștală unificată</string>
 </resources>

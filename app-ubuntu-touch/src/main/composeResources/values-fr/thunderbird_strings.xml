@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">Notification dans la barre d’état dès réception de courriels</string>
     <string name="ut_remote_search_error">Échec de recherche distante</string>
     <string name="ut_remote_search_no_network">Une connexion réseau est nécessaire pour chercher sur le serveur.</string>
+    <string name="ut_search_everywhere">Chercher partout</string>
     <string name="ut_search_results">Résultats de la recherche</string>
+    <string name="ut_search_scope_account">Compte</string>
+    <string name="ut_search_scope_folder">Dossier</string>
     <string name="ut_search_sending_query">Envoi de la requête au serveur</string>
     <string name="ut_sort_attach_first">Courriels avec des fichiers joints en premier</string>
     <string name="ut_sort_by">Trier par…</string>
@@ -84,4 +87,5 @@
     <string name="ut_title_copy_to">Copier vers…</string>
     <string name="ut_title_folders">Dossiers</string>
     <string name="ut_title_move_to">Déplacer vers…</string>
+    <string name="ut_unified_inbox">Boîte de réception unifiée</string>
 </resources>

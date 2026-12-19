@@ -77,6 +77,11 @@ internal data class LiveMailState(
     val query: String = "",
     val searchScope: CachedSearchScope = CachedSearchScope.FOLDER,
     val searchHits: List<CachedMailHit> = emptyList(),
+    /**
+     * Only the Unified Inbox's own messages are searched. Typing in the Unified Inbox searches every account, as
+     * Thunderbird's "Search everywhere" does, until this is chosen.
+     */
+    val unifiedInboxOnly: Boolean = false,
     val returnFolder: MailFolder? = null,
     val returnAccount: AccountId? = null,
     val composeRequest: ComposeRequest? = null,
@@ -105,6 +110,11 @@ internal data class LiveMailState(
     val serverSearchFailed: Boolean = false,
 ) {
     val searchAllFolders: Boolean get() = searchScope != CachedSearchScope.FOLDER
+
+    /** The Unified Inbox's search runs over every account's folders rather than over the Inboxes it lists. */
+    val searchesEverywhere: Boolean
+        get() = (searchScope == CachedSearchScope.ALL_ACCOUNTS) ||
+            (searchScope == CachedSearchScope.UNIFIED_INBOX && query.isNotBlank() && !unifiedInboxOnly)
     override fun toString(): String = "LiveMailState(redacted)"
 }
 
@@ -331,10 +341,18 @@ internal class LiveMailViewModel(
     }
 
     private fun changeSearchScope(current: LiveMailState, event: LiveMailEvent.SearchScope) {
-        if (current.folder != null && current.content == null &&
-            current.searchScope != CachedSearchScope.UNIFIED_INBOX
-        ) {
+        val unified = current.searchScope == CachedSearchScope.UNIFIED_INBOX
+        if (current.folder == null || current.content != null) return
+        if (!unified) {
             load(current.copy(searchScope = event.scope, messages = emptyList(), searchHits = emptyList()))
+        } else if (event.scope == CachedSearchScope.ALL_ACCOUNTS || event.scope == CachedSearchScope.UNIFIED_INBOX) {
+            // The Unified Inbox keeps its own list; only what a typed search covers changes.
+            load(
+                current.copy(
+                    unifiedInboxOnly = event.scope == CachedSearchScope.UNIFIED_INBOX,
+                    searchHits = emptyList(),
+                ),
+            )
         }
     }
 
@@ -710,11 +728,17 @@ internal class LiveMailViewModel(
                     initial.query,
                 ) { operation?.ensureActive() }
 
-                CachedSearchScope.UNIFIED_INBOX -> repository.unifiedMessages(
-                    unifiedInboxSearch(),
-                    manager.findAll().map { it.id },
-                    initial.query,
-                ) { operation?.ensureActive() }
+                CachedSearchScope.UNIFIED_INBOX -> if (initial.searchesEverywhere) {
+                    repository.searchAccounts(manager.findAll().map { it.id }, initial.query) {
+                        operation?.ensureActive()
+                    }
+                } else {
+                    repository.unifiedMessages(
+                        unifiedInboxSearch(),
+                        manager.findAll().map { it.id },
+                        initial.query,
+                    ) { operation?.ensureActive() }
+                }
             },
             content = if (uid != null && folder != null) repository.content(account, folder.id, uid) else null,
             busy = false,

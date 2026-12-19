@@ -54,7 +54,10 @@
     <string name="ut_notify_summary">Varsle i statuslinja når e-post kjem</string>
     <string name="ut_remote_search_error">Fjernsøket vart mislukka</string>
     <string name="ut_remote_search_no_network">Ei nettverkstilkopling trengst for å søkja på tenaren.</string>
+    <string name="ut_search_everywhere">Søk overalt</string>
     <string name="ut_search_results">Søkeresultat</string>
+    <string name="ut_search_scope_account">Konto</string>
+    <string name="ut_search_scope_folder">Mappe</string>
     <string name="ut_search_sending_query">Sender førespurnad til tenaren</string>
     <string name="ut_sort_attach_first">Meldingar med vedlegg fyrst</string>
     <string name="ut_sort_by">Sorter etter …</string>
@@ -82,4 +85,5 @@
     <string name="ut_title_copy_to">Kopier til…</string>
     <string name="ut_title_folders">Mapper</string>
     <string name="ut_title_move_to">Flytt til…</string>
+    <string name="ut_unified_inbox">Samla innboks</string>
 </resources>

@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">Visa avisering i statusraden vid ankomst av e-post</string>
     <string name="ut_remote_search_error">Fjärrsökning misslyckades</string>
     <string name="ut_remote_search_no_network">Nätverksanslutning krävs för att söka på servern.</string>
+    <string name="ut_search_everywhere">Sök överallt</string>
     <string name="ut_search_results">Sökresultat</string>
+    <string name="ut_search_scope_account">Konto</string>
+    <string name="ut_search_scope_folder">Mapp</string>
     <string name="ut_search_sending_query">Skickar fråga till servern</string>
     <string name="ut_sort_attach_first">Meddelanden med bilagor överst</string>
     <string name="ut_sort_by">Sortera efter…</string>
@@ -84,4 +87,5 @@
     <string name="ut_title_copy_to">Kopiera till…</string>
     <string name="ut_title_folders">Mappar</string>
     <string name="ut_title_move_to">Flytta till…</string>
+    <string name="ut_unified_inbox">Samlad inkorg</string>
 </resources>

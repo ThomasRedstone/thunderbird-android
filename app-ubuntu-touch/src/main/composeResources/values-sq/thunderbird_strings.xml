@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">Njofto në shtyllë gjendjeje, kur mbërrin postë</string>
     <string name="ut_remote_search_error">Kërkimi në largësi dështoi</string>
     <string name="ut_remote_search_no_network">Për kërkime në shërbyes lypset lidhje në rrjet.</string>
+    <string name="ut_search_everywhere">Kërko kudo</string>
     <string name="ut_search_results">Përfundime kërkimi</string>
+    <string name="ut_search_scope_account">Llogari</string>
+    <string name="ut_search_scope_folder">Dosje</string>
     <string name="ut_search_sending_query">Po dërgohet kërkesa te shërbyesi</string>
     <string name="ut_sort_attach_first">Mesazhet me bashkëngjitje së pari</string>
     <string name="ut_sort_by">Renditi sipas…</string>
@@ -83,4 +86,5 @@
     <string name="ut_title_copy_to">Kopjojeni te…</string>
     <string name="ut_title_folders">Dosje</string>
     <string name="ut_title_move_to">Shpjereni te…</string>
+    <string name="ut_unified_inbox">Kuti Poste e Njësuar</string>
 </resources>

@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">Tabhair fógra sa bharra stádais nuair a thagann an post</string>
     <string name="ut_remote_search_error">Theip ar chianchuardach</string>
     <string name="ut_remote_search_no_network">Tá nasc líonra ag teastáil le haghaidh cuardaigh freastalaí.</string>
+    <string name="ut_search_everywhere">Cuardaigh i ngach áit</string>
     <string name="ut_search_results">Torthaí cuardaigh</string>
+    <string name="ut_search_scope_account">Cuntas</string>
+    <string name="ut_search_scope_folder">Fillteán</string>
     <string name="ut_search_sending_query">Iarratas á sheoladh chuig an bhfreastalaí</string>
     <string name="ut_sort_attach_first">Teachtaireachtaí le ceangaltáin ar dtús</string>
     <string name="ut_sort_by">Sórtáil de réir…</string>
@@ -84,4 +87,5 @@
     <string name="ut_title_copy_to">Cóipeáil go…</string>
     <string name="ut_title_folders">Fillteáin</string>
     <string name="ut_title_move_to">Bog go…</string>
+    <string name="ut_unified_inbox">Bosca Isteach Aontaithe</string>
 </resources>

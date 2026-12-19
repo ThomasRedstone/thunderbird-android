@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">Nutificazione in a barra di statu à ricezzione d’un messaghju novu</string>
     <string name="ut_remote_search_error">Fiascu di a ricerca alluntanata</string>
     <string name="ut_remote_search_no_network">Una cunnessione à a reta hè richiesta per una ricerca nant’à u servitore.</string>
+    <string name="ut_search_everywhere">Ricercà dapertuttu</string>
     <string name="ut_search_results">Risultati di a ricerca</string>
+    <string name="ut_search_scope_account">Contu</string>
+    <string name="ut_search_scope_folder">Cartulare</string>
     <string name="ut_search_sending_query">Inviu di a richiesta à u servitore</string>
     <string name="ut_sort_attach_first">Messaghji cù pezze ghjunte in primu</string>
     <string name="ut_sort_by">Ordinà da…</string>
@@ -83,4 +86,5 @@
     <string name="ut_title_copy_to">Cupià versu…</string>
     <string name="ut_title_folders">Cartulari</string>
     <string name="ut_title_move_to">Dispiazzà versu…</string>
+    <string name="ut_unified_inbox">Ricezzione cuncolta</string>
 </resources>

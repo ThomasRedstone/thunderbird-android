@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">Показать уведомление о новой почте</string>
     <string name="ut_remote_search_error">Сбой поиска на сервере</string>
     <string name="ut_remote_search_no_network">Для поиска на сервере требуется подключение к сети.</string>
+    <string name="ut_search_everywhere">Искать везде</string>
     <string name="ut_search_results">Результаты поиска</string>
+    <string name="ut_search_scope_account">Учётная запись</string>
+    <string name="ut_search_scope_folder">Папка</string>
     <string name="ut_search_sending_query">Отправка запроса на сервер</string>
     <string name="ut_sort_attach_first">С вложениями – без вложений</string>
     <string name="ut_sort_by">Сортировка…</string>
@@ -84,4 +87,5 @@
     <string name="ut_title_copy_to">Копировать в…</string>
     <string name="ut_title_folders">Папки</string>
     <string name="ut_title_move_to">Переместить в…</string>
+    <string name="ut_unified_inbox">Общие входящие</string>
 </resources>

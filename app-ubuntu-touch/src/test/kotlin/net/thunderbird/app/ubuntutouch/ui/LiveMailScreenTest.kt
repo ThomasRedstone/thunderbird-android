@@ -80,7 +80,7 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
         onNodeWithText("Inbox\nFound\nSender").assertIsDisplayed()
         onNodeWithText("Archive\nFound\nSender").performClick()
         assertThat(event).isEqualTo(LiveMailEvent.OpenSearchResult(second))
-        onNodeWithText("This folder").performClick()
+        onNodeWithTag("search-scope-folder").performClick()
         assertThat(event).isEqualTo(LiveMailEvent.SearchScope(CachedSearchScope.FOLDER))
     }
 

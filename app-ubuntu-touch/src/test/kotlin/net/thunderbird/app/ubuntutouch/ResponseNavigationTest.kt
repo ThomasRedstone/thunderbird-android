@@ -44,7 +44,6 @@ class ResponseNavigationTest : ComposeUiTestHarness() {
                 ThunderbirdBoltTheme {
                     MailApplicationScreen(
                         null,
-                        createAccounts = { error("Unused account setup") },
                         createMailbox = { LiveMailViewModel(manager, repository) },
                         createComposer = {
                             ComposerViewModel(

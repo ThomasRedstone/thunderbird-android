@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -105,6 +106,13 @@ internal fun UtSettingsScreen(
     val lockScreenLabels = LockScreenNotificationVisibility.entries.associateWith { it.label() }
     val accountList by accounts.observeAll().collectAsState(accounts.findAll())
     val scope = rememberCoroutineScope()
+    var cleanupPending by remember { mutableStateOf(false) }
+    suspend fun checkCleanup() {
+        cleanupPending = withContext(Dispatchers.IO) {
+            runCatching { accounts.hasPendingCredentialCleanup() }.getOrDefault(true)
+        }
+    }
+    LaunchedEffect(accountList, page) { checkCleanup() }
     fun removeAccount(id: AccountId): () -> Unit = {
         page = SettingsPage.Root
         scope.launch(Dispatchers.IO) { accounts.delete(id) }
@@ -120,6 +128,13 @@ internal fun UtSettingsScreen(
                 sharedSync = sharedSync,
                 accounts = accountList.map { it.id to it.displayName },
                 onAccount = { page = SettingsPage.Account(it) },
+                cleanupPending = cleanupPending,
+                onRetryCleanup = {
+                    scope.launch {
+                        withContext(Dispatchers.IO) { runCatching { accounts.cleanupUnusedCredentials() } }
+                        checkCleanup()
+                    }
+                },
             ),
             onSettingValueChange = { setting ->
                 val selected = (setting as? SettingValue.Select)?.value
@@ -354,6 +369,8 @@ private fun rootSettings(
     sharedSync: Boolean,
     accounts: List<Pair<AccountId, String>>,
     onAccount: (AccountId) -> Unit,
+    cleanupPending: Boolean,
+    onRetryCleanup: () -> Unit,
 ): ImmutableList<Setting> = buildList<Setting> {
     add(SettingDecoration.SectionHeader("general_header", { "General" }))
     add(
@@ -380,6 +397,16 @@ private fun rootSettings(
                 title = { name },
                 value = "",
                 onClick = { onAccount(id) },
+            ),
+        )
+    }
+    if (cleanupPending) {
+        add(
+            SettingValue.ActionText(
+                id = "retry_credential_cleanup",
+                title = { "Retry credential cleanup (unlock the system keyring first)" },
+                value = "",
+                onClick = onRetryCleanup,
             ),
         )
     }

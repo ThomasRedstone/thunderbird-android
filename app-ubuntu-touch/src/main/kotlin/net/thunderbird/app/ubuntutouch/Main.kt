@@ -24,7 +24,6 @@ import kotlinx.coroutines.runBlocking
 import net.thunderbird.app.composition.appCompositionDiModule
 import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
 import net.thunderbird.app.ubuntutouch.settings.utSettingsDiModule
-import net.thunderbird.app.ubuntutouch.ui.AccountSetupViewModel
 import net.thunderbird.app.ubuntutouch.ui.ComposerViewModel
 import net.thunderbird.app.ubuntutouch.ui.FolderSettingsSources
 import net.thunderbird.app.ubuntutouch.ui.LiveMailViewModel
@@ -90,7 +89,6 @@ fun main() {
                     Surface(Modifier.fillMaxSize()) {
                         MailApplicationScreen(
                             keyboard,
-                            createAccounts = { koin.get<AccountSetupViewModel>() },
                             createMailbox = { koin.get<LiveMailViewModel>() },
                             createComposer = { koin.get<ComposerViewModel>() },
                             lifecycle = lifecycle,
@@ -166,7 +164,6 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single { OAuthMailAuthentication(get(), get()) }
             single<OAuthBrowser> { if (isUbuntuTouch) LomiriOAuthBrowser() else DesktopOAuthBrowser() }
             single { OAuthAccountAuthorization(get(), get(), get(), get(), identity = get()) }
-            factory { AccountSetupViewModel(get(), authorization = get(), providers = get()) }
             single<NewMailNotifier> { newMailNotifier(isUbuntuTouch, get(), get()) }
             single {
                 ForegroundMailSessionFactory(

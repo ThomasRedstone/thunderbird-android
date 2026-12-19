@@ -70,7 +70,6 @@ class PasswordRejectedRoutingTest : ComposeUiTestHarness() {
             ThunderbirdBoltTheme {
                 MailApplicationScreen(
                     keyboard = null,
-                    createAccounts = { error("Unused account setup") },
                     createMailbox = { LiveMailViewModel(manager, repository) },
                     createComposer = { error("Composer should not open") },
                     lifecycle = lifecycle,

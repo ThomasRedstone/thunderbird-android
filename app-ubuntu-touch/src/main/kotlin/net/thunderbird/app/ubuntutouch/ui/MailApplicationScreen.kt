@@ -28,8 +28,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
-import net.thunderbird.app.ubuntutouch.AccountSetupEvent
-import net.thunderbird.app.ubuntutouch.AccountSetupState
 import net.thunderbird.app.ubuntutouch.ComposerEvent
 import net.thunderbird.app.ubuntutouch.ComposerState
 import net.thunderbird.app.ubuntutouch.ContentImportRuntime
@@ -50,13 +48,12 @@ import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
 
-private enum class MailDestination { ONBOARDING, SETUP, ACCOUNTS, MAILBOX, COMPOSE, SETTINGS }
+private enum class MailDestination { ONBOARDING, SETUP, MAILBOX, COMPOSE, SETTINGS }
 
 @Composable
 @Suppress("LongMethod", "CyclomaticComplexMethod") // Routes the app destinations.
 internal fun MailApplicationScreen(
     keyboard: MaliitKeyboard?,
-    createAccounts: () -> AccountSetupViewModel,
     createMailbox: () -> LiveMailViewModel,
     createComposer: () -> ComposerViewModel,
     lifecycle: MailWindowLifecycle,
@@ -106,15 +103,6 @@ internal fun MailApplicationScreen(
             // Thundermail and QR routes have no UT screen yet, so only a created account leaves the wizard.
             onFinish = { if (it is AccountSetupRoute.AccountSetup) destination = MailDestination.MAILBOX },
         )
-
-        MailDestination.ACCOUNTS -> {
-            val accounts = loadOwnedMailModel { createAccounts() }
-            if (accounts != null) {
-                RegisterMailClose(accounts, lifecycle, accounts::flushForClose, {})
-                val state by accounts.state.collectAsState()
-                AccountsDestination(state, accounts::event, keyboard) { destination = it }
-            }
-        }
 
         MailDestination.SETTINGS -> settings?.invoke({
             passwordFix = null
@@ -183,28 +171,6 @@ internal fun MailApplicationScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun AccountsDestination(
-    state: AccountSetupState,
-    onEvent: (AccountSetupEvent) -> Unit,
-    keyboard: MaliitKeyboard?,
-    navigate: (MailDestination) -> Unit,
-) {
-    Column(
-        Modifier.fillMaxSize().mailBack(!state.busy) {
-            if (state.editing) {
-                onEvent(AccountSetupEvent.Cancel)
-            } else {
-                navigate(MailDestination.MAILBOX)
-            }
-            keyboard?.focus(false)
-        },
-    ) {
-        NavigationButtons(state.busy, navigate, keyboard)
-        AccountSetupScreen(state, onEvent, keyboard)
     }
 }
 
@@ -306,7 +272,7 @@ private fun MailboxContent(
     MailNavigationDrawer(
         state = state,
         onEvent = onEvent,
-        onAccounts = { navigation.navigate(MailDestination.ACCOUNTS) },
+        onAccounts = { navigation.navigate(MailDestination.SETTINGS) },
         onSettings = { navigation.navigate(MailDestination.SETTINGS) },
         onAddAccount = { navigation.navigate(MailDestination.SETUP) },
     ) { openDrawer ->
@@ -366,7 +332,6 @@ private fun RegisterMailClose(
 }
 
 private val NAVIGATION_BUTTONS = listOf(
-    MailDestination.ACCOUNTS to "Accounts",
     MailDestination.MAILBOX to "Mailboxes",
     MailDestination.COMPOSE to "Write",
     MailDestination.SETTINGS to "Settings",

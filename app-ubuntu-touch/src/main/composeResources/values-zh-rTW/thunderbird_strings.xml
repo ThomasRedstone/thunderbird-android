@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">全部標示為已讀取</string>
     <string name="ut_action_mark_read">標記為已讀</string>
     <string name="ut_action_mark_unread">標記為未讀</string>
+    <string name="ut_action_remote_search">搜尋伺服器上的訊息內容</string>
     <string name="ut_action_remove_account">刪除帳號</string>
     <string name="ut_action_remove_star">移除星號</string>
     <string name="ut_action_search">搜尋</string>
@@ -35,7 +36,11 @@
     <string name="ut_lock_screen_senders">訊息數及寄件人</string>
     <string name="ut_lock_screen_title">螢幕鎖定通知</string>
     <string name="ut_notify_label">新郵件通知</string>
+    <string name="ut_notify_self_label">包括正在寄送的郵件</string>
+    <string name="ut_notify_self_summary">寄送郵件時顯示通知</string>
     <string name="ut_notify_summary">新郵件到達時在通知欄中顯示通知</string>
+    <string name="ut_search_results">搜尋結果</string>
+    <string name="ut_search_sending_query">向伺服器發送查詢</string>
     <string name="ut_switch_off">關</string>
     <string name="ut_switch_on">開</string>
     <string name="ut_title_accounts">帳號</string>

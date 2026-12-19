@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Comharraich gun deach iad uile a leughadh</string>
     <string name="ut_action_mark_read">Comharraich gun deach a leughadh</string>
     <string name="ut_action_mark_unread">Comharraich nach deach a leughadh</string>
+    <string name="ut_action_remote_search">Lorg teachdaireachdan air an fhrithealaiche</string>
     <string name="ut_action_remove_account">Thoir an cunntas air falbh</string>
     <string name="ut_action_remove_star">Thoir an rionnag air falbh</string>
     <string name="ut_action_search">Lorg sa phost</string>
@@ -35,7 +36,11 @@
     <string name="ut_lock_screen_senders">Co mheud teachdaireachd is seòladair</string>
     <string name="ut_lock_screen_title">Brathan air an sgrìn-ghlasaidh</string>
     <string name="ut_notify_label">Brathan mu phost ùr</string>
+    <string name="ut_notify_self_label">Gabh a-staigh post a tha a’ dol a-mach</string>
+    <string name="ut_notify_self_summary">Seall brath nuair a bhios mi air teachdaireachd a chur</string>
     <string name="ut_notify_summary">Thoir brath dhomh air bàr na staide nuair a ruigeas post</string>
+    <string name="ut_search_results">Toraidhean an luirg</string>
+    <string name="ut_search_sending_query">A’ cur na ceiste dhan fhrithealaiche</string>
     <string name="ut_switch_off">Dheth</string>
     <string name="ut_switch_on">Air</string>
     <string name="ut_title_accounts">Cunntasan</string>

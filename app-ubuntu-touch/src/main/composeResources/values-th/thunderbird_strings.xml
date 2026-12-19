@@ -5,6 +5,7 @@
     <string name="ut_action_back">กลับ</string>
     <string name="ut_action_remove_account">ลบบัญชี</string>
     <string name="ut_action_search">ค้นหา</string>
+    <string name="ut_search_results">ผลการค้นหา</string>
     <string name="ut_title_accounts">บัญชี</string>
     <string name="ut_title_move_to">ย้ายไปที่…</string>
 </resources>

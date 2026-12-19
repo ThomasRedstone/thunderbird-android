@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Označit vše jako přečtené</string>
     <string name="ut_action_mark_read">Označit jako přečtené</string>
     <string name="ut_action_mark_unread">Označit jako nepřečtené</string>
+    <string name="ut_action_remote_search">Hledat zprávy na serveru</string>
     <string name="ut_action_remove_account">Odstranit účet</string>
     <string name="ut_action_remove_star">Odebrat ☆</string>
     <string name="ut_action_search">Hledat</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Počet zpráv a odesilatelů</string>
     <string name="ut_lock_screen_title">Oznámení na uzamčené obrazovce</string>
     <string name="ut_notify_label">Oznamování nové pošty</string>
+    <string name="ut_notify_self_label">Zahrnout odchozí poštu</string>
+    <string name="ut_notify_self_summary">Zobrazovat oznámení pro vlastní odeslanou poštu</string>
     <string name="ut_notify_summary">Oznamovat příchozí poštu ve stavovém řádku</string>
+    <string name="ut_search_results">Výsledky hledání</string>
+    <string name="ut_search_sending_query">Odeslání dotazu na server</string>
     <string name="ut_switch_off">Vypnuto</string>
     <string name="ut_switch_on">Zapnuto</string>
     <string name="ut_title_accounts">Účty</string>

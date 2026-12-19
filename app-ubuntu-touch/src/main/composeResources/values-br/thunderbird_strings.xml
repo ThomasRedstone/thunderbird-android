@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Merkañ an holl evel lennet</string>
     <string name="ut_action_mark_read">Merkañ evel lennet</string>
     <string name="ut_action_mark_unread">Merkañ evel anlennet</string>
+    <string name="ut_action_remote_search">Klask kemennadennoù war an dafariad</string>
     <string name="ut_action_remove_account">Dilemel ar gont</string>
     <string name="ut_action_remove_star">Dilemel ar steredenn</string>
     <string name="ut_action_search">Klask</string>
@@ -35,7 +36,11 @@
     <string name="ut_lock_screen_senders">Niver a gemennadennoù ha kaserien</string>
     <string name="ut_lock_screen_title">Rebuzadurioù ar skramm-prennañ</string>
     <string name="ut_notify_label">Rebuzadurioù posteloù nevez</string>
+    <string name="ut_notify_self_label">Ebarzhañ posteloù da gas</string>
+    <string name="ut_notify_self_summary">Diskouez ur rebuzadur evit kemennadennoù a gasan</string>
     <string name="ut_notify_summary">Rebuziñ en ho parrenn-statud pa erru ur postel</string>
+    <string name="ut_search_results">Disoc’hoù ar c’hlask</string>
+    <string name="ut_search_sending_query">Kas an azgoulenn d’an dafariad</string>
     <string name="ut_switch_off">Diweredekaat</string>
     <string name="ut_switch_on">Gwereddekaat</string>
     <string name="ut_title_accounts">Kontoù</string>

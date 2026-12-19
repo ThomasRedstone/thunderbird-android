@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Alle als gelezen markeren</string>
     <string name="ut_action_mark_read">Als gelezen markeren</string>
     <string name="ut_action_mark_unread">Als ongelezen markeren</string>
+    <string name="ut_action_remote_search">Berichten op server zoeken</string>
     <string name="ut_action_remove_account">Account verwijderen</string>
     <string name="ut_action_remove_star">Ster verwijderen</string>
     <string name="ut_action_search">Zoeken</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Berichtenteller (ook verzonden)</string>
     <string name="ut_lock_screen_title">Startschermmeldingen</string>
     <string name="ut_notify_label">Nieuwe e-mailmelding</string>
+    <string name="ut_notify_self_label">Melding voor e-mailbericht welke ik verstuur</string>
+    <string name="ut_notify_self_summary">Melding ook voor e-mailbericht verzonden vanaf een identiteit</string>
     <string name="ut_notify_summary">Melding in statusbalk bij een nieuw e-mailbericht</string>
+    <string name="ut_search_results">Zoekresultaten</string>
+    <string name="ut_search_sending_query">Zoekopdracht naar server sturen</string>
     <string name="ut_switch_off">Uit</string>
     <string name="ut_switch_on">Aan</string>
     <string name="ut_title_accounts">Accounts</string>

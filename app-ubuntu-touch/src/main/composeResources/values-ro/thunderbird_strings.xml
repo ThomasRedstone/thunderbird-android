@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Marchează totul ca citit</string>
     <string name="ut_action_mark_read">Marchează ca citit</string>
     <string name="ut_action_mark_unread">Marchează ca necitit</string>
+    <string name="ut_action_remote_search">Caută în mesajele de pe server</string>
     <string name="ut_action_remove_account">Șterge contul</string>
     <string name="ut_action_remove_star">Șterge steluța</string>
     <string name="ut_action_search">Caută</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Contor mesaje și expeditori</string>
     <string name="ut_lock_screen_title">Notificări în ecranul de blocare</string>
     <string name="ut_notify_label">Notificări mail noi</string>
+    <string name="ut_notify_self_label">Include mailuri de trimis</string>
+    <string name="ut_notify_self_summary">Arată o notificare pentru mesajele pe care le-am trimis</string>
     <string name="ut_notify_summary">Notifică în bara de stare când sosește mail</string>
+    <string name="ut_search_results">Rezultate căutare</string>
+    <string name="ut_search_sending_query">Se trimite cererea la server</string>
     <string name="ut_switch_off">Oprit</string>
     <string name="ut_switch_on">Pornit</string>
     <string name="ut_title_accounts">Conturi</string>

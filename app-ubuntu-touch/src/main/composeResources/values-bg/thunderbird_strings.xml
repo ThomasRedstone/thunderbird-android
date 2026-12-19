@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Маркирате всички като прочетени</string>
     <string name="ut_action_mark_read">Отбележи като прочетено</string>
     <string name="ut_action_mark_unread">Маркирай като непрочетено</string>
+    <string name="ut_action_remote_search">Търсене на съобщения в сървъра</string>
     <string name="ut_action_remove_account">Премахване на профил</string>
     <string name="ut_action_remove_star">Премахни звезда</string>
     <string name="ut_action_search">Търси</string>
@@ -35,7 +36,11 @@
     <string name="ut_lock_screen_senders">Брояч на съобщения и изпращачи</string>
     <string name="ut_lock_screen_title">Известия при заключен екран</string>
     <string name="ut_notify_label">Ново известие за поща</string>
+    <string name="ut_notify_self_label">Включи изходяща поща</string>
+    <string name="ut_notify_self_summary">Показване на известия за съобщенията които изпращам</string>
     <string name="ut_notify_summary">Уведомявай в статус бара при ново съобщение</string>
+    <string name="ut_search_results">Резултати от търсенето</string>
+    <string name="ut_search_sending_query">Изпращане на заявката към сървъра</string>
     <string name="ut_switch_off">Изключено</string>
     <string name="ut_switch_on">Включерно</string>
     <string name="ut_title_accounts">Профили</string>

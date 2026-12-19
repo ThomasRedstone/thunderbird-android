@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Markera alla som lästa</string>
     <string name="ut_action_mark_read">Markera som läst</string>
     <string name="ut_action_mark_unread">Markera som oläst</string>
+    <string name="ut_action_remote_search">Sök meddelanden på servern</string>
     <string name="ut_action_remove_account">Ta bort konto</string>
     <string name="ut_action_remove_star">Ta bort stjärna</string>
     <string name="ut_action_search">Sök</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Meddelandeantal och avsändare</string>
     <string name="ut_lock_screen_title">Aviseringar på låsskärmen</string>
     <string name="ut_notify_label">Aviseringar vid ny e-post</string>
+    <string name="ut_notify_self_label">Inkludera utgående e-post</string>
+    <string name="ut_notify_self_summary">Visa avisering även för e-post som jag själv skickat</string>
     <string name="ut_notify_summary">Visa avisering i statusraden vid ankomst av e-post</string>
+    <string name="ut_search_results">Sökresultat</string>
+    <string name="ut_search_sending_query">Skickar fråga till servern</string>
     <string name="ut_switch_off">Av</string>
     <string name="ut_switch_on">På</string>
     <string name="ut_title_accounts">Konton</string>

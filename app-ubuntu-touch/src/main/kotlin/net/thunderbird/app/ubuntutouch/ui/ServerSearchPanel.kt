@@ -9,7 +9,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import net.thunderbird.app.ubuntutouch.MaliitKeyboard
+import net.thunderbird.app.ubuntutouch.resources.Res
+import net.thunderbird.app.ubuntutouch.resources.ut_action_back
+import net.thunderbird.app.ubuntutouch.resources.ut_action_remote_search
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ServerSearchPanel(
@@ -32,14 +36,14 @@ internal fun ServerSearchPanel(
                 if (current.content == null) exit() else onSearchEvent(ServerSearchEvent.Back)
             },
         ) {
-            ButtonText("Back to mailbox", exit, enabled = !current.busy)
+            ButtonText(stringResource(Res.string.ut_action_back), exit, enabled = !current.busy)
             ServerSearchScreen(current, onSearchEvent, keyboard)
         }
     } else {
         Column(Modifier.fillMaxSize()) {
             val request = mailbox.serverSearchRequest()
             if (current != null && request != null) {
-                ButtonText("Search this folder online", {
+                ButtonText(stringResource(Res.string.ut_action_remote_search), {
                     keyboard?.focus(false)
                     onSearchEvent(request)
                     searching = true

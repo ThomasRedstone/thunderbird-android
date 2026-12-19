@@ -166,5 +166,29 @@
   "ut_title_move_to": {
     "module": "legacy/ui/legacy",
     "name": "choose_folder_move_title"
+  },
+  "ut_action_remote_search": {
+    "module": "legacy/ui/legacy",
+    "name": "action_remote_search"
+  },
+  "ut_search_sending_query": {
+    "module": "legacy/ui/legacy",
+    "name": "remote_search_sending_query"
+  },
+  "ut_search_results": {
+    "module": "legacy/ui/legacy",
+    "name": "search_results"
+  },
+  "ut_search_no_results": {
+    "module": "legacy/ui/legacy",
+    "name": "message_list_empty_search"
+  },
+  "ut_notify_self_label": {
+    "module": "legacy/ui/legacy",
+    "name": "account_settings_notify_self_label"
+  },
+  "ut_notify_self_summary": {
+    "module": "legacy/ui/legacy",
+    "name": "account_settings_notify_self_summary"
   }
 }

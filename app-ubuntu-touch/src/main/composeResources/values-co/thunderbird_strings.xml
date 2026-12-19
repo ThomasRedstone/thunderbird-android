@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Tuttu marcà cum’è lettu</string>
     <string name="ut_action_mark_read">Marcà cum’è lettu</string>
     <string name="ut_action_mark_unread">Marcà cum’è à leghje</string>
+    <string name="ut_action_remote_search">Ricercà i messaghji nant’à u servitore</string>
     <string name="ut_action_remove_account">Caccià u contu</string>
     <string name="ut_action_remove_star">Caccià a stella</string>
     <string name="ut_action_search">Ricercà</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Numeru di messaghji è speditori</string>
     <string name="ut_lock_screen_title">Nutificazioni di u screnu d’ammarchjunata</string>
     <string name="ut_notify_label">Nutificazioni di messaghji novi</string>
+    <string name="ut_notify_self_label">Include i messaghji d’esciuta</string>
+    <string name="ut_notify_self_summary">Affissà una nutificazione per i messaghji ch’aghju mandati</string>
     <string name="ut_notify_summary">Nutificazione in a barra di statu à ricezzione d’un messaghju novu</string>
+    <string name="ut_search_results">Risultati di a ricerca</string>
+    <string name="ut_search_sending_query">Inviu di a richiesta à u servitore</string>
     <string name="ut_switch_off">Inattivu</string>
     <string name="ut_switch_on">Attivu</string>
     <string name="ut_title_accounts">Conti</string>

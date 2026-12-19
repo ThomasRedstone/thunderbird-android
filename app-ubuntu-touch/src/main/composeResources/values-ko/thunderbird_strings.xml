@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">모두 읽은 것으로 표시</string>
     <string name="ut_action_mark_read">읽음으로 표시</string>
     <string name="ut_action_mark_unread">읽지 않음으로 표시</string>
+    <string name="ut_action_remote_search">서버에서 메시지 검색</string>
     <string name="ut_action_remove_account">계정 삭제</string>
     <string name="ut_action_remove_star">별표 삭제</string>
     <string name="ut_action_search">검색</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">메시지 개수와 보낸 사람</string>
     <string name="ut_lock_screen_title">잠금 화면 알림</string>
     <string name="ut_notify_label">새 메일 알림</string>
+    <string name="ut_notify_self_label">보낸 편지함 포함</string>
+    <string name="ut_notify_self_summary">내가 보낸 메시지에 대해 알림 보기</string>
     <string name="ut_notify_summary">메일이 도착하면 상태 표시줄에 알림 표시</string>
+    <string name="ut_search_results">검색 결과</string>
+    <string name="ut_search_sending_query">서버로 쿼리 전송 중</string>
     <string name="ut_switch_off">끄기</string>
     <string name="ut_switch_on">켜기</string>
     <string name="ut_title_accounts">계정</string>

@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Merkitse kaikki luetuiksi</string>
     <string name="ut_action_mark_read">Merkitse luetuksi</string>
     <string name="ut_action_mark_unread">Merkitse lukemattomaksi</string>
+    <string name="ut_action_remote_search">Etsi viestejä palvelimelta</string>
     <string name="ut_action_remove_account">Poista tili</string>
     <string name="ut_action_remove_star">Poista tähti</string>
     <string name="ut_action_search">Etsi</string>
@@ -35,7 +36,11 @@
     <string name="ut_lock_screen_senders">Viestien määrä ja lähettäjät</string>
     <string name="ut_lock_screen_title">Lukitusnäytön ilmoitukset</string>
     <string name="ut_notify_label">Saapuneiden viestien ilmoitukset</string>
+    <string name="ut_notify_self_label">Ilmoita lähetetyistä viesteistä</string>
+    <string name="ut_notify_self_summary">Näytä ilmoitus lähettämistäni viesteistä</string>
     <string name="ut_notify_summary">Näytä tilapalkissa ilmoitus uusista viesteistä</string>
+    <string name="ut_search_results">Hakutulokset</string>
+    <string name="ut_search_sending_query">Lähetetään pyyntöä palvelimelle</string>
     <string name="ut_switch_off">Pois</string>
     <string name="ut_switch_on">Päällä</string>
     <string name="ut_title_accounts">Tilit</string>

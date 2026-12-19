@@ -8,6 +8,7 @@
     <string name="ut_action_mark_all_read">Markér alle som læst</string>
     <string name="ut_action_mark_read">Markér som læst</string>
     <string name="ut_action_mark_unread">Markér som ulæst</string>
+    <string name="ut_action_remote_search">Søg i meddelelser på server</string>
     <string name="ut_action_remove_account">Slet konto</string>
     <string name="ut_action_remove_star">Fjern stjernemarkering</string>
     <string name="ut_action_search">Søg</string>
@@ -34,7 +35,11 @@
     <string name="ut_lock_screen_senders">Antal mails og afsendere</string>
     <string name="ut_lock_screen_title">Besked på låseskærmen</string>
     <string name="ut_notify_label">Vis besked når ny mail er modtaget</string>
+    <string name="ut_notify_self_label">Medtag udgående mails</string>
+    <string name="ut_notify_self_summary">Vis besked for mails sendt af mig</string>
     <string name="ut_notify_summary">Vis besked i statusbar når mail ankommer</string>
+    <string name="ut_search_results">Søgeresultater</string>
+    <string name="ut_search_sending_query">Sender forspørgsel til server</string>
     <string name="ut_switch_off">Fra</string>
     <string name="ut_switch_on">Til</string>
     <string name="ut_title_accounts">Konti</string>

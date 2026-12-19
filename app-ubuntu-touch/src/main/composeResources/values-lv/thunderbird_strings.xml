@@ -7,6 +7,7 @@
     <string name="ut_action_mark_all_read">Atzīmēt visas kā lasītas</string>
     <string name="ut_action_mark_read">Atzīmēt kā lasītu</string>
     <string name="ut_action_mark_unread">Atzīmēt kā nelasītu</string>
+    <string name="ut_action_remote_search">Meklēt ziņas serverī</string>
     <string name="ut_action_remove_account">Dzēst kontu</string>
     <string name="ut_action_remove_star">Noņemt zvaigznīti</string>
     <string name="ut_action_search">Meklēt</string>
@@ -31,7 +32,11 @@
     <string name="ut_lock_screen_senders">Ziņu skaits un nosūtītāji</string>
     <string name="ut_lock_screen_title">Paziņojumi bloķētā ekrānā</string>
     <string name="ut_notify_label">Jauna pasta paziņojumi</string>
+    <string name="ut_notify_self_label">Ietvert izejošo pastu</string>
+    <string name="ut_notify_self_summary">Parādīt paziņojumu par nosūtītajām ziņām</string>
     <string name="ut_notify_summary">Paziņot statusa joslā, kad saņemts jauns pasts</string>
+    <string name="ut_search_results">Meklēšanas rezultāti</string>
+    <string name="ut_search_sending_query">Sūta uz serveri pieprasījumu</string>
     <string name="ut_switch_off">Izslēgt</string>
     <string name="ut_switch_on">Ieslēgt</string>
     <string name="ut_title_accounts">Konti</string>

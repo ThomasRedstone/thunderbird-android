@@ -47,7 +47,7 @@ class ServerSearchScreenTest : ComposeUiTestHarness() {
         )
         val events = mutableListOf<ServerSearchEvent>()
         setContent { ThunderbirdBoltTheme { ServerSearchScreen(current.value, events::add) } }
-        onNodeWithText("Search online").performScrollTo().assertIsEnabled().performClick()
+        onNodeWithText("Search").performScrollTo().assertIsEnabled().performClick()
         assertThat(events.last()).isEqualTo(ServerSearchEvent.Search)
         onNodeWithText("Results are limited. Refine your search to find other messages.")
             .performScrollTo().assertExists()
@@ -57,9 +57,9 @@ class ServerSearchScreenTest : ComposeUiTestHarness() {
         onNodeWithText("Controlled body").assertExists()
         onNodeWithText("Reply").assertDoesNotExist()
         onNodeWithText("Mark read").assertDoesNotExist()
-        onNodeWithText("Back to results").performClick()
+        onNodeWithText("Back").performClick()
         assertThat(events.last()).isEqualTo(ServerSearchEvent.Back)
-        onNodeWithText("Search online").assertDoesNotExist()
+        onNodeWithText("Search").assertDoesNotExist()
     }
 
     @Test
@@ -76,7 +76,7 @@ class ServerSearchScreenTest : ComposeUiTestHarness() {
         )
         val events = mutableListOf<ServerSearchEvent>()
         setContent { ThunderbirdBoltTheme { ServerSearchScreen(current.value, events::add) } }
-        onNodeWithText("Search online").performScrollTo().assertIsNotEnabled()
+        onNodeWithText("Search").performScrollTo().assertIsNotEnabled()
         onNodeWithText("Cancel").performClick()
         assertThat(events).isEqualTo(listOf(ServerSearchEvent.Cancel))
         current.value = current.value.copy(cancelling = true)

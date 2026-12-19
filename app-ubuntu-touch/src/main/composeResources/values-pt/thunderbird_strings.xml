@@ -7,6 +7,7 @@
     <string name="ut_action_search">Pesquisar</string>
     <string name="ut_confirm_empty_spam_message">Deseja esvaziar a pasta de spam?</string>
     <string name="ut_confirm_empty_spam_title">Confirmar esvaziamento do spam</string>
+    <string name="ut_search_results">Pesquisar resultados</string>
     <string name="ut_title_accounts">Contas</string>
     <string name="ut_title_move_to">Mover para…</string>
 </resources>

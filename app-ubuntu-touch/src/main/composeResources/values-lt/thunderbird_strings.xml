@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Žymėti viską kaip skaitytą</string>
     <string name="ut_action_mark_read">Pažymėti kaip skaitytą</string>
     <string name="ut_action_mark_unread">Žymėti kaip neskaitytą</string>
+    <string name="ut_action_remote_search">Ieškoti laiškų serveryje</string>
     <string name="ut_action_remove_account">Pašalinti paskyrą</string>
     <string name="ut_action_remove_star">Pašalinti žvaigždutę</string>
     <string name="ut_action_search">Ieškoti</string>
@@ -35,7 +36,11 @@
     <string name="ut_lock_screen_senders">Laiškų skaičius ir siuntėjai</string>
     <string name="ut_lock_screen_title">Užrakto ekrano pranešimai</string>
     <string name="ut_notify_label">Pranešimai apie naujus laiškus</string>
+    <string name="ut_notify_self_label">Įtraukti siunčiamus laiškus</string>
+    <string name="ut_notify_self_summary">Rodyti pranešimą mano išsiųstiems laiškams</string>
     <string name="ut_notify_summary">Gavus laišką pranešti apie tai būsenos juostoje</string>
+    <string name="ut_search_results">Paieškos rezultatai</string>
+    <string name="ut_search_sending_query">Užklausiamas serveris</string>
     <string name="ut_switch_off">Išj.</string>
     <string name="ut_switch_on">Įj.</string>
     <string name="ut_title_accounts">Paskyros</string>

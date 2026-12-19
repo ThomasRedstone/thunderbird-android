@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">همگی خوانده شد</string>
     <string name="ut_action_mark_read">علامت‌گذاری به‌عنوان خوانده شده</string>
     <string name="ut_action_mark_unread">خوانده نشد</string>
+    <string name="ut_action_remote_search">جستجوی پیام‌ها در سرور</string>
     <string name="ut_action_remove_account">حذف حساب</string>
     <string name="ut_action_remove_star">حذف ستاره</string>
     <string name="ut_action_search">جستجو</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">تعداد پیام و فرستندگان</string>
     <string name="ut_lock_screen_title">آگاهی‌های صفحهٔ قفل</string>
     <string name="ut_notify_label">آگاهی‌های نامهٔ جدید</string>
+    <string name="ut_notify_self_label">شامل نامه‌های خروجی</string>
+    <string name="ut_notify_self_summary">برای پیام‌هایی که فرستادم یک آگاهی نمایش بده</string>
     <string name="ut_notify_summary">آگاهی در نپار وضعیت هنگام رسیدن نامه</string>
+    <string name="ut_search_results">نتایج جستجو</string>
+    <string name="ut_search_sending_query">ارسال پرس‌وجو به سرور</string>
     <string name="ut_switch_off">خاموش</string>
     <string name="ut_switch_on">روشن</string>
     <string name="ut_title_accounts">حساب‌ها</string>

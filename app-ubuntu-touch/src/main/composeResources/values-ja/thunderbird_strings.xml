@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">すべて既読</string>
     <string name="ut_action_mark_read">既読にする</string>
     <string name="ut_action_mark_unread">未読にする</string>
+    <string name="ut_action_remote_search">サーバーでメッセージを検索</string>
     <string name="ut_action_remove_account">アカウントを削除</string>
     <string name="ut_action_remove_star">スターをはずす</string>
     <string name="ut_action_search">検索</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">メッセージ数と送信者</string>
     <string name="ut_lock_screen_title">ロック画面通知</string>
     <string name="ut_notify_label">新着メール通知</string>
+    <string name="ut_notify_self_label">自分が送信したメールも通知する</string>
+    <string name="ut_notify_self_summary">このアカウントから送信したメールも通知します</string>
     <string name="ut_notify_summary">メールの受信時はステータスバーに通知します</string>
+    <string name="ut_search_results">検索結果</string>
+    <string name="ut_search_sending_query">サーバーに検索クエリを送信中</string>
     <string name="ut_switch_off">オフ</string>
     <string name="ut_switch_on">オン</string>
     <string name="ut_title_accounts">アカウント</string>

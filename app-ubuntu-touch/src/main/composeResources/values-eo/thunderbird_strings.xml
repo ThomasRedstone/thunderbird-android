@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Marki ĉiujn kiel legitajn</string>
     <string name="ut_action_mark_read">Marki kiel legitan</string>
     <string name="ut_action_mark_unread">Marki kiel nelegitan</string>
+    <string name="ut_action_remote_search">Serĉi mesaĝojn en servilo</string>
     <string name="ut_action_remove_account">Forigi konton</string>
     <string name="ut_action_remove_star">Malsteletigi</string>
     <string name="ut_action_search">Serĉi</string>
@@ -35,7 +36,11 @@
     <string name="ut_lock_screen_senders">Kiom da mesaĝoj kaj sendintoj</string>
     <string name="ut_lock_screen_title">Sciigoj sur ŝlos-ekrano</string>
     <string name="ut_notify_label">Sciigoj pri novaj mesaĝoj</string>
+    <string name="ut_notify_self_label">Inkludi elirajn leterojn</string>
+    <string name="ut_notify_self_summary">Montras sciigojn pri mesaĝoj, kiujn mi sendas</string>
     <string name="ut_notify_summary">Sciigas en stata breto kiam retletero alvenas</string>
+    <string name="ut_search_results">Serĉ-rezultoj</string>
+    <string name="ut_search_sending_query">Sendado de peto al servilo</string>
     <string name="ut_switch_off">For</string>
     <string name="ut_switch_on">Ek</string>
     <string name="ut_title_accounts">Kontoj</string>

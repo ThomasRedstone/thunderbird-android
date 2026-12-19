@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Összes megjelölése olvasottként</string>
     <string name="ut_action_mark_read">Megjelölés olvasottként</string>
     <string name="ut_action_mark_unread">Megjelölés olvasatlanként</string>
+    <string name="ut_action_remote_search">Üzenetek keresése a kiszolgálón</string>
     <string name="ut_action_remove_account">Fiók eltávolítása</string>
     <string name="ut_action_remove_star">Csillag eltávolítása</string>
     <string name="ut_action_search">Keresés</string>
@@ -35,7 +36,11 @@
     <string name="ut_lock_screen_senders">Üzenetszámlálók és feladók</string>
     <string name="ut_lock_screen_title">Képernyőzár-értesítések</string>
     <string name="ut_notify_label">Új levél értesítések</string>
+    <string name="ut_notify_self_label">Kimenő leveleknél is</string>
+    <string name="ut_notify_self_summary">Értesítés megjelenítése az elküldött üzeneteknél</string>
     <string name="ut_notify_summary">Értesítés az állapotsávon új levél érkezésekor</string>
+    <string name="ut_search_results">Keresési eredmények</string>
+    <string name="ut_search_sending_query">Lekérdezés küldése a kiszolgálónak</string>
     <string name="ut_switch_off">Ki</string>
     <string name="ut_switch_on">Be</string>
     <string name="ut_title_accounts">Fiókok</string>

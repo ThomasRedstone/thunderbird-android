@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Marcáil Gach Léigh</string>
     <string name="ut_action_mark_read">Marcáil á léamh</string>
     <string name="ut_action_mark_unread">Marcáil gan léamh</string>
+    <string name="ut_action_remote_search">Cuardaigh teachtaireachtaí ar an bhfreastalaí</string>
     <string name="ut_action_remove_account">Bain cuntas</string>
     <string name="ut_action_remove_star">Bain réalta</string>
     <string name="ut_action_search">Cuardaigh</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Líon na dteachtaireachtaí agus seoltóirí</string>
     <string name="ut_lock_screen_title">Cuir Fógraí Scáileáin faoi Ghlas</string>
     <string name="ut_notify_label">Fógraí poist nua</string>
+    <string name="ut_notify_self_label">Cuir post amach san áireamh</string>
+    <string name="ut_notify_self_summary">Taispeáin fógra le haghaidh teachtaireachtaí a sheol mé</string>
     <string name="ut_notify_summary">Tabhair fógra sa bharra stádais nuair a thagann an post</string>
+    <string name="ut_search_results">Torthaí cuardaigh</string>
+    <string name="ut_search_sending_query">Iarratas á sheoladh chuig an bhfreastalaí</string>
     <string name="ut_switch_off">As</string>
     <string name="ut_switch_on">Ar</string>
     <string name="ut_title_accounts">Cuntais</string>

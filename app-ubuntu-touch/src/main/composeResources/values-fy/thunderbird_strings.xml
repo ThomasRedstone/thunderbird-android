@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Alle as lêzen markearje</string>
     <string name="ut_action_mark_read">As lêzen markearje</string>
     <string name="ut_action_mark_unread">As net-lêzen markearje</string>
+    <string name="ut_action_remote_search">Berjochten op server sykje</string>
     <string name="ut_action_remove_account">Account fuortsmite</string>
     <string name="ut_action_remove_star">Stjer fuortsmite</string>
     <string name="ut_action_search">Sykje</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Berjochteteller (ek ferstjoerd)</string>
     <string name="ut_lock_screen_title">Startskermmelding</string>
     <string name="ut_notify_label">Nije e-mailmelding</string>
+    <string name="ut_notify_self_label">Melding foar e-mailberjocht hokker ik ferstjoer</string>
+    <string name="ut_notify_self_summary">Melding ek foar e-mailberjocht ferstjoerd fan in identiteit ôf</string>
     <string name="ut_notify_summary">Melding yn steatbalke by in nij e-mailberjocht</string>
+    <string name="ut_search_results">Sykresultaten</string>
+    <string name="ut_search_sending_query">Sykopdracht nei server stjoere</string>
     <string name="ut_switch_off">Ut</string>
     <string name="ut_switch_on">Oan</string>
     <string name="ut_title_accounts">Accounts</string>

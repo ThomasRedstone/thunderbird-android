@@ -9,6 +9,7 @@
     <string name="ut_action_mark_all_read">Прочитаны все</string>
     <string name="ut_action_mark_read">Прочитано</string>
     <string name="ut_action_mark_unread">Не прочитано</string>
+    <string name="ut_action_remote_search">Поиск на сервере</string>
     <string name="ut_action_remove_account">Удалить учётную запись</string>
     <string name="ut_action_remove_star">Обычное</string>
     <string name="ut_action_search">Поиск сообщения</string>
@@ -36,7 +37,11 @@
     <string name="ut_lock_screen_senders">Счётчик сообщений и отправители</string>
     <string name="ut_lock_screen_title">Встроить в экран блокировки</string>
     <string name="ut_notify_label">Уведомить о почте</string>
+    <string name="ut_notify_self_label">Также об исходящей</string>
+    <string name="ut_notify_self_summary">Показать уведомление при отправке почты</string>
     <string name="ut_notify_summary">Показать уведомление о новой почте</string>
+    <string name="ut_search_results">Результаты поиска</string>
+    <string name="ut_search_sending_query">Отправка запроса на сервер</string>
     <string name="ut_switch_off">Выкл</string>
     <string name="ut_switch_on">Вкл</string>
     <string name="ut_title_accounts">Учётные записи</string>

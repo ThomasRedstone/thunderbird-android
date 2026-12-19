@@ -41,3 +41,7 @@ kotlin {
 codeCoverage {
     lineCoverage = 0
 }
+
+compose.resources {
+    packageOfResClass = "net.thunderbird.feature.mail.message.composer.ui.resources"
+}

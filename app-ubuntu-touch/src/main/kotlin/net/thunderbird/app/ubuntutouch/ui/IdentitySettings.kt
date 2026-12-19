@@ -24,6 +24,12 @@ import net.thunderbird.app.ubuntutouch.StoredIdentity
 import net.thunderbird.app.ubuntutouch.UtIdentityStore
 import net.thunderbird.app.ubuntutouch.UtMailAccount
 import net.thunderbird.app.ubuntutouch.applyMaliitEdit
+import net.thunderbird.app.ubuntutouch.resources.Res
+import net.thunderbird.app.ubuntutouch.resources.ut_action_back
+import net.thunderbird.app.ubuntutouch.resources.ut_action_cancel
+import net.thunderbird.app.ubuntutouch.resources.ut_identity_edit
+import net.thunderbird.app.ubuntutouch.resources.ut_identity_new
+import net.thunderbird.app.ubuntutouch.resources.ut_identity_save
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.core.android.account.Identity
@@ -33,6 +39,7 @@ import net.thunderbird.feature.mail.message.composer.ui.IdentityEditForm
 import net.thunderbird.feature.mail.message.composer.ui.IdentityForm
 import net.thunderbird.feature.mail.message.composer.ui.IdentityFormField
 import net.thunderbird.feature.mail.message.composer.ui.IdentityListContent
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * State of Thunderbird's "Manage identities" and "Edit identity" screens for one account. The list operations are
@@ -135,7 +142,7 @@ internal fun IdentitySettingsScreen(
     ) {
         if (model.editing == null) {
             TextTitleLarge("Identities · ${account.displayName}")
-            ButtonText("Back", onBack)
+            ButtonText(stringResource(Res.string.ut_action_back), onBack)
             IdentityListContent(
                 model.identities.map { it.identity },
                 onEdit = model::edit,
@@ -146,7 +153,17 @@ internal fun IdentitySettingsScreen(
                 onRemove = model::remove,
             )
         } else {
-            TextTitleLarge(if (model.editing == model.identities.size) "New identity" else "Edit identity")
+            TextTitleLarge(
+                stringResource(
+                    if (model.editing ==
+                        model.identities.size
+                    ) {
+                        Res.string.ut_identity_new
+                    } else {
+                        Res.string.ut_identity_edit
+                    },
+                ),
+            )
             IdentityEditForm(
                 model.form,
                 model::change,
@@ -160,11 +177,11 @@ internal fun IdentitySettingsScreen(
                 },
                 error = model.error,
             )
-            ButtonText("Save", {
+            ButtonText(stringResource(Res.string.ut_identity_save), {
                 keyboard?.focus(false)
                 model.save()
             })
-            ButtonText("Cancel", {
+            ButtonText(stringResource(Res.string.ut_action_cancel), {
                 keyboard?.focus(false)
                 model.cancel()
             })

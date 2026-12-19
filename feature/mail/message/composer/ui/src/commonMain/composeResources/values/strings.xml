@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Reused from Thunderbird; translations come from i18n/module-strings.json in app-ubuntu-touch. -->
+    <string name="composer_remove">Remove</string>
+    <string name="composer_identity_name">Your name</string>
+    <string name="composer_identity_email">Email address</string>
+    <string name="composer_identity_make_default">Move to top / make default</string>
+    <string name="composer_identity_move_up">Move up</string>
+    <string name="composer_identity_move_down">Move down</string>
+    <string name="composer_identity_add">New identity</string>
+
+    <!-- No Thunderbird equivalent: English only. -->
+    <string name="composer_recipient_invalid">invalid</string>
+    <string name="composer_cc_bcc">Cc/Bcc</string>
+    <string name="composer_quoted_text_show">Show quoted text</string>
+    <string name="composer_quoted_text_hide">Hide quoted text</string>
+    <string name="composer_attachment_remove">Remove %1$s</string>
+    <string name="composer_identity_description">Description (optional)</string>
+    <string name="composer_identity_reply_to">Reply-To (optional)</string>
+    <string name="composer_identity_signature">Signature (plain text)</string>
+    <string name="composer_identity_invalid_email">Enter a valid email address.</string>
+    <string name="composer_identity_invalid_reply_to">Enter valid Reply-To addresses.</string>
+</resources>

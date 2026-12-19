@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">Voulez-vous marquer tous les courriels comme lus ?</string>
     <string name="ut_confirm_mark_all_read_title">Confirmer tout marquer comme lu</string>
     <string name="ut_confirm_spam_title">Confirmer le déplacement vers le dossier des pourriels (indésirables)</string>
+    <string name="ut_identity_edit">Modifier l’identité</string>
+    <string name="ut_identity_new">Nouvelle identité</string>
+    <string name="ut_identity_save">Enregistrer</string>
     <string name="ut_label_signature">Signature</string>
     <string name="ut_lock_screen_app_name">Nom de l’application</string>
     <string name="ut_lock_screen_everything">Identiques à celles de l’écran déverrouillé</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">Activer</string>
     <string name="ut_title_accounts">Comptes</string>
     <string name="ut_title_folders">Dossiers</string>
+    <string name="ut_title_move_to">Déplacer vers…</string>
 </resources>

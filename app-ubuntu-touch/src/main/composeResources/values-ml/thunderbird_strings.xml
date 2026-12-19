@@ -19,6 +19,9 @@
     <string name="ut_confirm_mark_all_read_message">എല്ലാ സന്ദേശങ്ങളും വായിച്ചതായി അടയാളപ്പെടുത്താൻ നിങ്ങൾ ആഗ്രഹിക്കുന്നുണ്ടോ?</string>
     <string name="ut_confirm_mark_all_read_title">എല്ലാം വായിച്ചതായി അടയാളപ്പെടുത്തുക</string>
     <string name="ut_confirm_spam_title">സ്പാം ഫോൾഡറിലേക്കുള്ള നീക്കം സ്ഥിരീകരിക്കുക</string>
+    <string name="ut_identity_edit">ഐഡന്റിറ്റി എഡിറ്റുചെയ്യുക</string>
+    <string name="ut_identity_new">പുതിയ ഐഡന്റിറ്റി</string>
+    <string name="ut_identity_save">സേവ്</string>
     <string name="ut_label_signature">ഒപ്പ്</string>
     <string name="ut_lock_screen_app_name">അപ്ലിക്കേഷന്റെ പേര്</string>
     <string name="ut_lock_screen_everything">സ്‌ക്രീൻ അൺലോക്കുചെയ്‌തതിന് സമാനമാണ്</string>
@@ -32,4 +35,5 @@
     <string name="ut_switch_on">ഓൺ</string>
     <string name="ut_title_accounts">അക്കൗണ്ടുകൾ</string>
     <string name="ut_title_folders">ഫോൾഡറുകൾ</string>
+    <string name="ut_title_move_to">ഇതിലേക്ക് നീക്കുക…</string>
 </resources>

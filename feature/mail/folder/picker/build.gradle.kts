@@ -19,3 +19,8 @@ codeCoverage {
     branchCoverage = 0
     lineCoverage = 0
 }
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "net.thunderbird.feature.mail.folder.picker.resources"
+}

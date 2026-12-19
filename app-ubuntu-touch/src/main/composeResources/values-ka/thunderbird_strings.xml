@@ -14,6 +14,7 @@
     <string name="ut_confirm_delete_one">გსურთ ამ მესიჯის წაშლა?</string>
     <string name="ut_confirm_delete_yes">ᲓᲘᲐᲮ</string>
     <string name="ut_confirm_spam_title">დაადასტურეთ სპამის საკეცში გადატანა</string>
+    <string name="ut_identity_save">შენახვა</string>
     <string name="ut_label_signature">ხელმოწერა</string>
     <string name="ut_lock_screen_app_name">აპლიკაციის სახელი</string>
     <string name="ut_lock_screen_senders">მესიჯების რაოდენობა და გამგზავნები</string>

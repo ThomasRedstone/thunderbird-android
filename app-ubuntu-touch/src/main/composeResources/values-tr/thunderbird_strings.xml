@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">Tüm iletileri okundu olarak işaretlemek istiyor musunuz?</string>
     <string name="ut_confirm_mark_all_read_title">Tüm iletileri okundu olarak işaretlemeyi onayla</string>
     <string name="ut_confirm_spam_title">Spam klasörüne taşımayı onayla</string>
+    <string name="ut_identity_edit">Kimliği düzenle</string>
+    <string name="ut_identity_new">Yeni kimlik</string>
+    <string name="ut_identity_save">Kaydet</string>
     <string name="ut_label_signature">İmza</string>
     <string name="ut_lock_screen_app_name">Uygulama adı</string>
     <string name="ut_lock_screen_everything">Ekran kilidi açıkken olduğu gibi</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">Açık</string>
     <string name="ut_title_accounts">Hesaplar</string>
     <string name="ut_title_folders">Klasörler</string>
+    <string name="ut_title_move_to">Buraya taşı…</string>
 </resources>

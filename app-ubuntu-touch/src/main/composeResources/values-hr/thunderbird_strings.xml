@@ -20,6 +20,9 @@
     <string name="ut_confirm_mark_all_read_message">Da li želite označiti sve poruke kao pročitane?</string>
     <string name="ut_confirm_mark_all_read_title">Potvrdite označi sve pročitanim</string>
     <string name="ut_confirm_spam_title">Potvrda premještanja u mapu neželjena pošta</string>
+    <string name="ut_identity_edit">Uređivanje identiteta</string>
+    <string name="ut_identity_new">Novi identitet</string>
+    <string name="ut_identity_save">Spremi</string>
     <string name="ut_label_signature">Potpis</string>
     <string name="ut_lock_screen_app_name">Naziv aplikacije</string>
     <string name="ut_lock_screen_everything">Isto kao kod otključanog zaslona</string>
@@ -33,4 +36,5 @@
     <string name="ut_switch_on">Uključeno</string>
     <string name="ut_title_accounts">Računi</string>
     <string name="ut_title_folders">Mape</string>
+    <string name="ut_title_move_to">Premjesti u…</string>
 </resources>

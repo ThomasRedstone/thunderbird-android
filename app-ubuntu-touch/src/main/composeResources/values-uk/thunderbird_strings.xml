@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">Хочете позначити всі повідомлення як прочитані?</string>
     <string name="ut_confirm_mark_all_read_title">Підтвердьте позначення всіх повідомлень як прочитаних</string>
     <string name="ut_confirm_spam_title">Підтвердьте переміщення в папку \"Спам\"</string>
+    <string name="ut_identity_edit">Змінити особистість</string>
+    <string name="ut_identity_new">Нова особистість</string>
+    <string name="ut_identity_save">Зберегти</string>
     <string name="ut_label_signature">Підпис</string>
     <string name="ut_lock_screen_app_name">Назва застосунку</string>
     <string name="ut_lock_screen_everything">Так само як на розблокованому екрані</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">Увімкнено</string>
     <string name="ut_title_accounts">Облікові записи</string>
     <string name="ut_title_folders">Теки</string>
+    <string name="ut_title_move_to">Перемістити до…</string>
 </resources>

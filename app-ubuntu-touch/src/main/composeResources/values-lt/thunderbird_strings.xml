@@ -24,6 +24,9 @@
     <string name="ut_confirm_mark_all_read_message">Ar norite visus laiškus pažymėti kaip perskaitytus?</string>
     <string name="ut_confirm_mark_all_read_title">Patvirtinti pažymėjimą visų kaip perskaitytų</string>
     <string name="ut_confirm_spam_title">Patvirtinti perkėlimą į brukalo aplanką</string>
+    <string name="ut_identity_edit">Redaguoti tapatybę</string>
+    <string name="ut_identity_new">Nauja tapatybė</string>
+    <string name="ut_identity_save">Išsaugoti</string>
     <string name="ut_label_signature">Parašas</string>
     <string name="ut_lock_screen_app_name">Programos pavadinimas</string>
     <string name="ut_lock_screen_everything">Tas pats, kaip ir atrakinus ekraną</string>
@@ -37,4 +40,5 @@
     <string name="ut_switch_on">Įj.</string>
     <string name="ut_title_accounts">Paskyros</string>
     <string name="ut_title_folders">Aplankai</string>
+    <string name="ut_title_move_to">Perkelti į…</string>
 </resources>

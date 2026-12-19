@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">Dorești marcarea tuturor mesajelor ca citite?</string>
     <string name="ut_confirm_mark_all_read_title">Confirmă marcarea tuturor ca citite</string>
     <string name="ut_confirm_spam_title">Confirmă mutare în dosarul spam</string>
+    <string name="ut_identity_edit">Modifică identitate</string>
+    <string name="ut_identity_new">Identitate nouă</string>
+    <string name="ut_identity_save">Salvează</string>
     <string name="ut_label_signature">Semnătură</string>
     <string name="ut_lock_screen_app_name">Numele aplicaţiei</string>
     <string name="ut_lock_screen_everything">La fel ca atunci când ecranul este deblocat</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">Pornit</string>
     <string name="ut_title_accounts">Conturi</string>
     <string name="ut_title_folders">Dosare</string>
+    <string name="ut_title_move_to">Mută la…</string>
 </resources>

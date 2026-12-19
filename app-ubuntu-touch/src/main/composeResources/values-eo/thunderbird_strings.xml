@@ -24,6 +24,9 @@
     <string name="ut_confirm_mark_all_read_message">Ĉu vi volas marki ĉiujn mesaĝojn kiel legitajn?</string>
     <string name="ut_confirm_mark_all_read_title">Konfirmi marki ĉiujn kiel legitajn</string>
     <string name="ut_confirm_spam_title">Konfirmi movi al trudmesaĝujo</string>
+    <string name="ut_identity_edit">Redakti identigilon</string>
+    <string name="ut_identity_new">Nova identigilo</string>
+    <string name="ut_identity_save">Konservi</string>
     <string name="ut_label_signature">Subskribo</string>
     <string name="ut_lock_screen_app_name">Aplikaĵa nomo</string>
     <string name="ut_lock_screen_everything">Same kiel sur malŝlosita ekrano</string>
@@ -37,4 +40,5 @@
     <string name="ut_switch_on">Ek</string>
     <string name="ut_title_accounts">Kontoj</string>
     <string name="ut_title_folders">Mesaĝujoj</string>
+    <string name="ut_title_move_to">Movi al…</string>
 </resources>

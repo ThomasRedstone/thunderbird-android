@@ -12,4 +12,5 @@
     <string name="ut_action_search">खोजें</string>
     <string name="ut_action_spam">स्पैम</string>
     <string name="ut_title_accounts">अकाउंट</string>
+    <string name="ut_title_move_to">ले जाएं…</string>
 </resources>

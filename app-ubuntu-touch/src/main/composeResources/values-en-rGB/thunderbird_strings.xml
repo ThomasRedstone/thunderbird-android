@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">Do you want to mark all messages as read?</string>
     <string name="ut_confirm_mark_all_read_title">Confirm mark all as read</string>
     <string name="ut_confirm_spam_title">Confirm move to spam folder</string>
+    <string name="ut_identity_edit">Edit identity</string>
+    <string name="ut_identity_new">New identity</string>
+    <string name="ut_identity_save">Save</string>
     <string name="ut_label_signature">Signature</string>
     <string name="ut_lock_screen_app_name">Application name</string>
     <string name="ut_lock_screen_everything">Same as when screen unlocked</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">On</string>
     <string name="ut_title_accounts">Accounts</string>
     <string name="ut_title_folders">Folders</string>
+    <string name="ut_title_move_to">Move to…</string>
 </resources>

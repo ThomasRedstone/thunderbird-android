@@ -21,6 +21,9 @@
     <string name="ut_confirm_mark_all_read_message">Пазначыць усе лісты прачытанымі?</string>
     <string name="ut_confirm_mark_all_read_title">Пацвярджэнне прачытанага</string>
     <string name="ut_confirm_spam_title">Пацвердзіць перамяшчэнне ў каталог спаму</string>
+    <string name="ut_identity_edit">Рэдагаванне ролі</string>
+    <string name="ut_identity_new">Новая роля</string>
+    <string name="ut_identity_save">Захаваць</string>
     <string name="ut_label_signature">Подпіс</string>
     <string name="ut_lock_screen_app_name">Назва праграмы</string>
     <string name="ut_lock_screen_everything">Як без блакавання</string>
@@ -34,4 +37,5 @@
     <string name="ut_switch_on">Укл</string>
     <string name="ut_title_accounts">Акаўнты</string>
     <string name="ut_title_folders">Каталогі</string>
+    <string name="ut_title_move_to">Перамясціць у…</string>
 </resources>

@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">Vuoi segnare tutti i messaggi come letti?</string>
     <string name="ut_confirm_mark_all_read_title">Conferma di segnare tutti come letti</string>
     <string name="ut_confirm_spam_title">Conferma spostamento nella cartella spam</string>
+    <string name="ut_identity_edit">Modifica identità</string>
+    <string name="ut_identity_new">Nuova identità</string>
+    <string name="ut_identity_save">Salva</string>
     <string name="ut_label_signature">Firma</string>
     <string name="ut_lock_screen_app_name">Nome applicazione</string>
     <string name="ut_lock_screen_everything">Come con schermo sbloccato</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">On</string>
     <string name="ut_title_accounts">Account</string>
     <string name="ut_title_folders">Cartelle</string>
+    <string name="ut_title_move_to">Sposta in…</string>
 </resources>

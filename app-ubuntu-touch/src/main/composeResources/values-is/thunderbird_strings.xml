@@ -24,6 +24,9 @@
     <string name="ut_confirm_mark_all_read_message">Viltu merkja öll skilaboð sem lesin?</string>
     <string name="ut_confirm_mark_all_read_title">Staðfesta að merkja allt sem lesið</string>
     <string name="ut_confirm_spam_title">Staðfesta færslu í ruslpóstmöppu</string>
+    <string name="ut_identity_edit">Breyta persónuauðkenni</string>
+    <string name="ut_identity_new">Nýtt persónuauðkenni</string>
+    <string name="ut_identity_save">Vista</string>
     <string name="ut_label_signature">Undirskrift</string>
     <string name="ut_lock_screen_app_name">Nafn forritsins</string>
     <string name="ut_lock_screen_everything">Sama og þegar skjárinn er ólæstur</string>
@@ -37,4 +40,5 @@
     <string name="ut_switch_on">Kveikt</string>
     <string name="ut_title_accounts">Aðgangar</string>
     <string name="ut_title_folders">Möppur</string>
+    <string name="ut_title_move_to">Færa í…</string>
 </resources>

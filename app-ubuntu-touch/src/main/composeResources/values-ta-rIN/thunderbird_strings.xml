@@ -23,6 +23,9 @@
     <string name="ut_confirm_mark_all_read_message">எல்லா செய்திகளையும் படிக்க விரும்புகிறீர்களா?</string>
     <string name="ut_confirm_mark_all_read_title">அனைத்தையும் படித்தபடி உறுதிப்படுத்தவும்</string>
     <string name="ut_confirm_spam_title">ச்பேம் கோப்புறைக்கு நகர்வதை உறுதிப்படுத்தவும்</string>
+    <string name="ut_identity_edit">அடையாளத்தைத் திருத்தவும்</string>
+    <string name="ut_identity_new">புதிய அடையாளம்</string>
+    <string name="ut_identity_save">சேமி</string>
     <string name="ut_label_signature">கையொப்பம்</string>
     <string name="ut_lock_screen_app_name">பயன்பாட்டு பெயர்</string>
     <string name="ut_lock_screen_everything">திரை திறக்கப்படும் போது</string>
@@ -36,4 +39,5 @@
     <string name="ut_switch_on">ஆன்</string>
     <string name="ut_title_accounts">கணக்குகள்</string>
     <string name="ut_title_folders">கோப்புறைகள்</string>
+    <string name="ut_title_move_to">செல்லுங்கள்…</string>
 </resources>

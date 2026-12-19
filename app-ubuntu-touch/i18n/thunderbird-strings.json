@@ -1,40 +1,170 @@
 {
-  "ut_action_back": { "module": "feature/account/common", "name": "account_common_button_back" },
-  "ut_action_cancel": { "module": "legacy/ui/base", "name": "cancel_action" },
-  "ut_action_add_account": { "module": "legacy/ui/legacy", "name": "add_account_action" },
-  "ut_action_remove_account": { "module": "legacy/ui/legacy", "name": "remove_account_action" },
-  "ut_action_search": { "module": "legacy/ui/legacy", "name": "search_action" },
-  "ut_action_mark_read": { "module": "feature/mail/message/list/api", "name": "swipe_action_mark_as_read" },
-  "ut_action_mark_unread": { "module": "legacy/ui/legacy", "name": "mark_as_unread_action" },
-  "ut_action_star": { "module": "legacy/ui/legacy", "name": "notification_action_star" },
-  "ut_action_remove_star": { "module": "legacy/ui/legacy", "name": "unflag_action" },
-  "ut_title_accounts": { "module": "legacy/ui/legacy", "name": "accounts_title" },
-  "ut_title_folders": { "module": "legacy/ui/legacy", "name": "account_settings_folders" },
-  "ut_label_signature": { "module": "legacy/ui/legacy", "name": "edit_identity_signature_label" },
-  "ut_message_list_empty": { "module": "legacy/ui/legacy", "name": "message_list_empty" },
-  "ut_lock_screen_title": { "module": "legacy/ui/legacy", "name": "global_settings_lock_screen_notification_visibility_title" },
-  "ut_lock_screen_nothing": { "module": "legacy/ui/legacy", "name": "global_settings_lock_screen_notification_visibility_nothing" },
-  "ut_lock_screen_app_name": { "module": "legacy/ui/legacy", "name": "global_settings_lock_screen_notification_visibility_app_name" },
-  "ut_lock_screen_message_count": { "module": "legacy/ui/legacy", "name": "global_settings_lock_screen_notification_visibility_message_count" },
-  "ut_lock_screen_senders": { "module": "legacy/ui/legacy", "name": "global_settings_lock_screen_notification_visibility_senders" },
-  "ut_lock_screen_everything": { "module": "legacy/ui/legacy", "name": "global_settings_lock_screen_notification_visibility_everything" },
-  "ut_notify_label": { "module": "legacy/ui/legacy", "name": "account_settings_notify_label" },
-  "ut_notify_summary": { "module": "legacy/ui/legacy", "name": "account_settings_notify_summary" },
-  "ut_switch_on": { "module": "legacy/ui/legacy", "name": "switch_on" },
-  "ut_switch_off": { "module": "legacy/ui/legacy", "name": "switch_off" },
-  "ut_confirm_delete_title": { "module": "legacy/ui/legacy", "name": "dialog_confirm_delete_title" },
-  "ut_confirm_delete_one": { "module": "legacy/ui/legacy", "name": "dialog_confirm_delete_message" },
-  "ut_confirm_delete_yes": { "module": "legacy/ui/legacy", "name": "dialog_confirm_delete_confirm_button" },
-  "ut_confirm_delete_no": { "module": "legacy/ui/legacy", "name": "dialog_confirm_delete_cancel_button" },
-  "ut_action_mark_all_read": { "module": "legacy/ui/legacy", "name": "notification_action_mark_all_as_read" },
-  "ut_action_spam": { "module": "legacy/ui/legacy", "name": "notification_action_spam" },
-  "ut_action_empty_trash": { "module": "legacy/ui/legacy", "name": "empty_trash_action" },
-  "ut_action_empty_spam": { "module": "legacy/ui/legacy", "name": "empty_spam_action" },
-  "ut_confirm_mark_all_read_title": { "module": "legacy/ui/legacy", "name": "dialog_confirm_mark_all_as_read_title" },
-  "ut_confirm_mark_all_read_message": { "module": "legacy/ui/legacy", "name": "dialog_confirm_mark_all_as_read_message" },
-  "ut_confirm_empty_trash_title": { "module": "legacy/ui/legacy", "name": "dialog_confirm_empty_trash_title" },
-  "ut_confirm_empty_trash_message": { "module": "legacy/ui/legacy", "name": "dialog_confirm_empty_trash_message" },
-  "ut_confirm_empty_spam_title": { "module": "legacy/ui/legacy", "name": "dialog_confirm_empty_spam_title" },
-  "ut_confirm_empty_spam_message": { "module": "legacy/ui/legacy", "name": "dialog_confirm_empty_spam_message" },
-  "ut_confirm_spam_title": { "module": "legacy/ui/legacy", "name": "dialog_confirm_spam_title" }
+  "ut_action_back": {
+    "module": "feature/account/common",
+    "name": "account_common_button_back"
+  },
+  "ut_action_cancel": {
+    "module": "legacy/ui/base",
+    "name": "cancel_action"
+  },
+  "ut_action_add_account": {
+    "module": "legacy/ui/legacy",
+    "name": "add_account_action"
+  },
+  "ut_action_remove_account": {
+    "module": "legacy/ui/legacy",
+    "name": "remove_account_action"
+  },
+  "ut_action_search": {
+    "module": "legacy/ui/legacy",
+    "name": "search_action"
+  },
+  "ut_action_mark_read": {
+    "module": "feature/mail/message/list/api",
+    "name": "swipe_action_mark_as_read"
+  },
+  "ut_action_mark_unread": {
+    "module": "legacy/ui/legacy",
+    "name": "mark_as_unread_action"
+  },
+  "ut_action_star": {
+    "module": "legacy/ui/legacy",
+    "name": "notification_action_star"
+  },
+  "ut_action_remove_star": {
+    "module": "legacy/ui/legacy",
+    "name": "unflag_action"
+  },
+  "ut_title_accounts": {
+    "module": "legacy/ui/legacy",
+    "name": "accounts_title"
+  },
+  "ut_title_folders": {
+    "module": "legacy/ui/legacy",
+    "name": "account_settings_folders"
+  },
+  "ut_label_signature": {
+    "module": "legacy/ui/legacy",
+    "name": "edit_identity_signature_label"
+  },
+  "ut_message_list_empty": {
+    "module": "legacy/ui/legacy",
+    "name": "message_list_empty"
+  },
+  "ut_lock_screen_title": {
+    "module": "legacy/ui/legacy",
+    "name": "global_settings_lock_screen_notification_visibility_title"
+  },
+  "ut_lock_screen_nothing": {
+    "module": "legacy/ui/legacy",
+    "name": "global_settings_lock_screen_notification_visibility_nothing"
+  },
+  "ut_lock_screen_app_name": {
+    "module": "legacy/ui/legacy",
+    "name": "global_settings_lock_screen_notification_visibility_app_name"
+  },
+  "ut_lock_screen_message_count": {
+    "module": "legacy/ui/legacy",
+    "name": "global_settings_lock_screen_notification_visibility_message_count"
+  },
+  "ut_lock_screen_senders": {
+    "module": "legacy/ui/legacy",
+    "name": "global_settings_lock_screen_notification_visibility_senders"
+  },
+  "ut_lock_screen_everything": {
+    "module": "legacy/ui/legacy",
+    "name": "global_settings_lock_screen_notification_visibility_everything"
+  },
+  "ut_notify_label": {
+    "module": "legacy/ui/legacy",
+    "name": "account_settings_notify_label"
+  },
+  "ut_notify_summary": {
+    "module": "legacy/ui/legacy",
+    "name": "account_settings_notify_summary"
+  },
+  "ut_switch_on": {
+    "module": "legacy/ui/legacy",
+    "name": "switch_on"
+  },
+  "ut_switch_off": {
+    "module": "legacy/ui/legacy",
+    "name": "switch_off"
+  },
+  "ut_confirm_delete_title": {
+    "module": "legacy/ui/legacy",
+    "name": "dialog_confirm_delete_title"
+  },
+  "ut_confirm_delete_one": {
+    "module": "legacy/ui/legacy",
+    "name": "dialog_confirm_delete_message"
+  },
+  "ut_confirm_delete_yes": {
+    "module": "legacy/ui/legacy",
+    "name": "dialog_confirm_delete_confirm_button"
+  },
+  "ut_confirm_delete_no": {
+    "module": "legacy/ui/legacy",
+    "name": "dialog_confirm_delete_cancel_button"
+  },
+  "ut_action_mark_all_read": {
+    "module": "legacy/ui/legacy",
+    "name": "notification_action_mark_all_as_read"
+  },
+  "ut_action_spam": {
+    "module": "legacy/ui/legacy",
+    "name": "notification_action_spam"
+  },
+  "ut_action_empty_trash": {
+    "module": "legacy/ui/legacy",
+    "name": "empty_trash_action"
+  },
+  "ut_action_empty_spam": {
+    "module": "legacy/ui/legacy",
+    "name": "empty_spam_action"
+  },
+  "ut_confirm_mark_all_read_title": {
+    "module": "legacy/ui/legacy",
+    "name": "dialog_confirm_mark_all_as_read_title"
+  },
+  "ut_confirm_mark_all_read_message": {
+    "module": "legacy/ui/legacy",
+    "name": "dialog_confirm_mark_all_as_read_message"
+  },
+  "ut_confirm_empty_trash_title": {
+    "module": "legacy/ui/legacy",
+    "name": "dialog_confirm_empty_trash_title"
+  },
+  "ut_confirm_empty_trash_message": {
+    "module": "legacy/ui/legacy",
+    "name": "dialog_confirm_empty_trash_message"
+  },
+  "ut_confirm_empty_spam_title": {
+    "module": "legacy/ui/legacy",
+    "name": "dialog_confirm_empty_spam_title"
+  },
+  "ut_confirm_empty_spam_message": {
+    "module": "legacy/ui/legacy",
+    "name": "dialog_confirm_empty_spam_message"
+  },
+  "ut_confirm_spam_title": {
+    "module": "legacy/ui/legacy",
+    "name": "dialog_confirm_spam_title"
+  },
+  "ut_identity_new": {
+    "module": "legacy/ui/legacy",
+    "name": "new_identity_action"
+  },
+  "ut_identity_edit": {
+    "module": "legacy/ui/legacy",
+    "name": "edit_identity_title"
+  },
+  "ut_identity_save": {
+    "module": "legacy/ui/legacy",
+    "name": "edit_identity_save"
+  },
+  "ut_title_move_to": {
+    "module": "legacy/ui/legacy",
+    "name": "choose_folder_move_title"
+  }
 }

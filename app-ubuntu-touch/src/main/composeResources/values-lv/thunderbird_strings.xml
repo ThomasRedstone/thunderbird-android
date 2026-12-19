@@ -20,6 +20,9 @@
     <string name="ut_confirm_mark_all_read_message">Vai apzīmēt visas ziņas kā lasītas?</string>
     <string name="ut_confirm_mark_all_read_title">Apstiprināt, ka visas tiks apzīmētas kā lasītas</string>
     <string name="ut_confirm_spam_title">Vai apstiprināt pārvietošanu uz Mēstuļu mapi</string>
+    <string name="ut_identity_edit">Rediģēt identitāti</string>
+    <string name="ut_identity_new">Jauna identitāte</string>
+    <string name="ut_identity_save">Saglabāt</string>
     <string name="ut_label_signature">Paraksts</string>
     <string name="ut_lock_screen_app_name">Aplikācijas nosaukums</string>
     <string name="ut_lock_screen_everything">Tāds pats, kā kad ekrāns ir atbloķēts</string>
@@ -33,4 +36,5 @@
     <string name="ut_switch_on">Ieslēgt</string>
     <string name="ut_title_accounts">Konti</string>
     <string name="ut_title_folders">Mapes</string>
+    <string name="ut_title_move_to">Pārvietot uz…</string>
 </resources>

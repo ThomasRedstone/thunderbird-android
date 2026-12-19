@@ -24,6 +24,9 @@
     <string name="ut_confirm_mark_all_read_message">Fellout a ra deoc’h merkañ an holl gemennadennoù evel lennet ?</string>
     <string name="ut_confirm_mark_all_read_title">Merkañ an holl evel lennet</string>
     <string name="ut_confirm_spam_title">Dilec’hiañ an holl e teuliad al lastez</string>
+    <string name="ut_identity_edit">Embann ar bivelezh</string>
+    <string name="ut_identity_new">Pivelezh nevez</string>
+    <string name="ut_identity_save">Enrollañ</string>
     <string name="ut_label_signature">Sinadur</string>
     <string name="ut_lock_screen_app_name">Anv an arload</string>
     <string name="ut_lock_screen_everything">Memes tra ha p’eo dibrenn ar skramm</string>
@@ -37,4 +40,5 @@
     <string name="ut_switch_on">Gwereddekaat</string>
     <string name="ut_title_accounts">Kontoù</string>
     <string name="ut_title_folders">Teuliadoù</string>
+    <string name="ut_title_move_to">Dilec\'hiañ etrezek…</string>
 </resources>

@@ -25,6 +25,9 @@
     <string name="ut_confirm_mark_all_read_message">Kas tahad märkida kõik kirjad loetuks?</string>
     <string name="ut_confirm_mark_all_read_title">Kinnita kõikide loetuks märkimiseks</string>
     <string name="ut_confirm_spam_title">Kinnita rämpsposti kausta teisaldamine</string>
+    <string name="ut_identity_edit">Muuda identiteeti</string>
+    <string name="ut_identity_new">Uus identiteet</string>
+    <string name="ut_identity_save">Salvesta</string>
     <string name="ut_label_signature">Allkiri</string>
     <string name="ut_lock_screen_app_name">Rakenduse nimi</string>
     <string name="ut_lock_screen_everything">Sama, kui ekraan lukustamata</string>
@@ -38,4 +41,5 @@
     <string name="ut_switch_on">Sisse</string>
     <string name="ut_title_accounts">Kontod</string>
     <string name="ut_title_folders">Kaustad</string>
+    <string name="ut_title_move_to">Teisalda…</string>
 </resources>

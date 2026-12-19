@@ -21,6 +21,9 @@
     <string name="ut_confirm_mark_all_read_message">Bạn có muốn đánh dấu tất cả thư là đã đọc không?</string>
     <string name="ut_confirm_mark_all_read_title">Xác nhận đánh dấu tất cả là đã đọc</string>
     <string name="ut_confirm_spam_title">Xác nhận chuyển đến thư mục spam</string>
+    <string name="ut_identity_edit">Chỉnh sửa danh tính</string>
+    <string name="ut_identity_new">Đánh tính mới</string>
+    <string name="ut_identity_save">Lưu lại</string>
     <string name="ut_label_signature">Chữ ký</string>
     <string name="ut_lock_screen_app_name">Tên ứng dụng</string>
     <string name="ut_lock_screen_everything">Giống với khi màn hình đã mở khóa</string>
@@ -34,4 +37,5 @@
     <string name="ut_switch_on">Bật</string>
     <string name="ut_title_accounts">Tài khoản</string>
     <string name="ut_title_folders">Thư mục</string>
+    <string name="ut_title_move_to">Chuyển đến…</string>
 </resources>

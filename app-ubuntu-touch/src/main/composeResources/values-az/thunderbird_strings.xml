@@ -11,4 +11,5 @@
     <string name="ut_action_search">Axtar</string>
     <string name="ut_action_spam">Spam</string>
     <string name="ut_title_accounts">Hesablar</string>
+    <string name="ut_title_move_to">Bura Köçür…</string>
 </resources>

@@ -24,6 +24,9 @@
     <string name="ut_confirm_mark_all_read_message">A bheil thu airson comharradh gun deach na teachdaireachdan uile seo a leughadh?</string>
     <string name="ut_confirm_mark_all_read_title">Comharraich gun deach gach teachdaireachd a leughadh</string>
     <string name="ut_confirm_spam_title">Dearbh a ghluasad do phasgan an spama</string>
+    <string name="ut_identity_edit">Deasaich an dearbh-aithne</string>
+    <string name="ut_identity_new">Dearbh-aithne ùr</string>
+    <string name="ut_identity_save">Sàbhail</string>
     <string name="ut_label_signature">An t-eàrr-sgrìobhadh</string>
     <string name="ut_lock_screen_app_name">Ainm na h-aplacaid</string>
     <string name="ut_lock_screen_everything">An aon rud nuair nach bi an sgrìn glaiste</string>
@@ -37,4 +40,5 @@
     <string name="ut_switch_on">Air</string>
     <string name="ut_title_accounts">Cunntasan</string>
     <string name="ut_title_folders">Pasganan</string>
+    <string name="ut_title_move_to">Gluais dha…</string>
 </resources>

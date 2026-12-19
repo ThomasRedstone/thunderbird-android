@@ -24,6 +24,9 @@
     <string name="ut_confirm_mark_all_read_message">Vil du markere alle meldinger som lest?</string>
     <string name="ut_confirm_mark_all_read_title">Bekreft merking av alle som lest</string>
     <string name="ut_confirm_spam_title">Bekreft flytting til søppelpost-mappe</string>
+    <string name="ut_identity_edit">Rediger identitet</string>
+    <string name="ut_identity_new">Ny identitet</string>
+    <string name="ut_identity_save">Lagre</string>
     <string name="ut_label_signature">Signatur</string>
     <string name="ut_lock_screen_app_name">Programnavn</string>
     <string name="ut_lock_screen_everything">Samme som når skjermen er ulåst</string>
@@ -37,4 +40,5 @@
     <string name="ut_switch_on">På</string>
     <string name="ut_title_accounts">Kontoer</string>
     <string name="ut_title_folders">Mapper</string>
+    <string name="ut_title_move_to">Flytt til …</string>
 </resources>

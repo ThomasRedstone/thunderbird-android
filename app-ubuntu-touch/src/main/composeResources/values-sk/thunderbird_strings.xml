@@ -24,6 +24,9 @@
     <string name="ut_confirm_mark_all_read_message">Chcete všetky správy označiť ako prečítané?</string>
     <string name="ut_confirm_mark_all_read_title">Potvrdiť označenie</string>
     <string name="ut_confirm_spam_title">Potvrdiť presun do priečinka Nevyžiadaná</string>
+    <string name="ut_identity_edit">Upraviť identitu</string>
+    <string name="ut_identity_new">Nová identita</string>
+    <string name="ut_identity_save">Uložiť</string>
     <string name="ut_label_signature">Podpis</string>
     <string name="ut_lock_screen_app_name">Názov aplikácie</string>
     <string name="ut_lock_screen_everything">Rovnaké ako pri odomknutej obrazovke</string>
@@ -37,4 +40,5 @@
     <string name="ut_switch_on">Zapnuté</string>
     <string name="ut_title_accounts">Účty</string>
     <string name="ut_title_folders">Priečinky</string>
+    <string name="ut_title_move_to">Presunúť do…</string>
 </resources>

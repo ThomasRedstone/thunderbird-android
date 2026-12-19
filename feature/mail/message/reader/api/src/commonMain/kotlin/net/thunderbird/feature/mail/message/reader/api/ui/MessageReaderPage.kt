@@ -34,6 +34,24 @@ import net.thunderbird.feature.mail.message.reader.api.domain.availableReaderAct
 import net.thunderbird.feature.mail.message.reader.api.domain.contactLetter
 import net.thunderbird.feature.mail.message.reader.api.ui.attachment.AttachmentUiItem
 import net.thunderbird.feature.mail.message.reader.api.ui.component.organism.AttachmentCardContent
+import org.jetbrains.compose.resources.stringResource
+import tfa.feature.mail.message.reader.api.generated.resources.Res
+import tfa.feature.mail.message.reader.api.generated.resources.reader_account_label
+import tfa.feature.mail.message.reader.api.generated.resources.reader_attachments_count
+import tfa.feature.mail.message.reader.api.generated.resources.reader_download_full_message
+import tfa.feature.mail.message.reader.api.generated.resources.reader_download_to_list_attachments
+import tfa.feature.mail.message.reader.api.generated.resources.reader_keep_blocked
+import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_archive
+import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_delete
+import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_mark_read
+import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_mark_unread
+import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_message_actions
+import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_more
+import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_move
+import tfa.feature.mail.message.reader.api.generated.resources.reader_plain_text_required
+import tfa.feature.mail.message.reader.api.generated.resources.reader_preview_only
+import tfa.feature.mail.message.reader.api.generated.resources.reader_remote_images_prompt
+import tfa.feature.mail.message.reader.api.generated.resources.reader_show_pictures
 
 /** The platform host supplies content from its own account-scoped message repository. */
 data class MessageReaderPageContent(
@@ -102,9 +120,9 @@ fun MessageReaderPage(
 ) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
         if (!content.complete) {
-            TextBodyLarge("Only a preview is cached.")
+            TextBodyLarge(stringResource(Res.string.reader_preview_only))
             if (onAction != null) {
-                ButtonText("Download full message", {
+                ButtonText(stringResource(Res.string.reader_download_full_message), {
                     onAction(MessageReaderPageAction.DOWNLOAD)
                 }, enabled = !content.busy)
             }
@@ -112,10 +130,10 @@ fun MessageReaderPage(
         TextTitleLarge(content.subject)
         ReaderHeaderDetails(content)
         ReaderRemoteContentPrompt(content.remoteContent, onAction)
-        content.accountName?.let { TextBodyLarge("Account: $it") }
+        content.accountName?.let { TextBodyLarge(stringResource(Res.string.reader_account_label, it)) }
         if (onAction != null) {
             ReaderMenuRows(content, onAction)
-            if (!content.plainText) TextBodyLarge("Reply and forward require a cached plain-text body in this preview.")
+            if (!content.plainText) TextBodyLarge(stringResource(Res.string.reader_plain_text_required))
         }
         SelectionContainer { ReaderPlainBody(content) }
         ReaderAttachments(content, onAttachment)
@@ -141,8 +159,15 @@ private fun ReaderMenuRows(content: MessageReaderPageContent, onAction: (Message
     Column {
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             content.menu.bar.forEach { ReaderMenuButton(it, content, onAction) }
-            if (content.menu.overflow.isNotEmpty()) ButtonText("More", { moreShown = !moreShown })
-            ButtonText("Message actions", { onAction(MessageReaderPageAction.OPEN_ACTIONS) })
+            if (content.menu.overflow.isNotEmpty()) {
+                ButtonText(stringResource(Res.string.reader_menu_more), {
+                    moreShown =
+                        !moreShown
+                })
+            }
+            ButtonText(stringResource(Res.string.reader_menu_message_actions), {
+                onAction(MessageReaderPageAction.OPEN_ACTIONS)
+            })
         }
         if (moreShown && content.menu.overflow.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -164,10 +189,15 @@ private fun ReaderMenuButton(
     onAction: (MessageReaderPageAction) -> Unit,
 ) {
     val label = when (action) {
-        ReaderMenuAction.DELETE -> "Delete"
-        ReaderMenuAction.TOGGLE_READ -> if (content.unread) "Mark read" else "Mark unread"
-        ReaderMenuAction.ARCHIVE -> "Archive"
-        ReaderMenuAction.MOVE -> "Move to folder"
+        ReaderMenuAction.DELETE -> stringResource(Res.string.reader_menu_delete)
+
+        ReaderMenuAction.TOGGLE_READ -> stringResource(
+            if (content.unread) Res.string.reader_menu_mark_read else Res.string.reader_menu_mark_unread,
+        )
+
+        ReaderMenuAction.ARCHIVE -> stringResource(Res.string.reader_menu_archive)
+
+        ReaderMenuAction.MOVE -> stringResource(Res.string.reader_menu_move)
     }
     val pageAction = when (action) {
         ReaderMenuAction.DELETE -> MessageReaderPageAction.DELETE
@@ -204,19 +234,23 @@ private fun ReaderRemoteContentPrompt(
     onAction: ((MessageReaderPageAction) -> Unit)?,
 ) {
     if (!remoteContent.showPrompt || onAction == null) return
-    TextBodyLarge("This message has pictures that load from the internet. Loading them tells the sender you read it.")
+    TextBodyLarge(stringResource(Res.string.reader_remote_images_prompt))
     Row {
-        ButtonText("Show pictures", { onAction(MessageReaderPageAction.SHOW_REMOTE_IMAGES) })
-        ButtonText("Keep blocked", { onAction(MessageReaderPageAction.KEEP_REMOTE_IMAGES_BLOCKED) })
+        ButtonText(stringResource(Res.string.reader_show_pictures), {
+            onAction(MessageReaderPageAction.SHOW_REMOTE_IMAGES)
+        })
+        ButtonText(stringResource(Res.string.reader_keep_blocked), {
+            onAction(MessageReaderPageAction.KEEP_REMOTE_IMAGES_BLOCKED)
+        })
     }
 }
 
 @Composable
 private fun ReaderAttachments(content: MessageReaderPageContent, onAttachment: ((Int) -> Unit)?) {
     if (!content.complete) {
-        TextBodyLarge("Download the complete message to list attachments.")
+        TextBodyLarge(stringResource(Res.string.reader_download_to_list_attachments))
     } else if (content.attachments.isNotEmpty()) {
-        TextBodyLarge("Attachments (${content.attachments.size})")
+        TextBodyLarge(stringResource(Res.string.reader_attachments_count, content.attachments.size))
         content.attachments.forEachIndexed { index, attachment ->
             val save = { if (!content.busy) onAttachment?.invoke(index) }
             AttachmentCardContent(attachment = attachment, onClick = save, onDownloadClick = save)

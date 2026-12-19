@@ -92,8 +92,8 @@ internal fun UtSettingsScreen(
     identityStore: UtIdentityStore,
     keyboard: MaliitKeyboard?,
     onPushContentChange: () -> Unit,
-    fixPasswordOf: AccountId? = null,
     modifier: Modifier = Modifier,
+    fixPasswordOf: AccountId? = null,
 ) {
     var page by remember {
         mutableStateOf<SettingsPage>(fixPasswordOf?.let { SettingsPage.IncomingServer(it) } ?: SettingsPage.Root)

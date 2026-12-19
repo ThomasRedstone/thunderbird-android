@@ -392,7 +392,7 @@ internal class LiveMailViewModel(
                 )
             } catch (exception: CancellationException) {
                 throw exception
-            } catch (exception: Exception) {
+            } catch (@Suppress("TooGenericExceptionCaught") exception: Exception) {
                 if (action.isLocalMailWrite()) localWriteFailed = true
                 val rejected = (exception as? PasswordRejectedException)?.account
                 val retained =
@@ -523,13 +523,9 @@ internal class LiveMailViewModel(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            val password = manager.findById(account)?.isOAuth == false
-            if (password &&
+            val rejected = manager.findById(account)?.isOAuth == false &&
                 generateSequence<Throwable>(exception) { it.cause }.any { it is AuthenticationFailedException }
-            ) {
-                throw PasswordRejectedException(account, exception)
-            }
-            throw exception
+            throw if (rejected) PasswordRejectedException(account, exception) else exception
         }
     }
 

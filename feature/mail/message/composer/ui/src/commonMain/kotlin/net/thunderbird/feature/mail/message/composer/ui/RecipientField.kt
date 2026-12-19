@@ -1,4 +1,4 @@
-@file:Suppress("UnstableCollections", "ModifierMissing", "MatchingDeclarationName")
+@file:Suppress("UnstableCollections", "MatchingDeclarationName")
 
 package net.thunderbird.feature.mail.message.composer.ui
 
@@ -77,7 +77,8 @@ public fun committedChips(text: String, tokenizer: RecipientTokenizer): List<Rec
 /**
  * Thunderbird's recipient field: the completed recipients are chips in the same wrapping row as the text input
  * for the next one. The [value] is still the whole field text, so a caller that routes keyboard edits to the
- * whole value keeps working; only the pending part is shown in the input. Tapping a chip removes it.
+ * whole value keeps working; only the pending part is shown in the input. Tapping a chip removes it. [modifier]
+ * goes on the whole row, so a focus observer on it sees the input gain and lose focus.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -93,7 +94,7 @@ public fun RecipientField(
 ) {
     val chips = committedChips(value.text, tokenizer)
     FlowRow(
-        Modifier.fillMaxWidth(),
+        modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

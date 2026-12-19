@@ -1,4 +1,4 @@
-package net.thunderbird.feature.mail.folder.picker
+package net.thunderbird.feature.mail.folder.picker.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +21,8 @@ import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
+import net.thunderbird.feature.mail.folder.picker.ChooseFolderList
+import net.thunderbird.feature.mail.folder.picker.FolderChoice
 
 public const val CHOOSE_FOLDER_TEST_TAG: String = "ChooseFolderPicker"
 
@@ -57,7 +59,7 @@ public fun <Id : Any> ChooseFolderScreen(
         TextFieldOutlined(query, { query = it }, Modifier.fillMaxWidth(), label = labels.filter)
         if (shown.isEmpty()) TextBodyLarge(labels.empty)
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(shown, key = { it.id }) { folder -> FolderRow(folder, null, labels, onChoose) }
+            items(shown, key = { it.id }) { folder -> FolderRow(folder, null, labels, true, onChoose) }
         }
         ButtonText(labels.cancel, onCancel)
     }
@@ -65,7 +67,7 @@ public fun <Id : Any> ChooseFolderScreen(
 
 /**
  * The same filter box and rows without a title, scrolling or cancel, for a screen that already scrolls. [selectedId]
- * marks the row chosen so far.
+ * marks the row chosen so far; [enabled] false disables every row.
  */
 @Composable
 public fun <Id : Any> ChooseFolderRows(
@@ -73,6 +75,7 @@ public fun <Id : Any> ChooseFolderRows(
     onChoose: (FolderChoice<Id>) -> Unit,
     modifier: Modifier = Modifier,
     selectedId: Id? = null,
+    enabled: Boolean = true,
     labels: ChooseFolderLabels = ChooseFolderLabels(),
 ) {
     var query by remember { mutableStateOf("") }
@@ -80,7 +83,7 @@ public fun <Id : Any> ChooseFolderRows(
     Column(modifier.testTag(CHOOSE_FOLDER_TEST_TAG), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         TextFieldOutlined(query, { query = it }, Modifier.fillMaxWidth(), label = labels.filter)
         if (shown.isEmpty()) TextBodyLarge(labels.empty)
-        shown.forEach { folder -> FolderRow(folder, selectedId, labels, onChoose) }
+        shown.forEach { folder -> FolderRow(folder, selectedId, labels, enabled, onChoose) }
     }
 }
 
@@ -89,6 +92,7 @@ private fun <Id : Any> FolderRow(
     folder: FolderChoice<Id>,
     selectedId: Id?,
     labels: ChooseFolderLabels,
+    enabled: Boolean,
     onChoose: (FolderChoice<Id>) -> Unit,
 ) {
     val name = when {
@@ -96,5 +100,5 @@ private fun <Id : Any> FolderRow(
         folder.id == selectedId -> labels.selected + folder.displayName
         else -> folder.displayName
     }
-    ButtonText(name, { onChoose(folder) }, enabled = folder.isReady)
+    ButtonText(name, { onChoose(folder) }, enabled = enabled && folder.isReady)
 }

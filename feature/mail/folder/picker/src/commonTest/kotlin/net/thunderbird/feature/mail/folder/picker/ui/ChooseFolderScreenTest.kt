@@ -1,4 +1,4 @@
-package net.thunderbird.feature.mail.folder.picker
+package net.thunderbird.feature.mail.folder.picker.ui
 
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlinx.collections.immutable.persistentListOf
 import net.thunderbird.components.ui.bolt.theme.thunderbird.ThunderbirdBoltTheme
 import net.thunderbird.components.ui.testing.ComposeUiTestHarness
+import net.thunderbird.feature.mail.folder.picker.FolderChoice
 
 class ChooseFolderScreenTest : ComposeUiTestHarness() {
     private val folders = persistentListOf(

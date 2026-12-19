@@ -13,6 +13,7 @@ dependencies {
 
     implementation(projects.legacy.core)
     implementation(projects.feature.mail.account.api)
+    implementation(projects.feature.mail.folder.picker)
     implementation(projects.mail.common)
     implementation(projects.uiUtils.toolbarBottomSheet)
     implementation(projects.core.android.contact)

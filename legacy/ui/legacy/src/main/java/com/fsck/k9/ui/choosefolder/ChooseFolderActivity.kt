@@ -21,7 +21,8 @@ import com.mikepenz.fastadapter.adapters.ItemAdapter
 import java.util.Locale
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
-import net.thunderbird.feature.mail.folder.FolderType
+import net.thunderbird.feature.mail.folder.picker.ChooseFolderList
+import net.thunderbird.feature.mail.folder.picker.FolderChoice
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
@@ -110,17 +111,16 @@ class ChooseFolderActivity : BaseActivity() {
     }
 
     private fun updateFolderList(displayFolders: List<DisplayFolder>) {
-        val folderListItems = displayFolders.asSequence()
-            .filterNot { it.folder.type == FolderType.OUTBOX }
-            .filterNot { it.folder.id == currentFolderId }
-            .map { displayFolder ->
-                val databaseId = displayFolder.folder.id
-                val folderIconResource = folderIconProvider.getFolderIcon(displayFolder.folder.type)
-                val displayName = folderNameFormatter.displayName(displayFolder.folder)
-
-                FolderListItem(databaseId, folderIconResource, displayName)
-            }
-            .toList()
+        val choices = displayFolders.map { displayFolder ->
+            FolderChoice(
+                id = displayFolder.folder.id,
+                displayName = folderNameFormatter.displayName(displayFolder.folder),
+                type = displayFolder.folder.type,
+            )
+        }
+        val folderListItems = ChooseFolderList.visible(choices, currentFolderId).map { choice ->
+            FolderListItem(choice.id, folderIconProvider.getFolderIcon(choice.type), choice.displayName)
+        }
 
         itemAdapter.set(folderListItems)
 
@@ -206,14 +206,7 @@ class ChooseFolderActivity : BaseActivity() {
     }
 
     private fun folderListFilter(item: FolderListItem, constraint: CharSequence?): Boolean {
-        if (constraint.isNullOrEmpty()) return true
-
-        val locale = Locale.getDefault()
-        val displayName = item.displayName.lowercase(locale)
-        return constraint.splitToSequence(" ")
-            .filter { it.isNotEmpty() }
-            .map { it.lowercase(locale) }
-            .any { it in displayName }
+        return ChooseFolderList.matches(item.displayName, constraint) { it.lowercase(Locale.getDefault()) }
     }
 
     private fun Intent.getLongExtraOrNull(name: String): Long? {

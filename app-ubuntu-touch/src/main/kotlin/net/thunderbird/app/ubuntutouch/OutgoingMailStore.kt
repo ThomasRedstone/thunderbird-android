@@ -7,7 +7,10 @@ import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeMessageHelper
 import com.fsck.k9.mail.internet.MimeMultipart
 import com.fsck.k9.mail.internet.TextBody
+import com.fsck.k9.message.DraftIdentityHeader
+import com.fsck.k9.message.DraftMessageFormat
 import com.fsck.k9.message.IdentityHeaderWriter
+import com.fsck.k9.message.QuotedTextMode
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -16,8 +19,10 @@ import java.util.UUID
 import net.thunderbird.app.ubuntutouch.settings.UtAccountLegacySettings
 import net.thunderbird.app.ubuntutouch.settings.UtAccountSyncSettings
 import net.thunderbird.core.android.account.Identity
+import net.thunderbird.core.android.account.QuoteStyle
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.composer.response.AttachmentParts
+import net.thunderbird.feature.mail.message.composer.response.DraftAttachment
 import net.thunderbird.feature.mail.message.composer.response.IdentitySignature
 import net.thunderbird.feature.mail.message.composer.response.MessageAttachment
 import net.thunderbird.feature.mail.message.composer.response.MessageHeaderBuilder
@@ -124,8 +129,10 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
         val recipients = mapOf("To" to draft.recipients, "Cc" to draft.cc, "Bcc" to draft.bcc)
             .mapValues { (_, text) -> parseRecipientField(text) }
         require(recipients.values.any { it.isNotEmpty() }) { "At least one recipient is required" }
+        val extras = draftExtras.get(id)
         val files = attachmentData(account.id, id)
-        val sentBody = identity?.let { IdentitySignature.appendTo(draft.body, it) } ?: draft.body
+        val sentBody =
+            identity?.let { IdentitySignature.appendTo(draft.body, it.withDraftSignature(extras)) } ?: draft.body
         val message = MimeMessage().apply {
             setFrom(identity?.fromAddress() ?: Address(account.address))
             identity?.replyToAddresses()?.takeIf { it.isNotEmpty() }?.let { setReplyTo(it) }
@@ -139,7 +146,10 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
             setSentDate(Date(), false)
             setHeader("MIME-Version", "1.0")
             setHeader("Content-Type", "text/plain; charset=utf-8")
-            if (files.isEmpty()) {
+            val html = extras?.htmlFor(draft.body)
+            if (html != null) {
+                MimeMessageHelper.setBody(this, AttachmentParts.withHtml(TextBody(sentBody), TextBody(html), files))
+            } else if (files.isEmpty()) {
                 body = TextBody(sentBody)
                 setEncoding("quoted-printable")
             } else {
@@ -185,11 +195,13 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
         require(forDrafts || to.isNotEmpty() || cc.isNotEmpty() || bcc.isNotEmpty()) {
             "At least one recipient is required"
         }
+        val extras = draftExtras.get(id)
         val files = attachmentData(account.id, id)
+        val html = extras?.htmlFor(draft.body)
         val sentBody = if (forDrafts) {
             draft.body
         } else {
-            identity?.let { signed(account.id, draft.body, it) } ?: draft.body
+            identity?.let { signed(account.id, draft.body, it.withDraftSignature(extras)) } ?: draft.body
         }
         val message = MimeMessage()
         MessageHeaderBuilder(MessageIdGenerator.getInstance()).apply {
@@ -208,13 +220,13 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
             message.setFlag(net.thunderbird.core.common.mail.Flag.DRAFT, true)
             // Thunderbird's MessageBuilder adds this to drafts so the identity comes back when the draft is reopened.
             identity?.let {
-                message.addHeader(
-                    K9MailLib.IDENTITY_HEADER,
-                    IdentityHeaderWriter.build(draft.body.length, it.name.orEmpty(), it.email.orEmpty()),
-                )
+                val header = draftHeader(account, draft.body.length, it, extras, html != null)
+                message.addHeader(K9MailLib.IDENTITY_HEADER, IdentityHeaderWriter.build(header))
             }
         }
-        if (files.isEmpty()) {
+        if (html != null) {
+            MimeMessageHelper.setBody(message, AttachmentParts.withHtml(TextBody(sentBody), TextBody(html), files))
+        } else if (files.isEmpty()) {
             message.setHeader("Content-Type", "text/plain; charset=utf-8")
             message.body = TextBody(sentBody)
             message.setEncoding("quoted-printable")
@@ -223,6 +235,31 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
         }
         return message
     }
+
+    private fun draftHeader(
+        account: UtMailAccount,
+        bodyLength: Int,
+        identity: Identity,
+        extras: DraftExtras?,
+        hasHtml: Boolean,
+    ) = DraftIdentityHeader(
+        bodyLength = bodyLength,
+        name = identity.name.orEmpty(),
+        email = identity.email.orEmpty(),
+        quotedTextMode = extras?.quotedTextMode ?: QuotedTextMode.SHOW,
+        quoteStyle = extras?.quoteStyle ?: accountQuoteStyle(account),
+        messageFormat = if (hasHtml) DraftMessageFormat.HTML else DraftMessageFormat.TEXT,
+        signature = extras?.signature,
+        signatureIsHtml = extras?.signatureIsHtml ?: false,
+    )
+
+    private fun accountQuoteStyle(account: UtMailAccount): QuoteStyle =
+        placement.apply(account.toLegacyAccount(listOf(account))).quoteStyle
+
+    /** A signature the draft was saved with replaces the identity's, as Thunderbird's composer keeps it. */
+    private fun Identity.withDraftSignature(extras: DraftExtras?): Identity = extras?.signature?.let {
+        copy(signature = it, signatureUse = true, signatureIsHtml = extras.signatureIsHtml)
+    } ?: this
 
     /** The body with the identity's signature placed as Thunderbird's `TextBodyBuilder` places it. */
     private fun signed(account: AccountId, body: String, identity: Identity): String {
@@ -237,6 +274,8 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
             IdentitySignature.insertBeforeQuote(body, identity, quote.reply.length)
         }
     }
+
+    private val draftExtras by lazy { OutgoingDraftExtras(database) }
 
     private val placement by lazy { UtAccountLegacySettings(database, UtAccountSyncSettings(database)) }
 
@@ -324,27 +363,48 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
     /** Adds one file to a draft. The bytes stay in the draft until queueing freezes them into the MIME. */
     fun attach(account: AccountId, id: String, name: String, mimeType: String, data: ByteArray): OutgoingAttachment =
         database.transaction {
-            check(get(account, id).state == OutgoingState.DRAFT) { "Only drafts can be edited" }
             require(data.isNotEmpty()) { "The file is empty" }
-            val existing = attachments(account, id)
-            require(existing.size < MAX_ATTACHMENTS) { "Too many attachments" }
-            require(existing.sumOf { it.size } + data.size <= MAX_ATTACHMENT_BYTES) { "Attachments are too large" }
-            val attachment = OutgoingAttachment(
-                UUID.randomUUID().toString(),
-                cleanFileName(name),
-                cleanMimeType(mimeType),
-                data.size.toLong(),
-            )
-            database.execute(
-                "INSERT INTO outgoing_attachments(id,outgoing,position,name,mime_type,size,data) VALUES(?,?,?,?,?,?,?)",
-                attachment.id,
-                id,
-                existing.size,
-                attachment.name,
-                attachment.mimeType,
-                attachment.size,
-                data,
-            )
+            insertAttachment(account, id, name, mimeType, data)
+        }
+
+    private fun insertAttachment(
+        account: AccountId,
+        id: String,
+        name: String,
+        mimeType: String,
+        data: ByteArray,
+    ): OutgoingAttachment {
+        check(get(account, id).state == OutgoingState.DRAFT) { "Only drafts can be edited" }
+        val existing = attachments(account, id)
+        require(existing.size < MAX_ATTACHMENTS) { "Too many attachments" }
+        require(existing.sumOf { it.size } + data.size <= MAX_ATTACHMENT_BYTES) { "Attachments are too large" }
+        val attachment = OutgoingAttachment(
+            UUID.randomUUID().toString(),
+            cleanFileName(name),
+            cleanMimeType(mimeType),
+            data.size.toLong(),
+        )
+        database.execute(
+            "INSERT INTO outgoing_attachments(id,outgoing,position,name,mime_type,size,data) VALUES(?,?,?,?,?,?,?)",
+            attachment.id,
+            id,
+            existing.size,
+            attachment.name,
+            attachment.mimeType,
+            attachment.size,
+            data,
+        )
+        return attachment
+    }
+
+    /**
+     * Puts a file of a reopened draft back, byte for byte. Unlike [attach] an empty file is kept, since a draft that
+     * had one must send it again; the count and size limits still hold, and fail the reopen rather than drop the file.
+     */
+    fun restoreAttachment(account: AccountId, id: String, file: DraftAttachment): OutgoingAttachment =
+        database.transaction {
+            val attachment = insertAttachment(account, id, file.name, file.mimeType, file.bytes)
+            file.contentId?.takeIf { file.inline }?.let { draftExtras.markInline(attachment.id, it) }
             attachment
         }
 
@@ -361,7 +421,12 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
         database.execute("DELETE FROM outgoing_attachments WHERE outgoing=? AND id=?", id, attachmentId)
     }
 
-    private class AttachmentData(val attachment: OutgoingAttachment, val bytes: ByteArray) : MessageAttachment {
+    private class AttachmentData(
+        val attachment: OutgoingAttachment,
+        val bytes: ByteArray,
+        override val contentId: String? = null,
+    ) : MessageAttachment {
+        override val inline: Boolean get() = contentId != null
         override val name: String get() = attachment.name
         override val mimeType: String get() = attachment.mimeType
         override val size: Long get() = attachment.size
@@ -369,13 +434,20 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
     }
 
     private fun attachmentData(account: AccountId, id: String): List<AttachmentData> =
-        attachments(account, id).map { attachment ->
-            AttachmentData(
-                attachment,
-                database.query("SELECT data FROM outgoing_attachments WHERE outgoing=? AND id=?", id, attachment.id) {
-                    getBlob(0)
-                }.single(),
-            )
+        draftExtras.inline(id).let { inline ->
+            attachments(account, id).map { attachment ->
+                AttachmentData(
+                    attachment,
+                    database.query(
+                        "SELECT data FROM outgoing_attachments WHERE outgoing=? AND id=?",
+                        id,
+                        attachment.id,
+                    ) {
+                        getBlob(0)
+                    }.single(),
+                    inline[attachment.id],
+                )
+            }
         }
 
     /** Thunderbird's recipe (multipart/mixed, text first, base64 attachment parts) from the shared builder. */

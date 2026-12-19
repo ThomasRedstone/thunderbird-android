@@ -14,6 +14,8 @@ import com.fsck.k9.mail.internet.BinaryTempFileBody
 import com.fsck.k9.mail.ssl.PlainSocketFactory
 import com.fsck.k9.mail.ssl.TrustedSocketFactory
 import com.fsck.k9.mail.ssl.createPlainSocket
+import com.fsck.k9.message.DraftIdentityHeader
+import com.fsck.k9.message.DraftMessageFormat
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetup
 import java.net.Socket
@@ -25,10 +27,12 @@ import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
 import net.thunderbird.components.core.logging.LogSink
 import net.thunderbird.core.android.account.Identity
+import net.thunderbird.core.android.account.QuoteStyle
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.FeatureFlagResult
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.message.composer.response.DraftContentReader
 import org.junit.After
 import org.junit.AfterClass
 import org.junit.Before
@@ -352,6 +356,69 @@ class SharedSendPathTest {
 
         assertThat(localDrafts()).isEqualTo(1)
         assertThat(remoteDrafts()).isEqualTo(listOf("Plan"))
+    }
+
+    @Test
+    fun `a Drafts-only draft with an attachment and an HTML part reopens with both and sends them back unchanged`() {
+        withOracleStore {
+            it.getFolder("Drafts").takeUnless { f -> f.exists() }?.create(jakarta.mail.Folder.HOLDS_MESSAGES)
+        }
+        val (shared, outbox) = ready()
+        MailFolderRoleStore(database, stores).seed(account, MailFolderRole.DRAFTS, "Drafts")
+        val identity = UtIdentityStore(database).list(account).first().identity
+        val file = ByteArray(5000) { (it * 31).toByte() }
+        val html = "<div>Formatted <b>draft</b></div>"
+        val draft = drafts.create(account.id, ResponseSeed(to = RECIPIENT, subject = "Plan", body = "Formatted draft"))
+        drafts.attach(account.id, draft.id, "plan.bin", "application/x-plan", file)
+        OutgoingDraftExtras(database).put(
+            draft.id,
+            DraftExtras(html = html, textAtOpen = "Formatted draft", quoteStyle = QuoteStyle.HEADER),
+        )
+        assertThat(outbox.saveDraftCopy(account, draft.id, identity)).isEqualTo(true)
+        // As if another client had saved it: no edit buffer and no link here.
+        drafts.delete(account.id, draft.id)
+        database.execute("DELETE FROM draft_mirror")
+        val folderId = checkNotNull(stores.get(account.id).getFolderId("Drafts"))
+        val uid = stores.get(account.id).getMessageServerIds(folderId).single()
+
+        val (buffer, messageId) = ResponseDraftFactory(database, stores).openDraft(account.id, "Drafts", uid) { null }
+
+        assertThat(drafts.get(account.id, buffer).body).isEqualTo("Formatted draft")
+        val restored = drafts.attachments(account.id, buffer).single()
+        assertThat(restored.name).isEqualTo("plan.bin")
+        assertThat(restored.mimeType).isEqualTo("application/x-plan")
+        val extras = checkNotNull(OutgoingDraftExtras(database).get(buffer))
+        assertThat(extras.html).isEqualTo(html)
+        assertThat(extras.quoteStyle).isEqualTo(QuoteStyle.HEADER)
+
+        // The next save writes the same file and the same HTML, and the header still carries the quote style.
+        ComposerDraftMirror(database, shared).link(account.id, buffer, messageId)
+        val again = drafts.buildDraft(account, buffer, identity)
+        val sent = drafts.build(account, buffer, identity)
+        listOf(again, sent).forEach { message ->
+            val bytes = java.io.ByteArrayOutputStream().also { message.writeTo(it) }.toByteArray()
+            val parsed = com.fsck.k9.mail.internet.MimeMessage.parseMimeMessage(bytes.inputStream(), true, logger)
+            val content = DraftContentReader(engineMessageExtractor, logger).read(parsed)
+            assertThat(content.html).isEqualTo(html)
+            assertThat(content.text).isEqualTo("Formatted draft")
+            assertThat(content.attachments.single().bytes.toList()).isEqualTo(file.toList())
+            assertThat(content.attachments.single().name).isEqualTo("plan.bin")
+        }
+        val header = DraftIdentityHeader.parse(
+            again.getHeader(com.fsck.k9.mail.K9MailLib.IDENTITY_HEADER).firstOrNull(),
+            logger,
+        )
+        assertThat(header.messageFormat).isEqualTo(DraftMessageFormat.HTML)
+        assertThat(header.quoteStyle).isEqualTo(QuoteStyle.HEADER)
+
+        // Once the text is edited the old HTML would be stale, so the draft goes back as plain text.
+        drafts.save(account.id, buffer, RECIPIENT, "Plan", "Edited")
+        val edited = drafts.buildDraft(account, buffer, identity)
+        val editedBytes = java.io.ByteArrayOutputStream().also { edited.writeTo(it) }.toByteArray()
+        val editedContent = DraftContentReader(engineMessageExtractor, logger)
+            .read(com.fsck.k9.mail.internet.MimeMessage.parseMimeMessage(editedBytes.inputStream(), true, logger))
+        assertThat(editedContent.html).isEqualTo(null)
+        assertThat(editedContent.attachments.single().bytes.toList()).isEqualTo(file.toList())
     }
 
     @Test

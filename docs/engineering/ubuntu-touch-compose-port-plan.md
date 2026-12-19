@@ -162,3 +162,24 @@ Two engine facts this relied on: `UtSyncLocalMessage.delete()` now marks the mes
 destroyed the row, so a replaced draft was never removed from the server), and a change by id needs the folder's
 UIDVALIDITY on record, so the first replace or delete syncs the Drafts folder once. Saving offline leaves the upload
 queued, and a second offline save before it is sent can leave the first copy on the server.
+
+## Search: gaps against Thunderbird
+
+Thunderbird searches from the message list. A search field filters the local store with a `LocalMessageSearch`
+(sender, to, cc, bcc, subject OR message contents, `SqlWhereClause` over the message store). "Search messages on
+server" then calls `MessagingController.searchRemoteMessages`, which stores the results as ordinary messages of the
+folder and lists them through the same local search. Failure is reported as `remote_search_error`.
+
+| Behaviour                          | UT before this change                                                                          | Thunderbird                                                            | Plan                                                              |
+|------------------------------------|------------------------------------------------------------------------------------------------|------------------------------------------------------------------------|-------------------------------------------------------------------|
+| Quick search query                 | Own literal AND over subject, sender and decoded plain body, one message at a time             | `LocalMessageSearch` OR of sender, to, cc, bcc, subject, contents      | Shared builder in `feature/search`; the store runs the SQL        |
+| Where the query runs               | `PersistentLiveMailRepository.search` loads every message and body, filters in memory          | `RetrieveMessageListOperations.getMessages(selection, args)`           | Same store call with `SqlWhereClause` of the shared builder       |
+| Search field                       | Own field and Search/Clear buttons above the list, only the plain list shown for a query       | Toolbar search; the list stays the list                                | Canonical list also shows search results (folder scope)           |
+| Empty and placeholder text         | UT strings written for UT                                                                      | `message_list_empty_search`, `search_action`                           | `ut_search_no_results`, `ut_action_search` already map to these   |
+| Server search entry                | Separate screen (`ServerSearchPanel`) with its own results and reader                          | List action `action_remote_search`, results join the list              | Action in the list; results are stored then listed locally        |
+| Server search engine               | Direct `ImapStore.search` plus envelope fetch, results never stored                            | `searchRemoteMessages` (backend search, `downloadMessageStructure`)    | `UtSharedSync.Operation.searchRemote` in shared mode              |
+| Server search failure              | UT sentence                                                                                    | `remote_search_error`                                                  | Mapped string `ut_remote_search_error`                            |
+| Result limit and full text         | Fixed 100, caller chooses full text                                                            | `account.remoteSearchNumResults`, `isRemoteSearchFullText`             | The account's own values (engine default)                         |
+| Read-only search                   | Yes (READ_ONLY open, nothing stored)                                                           | Search sets no flags or moves; opening a result downloads it           | Test that a search leaves flags, folders and the server untouched |
+| Scope beyond one folder            | Account, all accounts and Unified Inbox cached search                                          | Search everywhere (`search_everywhere_action`)                         | Kept as is; uses the same query builder per folder                |
+| Offline (no shared engine)         | Same screens                                                                                   | n/a                                                                    | Old `ServerSearch*` path stays only when `shared == null`         |

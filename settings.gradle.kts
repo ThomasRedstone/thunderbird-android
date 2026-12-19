@@ -189,6 +189,7 @@ include(
 )
 
 include(
+    ":feature:settings:general",
     ":feature:settings:import",
 )
 

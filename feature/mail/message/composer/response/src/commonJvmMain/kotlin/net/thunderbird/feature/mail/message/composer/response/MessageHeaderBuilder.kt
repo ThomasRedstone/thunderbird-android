@@ -1,12 +1,12 @@
 package net.thunderbird.feature.mail.message.composer.response
 
 import com.fsck.k9.mail.Address
-import net.thunderbird.core.common.exception.MessagingException
 import com.fsck.k9.mail.internet.AddressHeaderBuilder
 import com.fsck.k9.mail.internet.MessageIdGenerator
 import com.fsck.k9.mail.internet.MimeHeaderEncoder
 import com.fsck.k9.mail.internet.MimeMessage
 import java.util.Date
+import net.thunderbird.core.common.exception.MessagingException
 
 /**
  * The header half of Thunderbird's `MessageBuilder`: sent date, From, recipients, subject, read receipt request,

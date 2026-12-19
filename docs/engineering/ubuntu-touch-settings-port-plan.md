@@ -151,7 +151,6 @@ Thunderbird's keys with the same meaning. A value already under the new key wins
 - Background operations, telemetry, debug logging, language, font sizes, privacy: no UT equivalent (system service,
   no telemetry by policy, system language, fixed type scale).
 
-
 ## Contact names and pictures
 
 `ContactLookup` (core:common) is the platform-neutral read side of Thunderbird's `ContactRepository`; the Android

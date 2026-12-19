@@ -292,6 +292,10 @@
     }
   },
   "feature/mail/message/composer/ui": {
+    "composer_from": {
+      "module": "legacy/ui/legacy",
+      "name": "recipient_from"
+    },
     "composer_remove": {
       "module": "legacy/ui/legacy",
       "name": "manage_identities_remove_action"

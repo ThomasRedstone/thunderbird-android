@@ -9,6 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
+import net.thunderbird.feature.mail.message.composer.ui.resources.Res
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_from
+import org.jetbrains.compose.resources.stringResource
 
 /** One entry of the "From" list: an identity of the account (name, address and optional description). */
 public data class IdentityOption(val name: String?, val email: String, val description: String? = null) {
@@ -28,7 +31,7 @@ public fun IdentityPicker(
     selected: Int,
     onSelect: (Int) -> Unit,
     enabled: Boolean = true,
-    fromLabel: String = "From",
+    fromLabel: String = stringResource(Res.string.composer_from),
 ) {
     val current = identities.getOrNull(selected) ?: return
     var open by remember { mutableStateOf(false) }

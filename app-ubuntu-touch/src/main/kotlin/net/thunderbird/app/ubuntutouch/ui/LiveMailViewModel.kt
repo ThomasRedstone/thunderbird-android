@@ -716,33 +716,21 @@ internal class LiveMailViewModel(
                     repository.search(account, it.id, initial.query) { operation?.ensureActive() }
                 }.orEmpty()
             },
-            searchHits = when (initial.searchScope) {
-                CachedSearchScope.FOLDER -> emptyList()
-
-                CachedSearchScope.ACCOUNT -> repository.searchAccount(account, initial.query) {
-                    operation?.ensureActive()
-                }
-
-                CachedSearchScope.ALL_ACCOUNTS -> repository.searchAccounts(
-                    manager.findAll().map { it.id },
-                    initial.query,
-                ) { operation?.ensureActive() }
-
-                CachedSearchScope.UNIFIED_INBOX -> if (initial.searchesEverywhere) {
-                    repository.searchAccounts(manager.findAll().map { it.id }, initial.query) {
-                        operation?.ensureActive()
-                    }
-                } else {
-                    repository.unifiedMessages(
-                        unifiedInboxSearch(),
-                        manager.findAll().map { it.id },
-                        initial.query,
-                    ) { operation?.ensureActive() }
-                }
-            },
+            searchHits = searchHits(initial, account, operation),
             content = if (uid != null && folder != null) repository.content(account, folder.id, uid) else null,
             busy = false,
         ).sortedForDisplay().retainListedSelection()
+    }
+
+    private fun searchHits(initial: LiveMailState, account: AccountId, operation: MailOperation?): List<CachedMailHit> {
+        val allAccounts = { manager.findAll().map { it.id } }
+        val active = { operation?.ensureActive() ?: Unit }
+        return when {
+            initial.searchScope == CachedSearchScope.FOLDER -> emptyList()
+            initial.searchScope == CachedSearchScope.ACCOUNT -> repository.searchAccount(account, initial.query, active)
+            initial.searchesEverywhere -> repository.searchAccounts(allAccounts(), initial.query, active)
+            else -> repository.unifiedMessages(unifiedInboxSearch(), allAccounts(), initial.query, active)
+        }
     }
 
     suspend fun flushForClose(): Boolean {

@@ -125,9 +125,9 @@ internal interface LiveMailRepository {
         searchCachedMail(this, account, folder, query, checkActive)
 
     /**
-     * Thunderbird's search over every folder of the accounts [search] names (all of [accounts] when it names none), each
-     * hit keeping its own account and folder. [query] is the text [search] was built from. Stores run [search] as their
-     * own SQL; the default lists each folder's [search] matches.
+     * Thunderbird's search over every folder of the accounts [search] names (all of [accounts] when it names none),
+     * each hit keeping its own account and folder. [query] is the text [search] was built from. Stores run [search]
+     * as their own SQL; the default lists each folder's matches.
      */
     fun searchStored(
         search: LocalMessageSearch,

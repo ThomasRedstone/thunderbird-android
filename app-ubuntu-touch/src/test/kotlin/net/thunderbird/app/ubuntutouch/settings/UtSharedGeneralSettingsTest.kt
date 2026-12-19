@@ -1,0 +1,105 @@
+package net.thunderbird.app.ubuntutouch.settings
+
+import assertk.assertThat
+import assertk.assertions.contains
+import assertk.assertions.doesNotContain
+import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isTrue
+import java.nio.file.Files
+import net.thunderbird.core.preference.AppTheme
+import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat
+import net.thunderbird.core.preference.display.visualSettings.message.list.UiDensity
+import net.thunderbird.core.ui.setting.SettingValue
+import net.thunderbird.feature.settings.general.GeneralSettingKeys
+import net.thunderbird.feature.settings.general.GeneralSettingsDefinitions
+import net.thunderbird.feature.settings.general.GeneralSettingsPreferenceMapping
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class UtSharedGeneralSettingsTest {
+    @get:Rule val directory = TemporaryFolder()
+
+    private val path get() = directory.root.toPath().resolve("general-settings")
+
+    private fun definitions(preferences: UtGeneralPreferences) = GeneralSettingsDefinitions(
+        GeneralSettingsPreferenceMapping(UtPreferencesGeneralSettingsManager(preferences)),
+    ) { it.key }
+
+    private fun UtGeneralPreferences.rows() = definitions(this).settings(UT_GENERAL_SETTING_KEYS)
+        .filterIsInstance<SettingValue<*>>()
+
+    @Test
+    fun `earlier Ubuntu Touch keys move to Thunderbird's keys once`() {
+        Files.writeString(
+            path,
+            "density=Compact\ndateFormat=ISO\nsenderAboveSubject=false\nshowStars=false\ntheme=DARK\n",
+        )
+
+        val migrated = UtGeneralPreferences(path)
+
+        val expected = UtMessageListSettings(UiDensity.Compact, MessageListDateTimeFormat.ISO, false, false)
+        assertThat(migrated.messageList.value).isEqualTo(expected)
+        val text = Files.readString(path)
+        assertThat(text).contains("messageListDensity=Compact")
+        assertThat(text).contains("messageListDateTimeFormat=ISO")
+        assertThat(text).contains("messageListSenderAboveSubject=false")
+        assertThat(text).contains("messageListStars=false")
+        assertThat(text).contains("theme=DARK")
+        listOf("density=", "dateFormat=", "senderAboveSubject=", "showStars=").forEach { old ->
+            assertThat(text.lines().none { it.startsWith(old) }).isTrue()
+        }
+        assertThat(UtGeneralPreferences(path).messageList.value).isEqualTo(expected)
+        assertThat(Files.readString(path)).isEqualTo(text)
+    }
+
+    @Test
+    fun `a value under Thunderbird's key wins over an earlier key`() {
+        Files.writeString(path, "density=Compact\nmessageListDensity=Relaxed\n")
+
+        val preferences = UtGeneralPreferences(path)
+
+        assertThat(preferences.messageList.value.density).isEqualTo(UiDensity.Relaxed)
+        assertThat(Files.readString(path).lines().none { it.startsWith("density=") }).isTrue()
+    }
+
+    @Test
+    fun `the shared screen shows only what the file stores`() {
+        val ids = UtGeneralPreferences(path).rows().map { it.id }
+
+        assertThat(ids).contains(GeneralSettingKeys.THEME)
+        assertThat(ids).contains("confirm_actions/delete")
+        assertThat(ids).contains("confirm_actions/delete_starred")
+        assertThat(ids).doesNotContain("confirm_actions/spam")
+        assertThat(ids).doesNotContain(GeneralSettingKeys.LOCK_SCREEN_NOTIFICATION_VISIBILITY)
+    }
+
+    @Test
+    fun `changes made on the shared screen are stored in the Ubuntu Touch file`() {
+        val preferences = UtGeneralPreferences(path)
+        val definitions = definitions(preferences)
+
+        fun change(id: String, edit: (SettingValue<*>) -> SettingValue<*>) {
+            val row = preferences.rows().first { it.id == id }
+            assertThat(definitions.apply(edit(row))).isTrue()
+        }
+        change(GeneralSettingKeys.THEME) {
+            val select = it as SettingValue.Select
+            select.copy(value = select.options.first { option -> option.id == "dark" })
+        }
+        change(GeneralSettingKeys.MESSAGE_LIST_DENSITY) {
+            val select = it as SettingValue.Select
+            select.copy(value = select.options.first { option -> option.id == UiDensity.Compact.name })
+        }
+        change(GeneralSettingKeys.THREADED_VIEW) { (it as SettingValue.Switch).copy(value = false) }
+        change("confirm_actions/delete") { (it as SettingValue.Switch).copy(value = true) }
+
+        val reopened = UtGeneralPreferences(path)
+        assertThat(reopened.theme.value).isEqualTo(AppTheme.DARK)
+        assertThat(reopened.messageList.value.density).isEqualTo(UiDensity.Compact)
+        assertThat(reopened.messageList.value.groupConversations).isFalse()
+        assertThat(reopened.messageList.value.confirmDelete).isTrue()
+        assertThat(reopened.messageList.value.confirmDeleteStarred).isFalse()
+    }
+}

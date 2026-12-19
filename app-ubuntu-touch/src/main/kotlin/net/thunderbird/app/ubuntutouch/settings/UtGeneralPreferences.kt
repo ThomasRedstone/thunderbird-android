@@ -23,6 +23,11 @@ import net.thunderbird.core.preference.notification.NOTIFICATION_PREFERENCE_DEFA
  */
 internal class UtGeneralPreferences(private val path: Path) {
     private val values = readValues()
+
+    init {
+        migrateLegacyKeys()
+    }
+
     private val mutableTheme = MutableStateFlow(
         AppTheme.entries.firstOrNull { it.name == values[THEME_KEY] } ?: AppTheme.FOLLOW_SYSTEM,
     )
@@ -75,12 +80,24 @@ internal class UtGeneralPreferences(private val path: Path) {
         mutableSharedSync.value = value
     }
 
-    private fun write(changes: Map<String, String>) {
-        val updated = values + changes
+    /**
+     * One-off: earlier versions stored the message list options under their own names. Their meaning is Thunderbird's,
+     * so they move to its keys. A value already under the new key wins; the old key is dropped either way.
+     */
+    private fun migrateLegacyKeys() {
+        val stale = LEGACY_KEYS.filterKeys { it in values }
+        if (stale.isEmpty()) return
+        val moved = stale.filterValues { it !in values }.mapValues { (old, _) -> values.getValue(old) }
+        write(moved.mapKeys { (old, _) -> stale.getValue(old) }, remove = stale.keys)
+    }
+
+    private fun write(changes: Map<String, String>, remove: Set<String> = emptySet()) {
+        val updated = values.filterKeys { it !in remove } + changes
         val temporary = Files.createTempFile(path.toAbsolutePath().parent, ".general-", ".tmp")
         try {
             Files.writeString(temporary, updated.entries.joinToString("") { "${it.key}=${it.value}\n" })
             Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            values.keys.removeAll(remove)
             values.putAll(changes)
         } finally {
             Files.deleteIfExists(temporary)
@@ -118,10 +135,18 @@ internal class UtGeneralPreferences(private val path: Path) {
     private companion object {
         const val THEME_KEY = "theme"
         const val LOCK_SCREEN_KEY = "lockScreenNotificationVisibility"
-        const val DENSITY_KEY = "density"
-        const val DATE_FORMAT_KEY = "dateFormat"
-        const val SENDER_ABOVE_SUBJECT_KEY = "senderAboveSubject"
-        const val SHOW_STARS_KEY = "showStars"
+        const val DENSITY_KEY = "messageListDensity"
+        const val DATE_FORMAT_KEY = "messageListDateTimeFormat"
+        const val SENDER_ABOVE_SUBJECT_KEY = "messageListSenderAboveSubject"
+        const val SHOW_STARS_KEY = "messageListStars"
+
+        // The Ubuntu Touch keys of earlier versions, renamed to Thunderbird's own by [migrateLegacyKeys].
+        val LEGACY_KEYS = mapOf(
+            "density" to DENSITY_KEY,
+            "dateFormat" to DATE_FORMAT_KEY,
+            "senderAboveSubject" to SENDER_ABOVE_SUBJECT_KEY,
+            "showStars" to SHOW_STARS_KEY,
+        )
 
         // Thunderbird's own preference keys (DisplayInboxSettingKey, InteractionSettingKey).
         const val THREADED_VIEW_KEY = "isThreadedViewEnabled"

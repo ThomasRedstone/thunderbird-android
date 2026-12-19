@@ -3,6 +3,8 @@ package net.thunderbird.app.ubuntutouch
 import app.k9mail.legacy.mailstore.MessageMapper
 import app.k9mail.legacy.message.controller.MessageReference
 import com.fsck.k9.controller.MessagingControllerCommands.PendingCommand
+import com.fsck.k9.controller.MessagingControllerCommands.PendingMarkAllAsRead
+import com.fsck.k9.controller.MessagingControllerCommands.PendingSetFlag
 import com.fsck.k9.controller.PendingCommandSerializer
 import com.fsck.k9.mail.FetchProfile
 import com.fsck.k9.mail.Part
@@ -28,15 +30,19 @@ private const val PENDING_COMMANDS_TABLE = "pending_commands"
  * (outbox, moves, deletes, drafts, threads) throws [UnsupportedOperationException] so a stray call fails loudly
  * instead of bypassing the UT safety stores.
  */
-internal class UtSyncLocalStoreProvider(private val stores: UtMessageStoreProvider) : SyncLocalStoreProvider {
+internal class UtSyncLocalStoreProvider(
+    private val stores: UtMessageStoreProvider,
+    private val localUidPrefix: String = UtLocalMessageUidPrefixProvider().get(),
+) : SyncLocalStoreProvider {
     override fun getInstance(accountId: AccountId): SyncLocalStore =
-        UtSyncLocalStore(accountId, stores.get(accountId), stores.database(accountId))
+        UtSyncLocalStore(accountId, stores.get(accountId), stores.database(accountId), localUidPrefix)
 }
 
 internal class UtSyncLocalStore(
     private val accountId: AccountId,
     private val store: K9MessageStore,
     private val database: LockableDatabase,
+    private val localUidPrefix: String = UtLocalMessageUidPrefixProvider().get(),
 ) : SyncLocalStore {
     private val serializer = PendingCommandSerializer.getInstance()
 
@@ -55,12 +61,20 @@ internal class UtSyncLocalStore(
         }
 
     override fun getFolder(serverId: String?): SyncLocalFolder =
-        UtSyncLocalFolder(accountId, store, checkNotNull(serverId) { "Folder server id is required" })
+        UtSyncLocalFolder(
+            accountId,
+            store,
+            checkNotNull(serverId) { "Folder server id is required" },
+            database,
+            localUidPrefix,
+        )
 
     override fun getFolder(folderId: Long): SyncLocalFolder = UtSyncLocalFolder(
         accountId,
         store,
         store.getFolderServerId(folderId) ?: throw MessagingException("Folder $folderId does not exist"),
+        database,
+        localUidPrefix,
     )
 
     override fun getPersonalNamespaces(forceListAll: Boolean): List<SyncLocalFolder> =
@@ -80,9 +94,9 @@ internal class UtSyncLocalStore(
         }
     }
 
-    /** Drops every queued engine command; the UT flag queue stays the only record of intent. */
-    fun removePendingCommands() {
-        database.execute(false) { db -> db.delete(PENDING_COMMANDS_TABLE, null, null) }
+    /** Drops the queued flag commands (the user discarded the queued changes); the next sync restores server state. */
+    fun removeFlagCommands() {
+        pendingCommands.filter { it is PendingSetFlag || it is PendingMarkAllAsRead }.forEach(::removePendingCommand)
     }
 
     override fun getMessagesInThread(rootId: Long): List<SyncLocalMessage> = unsupported("Threads")
@@ -102,6 +116,8 @@ internal class UtSyncLocalFolder(
     override val accountId: AccountId,
     private val store: K9MessageStore,
     override val serverId: String,
+    private val database: LockableDatabase,
+    private val localUidPrefix: String,
 ) : SyncLocalFolder {
     private val folderId: Long? get() = store.getFolderId(serverId)
 
@@ -128,16 +144,17 @@ internal class UtSyncLocalFolder(
     }
 
     override fun getMessage(uid: String?): SyncLocalMessage? = uid?.let {
-        messages("messages.uid = ?", it).firstOrNull()
+        messages("messages.uid = ?", it).firstOrNull() ?: deletedMessage(it)
     }
 
     override fun getMessage(messageId: Long): SyncLocalMessage? =
         messages("messages.id = ?", messageId.toString()).firstOrNull()
 
-    override fun getMessagesByUids(uids: List<String>): List<SyncLocalMessage> = uids.mapNotNull { getMessage(it) }
+    override fun getMessagesByUids(uids: List<String>): List<SyncLocalMessage> =
+        uids.mapNotNull { messages("messages.uid = ?", it).firstOrNull() }
 
     override fun getMessagesByReference(messageReferences: List<MessageReference>): List<SyncLocalMessage> =
-        messageReferences.mapNotNull { getMessage(it.uid) }
+        messageReferences.mapNotNull { messages("messages.uid = ?", it.uid).firstOrNull() }
 
     override fun getMessages(includeDeleted: Boolean): List<SyncLocalMessage> = messages(null, null)
 
@@ -148,23 +165,46 @@ internal class UtSyncLocalFolder(
     override fun fetch(messages: List<SyncLocalMessage>, fetchProfile: FetchProfile): Unit =
         unsupported("Local fetch")
 
-    override fun changeUid(message: SyncLocalMessage): Unit = unsupported("Local uid changes")
+    override fun changeUid(message: SyncLocalMessage) {
+        val values = ContentValues().apply { put("uid", message.uid) }
+        database.execute(false) { db ->
+            db.update("messages", values, "id = ?", arrayOf(message.databaseId.toString()))
+        }
+    }
 
-    override fun destroyMessages(messages: List<SyncLocalMessage>): Unit = unsupported("Local deletes")
+    override fun destroyMessages(messages: List<SyncLocalMessage>) {
+        val id = folderId ?: return
+        store.destroyMessages(id, messages.map { it.uid })
+    }
 
-    override fun destroyLocalOnlyMessages(): Unit = unsupported("Local deletes")
+    override fun destroyLocalOnlyMessages() = destroyWhere("uid LIKE ?", "$localUidPrefix%")
 
-    override fun destroyDeletedMessages(): Unit = unsupported("Local deletes")
+    /** Messages marked deleted, including the placeholders a move leaves behind. */
+    override fun destroyDeletedMessages() = destroyWhere("empty = 0 AND deleted = 1")
 
-    override fun clearAllMessages(): Unit = unsupported("Clearing a folder")
+    override fun clearAllMessages() = destroyWhere("empty = 0")
 
     override fun setFlags(messages: List<SyncLocalMessage>, flags: Set<Flag>, value: Boolean) {
-        val ids = messages.map { it.databaseId }
-        flags.forEach { flag -> store.setFlag(ids, flag, value) }
+        writeFlags(messages.map { it.databaseId to it.uid }, flags, value)
         messages.forEach { message -> flags.forEach { message.setFlagInternal(it, value) } }
     }
 
-    override fun setFlags(flags: Set<Flag>, value: Boolean): Unit = unsupported("Folder-wide flags")
+    override fun setFlags(flags: Set<Flag>, value: Boolean) {
+        writeFlags(rows("empty = 0"), flags, value)
+    }
+
+    /** The store writes the four list flags in bulk by row id; any other (Deleted) one message at a time by uid. */
+    private fun writeFlags(targets: List<Pair<Long, String>>, flags: Set<Flag>, value: Boolean) {
+        val id = folderId ?: return
+        if (targets.isEmpty()) return
+        for (flag in flags) {
+            if (flag in LIST_FLAGS) {
+                store.setFlag(targets.map { it.first }, flag, value)
+            } else {
+                targets.forEach { store.setMessageFlag(id, it.second, flag, value) }
+            }
+        }
+    }
 
     override fun addPartToMessage(message: SyncLocalMessage, part: Part): Unit = unsupported("Local parts")
 
@@ -172,6 +212,35 @@ internal class UtSyncLocalFolder(
         other is UtSyncLocalFolder && other.accountId == accountId && other.serverId == serverId
 
     override fun hashCode(): Int = 31 * accountId.hashCode() + serverId.hashCode()
+
+    private fun rows(where: String, vararg args: String): List<Pair<Long, String>> {
+        val id = folderId ?: return emptyList()
+        return database.execute(false) { db ->
+            db.query(
+                "messages",
+                arrayOf("id", "uid"),
+                "folder_id = ? AND $where",
+                arrayOf(id.toString(), *args),
+                null,
+                null,
+                "id ASC",
+            ).use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getString(1).orEmpty()) }
+            }
+        }
+    }
+
+    private fun destroyWhere(where: String, vararg args: String) {
+        val id = folderId ?: return
+        val uids = rows(where, *args).map { it.second }
+        if (uids.isNotEmpty()) store.destroyMessages(id, uids)
+    }
+
+    /** A message marked deleted (a move placeholder, or one awaiting the server): hidden, still ours to clean up. */
+    private fun deletedMessage(uid: String): SyncLocalMessage? =
+        rows("empty = 0 AND deleted = 1 AND uid = ?", uid).firstOrNull()?.let { (messageId, messageUid) ->
+            UtSyncLocalMessage(this, messageId, messageUid, 0L, setOf(Flag.DELETED))
+        }
 
     private fun messages(where: String?, arg: String?): List<SyncLocalMessage> {
         val id = folderId ?: return emptyList()
@@ -214,7 +283,14 @@ internal class UtSyncLocalMessage(
 
     override fun setFlagInternal(flag: Flag, set: Boolean) = super.setFlag(flag, set)
 
-    override fun delete(): Unit = unsupported("Local deletes")
+    override fun delete() = destroy()
+
+    override fun destroy() = syncFolder.destroyMessages(listOf(this))
+
+    /** Like Thunderbird's local message, setting a flag stores it. */
+    override fun setFlag(flag: Flag, set: Boolean) {
+        syncFolder.setFlags(listOf(this), setOf(flag), set)
+    }
 }
 
 private object UnsupportedOutboxState : SyncOutboxStateRepository {
@@ -229,3 +305,6 @@ private object UnsupportedOutboxState : SyncOutboxStateRepository {
 
 private fun unsupported(what: String): Nothing =
     throw UnsupportedOperationException("$what stays on the UT path; the shared sync engine must not touch it")
+
+/** The flags the message store writes in bulk, by row id. */
+private val LIST_FLAGS = setOf(Flag.SEEN, Flag.FLAGGED, Flag.ANSWERED, Flag.FORWARDED)

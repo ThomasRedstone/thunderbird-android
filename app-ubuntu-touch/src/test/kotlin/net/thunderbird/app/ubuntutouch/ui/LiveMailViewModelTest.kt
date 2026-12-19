@@ -502,8 +502,12 @@ private class FakeLiveMailRepository : LiveMailRepository {
     var extraFolders: List<MailFolder> = emptyList()
     val refiled = mutableListOf<Triple<List<MailMessageKey>, String, RefileKind>>()
     override fun refileTarget(account: AccountId, kind: RefileKind): String? = roleTargets[kind]
-    override fun refile(keys: List<MailMessageKey>, target: String, operation: MailOperation): RefileResult {
-        val kind = roleTargets.entries.firstOrNull { it.value == target }?.key ?: RefileKind.MOVE
+    override fun refile(
+        keys: List<MailMessageKey>,
+        target: String,
+        operation: MailOperation,
+        kind: RefileKind,
+    ): RefileResult {
         refiled += Triple(keys, target, kind)
         return RefileResult(moved = keys.size)
     }

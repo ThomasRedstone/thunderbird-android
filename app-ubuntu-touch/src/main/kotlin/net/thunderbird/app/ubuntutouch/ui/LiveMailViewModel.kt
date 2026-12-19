@@ -569,7 +569,7 @@ internal class LiveMailViewModel(
         }
         return filing?.let {
             val target = checkNotNull(initial.refileTarget(it)) { "No folder to file into" }
-            repository.refile(keys, target, checkNotNull(operation)).notice(it.kind)
+            repository.refile(keys, target, checkNotNull(operation), it.kind).notice(it.kind)
         }
     }
 

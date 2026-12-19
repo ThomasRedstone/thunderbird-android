@@ -13,6 +13,10 @@ internal data class PendingFlag(
 )
 
 /**
+ * Serves only the previous (UT session) sync path, used when there is no UtSharedSync. On the shared engine, writes
+ * go through Thunderbird's MessagingController and its pending commands, and LegacyWriteMigration hands whatever
+ * is still journaled here to it once. Removed with that path.
+ *
  * Idempotent flag assignments survive offline use; each replacement has a new acknowledgement identity.
  * Rows are keyed by folder and message server id; presence, flags and the mailbox generation come from the store.
  */

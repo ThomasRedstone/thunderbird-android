@@ -26,7 +26,13 @@ import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
 
-/** Blocking engine operations: callers must use Dispatchers.IO and close the session. No push API is exposed. */
+/**
+ * Blocking engine operations: callers must use Dispatchers.IO and close the session. No push API is exposed.
+ *
+ * Reads and writes of the previous (UT session) sync path. With UtSharedSync only the Move screen's journaled moves
+ * (PersistentMailMoveOperations) and the composer's sending still use it; flags, filing, Empty and downloads go
+ * through the MessagingController.
+ */
 internal class ForegroundMailSessionFactory(
     private val accounts: UtAccountManager,
     private val database: MailDatabase,

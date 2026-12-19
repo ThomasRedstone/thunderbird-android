@@ -64,6 +64,8 @@ internal class UtPreferencesGeneralSettingsManager(
             dateTimeFormat = list.dateTimeFormat,
             previewLines = list.previewLines,
             showCorrespondentNames = list.isShowCorrespondentNames,
+            showContactNames = list.isShowContactName,
+            showContactPictures = list.isShowContactPicture,
             backgroundAsUnreadIndicator = list.isUseBackgroundAsUnreadIndicator,
             senderAboveSubject = inbox.isMessageListSenderAboveSubject,
             showStars = inbox.isShowMessageListStars,
@@ -115,6 +117,8 @@ internal class UtPreferencesGeneralSettingsManager(
                     dateTimeFormat = messageList.dateTimeFormat,
                     previewLines = messageList.previewLines,
                     isShowCorrespondentNames = messageList.showCorrespondentNames,
+                    isShowContactName = messageList.showContactNames,
+                    isShowContactPicture = messageList.showContactPictures,
                     isUseBackgroundAsUnreadIndicator = messageList.backgroundAsUnreadIndicator,
                 ),
             ),
@@ -129,8 +133,9 @@ internal class UtPreferencesGeneralSettingsManager(
 
 /**
  * The general settings the Ubuntu Touch file stores, so the ones [UtPreferencesGeneralSettingsManager] can honour:
- * theme, message list density, date format, preview lines, stars, correspondent names, sender above subject,
- * the unread background, conversation grouping, the drawer options (unified inbox, starred counts, expanded folders),
+ * theme, message list density, date format, preview lines, stars, correspondent names, contact names and pictures,
+ * sender above subject, the unread background, conversation grouping, the drawer options (unified inbox, starred
+ * counts, expanded folders),
  * the delete, spam and mark all read confirmations, the fixed-width message font, and Quiet Time (on, disable
  * notifications, start and end). Auto-fit width stays out: the Qt web viewer has no overview mode. The lock screen row
  * is a Thunderbird setting too, but it keeps its own Ubuntu Touch wording and sits in the Ubuntu Touch section.
@@ -144,6 +149,8 @@ internal val UT_GENERAL_SETTING_KEYS: Set<String> = setOf(
     GeneralSettingKeys.MESSAGE_LIST_PREVIEW_LINES,
     GeneralSettingKeys.MESSAGE_LIST_STARS,
     GeneralSettingKeys.MESSAGE_LIST_SHOW_CORRESPONDENT_NAMES,
+    GeneralSettingKeys.MESSAGE_LIST_SHOW_CONTACT_NAME,
+    GeneralSettingKeys.MESSAGE_LIST_SHOW_CONTACT_PICTURE,
     GeneralSettingKeys.MESSAGE_LIST_BACKGROUND_AS_UNREAD_INDICATOR,
     GeneralSettingKeys.MESSAGE_LIST_SENDER_ABOVE_SUBJECT,
     GeneralSettingKeys.THREADED_VIEW,

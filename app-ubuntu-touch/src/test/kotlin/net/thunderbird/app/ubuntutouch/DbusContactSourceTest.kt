@@ -4,6 +4,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import com.sun.security.auth.module.UnixSystem
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
@@ -62,6 +63,58 @@ class DbusContactSourceTest {
         assertThat(parsed.map { it.emailAddress }).containsExactly("p@x.org")
         assertThat(parsed.single().name).isEqualTo("Pat O;Neil")
         assertThat(contactsFromVCard("garbage")).isEmpty()
+    }
+
+    @Test
+    fun `lookup gives the name and a readable file picture of a contact`() {
+        val picture = directory.newFile("a.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val card = "BEGIN:VCARD\r\nFN:Alice Archer\r\nEMAIL:Alice@Example.org\r\n" +
+            "PHOTO;VALUE=URI:${picture.toURI()}\r\nEND:VCARD\r\n"
+        val lookup = loadLookup(listOf(card))
+        val found = checkNotNull(lookup.contactFor("alice@example.org"))
+        assertThat(found.name).isEqualTo("Alice Archer")
+        assertThat(found.photoUrl).isEqualTo(picture.toURI().toString())
+        assertThat(lookup.contactFor("nobody@example.org")).isNull()
+    }
+
+    @Test
+    fun `inline pictures are cached as files and unreadable or remote ones are left out`() {
+        val cache = directory.newFolder("photos").toPath()
+        val inline = java.util.Base64.getEncoder().encodeToString(byteArrayOf(9, 8, 7))
+        val cards = listOf(
+            card("Inline", "inline@example.org", "PHOTO;ENCODING=b;TYPE=JPEG:$inline"),
+            card("Missing", "missing@example.org", "PHOTO;VALUE=URI:file:///nonexistent/p.jpg"),
+            card("Remote", "remote@example.org", "PHOTO;VALUE=URI:https://example.org/p.jpg"),
+        )
+        val lookup = loadLookup(cards, cache)
+        val url = checkNotNull(lookup.contactFor("inline@example.org")?.photoUrl)
+        assertThat(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(java.net.URI(url))).toList())
+            .containsExactly(9.toByte(), 8.toByte(), 7.toByte())
+        assertThat(lookup.contactFor("missing@example.org")?.photoUrl).isNull()
+        assertThat(lookup.contactFor("missing@example.org")?.name).isEqualTo("Missing")
+        assertThat(lookup.contactFor("remote@example.org")?.photoUrl).isNull()
+    }
+
+    private fun card(name: String, email: String, photo: String) =
+        "BEGIN:VCARD\r\nFN:$name\r\nEMAIL:$email\r\n$photo\r\nEND:VCARD\r\n"
+
+    private fun loadLookup(
+        cards: List<String>,
+        photos: java.nio.file.Path? = null,
+    ): net.thunderbird.core.common.contact.ContactLookup {
+        var result: net.thunderbird.core.common.contact.ContactLookup? = null
+        withBus { address ->
+            val book = FakeBook(cards)
+            connection(address).use { server ->
+                server.exportObject(ADDRESS_BOOK_PATH, book)
+                server.exportObject(VIEW_PATH, book.view)
+                server.requestBusName(ADDRESS_BOOK_SERVICE)
+                val source = DbusContactSource({ connection(address) }, photoDirectory = photos)
+                runBlocking { source.refresh() }
+                result = source.lookup.value
+            }
+        }
+        return checkNotNull(result)
     }
 
     private fun withBus(block: (String) -> Unit) {

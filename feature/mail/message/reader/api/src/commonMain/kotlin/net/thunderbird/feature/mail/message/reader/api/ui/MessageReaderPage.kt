@@ -61,6 +61,8 @@ data class MessageReaderPageContent(
     val sender: String,
     /** Bare address of the sender, shown under the name when it differs. */
     val senderAddress: String? = null,
+    /** URL of the sender's contact picture (Thunderbird's "show contact pictures"); null when there is none. */
+    val senderPhotoUrl: String? = null,
     val body: String,
     val accountName: String? = null,
     /** Collapsed recipient line such as "me, Alice, +2"; null when the host has no recipients to show. */
@@ -234,6 +236,7 @@ fun MessageReaderPageContent.headerState(expanded: Boolean = false): ReaderHeade
     senderName = sender,
     senderAddress = senderAddress,
     avatarLetter = contactLetter(sender.takeIf { it != senderAddress }, senderAddress ?: sender),
+    avatarUrl = senderPhotoUrl,
     date = date,
     starred = starred,
     recipientSummary = recipients,

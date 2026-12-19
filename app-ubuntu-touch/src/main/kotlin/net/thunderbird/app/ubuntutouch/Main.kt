@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -19,6 +20,7 @@ import androidx.compose.ui.window.rememberWindowState
 import java.awt.Toolkit
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
+import java.nio.file.Path
 import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
 import net.thunderbird.app.composition.appCompositionDiModule
@@ -83,6 +85,7 @@ fun main() {
                 LocalContactSuggestions provides if (isUbuntuTouch) koin.get<ContactSuggestionSource>() else null,
             ) {
                 val preferences = remember { koin.get<UtGeneralPreferences>() }
+                if (isUbuntuTouch) ContactBookEffect(koin.get<DbusContactSource>(), preferences)
                 val appTheme by preferences.theme.collectAsState()
                 val systemDark = remember { systemPrefersDark(isUbuntuTouch) } ?: isSystemInDarkTheme()
                 ThunderbirdBoltTheme(darkTheme = appTheme.isDark(systemDark)) {
@@ -210,7 +213,8 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             factory { ComposerViewModel(get(), get(), get(), filing = get(), identityStore = get()) }
             single<Logger> { DefaultLogger(sink = ConsoleLogSink()) }
             single { MaliitKeyboard(get()) }
-            single<ContactSuggestionSource> { DbusContactSource() }
+            single { DbusContactSource(photoDirectory = contactPhotoDirectory()) }
+            single<ContactSuggestionSource> { get<DbusContactSource>() }
         },
         utDrawerDiModule,
         utAccountSetupDiModule,
@@ -240,4 +244,20 @@ private fun KeyboardWindowFocus(window: java.awt.Window, keyboard: MaliitKeyboar
             keyboard?.windowFocusChanged(false)
         }
     }
+}
+
+/** Where pictures that the address book hands over inline are kept for the list: `<cache>/<package>/contact-photos`. */
+private fun contactPhotoDirectory(): Path {
+    val cache = System.getenv("XDG_CACHE_HOME")?.takeIf { it.isNotBlank() }?.let(Path::of)
+        ?.takeIf { it.isAbsolute } ?: Path.of(System.getProperty("user.home"), ".cache")
+    val app = currentAppId().substringBefore('_')
+    return cache.resolve(app).resolve("contact-photos")
+}
+
+/** Loads the address book once the window is up and hands it to the settings the list and reader read. */
+@Composable
+private fun ContactBookEffect(source: DbusContactSource, preferences: UtGeneralPreferences) {
+    val lookup by source.lookup.collectAsState()
+    LaunchedEffect(Unit) { source.refresh() }
+    LaunchedEffect(lookup) { preferences.attachContacts(lookup) }
 }

@@ -9,6 +9,8 @@ data class ReaderHeaderState(
     val senderName: String,
     val senderAddress: String? = null,
     val avatarLetter: String = FALLBACK_CONTACT_LETTER,
+    /** The sender's contact picture, drawn instead of the letter when it loads; null when there is none. */
+    val avatarUrl: String? = null,
     val date: String? = null,
     val starred: Boolean = false,
     /** Collapsed recipient line such as "me, Alice, +2". */

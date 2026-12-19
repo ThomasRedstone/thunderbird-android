@@ -9,6 +9,7 @@ import assertk.assertions.isTrue
 import kotlin.collections.copy
 import kotlin.test.Test
 import net.thunderbird.core.common.cache.InMemoryCache
+import net.thunderbird.core.common.contact.ContactIdentity
 import net.thunderbird.core.common.mail.EmailAddress
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -190,5 +191,20 @@ internal class CachingContactRepositoryTest {
         val result2 = testSubject.getPhotoUri(CONTACT_EMAIL_ADDRESS.address)
 
         assertThat(result1).isEqualTo(result2)
+    }
+
+    @Test
+    fun `contactFor() gives the platform neutral name and photo of the contact`() {
+        dataSource.stub { on { getContactFor(CONTACT_EMAIL_ADDRESS) } doReturn CONTACT }
+
+        val result = testSubject.contactFor(CONTACT_EMAIL_ADDRESS.address)
+
+        assertThat(result).isEqualTo(ContactIdentity(CONTACT.name, CONTACT.photoUri?.toString()))
+    }
+
+    @Test
+    fun `contactFor() returns null for an unknown or malformed address`() {
+        assertThat(testSubject.contactFor(CONTACT_EMAIL_ADDRESS.address)).isNull()
+        assertThat(testSubject.contactFor("not an address")).isNull()
     }
 }

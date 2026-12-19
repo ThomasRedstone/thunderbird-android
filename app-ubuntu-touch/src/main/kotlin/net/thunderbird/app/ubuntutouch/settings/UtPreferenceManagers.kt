@@ -15,9 +15,10 @@ import net.thunderbird.core.preference.notification.NotificationPreferenceManage
 /**
  * Thunderbird's message list preference manager over the Ubuntu Touch `general-settings` file.
  *
- * Density, date format, preview lines, correspondent names and the unread background are stored; the other
+ * Density, date format, preview lines, correspondent names, contact names and pictures and the unread background are
+ * stored; the other
  * [DisplayMessageListSettings] fields read as Thunderbird's defaults and are not stored, because the UT list has no
- * avatars or contact name colouring. The UT only options (sender above subject, stars) are left as they are on save.
+ * contact name colouring. The UT only options (sender above subject, stars) are left as they are on save.
  */
 internal class UtMessageListPreferencesManager(
     private val preferences: UtGeneralPreferences,
@@ -29,6 +30,8 @@ internal class UtMessageListPreferencesManager(
                 dateTimeFormat = config.dateTimeFormat,
                 previewLines = config.previewLines,
                 showCorrespondentNames = config.isShowCorrespondentNames,
+                showContactNames = config.isShowContactName,
+                showContactPictures = config.isShowContactPicture,
                 backgroundAsUnreadIndicator = config.isUseBackgroundAsUnreadIndicator,
             ),
         )
@@ -43,6 +46,8 @@ internal class UtMessageListPreferencesManager(
         dateTimeFormat = dateTimeFormat,
         previewLines = previewLines,
         isShowCorrespondentNames = showCorrespondentNames,
+        isShowContactName = showContactNames,
+        isShowContactPicture = showContactPictures,
         isUseBackgroundAsUnreadIndicator = backgroundAsUnreadIndicator,
     )
 }

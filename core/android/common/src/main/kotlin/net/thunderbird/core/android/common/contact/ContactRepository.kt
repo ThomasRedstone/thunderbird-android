@@ -2,10 +2,12 @@ package net.thunderbird.core.android.common.contact
 
 import android.net.Uri
 import net.thunderbird.core.common.cache.Cache
+import net.thunderbird.core.common.contact.ContactIdentity
+import net.thunderbird.core.common.contact.ContactLookup
 import net.thunderbird.core.common.mail.EmailAddress
 import net.thunderbird.core.common.mail.toEmailAddressOrNull
 
-interface ContactRepository {
+interface ContactRepository : ContactLookup {
 
     fun getContactFor(emailAddress: EmailAddress): Contact?
 
@@ -14,6 +16,11 @@ interface ContactRepository {
     fun hasAnyContactFor(emailAddresses: List<EmailAddress>): Boolean
 
     fun getPhotoUri(emailAddress: String): Uri?
+
+    /** The platform-neutral view of [getContactFor], so shared code can read contacts without Android types. */
+    override fun contactFor(emailAddress: String): ContactIdentity? =
+        emailAddress.toEmailAddressOrNull()?.let { getContactFor(it) }
+            ?.let { ContactIdentity(name = it.name, photoUrl = it.photoUri?.toString()) }
 }
 
 interface CachingRepository {

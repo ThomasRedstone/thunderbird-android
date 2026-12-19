@@ -33,6 +33,8 @@ dependencies {
     implementation(projects.appComposition)
     implementation(projects.mail.common)
     implementation(projects.core.common)
+    implementation(projects.core.oauth.api)
+    implementation(projects.core.oauth.internal)
     implementation(projects.core.android.account)
     implementation(projects.core.preference.api)
     implementation(projects.feature.settings.general)

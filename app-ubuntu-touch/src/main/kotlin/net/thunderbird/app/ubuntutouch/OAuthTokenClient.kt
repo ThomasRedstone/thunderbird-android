@@ -14,6 +14,7 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.encoding.decodeStructure
 import kotlinx.serialization.json.Json
 import net.thunderbird.core.common.oauth.OAuthConfiguration
+import net.thunderbird.core.oauth.classifyTokenEndpointError
 
 internal enum class OAuthTokenFailure {
     REAUTH_REQUIRED,
@@ -100,12 +101,9 @@ private fun decodeTokenReply(
     grantScopes: Set<String>?,
     initialGrant: Boolean,
 ): OAuthTokens {
-    if (reply.status == RATE_LIMITED ||
-        reply.status in SERVER_ERRORS
-    ) {
-        throw OAuthTokenException(OAuthTokenFailure.UNAVAILABLE)
+    if (reply.status !in setOf(OK, BAD_REQUEST)) {
+        throw OAuthTokenException(classifyTokenEndpointError(reply.status, null).toTokenFailure())
     }
-    if (reply.status !in setOf(OK, BAD_REQUEST)) invalidTokenResponse()
     if (reply.body.size > MAX_TOKEN_RESPONSE ||
         !reply.contentType.substringBefore(';').trim().equals("application/json", true)
     ) {
@@ -140,13 +138,7 @@ private fun decodeTokenReply(
 
 private fun rejectTokenError(status: Int, error: String?) {
     if (status != OK || error != null) {
-        val reason = when {
-            status != BAD_REQUEST -> OAuthTokenFailure.INVALID_RESPONSE
-            error == "invalid_grant" -> OAuthTokenFailure.REAUTH_REQUIRED
-            error in setOf("invalid_client", "unauthorized_client", "invalid_scope") -> OAuthTokenFailure.CONFIGURATION
-            else -> OAuthTokenFailure.INVALID_RESPONSE
-        }
-        throw OAuthTokenException(reason)
+        throw OAuthTokenException(classifyTokenEndpointError(status, error).toTokenFailure())
     }
 }
 
@@ -203,10 +195,6 @@ private const val MAX_EXPIRY_SECONDS = 604_800L
 private const val MILLIS_PER_SECOND = 1000L
 private const val OK = 200
 private const val BAD_REQUEST = 400
-private const val RATE_LIMITED = 429
-private const val FIRST_SERVER_ERROR = 500
-private const val LAST_SERVER_ERROR = 599
-private val SERVER_ERRORS = FIRST_SERVER_ERROR..LAST_SERVER_ERROR
 private const val ACCESS = 0
 private const val REFRESH = 1
 private const val TYPE = 2

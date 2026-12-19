@@ -2,7 +2,6 @@ package net.thunderbird.app.ubuntutouch
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
-import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
@@ -223,7 +222,7 @@ class OAuthTokenCoordinatorTest {
     }
 
     @Test
-    fun `invalid grant removes unusable state and does not retry on every operation`() = runBlocking {
+    fun `invalid grant keeps the stored tokens, asks for sign-in and does not retry on every operation`() = runBlocking {
         expired(account)
         val testSubject = coordinator { _, _ ->
             calls.incrementAndGet()
@@ -236,7 +235,9 @@ class OAuthTokenCoordinatorTest {
             assertThat(failure.reason).isEqualTo(OAuthTokenFailure.REAUTH_REQUIRED)
         }
         assertThat(calls.get()).isEqualTo(1)
-        assertThat(store.read(account, configuration)).isNull()
+        val kept = store.read(account, configuration)!!
+        assertThat(kept.refreshToken).isEqualTo("old-refresh")
+        assertThat(kept.accessToken).isEqualTo("old-access")
     }
 
     @Test
@@ -375,6 +376,32 @@ class OAuthTokenCoordinatorTest {
         assertThat(store.read(replacement, configuration)!!.refreshToken).isEqualTo("new-refresh")
         testSubject.delete(account)
         assertThat(testSubject.token(replacement, configuration)).isEqualTo("new-access")
+    }
+
+    @Test
+    fun `a stored v3 grant refreshes through the engine and is rewritten in the current format`() = runBlocking {
+        store.write(account, configuration, OAuthTokens("old-access", "old-refresh", 0, setOf("read", "send")))
+        val v4 = credentials.read(account.credentialKey)!!
+        credentials.write(account.credentialKey, v4.copyOf(v4.size - 1).also { it[3] = 3 })
+        val testSubject = coordinator()
+
+        val token = testSubject.token(account, configuration)
+
+        assertThat(token).isEqualTo("access-1")
+        assertThat(credentials.read(account.credentialKey)!![3]).isEqualTo(4.toByte())
+        assertThat(store.read(account, configuration)!!.refreshToken).isEqualTo("refresh-1")
+    }
+
+    @Test
+    fun `a failed refresh request leaves the stored bytes untouched`() = runBlocking {
+        expired(account)
+        val before = credentials.read(account.credentialKey)!!
+        val testSubject = coordinator { _, _ -> throw java.io.IOException("offline") }
+
+        val failure = runCatching { testSubject.token(account, configuration) }.exceptionOrNull()
+
+        assertThat((failure as OAuthTokenException).reason).isEqualTo(OAuthTokenFailure.UNAVAILABLE)
+        assertThat(credentials.read(account.credentialKey)!!.contentEquals(before)).isTrue()
     }
 
     private fun expired(id: OAuthGrant) {

@@ -2,15 +2,28 @@ package net.thunderbird.app.ubuntutouch
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.thunderbird.core.common.oauth.OAuthConfiguration
+import net.thunderbird.core.oauth.OAuthRefreshEngine
+import net.thunderbird.core.oauth.OAuthRefreshEngineFactory
+import net.thunderbird.core.oauth.OAuthRefreshException
+import net.thunderbird.core.oauth.OAuthRefreshFailure
+import net.thunderbird.core.oauth.OAuthRefreshOptions
+import net.thunderbird.core.oauth.OAuthTokenSource
+import net.thunderbird.core.oauth.OAuthTokenState
+import net.thunderbird.core.oauth.internal.DefaultOAuthRefreshEngineFactory
 
-/** Share one coordinator across mail operations. No background scope or persistent plaintext cache is created. */
+/**
+ * Share one coordinator across mail operations. No background scope or persistent plaintext cache is created.
+ *
+ * Expiry, refresh coalescing and write-before-return of rotated refresh tokens come from the shared
+ * [OAuthRefreshEngine] (the one Thunderbird for Android uses); this class adds the UT grant registry, the
+ * configuration binding, scope and identity gates and the protected store.
+ */
 internal class OAuthTokenCoordinator(
     private val store: OAuthTokenStore,
     private val client: OAuthTokenClient,
+    private val engineFactory: OAuthRefreshEngineFactory = DefaultOAuthRefreshEngineFactory(),
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) {
     private val registryLock = Any()
@@ -21,31 +34,19 @@ internal class OAuthTokenCoordinator(
         configuration: OAuthConfiguration,
         requiredScopes: Set<String> = emptySet(),
         identity: OAuthIdentityRequirement? = null,
-    ): String = withGrant(grant) { entry ->
+    ): String = withGrant(grant) { engine ->
         val snapshot = configuration.snapshot()
         val required = requiredScopes.toSet()
-        persistPending(grant, snapshot, entry)
-        val current = store.read(grant, snapshot) ?: throw OAuthTokenException(OAuthTokenFailure.REAUTH_REQUIRED)
-        val now = nowMillis()
-        require(now >= 0) { "Invalid OAuth clock" }
-        if (current.expiresAtMillis - now > EXPIRY_MARGIN_MILLIS) {
-            current.requireScopes(required)
-            current.requireIdentity(identity)
-            current.accessToken
-        } else {
-            val replacement = try {
-                client.refresh(snapshot, current)
-            } catch (failure: OAuthTokenException) {
-                if (failure.reason == OAuthTokenFailure.REAUTH_REQUIRED) store.delete(grant)
-                throw failure
-            }
-            entry.pending = Pending(snapshot, replacement)
-            persistPending(grant, snapshot, entry)
-            if (replacement.expiresAtMillis <= nowMillis()) throw OAuthTokenException(OAuthTokenFailure.UNAVAILABLE)
-            replacement.requireScopes(required)
-            replacement.requireIdentity(identity)
-            replacement.accessToken
+        require(nowMillis() >= 0) { "Invalid OAuth clock" }
+        val state = try {
+            engine.freshState(GrantSource(grant, snapshot))
+        } catch (failure: OAuthRefreshException) {
+            throw failure.toTokenException()
         }
+        if (state.tokens.expiresAtMillis <= nowMillis()) throw OAuthTokenException(OAuthTokenFailure.UNAVAILABLE)
+        state.tokens.requireScopes(required)
+        state.tokens.requireIdentity(identity)
+        state.tokens.accessToken
     }
 
     /** The caller must already have validated its grant-setup generation and authorization result. */
@@ -53,10 +54,9 @@ internal class OAuthTokenCoordinator(
         grant: OAuthGrant,
         configuration: OAuthConfiguration,
         tokens: OAuthTokens,
-    ) = withGrant(grant) { entry ->
+    ) = withGrant(grant) { engine ->
         val snapshot = configuration.snapshot()
-        entry.pending = Pending(snapshot, tokens)
-        persistPending(grant, snapshot, entry)
+        engine.replace(GrantSource(grant, snapshot), GrantState(snapshot, tokens))
     }
 
     /** Reject only the actual issued token; a delayed failure must not invalidate a newer concurrent refresh. */
@@ -64,86 +64,106 @@ internal class OAuthTokenCoordinator(
         grant: OAuthGrant,
         configuration: OAuthConfiguration,
         rejectedAccessToken: String,
-    ) = withGrant(grant) { entry ->
+    ) = withGrant(grant) { engine ->
         val snapshot = configuration.snapshot()
-        persistPending(grant, snapshot, entry)
-        val current = store.read(grant, snapshot)
-        if (current?.accessToken == rejectedAccessToken) {
-            entry.pending =
-                Pending(
-                    snapshot,
-                    OAuthTokens(
-                        current.accessToken,
-                        current.refreshToken,
-                        0,
-                        current.scopes,
-                        current.grantScopes,
-                        current.identity,
-                    ),
-                )
-            persistPending(grant, snapshot, entry)
+        engine.update(GrantSource(grant, snapshot)) { current ->
+            if (current.tokens.accessToken != rejectedAccessToken) {
+                null
+            } else {
+                with(current.tokens) {
+                    GrantState(snapshot, OAuthTokens(accessToken, refreshToken, 0, scopes, grantScopes, identity))
+                }
+            }
         }
     }
 
     /** Account removal must call this as part of its credential cleanup; no remote revocation is implied. */
-    suspend fun delete(grant: OAuthGrant) = withGrant(grant) { entry ->
-        withContext(NonCancellable) {
-            store.delete(grant)
-            entry.pending = null
-        }
+    suspend fun delete(grant: OAuthGrant) = withGrant(grant, forgetWhenIdle = true) { engine ->
+        withContext(NonCancellable) { engine.discardPendingWrite { store.delete(grant) } }
     }
 
-    private suspend fun persistPending(grant: OAuthGrant, configuration: OAuthConfiguration, entry: Entry) {
-        val pending = entry.pending ?: return
-        if (!pending.matches(configuration)) throw OAuthTokenStorageException()
-        // Once a rotated credential is observed, finish its protected write despite caller cancellation.
-        // On service failure retain it for a write retry, never return it or refresh the old credential again.
-        withContext(NonCancellable) {
-            store.write(grant, pending.configuration, pending.tokens)
-            entry.pending = null
-        }
-    }
-
-    private suspend fun <T> withGrant(grant: OAuthGrant, operation: suspend (Entry) -> T): T = withContext(
-        Dispatchers.IO,
-    ) {
-        val entry = synchronized(registryLock) {
-            entries.getOrPut(grant, ::Entry).also { it.users++ }
-        }
-        try {
-            entry.mutex.withLock {
+    private suspend fun <T> withGrant(
+        grant: OAuthGrant,
+        forgetWhenIdle: Boolean = false,
+        operation: suspend (OAuthRefreshEngine<GrantState>) -> T,
+    ): T =
+        withContext(Dispatchers.IO) {
+            val entry = synchronized(registryLock) {
+                entries.getOrPut(grant) { Entry(engineFactory.create(OAuthRefreshOptions(nowMillis = nowMillis))) }
+                    .also { it.users++ }
+            }
+            try {
                 try {
-                    operation(entry)
+                    operation(entry.engine)
                 } catch (failure: StaleOAuthGrantException) {
-                    entry.pending = null
+                    withContext(NonCancellable) { entry.engine.discardPendingWrite() }
                     throw failure
                 }
-            }
-        } finally {
-            synchronized(registryLock) {
-                entry.users--
-                // Waiters retain references before locking, preventing two live mutexes for the same grant.
-                if (entry.users == 0 && entry.pending == null) entries.remove(grant)
+            } finally {
+                synchronized(registryLock) {
+                    entry.users--
+                    // Idle entries stay so a rejected refresh token is not resent; deletion forgets them.
+                    if (forgetWhenIdle && entry.users == 0 && !entry.engine.hasPendingWrite) entries.remove(grant)
+                }
             }
         }
-    }
 
     override fun toString(): String = "OAuthTokenCoordinator(redacted)"
 
-    private class Entry {
-        val mutex = Mutex()
+    private class Entry(val engine: OAuthRefreshEngine<GrantState>) {
         var users = 0
-        var pending: Pending? = null
     }
 
-    private class Pending(val configuration: OAuthConfiguration, val tokens: OAuthTokens) {
-        fun matches(other: OAuthConfiguration): Boolean =
-            configuration.clientId == other.clientId &&
-                configuration.authorizationEndpoint == other.authorizationEndpoint &&
-                configuration.tokenEndpoint == other.tokenEndpoint &&
-                configuration.scopes.toSet() == other.scopes.toSet()
+    /** The stored tokens plus the configuration they were obtained under. */
+    private class GrantState(val configuration: OAuthConfiguration, val tokens: OAuthTokens) : OAuthTokenState {
+        override val accessToken: String get() = tokens.accessToken
+        override val refreshToken: String? get() = tokens.refreshToken
+        override val expiresAtMillis: Long get() = tokens.expiresAtMillis
+
+        fun matches(other: OAuthConfiguration): Boolean = configuration.clientId == other.clientId &&
+            configuration.authorizationEndpoint == other.authorizationEndpoint &&
+            configuration.tokenEndpoint == other.tokenEndpoint &&
+            configuration.scopes.toSet() == other.scopes.toSet()
+
+        override fun toString(): String = "GrantState(redacted)"
+    }
+
+    private inner class GrantSource(
+        private val grant: OAuthGrant,
+        private val configuration: OAuthConfiguration,
+    ) : OAuthTokenSource<GrantState> {
+        override suspend fun read(): GrantState? = store.read(grant, configuration)?.let {
+            GrantState(configuration, it)
+        }
+
+        override suspend fun write(state: GrantState) {
+            if (!state.matches(configuration)) throw OAuthTokenStorageException()
+            store.write(grant, state.configuration, state.tokens)
+        }
+
+        override suspend fun refresh(current: GrantState): GrantState = try {
+            GrantState(configuration, client.refresh(configuration, current.tokens))
+        } catch (failure: OAuthTokenException) {
+            throw OAuthRefreshException(failure.reason.toRefreshFailure(), cause = failure)
+        }
     }
 }
 
 private fun OAuthConfiguration.snapshot(): OAuthConfiguration = copy(scopes = scopes.toList())
-private const val EXPIRY_MARGIN_MILLIS = 60_000L
+
+private fun OAuthRefreshException.toTokenException(): OAuthTokenException =
+    cause as? OAuthTokenException ?: OAuthTokenException(failure.toTokenFailure())
+
+internal fun OAuthRefreshFailure.toTokenFailure(): OAuthTokenFailure = when (this) {
+    OAuthRefreshFailure.REAUTH_REQUIRED -> OAuthTokenFailure.REAUTH_REQUIRED
+    OAuthRefreshFailure.TRANSIENT -> OAuthTokenFailure.UNAVAILABLE
+    OAuthRefreshFailure.CONFIGURATION -> OAuthTokenFailure.CONFIGURATION
+    OAuthRefreshFailure.INVALID_RESPONSE -> OAuthTokenFailure.INVALID_RESPONSE
+}
+
+private fun OAuthTokenFailure.toRefreshFailure(): OAuthRefreshFailure = when (this) {
+    OAuthTokenFailure.REAUTH_REQUIRED -> OAuthRefreshFailure.REAUTH_REQUIRED
+    OAuthTokenFailure.UNAVAILABLE -> OAuthRefreshFailure.TRANSIENT
+    OAuthTokenFailure.CONFIGURATION -> OAuthRefreshFailure.CONFIGURATION
+    OAuthTokenFailure.INVALID_RESPONSE, OAuthTokenFailure.INSUFFICIENT_SCOPE -> OAuthRefreshFailure.INVALID_RESPONSE
+}

@@ -41,8 +41,8 @@ import kotlinx.coroutines.launch
  */
 internal const val KEYBOARD_HIDE_GRACE_MILLIS = 80L
 
-@Suppress("CompositionLocalAllowlist") // Lets a screen report keyboard trouble without a parameter on every screen.
 /** The keyboard behind [KeyboardBridge], for a screen that reports on it; `null` without one. */
+@Suppress("CompositionLocalAllowlist") // Lets a screen report keyboard trouble without a parameter on every screen.
 internal val LocalOnScreenKeyboard = staticCompositionLocalOf<OnScreenKeyboard?> { null }
 
 /**

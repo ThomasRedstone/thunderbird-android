@@ -32,12 +32,12 @@ internal class UtGeneralPreferences(private val path: Path) {
         AppTheme.entries.firstOrNull { it.name == values[THEME_KEY] } ?: AppTheme.FOLLOW_SYSTEM,
     )
     private val mutableMessageList = MutableStateFlow(readMessageList())
-    private val mutableDrawer = MutableStateFlow(readDrawer())
+    private val mutableDrawer = MutableStateFlow(readDrawer(values))
     private val mutableLockScreen = MutableStateFlow(
         LockScreenNotificationVisibility.entries.firstOrNull { it.name == values[LOCK_SCREEN_KEY] }
             ?: NOTIFICATION_PREFERENCE_DEFAULT_LOCK_SCREEN_NOTIFICATION_VISIBILITY,
     )
-    private val mutableQuietTime = MutableStateFlow(readQuietTime())
+    private val mutableQuietTime = MutableStateFlow(readQuietTime(values))
     private val mutableSharedSync = MutableStateFlow(values[SHARED_SYNC_KEY]?.toBooleanStrictOrNull() ?: true)
     val theme: StateFlow<AppTheme> = mutableTheme
 
@@ -143,19 +143,6 @@ internal class UtGeneralPreferences(private val path: Path) {
         }
     }
 
-    /** Unreadable times read as Thunderbird's defaults, so a hand-edited file cannot break the notifier. */
-    private fun readQuietTime(): UtQuietTime {
-        val defaults = UtQuietTime()
-        fun time(key: String, default: String) = values[key]?.takeIf { TIME.matches(it) } ?: default
-        return UtQuietTime(
-            enabled = values[QUIET_TIME_ENABLED_KEY]?.toBooleanStrictOrNull() ?: defaults.enabled,
-            starts = time(QUIET_TIME_STARTS_KEY, defaults.starts),
-            ends = time(QUIET_TIME_ENDS_KEY, defaults.ends),
-            notificationsDuring = values[QUIET_TIME_NOTIFICATIONS_KEY]?.toBooleanStrictOrNull()
-                ?: defaults.notificationsDuring,
-        )
-    }
-
     private fun readMessageList(): UtMessageListSettings {
         val defaults = UtMessageListSettings()
         return UtMessageListSettings(
@@ -179,16 +166,6 @@ internal class UtGeneralPreferences(private val path: Path) {
             confirmSpam = values[CONFIRM_SPAM_KEY]?.toBooleanStrictOrNull() ?: defaults.confirmSpam,
             confirmMarkAllRead = values[CONFIRM_MARK_ALL_READ_KEY]?.toBooleanStrictOrNull()
                 ?: defaults.confirmMarkAllRead,
-        )
-    }
-
-    private fun readDrawer(): UtDrawerSettings {
-        val defaults = UtDrawerSettings()
-        return UtDrawerSettings(
-            showUnifiedInbox = values[SHOW_UNIFIED_INBOX_KEY]?.toBooleanStrictOrNull() ?: defaults.showUnifiedInbox,
-            showStarredCount = values[SHOW_STARRED_COUNT_KEY]?.toBooleanStrictOrNull() ?: defaults.showStarredCount,
-            expandAllFolders = values[DRAWER_EXPAND_ALL_FOLDER_KEY]?.toBooleanStrictOrNull()
-                ?: defaults.expandAllFolders,
         )
     }
 
@@ -242,5 +219,28 @@ internal class UtGeneralPreferences(private val path: Path) {
         const val SHOW_UNIFIED_INBOX_KEY = "showUnifiedInbox"
         const val SHOW_STARRED_COUNT_KEY = "showStarredCount"
         const val DRAWER_EXPAND_ALL_FOLDER_KEY = "drawerExpandAllFolder"
+
+        /** Unreadable times read as Thunderbird's defaults, so a hand-edited file cannot break the notifier. */
+        fun readQuietTime(values: Map<String, String>): UtQuietTime {
+            val defaults = UtQuietTime()
+            fun time(key: String, default: String) = values[key]?.takeIf { TIME.matches(it) } ?: default
+            return UtQuietTime(
+                enabled = values[QUIET_TIME_ENABLED_KEY]?.toBooleanStrictOrNull() ?: defaults.enabled,
+                starts = time(QUIET_TIME_STARTS_KEY, defaults.starts),
+                ends = time(QUIET_TIME_ENDS_KEY, defaults.ends),
+                notificationsDuring = values[QUIET_TIME_NOTIFICATIONS_KEY]?.toBooleanStrictOrNull()
+                    ?: defaults.notificationsDuring,
+            )
+        }
+
+        fun readDrawer(values: Map<String, String>): UtDrawerSettings {
+            val defaults = UtDrawerSettings()
+            return UtDrawerSettings(
+                showUnifiedInbox = values[SHOW_UNIFIED_INBOX_KEY]?.toBooleanStrictOrNull() ?: defaults.showUnifiedInbox,
+                showStarredCount = values[SHOW_STARRED_COUNT_KEY]?.toBooleanStrictOrNull() ?: defaults.showStarredCount,
+                expandAllFolders = values[DRAWER_EXPAND_ALL_FOLDER_KEY]?.toBooleanStrictOrNull()
+                    ?: defaults.expandAllFolders,
+            )
+        }
     }
 }

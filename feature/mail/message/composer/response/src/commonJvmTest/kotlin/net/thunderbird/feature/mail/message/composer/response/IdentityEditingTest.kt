@@ -64,4 +64,16 @@ class IdentityEditingTest {
         assertThat(IdentitySignature.appendTo("Hello", identity.copy(signatureUse = false))).isEqualTo("Hello")
         assertThat(IdentitySignature.appendTo("Hello", identity.copy(signature = " "))).isEqualTo("Hello")
     }
+
+    @Test
+    fun signatureCanGoBetweenTheReplyAndTheQuote() {
+        val identity = Identity(email = "a@example.org", signature = "Ann", signatureUse = true)
+        val body = "Thanks\n\nOn Monday, Bob wrote:\n> Hi\n"
+        val quoteStart = body.indexOf("On Monday")
+        assertThat(IdentitySignature.insertBeforeQuote(body, identity, quoteStart))
+            .isEqualTo("Thanks\n\n-- \nAnn\n\nOn Monday, Bob wrote:\n> Hi\n")
+        assertThat(IdentitySignature.insertBeforeQuote("\n\nQ\n> x", identity, 2)).isEqualTo("\n\n-- \nAnn\n\nQ\n> x")
+        assertThat(IdentitySignature.insertBeforeQuote(body, identity.copy(signatureUse = false), quoteStart))
+            .isEqualTo(body)
+    }
 }

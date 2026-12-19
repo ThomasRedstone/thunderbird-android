@@ -84,4 +84,16 @@ public object IdentitySignature {
         if (block == null || body.trimEnd().endsWith(block)) return body
         return body.trimEnd('\n', ' ').let { if (it.isEmpty()) "\n\n$block" else "$it\n\n$block" }
     }
+
+    /**
+     * Puts the signature between what the user wrote and the quoted original that starts at [quoteStart], as
+     * `TextBodyBuilder` does when the account has "signature before quoted text" on and the reply is above the quote.
+     */
+    public fun insertBeforeQuote(body: String, identity: Identity, quoteStart: Int): String {
+        val block = block(identity)
+        if (block == null || quoteStart !in 0..body.length || body.contains(block)) return body
+        val reply = body.substring(0, quoteStart).trimEnd('\n', ' ')
+        val quote = body.substring(quoteStart)
+        return (if (reply.isEmpty()) "\n\n" else "$reply\n\n") + block + "\n\n" + quote
+    }
 }

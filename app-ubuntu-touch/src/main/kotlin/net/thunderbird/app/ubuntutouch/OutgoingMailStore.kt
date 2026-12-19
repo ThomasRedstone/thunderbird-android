@@ -11,6 +11,8 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.Date
 import java.util.UUID
+import net.thunderbird.app.ubuntutouch.settings.UtAccountLegacySettings
+import net.thunderbird.app.ubuntutouch.settings.UtAccountSyncSettings
 import net.thunderbird.core.android.account.Identity
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.composer.response.AttachmentParts
@@ -19,6 +21,7 @@ import net.thunderbird.feature.mail.message.composer.response.MessageAttachment
 import net.thunderbird.feature.mail.message.composer.response.MessageHeaderBuilder
 import net.thunderbird.feature.mail.message.composer.response.fromAddress
 import net.thunderbird.feature.mail.message.composer.response.replyToAddresses
+import net.thunderbird.feature.mail.message.composer.ui.splitQuotedText
 
 internal enum class OutgoingState { DRAFT, QUEUED, SENDING, SENT, FAILED, UNCERTAIN }
 
@@ -184,8 +187,7 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
         val sentBody = if (forDrafts) {
             draft.body
         } else {
-            identity?.let { IdentitySignature.appendTo(draft.body, it) }
-                ?: draft.body
+            identity?.let { signed(account.id, draft.body, it) } ?: draft.body
         }
         val message = MimeMessage()
         MessageHeaderBuilder(MessageIdGenerator.getInstance()).apply {
@@ -210,6 +212,22 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
         }
         return message
     }
+
+    /** The body with the identity's signature placed as Thunderbird's `TextBodyBuilder` places it. */
+    private fun signed(account: AccountId, body: String, identity: Identity): String {
+        val quote = if (placement.signatureBeforeQuote(account)) {
+            splitQuotedText(body, UtQuoteResources.messageHeaderSeparator())
+        } else {
+            null
+        }
+        return if (quote == null || quote.reply.length == body.length) {
+            IdentitySignature.appendTo(body, identity)
+        } else {
+            IdentitySignature.insertBeforeQuote(body, identity, quote.reply.length)
+        }
+    }
+
+    private val placement by lazy { UtAccountLegacySettings(database, UtAccountSyncSettings(database)) }
 
     /** A row of the old outbox the shared engine's Outbox has yet to take over. */
     class HandOver(val id: String, val state: OutgoingState, val hasUncertainAttempt: Boolean, val mime: ByteArray) {

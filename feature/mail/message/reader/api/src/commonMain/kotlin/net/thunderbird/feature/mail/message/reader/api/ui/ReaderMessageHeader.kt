@@ -23,6 +23,11 @@ import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderCryptoStatus
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderCryptoTone
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderHeaderState
+import org.jetbrains.compose.resources.stringResource
+import tfa.feature.mail.message.reader.api.generated.resources.Res
+import tfa.feature.mail.message.reader.api.generated.resources.reader_hide_details
+import tfa.feature.mail.message.reader.api.generated.resources.reader_show_details
+import tfa.feature.mail.message.reader.api.generated.resources.reader_to_label
 
 @Suppress("MagicNumber")
 private val AVATAR_COLORS = listOf(
@@ -63,10 +68,12 @@ fun ReaderMessageHeader(
                 TextBodyLarge("${group.kind}: ${group.names.joinToString(", ")}")
             }
         } else {
-            header.recipientSummary?.takeIf { it.isNotBlank() }?.let { TextBodyLarge("To: $it") }
+            val toLabel = stringResource(Res.string.reader_to_label)
+            header.recipientSummary?.takeIf { it.isNotBlank() }?.let { TextBodyLarge("$toLabel $it") }
         }
         if (header.canExpand) {
-            ButtonText(if (header.expanded) "Hide details" else "Show details", onToggle)
+            val toggleLabel = if (header.expanded) Res.string.reader_hide_details else Res.string.reader_show_details
+            ButtonText(stringResource(toggleLabel), onToggle)
         }
     }
 }

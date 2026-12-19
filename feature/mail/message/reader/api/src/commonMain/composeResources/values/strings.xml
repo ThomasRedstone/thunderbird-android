@@ -9,4 +9,27 @@
     <string name="reader_action_unstar">Remove star</string>
     <string name="reader_action_previous">Previous message</string>
     <string name="reader_action_next">Next message</string>
+
+    <!-- Reused from Thunderbird (see i18n/module-strings.json in app-ubuntu-touch). -->
+    <string name="reader_menu_delete">Delete</string>
+    <string name="reader_menu_mark_read">Mark read</string>
+    <string name="reader_menu_mark_unread">Mark unread</string>
+    <string name="reader_menu_archive">Archive</string>
+    <string name="reader_menu_move">Move to…</string>
+    <string name="reader_download_full_message">Download complete message</string>
+    <string name="reader_show_pictures">Show remote images</string>
+    <string name="reader_to_label">To:</string>
+
+    <!-- No Thunderbird equivalent: English only. -->
+    <string name="reader_menu_more">More</string>
+    <string name="reader_menu_message_actions">Message actions</string>
+    <string name="reader_preview_only">Only a preview is cached.</string>
+    <string name="reader_account_label">Account: %1$s</string>
+    <string name="reader_plain_text_required">Reply and forward require a cached plain-text body in this preview.</string>
+    <string name="reader_remote_images_prompt">This message has pictures that load from the internet. Loading them tells the sender you read it.</string>
+    <string name="reader_keep_blocked">Keep blocked</string>
+    <string name="reader_download_to_list_attachments">Download the complete message to list attachments.</string>
+    <string name="reader_attachments_count">Attachments (%1$d)</string>
+    <string name="reader_hide_details">Hide details</string>
+    <string name="reader_show_details">Show details</string>
 </resources>

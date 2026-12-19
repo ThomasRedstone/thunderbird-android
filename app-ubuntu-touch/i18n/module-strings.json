@@ -316,5 +316,39 @@
       "module": "legacy/ui/legacy",
       "name": "new_identity_action"
     }
+  },
+  "feature/mail/message/reader/api": {
+    "reader_menu_delete": {
+      "module": "legacy/ui/legacy",
+      "name": "delete_action"
+    },
+    "reader_menu_mark_read": {
+      "module": "feature/mail/message/list/api",
+      "name": "swipe_action_mark_as_read"
+    },
+    "reader_menu_mark_unread": {
+      "module": "legacy/ui/legacy",
+      "name": "mark_as_unread_action"
+    },
+    "reader_menu_archive": {
+      "module": "legacy/ui/legacy",
+      "name": "archive_action"
+    },
+    "reader_menu_move": {
+      "module": "legacy/ui/legacy",
+      "name": "choose_folder_move_title"
+    },
+    "reader_download_full_message": {
+      "module": "legacy/ui/legacy",
+      "name": "message_view_download_remainder"
+    },
+    "reader_show_pictures": {
+      "module": "legacy/ui/legacy",
+      "name": "message_view_show_remote_images_action"
+    },
+    "reader_to_label": {
+      "module": "legacy/ui/legacy",
+      "name": "message_to_label"
+    }
   }
 }

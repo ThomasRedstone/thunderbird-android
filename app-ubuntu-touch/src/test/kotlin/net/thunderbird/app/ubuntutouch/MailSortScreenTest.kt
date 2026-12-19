@@ -28,7 +28,8 @@ class MailSortScreenTest : ComposeUiTestHarness() {
                 Surface { LiveMailScreen(state(), onEvent = events::add) }
             }
         }
-        onNodeWithText("Sort: Newest first").assertIsEnabled().performClick()
+        onNodeWithText(NEWEST_LABEL).assertIsEnabled().performClick()
+        onNodeWithTag("sort-SORT_DATE").performClick()
         assertThat(events).isEqualTo(listOf(LiveMailEvent.Sort(MailSort.OLDEST)))
     }
 
@@ -39,7 +40,7 @@ class MailSortScreenTest : ComposeUiTestHarness() {
                 Surface { LiveMailScreen(state().copy(busy = true), onEvent = {}) }
             }
         }
-        onNodeWithText("Sort: Newest first").assertIsNotEnabled()
+        onNodeWithText(NEWEST_LABEL).assertIsNotEnabled()
     }
 
     @Test
@@ -63,9 +64,25 @@ class MailSortScreenTest : ComposeUiTestHarness() {
             }
         }
         onNodeWithTag("cached-message-list").performScrollToIndex(30)
-        onNodeWithText("Sort: Newest first").performClick()
+        onNodeWithText(NEWEST_LABEL).performClick()
+        onNodeWithTag("sort-SORT_DATE").performClick()
         waitForIdle()
         onNodeWithText("Item 49\nSender").assertIsDisplayed()
+    }
+
+    fun `menu lists thunderbird sort types in order and a different type keeps its own direction`() = runComposeTest {
+        val events = mutableListOf<LiveMailEvent>()
+        setContent {
+            ThunderbirdBoltTheme {
+                Surface { LiveMailScreen(state(), onEvent = events::add) }
+            }
+        }
+        onNodeWithText(NEWEST_LABEL).performClick()
+        listOf("• Date", "Arrival", "Subject", "Sender", "Star", "Read/unread", "Attachments").forEach {
+            onNodeWithText(it).assertIsDisplayed()
+        }
+        onNodeWithTag("sort-SORT_SUBJECT").performClick()
+        assertThat(events).isEqualTo(listOf(LiveMailEvent.Sort(MailSort.SUBJECT)))
     }
 
     private fun state() = LiveMailState(
@@ -73,4 +90,8 @@ class MailSortScreenTest : ComposeUiTestHarness() {
         account = AccountIdFactory.create(),
         folder = MailFolder("INBOX", "Inbox"),
     )
+
+    private companion object {
+        const val NEWEST_LABEL = "Sort by… Date: Latest messages first"
+    }
 }

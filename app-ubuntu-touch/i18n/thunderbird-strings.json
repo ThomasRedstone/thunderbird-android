@@ -183,6 +183,134 @@
     "module": "legacy/ui/legacy",
     "name": "message_list_empty_search"
   },
+  "ut_sort_by": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_by"
+  },
+  "ut_sort_by_date": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_by_date"
+  },
+  "ut_sort_by_arrival": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_by_arrival"
+  },
+  "ut_sort_by_subject": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_by_subject"
+  },
+  "ut_sort_by_sender": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_by_sender"
+  },
+  "ut_sort_by_flag": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_by_flag"
+  },
+  "ut_sort_by_unread": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_by_unread"
+  },
+  "ut_sort_by_attach": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_by_attach"
+  },
+  "ut_sort_by_indicator": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_by_indicator"
+  },
+  "ut_sort_earliest_first": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_earliest_first"
+  },
+  "ut_sort_latest_first": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_latest_first"
+  },
+  "ut_sort_subject_alpha": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_subject_alpha"
+  },
+  "ut_sort_subject_re_alpha": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_subject_re_alpha"
+  },
+  "ut_sort_sender_alpha": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_sender_alpha"
+  },
+  "ut_sort_sender_re_alpha": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_sender_re_alpha"
+  },
+  "ut_sort_flagged_first": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_flagged_first"
+  },
+  "ut_sort_flagged_last": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_flagged_last"
+  },
+  "ut_sort_unread_first": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_unread_first"
+  },
+  "ut_sort_unread_last": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_unread_last"
+  },
+  "ut_sort_attach_first": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_attach_first"
+  },
+  "ut_sort_unattached_first": {
+    "module": "legacy/ui/legacy",
+    "name": "sort_unattached_first"
+  },
+  "ut_about_action": {
+    "module": "legacy/ui/legacy",
+    "name": "about_action"
+  },
+  "ut_about_version": {
+    "module": "legacy/ui/legacy",
+    "name": "version"
+  },
+  "ut_about_authors": {
+    "module": "legacy/ui/legacy",
+    "name": "authors"
+  },
+  "ut_about_license": {
+    "module": "legacy/ui/legacy",
+    "name": "license"
+  },
+  "ut_about_app_license": {
+    "module": "legacy/ui/legacy",
+    "name": "app_license"
+  },
+  "ut_about_project_title": {
+    "module": "legacy/ui/legacy",
+    "name": "about_project_title"
+  },
+  "ut_about_website_title": {
+    "module": "legacy/ui/legacy",
+    "name": "about_website_title"
+  },
+  "ut_about_forum_title": {
+    "module": "legacy/ui/legacy",
+    "name": "user_forum_title"
+  },
+  "ut_about_libraries": {
+    "module": "legacy/ui/legacy",
+    "name": "about_libraries"
+  },
+  "ut_about_authors_k9": {
+    "module": "legacy/ui/legacy",
+    "name": "about_app_authors_k9"
+  },
+  "ut_about_authors_thunderbird": {
+    "module": "legacy/ui/legacy",
+    "name": "about_app_authors_thunderbird"
+  },
   "ut_notify_self_label": {
     "module": "legacy/ui/legacy",
     "name": "account_settings_notify_self_label"

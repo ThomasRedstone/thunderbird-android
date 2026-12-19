@@ -40,20 +40,10 @@ fun DomainSortType.toSortType(isAscending: Boolean): SortType = when (this) {
  * @return A [Pair] where the first element is the [DomainSortType] and the second
  *         is a [Boolean] indicating the sort order (`true` for ascending, `false` for descending).
  */
-@Suppress("ComplexMethod")
-fun SortType.toDomainSortType(): Pair<DomainSortType, Boolean> = when (this) {
-    SortType.DateAsc -> DomainSortType.SORT_DATE to true
-    SortType.DateDesc -> DomainSortType.SORT_DATE to false
-    SortType.ArrivalAsc -> DomainSortType.SORT_ARRIVAL to true
-    SortType.ArrivalDesc -> DomainSortType.SORT_ARRIVAL to false
-    SortType.SenderAsc -> DomainSortType.SORT_SENDER to true
-    SortType.SenderDesc -> DomainSortType.SORT_SENDER to false
-    SortType.UnreadAsc -> DomainSortType.SORT_UNREAD to true
-    SortType.UnreadDesc -> DomainSortType.SORT_UNREAD to false
-    SortType.FlaggedAsc -> DomainSortType.SORT_FLAGGED to true
-    SortType.FlaggedDesc -> DomainSortType.SORT_FLAGGED to false
-    SortType.AttachmentAsc -> DomainSortType.SORT_ATTACHMENT to true
-    SortType.AttachmentDesc -> DomainSortType.SORT_ATTACHMENT to false
-    SortType.SubjectAsc -> DomainSortType.SORT_SUBJECT to true
-    SortType.SubjectDesc -> DomainSortType.SORT_SUBJECT to false
-}
+fun SortType.toDomainSortType(): Pair<DomainSortType, Boolean> = domainSortTypes.getValue(this)
+
+// Derived from [toSortType] so the two directions cannot drift apart; a `when` over the expect enum cannot be
+// exhaustive in this shared source set.
+private val domainSortTypes: Map<SortType, Pair<DomainSortType, Boolean>> = DomainSortType.entries
+    .flatMap { type -> listOf(true, false).map { ascending -> type.toSortType(ascending) to (type to ascending) } }
+    .toMap()

@@ -1,10 +1,12 @@
 package net.thunderbird.app.ubuntutouch
 
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
+import net.thunderbird.core.android.account.SortType
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
 import org.junit.Test
@@ -29,6 +31,41 @@ class MailSortPreferencesTest {
                 .isEqualTo(PosixFilePermissions.fromString("rw-------"))
         }
         assertThat(directory.root.list()!!.toList()).isEqualTo(listOf("mail-sort"))
+    }
+
+    @Test
+    fun `order is stored under thunderbird keys and each type remembers its own direction`() {
+        val path = directory.root.toPath().resolve("mail-sort")
+        val testSubject = MailSortPreferences(path)
+        val sort = MailSort.of(SortType.SORT_SENDER).toggled().withAscending(SortType.SORT_DATE, true)
+        testSubject.save(sort)
+        val stored = Files.readAllLines(path)
+        assertThat(stored).contains("sortTypeEnum=SORT_SENDER")
+        assertThat(stored).contains("sortAscending.SORT_SENDER=false")
+        assertThat(stored).contains("sortAscending.SORT_DATE=true")
+        val read = MailSortPreferences(path).read()
+        assertThat(read).isEqualTo(sort)
+        assertThat(read.withType(SortType.SORT_DATE).ascending).isTrue()
+        assertThat(read.withType(SortType.SORT_SUBJECT).ascending).isTrue()
+    }
+
+    @Test
+    fun `presets saved by earlier builds still read`() {
+        val path = directory.root.toPath().resolve("mail-sort")
+        val expected = mapOf(
+            "NEWEST" to MailSort.NEWEST,
+            "OLDEST" to MailSort.OLDEST,
+            "SUBJECT" to MailSort.SUBJECT,
+            "SENDER" to MailSort.SENDER,
+            "UNREAD" to MailSort.UNREAD,
+            "STARRED" to MailSort.STARRED,
+        )
+        expected.forEach { (name, sort) ->
+            Files.writeString(path, name)
+            assertThat(MailSortPreferences(path).read()).isEqualTo(sort)
+        }
+        Files.writeString(path, "sortTypeEnum=SORT_SENDER\nsortAscending.SORT_SENDER=maybe\n")
+        assertThat(MailSortPreferences(path).read()).isEqualTo(MailSort.SENDER)
     }
 
     @Test

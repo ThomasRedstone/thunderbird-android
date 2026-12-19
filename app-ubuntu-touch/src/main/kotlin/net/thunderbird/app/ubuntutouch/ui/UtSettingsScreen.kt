@@ -23,6 +23,7 @@ import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.UtIdentityStore
 import net.thunderbird.app.ubuntutouch.resources.Res
+import net.thunderbird.app.ubuntutouch.resources.ut_about_action
 import net.thunderbird.app.ubuntutouch.resources.ut_lock_screen_app_name
 import net.thunderbird.app.ubuntutouch.resources.ut_lock_screen_everything
 import net.thunderbird.app.ubuntutouch.resources.ut_lock_screen_message_count
@@ -67,6 +68,7 @@ import net.thunderbird.feature.account.settings.resources.Res as SettingsRes
 
 private sealed interface SettingsPage {
     data object Root : SettingsPage
+    data object About : SettingsPage
     data class Account(val id: AccountId) : SettingsPage
     data class Profile(val id: AccountId) : SettingsPage
     data class Folders(val id: AccountId) : SettingsPage
@@ -117,6 +119,7 @@ internal fun UtSettingsScreen(
     }
     val lockScreen by preferences.lockScreenNotificationVisibility.collectAsState()
     val sharedSync by preferences.sharedSync.collectAsState()
+    val aboutTitle = stringResource(Res.string.ut_about_action)
     val lockScreenTitle = stringResource(Res.string.ut_lock_screen_title)
     val lockScreenLabels = LockScreenNotificationVisibility.entries.associateWith { it.label() }
     val accountList by accounts.observeAll().collectAsState(accounts.findAll())
@@ -142,6 +145,8 @@ internal fun UtSettingsScreen(
                 sharedSync = sharedSync,
                 accounts = accountList.map { it.id to it.displayName },
                 onAccount = { page = SettingsPage.Account(it) },
+                aboutTitle = aboutTitle,
+                onAbout = { page = SettingsPage.About },
                 cleanupPending = cleanupPending,
                 onRetryCleanup = {
                     scope.launch {
@@ -166,6 +171,8 @@ internal fun UtSettingsScreen(
             onBack = onClose,
             modifier = modifier,
         )
+
+        SettingsPage.About -> UtAboutPage(provider, onBack = { page = SettingsPage.Root }, modifier = modifier)
 
         is SettingsPage.Account -> {
             val editable = accountList.firstOrNull { it.id == current.id }?.isOAuth == false
@@ -379,6 +386,8 @@ private fun rootSettings(
     sharedSync: Boolean,
     accounts: List<Pair<AccountId, String>>,
     onAccount: (AccountId) -> Unit,
+    aboutTitle: String,
+    onAbout: () -> Unit,
     cleanupPending: Boolean,
     onRetryCleanup: () -> Unit,
 ): ImmutableList<Setting> = buildList<Setting> {
@@ -409,6 +418,8 @@ private fun rootSettings(
             ),
         )
     }
+    add(SettingDecoration.SectionDivider("about_divider"))
+    add(SettingValue.ActionText(id = "about", title = { aboutTitle }, value = "", onClick = onAbout))
 }.toImmutableList()
 
 /** The push content row and what choosing it does: save the choice, then tell the relay. */

@@ -208,3 +208,26 @@ tasks.register<JavaExec>("desktopDraftCloseProbe") {
 compose.resources {
     packageOfResClass = "net.thunderbird.app.ubuntutouch.resources"
 }
+
+// The About screen's version and licence come from the click manifest and the repository LICENSE, so they
+// cannot drift from what the click carries. Nothing is fetched.
+val generateUtAboutResources = tasks.register("generateUtAboutResources") {
+    val manifest = layout.projectDirectory.file("packaging/manifest.json")
+    val licence = layout.projectDirectory.file("../LICENSE")
+    val output = layout.buildDirectory.dir("generated/utAbout")
+    inputs.files(manifest, licence)
+    outputs.dir(output)
+    doLast {
+        fun field(name: String) = Regex("\"$name\"\\s*:\\s*\"([^\"]*)\"")
+            .find(manifest.asFile.readText())?.groupValues?.get(1)
+            ?: error("packaging/manifest.json has no $name")
+        val directory = output.get().asFile
+        directory.mkdirs()
+        directory.resolve("ut-about.properties")
+            .writeText("click=${field("name")}\nversion=${field("version")}\n")
+        licence.asFile.copyTo(directory.resolve("UPSTREAM-LICENSE"), overwrite = true)
+    }
+}
+sourceSets.main {
+    resources.srcDir(generateUtAboutResources)
+}

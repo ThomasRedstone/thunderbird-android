@@ -4,6 +4,7 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import java.util.Locale
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
+import net.thunderbird.core.android.account.SortType
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Test
 
@@ -29,6 +30,38 @@ class MailSortTest {
             assertThat(testSubject.sortedForDisplay().messages.map { it.id }).isEqualTo(ids)
             assertThat(testSubject.messages).isEqualTo(messages)
         }
+    }
+
+    @Test
+    fun `reversing a type flips its order and the date tie break follows the remembered date direction`() {
+        val withDates = listOf(
+            MailSummary("x", "same", "S", true, effectiveDate = 10),
+            MailSummary("y", "same", "S", true, effectiveDate = 20),
+            MailSummary("z", "other", "S", false, effectiveDate = 30),
+        )
+        fun order(sort: MailSort) = LiveMailState(emptyList(), messages = withDates, sort = sort)
+            .sortedForDisplay().messages.map { it.id }
+        assertThat(order(MailSort.SUBJECT)).isEqualTo(listOf("z", "y", "x"))
+        assertThat(order(MailSort.SUBJECT.toggled())).isEqualTo(listOf("y", "x", "z"))
+        assertThat(order(MailSort.SUBJECT.withAscending(SortType.SORT_DATE, true))).isEqualTo(listOf("z", "x", "y"))
+        assertThat(order(MailSort.UNREAD)).isEqualTo(listOf("y", "x", "z"))
+        assertThat(order(MailSort.UNREAD.toggled())).isEqualTo(listOf("z", "y", "x"))
+    }
+
+    @Test
+    fun `arrival and attachment sorts use the internal date and the attachment flag`() {
+        val data = listOf(
+            MailSummary("a", "a", "a", false, effectiveDate = 300, arrivalDate = 10, hasAttachments = false),
+            MailSummary("b", "b", "b", false, effectiveDate = 100, arrivalDate = 30, hasAttachments = true),
+            MailSummary("c", "c", "c", false, effectiveDate = 200, arrivalDate = 20, hasAttachments = true),
+        )
+        fun order(sort: MailSort) = LiveMailState(emptyList(), messages = data, sort = sort)
+            .sortedForDisplay().messages.map { it.id }
+        // Arrival is not ascending by default, so the latest arrival leads.
+        assertThat(order(MailSort.of(SortType.SORT_ARRIVAL))).isEqualTo(listOf("b", "c", "a"))
+        assertThat(order(MailSort.of(SortType.SORT_ARRIVAL).toggled())).isEqualTo(listOf("a", "c", "b"))
+        assertThat(order(MailSort.of(SortType.SORT_ATTACHMENT))).isEqualTo(listOf("c", "b", "a"))
+        assertThat(order(MailSort.of(SortType.SORT_ATTACHMENT).toggled())).isEqualTo(listOf("a", "c", "b"))
     }
 
     @Test

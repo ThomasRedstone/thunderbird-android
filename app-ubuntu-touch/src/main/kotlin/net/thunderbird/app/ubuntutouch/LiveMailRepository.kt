@@ -23,6 +23,10 @@ internal data class MailSummary(
     val preview: String = "",
     /** The bare address of the sender, shown instead of [sender] when correspondent names are off. */
     val senderAddress: String = "",
+    /** When the server delivered the message (Thunderbird's internal date); the "Arrival" sort uses it. */
+    val arrivalDate: Long? = null,
+    /** Whether Thunderbird's store marked the message as carrying attachments; the attachment sort uses it. */
+    val hasAttachments: Boolean = false,
 )
 internal data class MailContent(
     val summary: MailSummary,
@@ -324,6 +328,8 @@ internal class PersistentLiveMailRepository(
                 message.threadRoot,
                 preview = message.preview.takeIf { it.isPreviewTextAvailable }?.previewText.orEmpty(),
                 senderAddress = message.fromAddresses.joinToString { it.address },
+                arrivalDate = message.internalDate,
+                hasAttachments = message.hasAttachments,
             )
         }
 

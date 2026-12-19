@@ -6,6 +6,9 @@
     <string name="animation_setting_off">כבוי</string>
     <string name="animation_setting_on">פועל</string>
     <string name="animations_title">אנימציה</string>
+    <string name="archive_action">ארכיון</string>
+    <string name="copy_action">העתק</string>
+    <string name="delete_action">מחק</string>
     <string name="display_preferences">תצוגה</string>
     <string name="expand_folders">הרחב תיקיות</string>
     <string name="general_settings_left_swipe_title">החלקה שמאלה</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">התראות מסך נעילה</string>
     <string name="global_settings_messageview_autofit_width_label">התאמה אוטומטית של הודעות</string>
     <string name="global_settings_messageview_fixedwidth_label">גופנים ברוחב קבוע</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">פעולות להודעות גלויות</string>
     <string name="global_settings_preview_lines_label">קווי תצוגה מקדימה</string>
+    <string name="global_settings_privacy_hide_timezone">הסתר איזור זמן</string>
+    <string name="global_settings_privacy_hide_useragent">הסתר לקוח דוא\"ל</string>
     <string name="global_settings_registered_name_color_label">צבע אנשי קשר</string>
     <string name="global_settings_sender_above_subject_label">שם השולח מעל הנושא</string>
     <string name="global_settings_show_contact_name_label">הצג שמות אנשי קשר</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">אינטראקציה</string>
     <string name="messagelist_preferences">רשימת הודעות</string>
     <string name="messageview_preferences">הודעות</string>
+    <string name="move_action">העבר</string>
     <string name="navigation_drawer_preferences">תפריט צד</string>
     <string name="notifications_title">התראות</string>
+    <string name="privacy_preferences">פרטיות</string>
     <string name="setting_theme_dark">חשוך</string>
     <string name="setting_theme_follow_system">השתמש בברירת מחדל המערכת</string>
     <string name="setting_theme_light">בהיר</string>
     <string name="settings_theme_label">עיצוב</string>
     <string name="show_starred_count_title">הצג כמות הודעות מסומנות בכוכב</string>
     <string name="show_unified_inbox_title">הצג תיבת דואר נכנס אחידה</string>
+    <string name="spam_action">דואר זבל</string>
     <string name="volume_navigation_title_short">ניווט בעזרת מקשי שמע</string>
 </resources>

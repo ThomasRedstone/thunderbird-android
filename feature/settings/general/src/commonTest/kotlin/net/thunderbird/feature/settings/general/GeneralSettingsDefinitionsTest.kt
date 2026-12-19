@@ -7,6 +7,7 @@ import assertk.assertions.isFalse
 import assertk.assertions.isNotNull
 import assertk.assertions.isTrue
 import kotlin.test.Test
+import net.thunderbird.core.common.action.SwipeAction
 import net.thunderbird.core.ui.setting.SettingDecoration
 import net.thunderbird.core.ui.setting.SettingValue
 
@@ -26,6 +27,10 @@ class GeneralSettingsDefinitionsTest {
             "messagelist_preferences",
             "messageview_preferences",
             "global_settings_confirm_actions_title",
+            "general_settings_swipe_actions_title",
+            "interaction_preferences",
+            "global_settings_messageview_visible_refile_actions_title",
+            "privacy_preferences",
             "notifications_title",
         )
     }
@@ -54,7 +59,7 @@ class GeneralSettingsDefinitionsTest {
     fun `every shown key is handled by the mapping`() {
         val keys = definitions.settings().filterIsInstance<SettingValue<*>>()
             .map { it.id }
-            .filterNot { it.startsWith("confirm_actions/") }
+            .filterNot { it.startsWith("confirm_actions/") || it.startsWith("messageview_visible_refile_actions/") }
 
         keys.forEach { key ->
             val readable = mapping.getBoolean(key) != null || mapping.getString(key) != null
@@ -123,5 +128,57 @@ class GeneralSettingsDefinitionsTest {
             "confirm_actions/delete",
             "confirm_actions/delete_starred",
         )
+    }
+
+    @Test
+    fun `swipe actions are selects over Thunderbird's swipe action names`() {
+        val right = definitions.settings().filterIsInstance<SettingValue.Select>()
+            .first { it.id == GeneralSettingKeys.SWIPE_ACTION_RIGHT }
+        assertThat(right.value.id).isEqualTo("toggle_selection")
+
+        assertThat(definitions.apply(right.copy(value = right.options.first { it.id == "delete" }))).isTrue()
+
+        assertThat(manager.getConfig().interaction.swipeActions.rightAction).isEqualTo(SwipeAction.Delete)
+    }
+
+    @Test
+    fun `the post remove navigation select writes the navigation name`() {
+        val select = definitions.settings().filterIsInstance<SettingValue.Select>()
+            .first { it.id == GeneralSettingKeys.POST_REMOVE_NAVIGATION }
+        assertThat(select.options.map { it.id }).containsExactly(
+            "ReturnToMessageList",
+            "ShowPreviousMessage",
+            "ShowNextMessage",
+        )
+
+        definitions.apply(select.copy(value = select.options.first { it.id == "ShowNextMessage" }))
+
+        assertThat(manager.getConfig().interaction.messageViewPostRemoveNavigation).isEqualTo("ShowNextMessage")
+    }
+
+    @Test
+    fun `visible message actions are one switch each over the refile actions set`() {
+        val switches = definitions.settings().filterIsInstance<SettingValue.Switch>()
+            .filter { it.id.startsWith("messageview_visible_refile_actions/") }
+        assertThat(switches.size).isEqualTo(5)
+
+        val spam = switches.first { it.id == refileActionKey(GeneralSettingKeys.RefileAction.SPAM) }
+        assertThat(definitions.apply(spam.copy(value = !spam.value))).isTrue()
+
+        val visible = mapping.getStringSet(GeneralSettingKeys.MESSAGE_VIEW_VISIBLE_REFILE_ACTIONS)!!
+        assertThat(GeneralSettingKeys.RefileAction.SPAM in visible).isEqualTo(!spam.value)
+    }
+
+    @Test
+    fun `the privacy switches write the hide user agent and time zone settings`() {
+        val switches = definitions.settings().filterIsInstance<SettingValue.Switch>()
+        val agent = switches.first { it.id == GeneralSettingKeys.PRIVACY_HIDE_USER_AGENT }
+        val zone = switches.first { it.id == GeneralSettingKeys.PRIVACY_HIDE_TIME_ZONE }
+
+        definitions.apply(agent.copy(value = true))
+        definitions.apply(zone.copy(value = true))
+
+        assertThat(manager.getConfig().privacy.isHideUserAgent).isTrue()
+        assertThat(manager.getConfig().privacy.isHideTimeZone).isTrue()
     }
 }

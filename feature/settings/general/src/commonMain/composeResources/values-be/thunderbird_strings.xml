@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Спіс акаўнтаў</string>
     <string name="animations_title">Анімацыя</string>
+    <string name="archive_action">Архіў</string>
+    <string name="copy_action">Капіяваць</string>
+    <string name="delete_action">Выдаліць</string>
     <string name="display_preferences">Выгляд</string>
     <string name="general_settings_left_swipe_title">Вядзенне ўлева</string>
     <string name="general_settings_message_list_density_title">Кампактнасць</string>
@@ -43,7 +46,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Апавяшчэнні на экране блакавання</string>
     <string name="global_settings_messageview_autofit_width_label">Аўтазапаўненне лістоў</string>
     <string name="global_settings_messageview_fixedwidth_label">Шрыфты з фіксаванай шырынёй</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Дзеянні для лістоў</string>
     <string name="global_settings_preview_lines_label">Радкі папярэдняга прагляду</string>
+    <string name="global_settings_privacy_hide_timezone">Схаваць часавы пояс</string>
+    <string name="global_settings_privacy_hide_useragent">Схаваць паштовы кліент</string>
     <string name="global_settings_registered_name_color_label">Колер кантактаў</string>
     <string name="global_settings_sender_above_subject_label">Адпраўнік па-над тэмай</string>
     <string name="global_settings_show_contact_name_label">Паказваць назвы кантактаў</string>
@@ -53,12 +59,15 @@
     <string name="interaction_preferences">Інтэрфейс</string>
     <string name="messagelist_preferences">Спіс лістоў</string>
     <string name="messageview_preferences">Лісты</string>
+    <string name="move_action">Перамясціць</string>
     <string name="notifications_title">Апавяшчэнні</string>
+    <string name="privacy_preferences">Прыватнасць</string>
     <string name="setting_theme_dark">Цёмная</string>
     <string name="setting_theme_follow_system">Выкарыстоўваць прадвызначаныя сістэмныя параметры</string>
     <string name="setting_theme_light">Светлая</string>
     <string name="settings_theme_label">Тэма</string>
     <string name="show_starred_count_title">Паказваць колькасць адзначаных</string>
     <string name="show_unified_inbox_title">Агульная скрыня ўваходных лістоў для ўсіх акаўнтаў</string>
+    <string name="spam_action">Спам</string>
     <string name="volume_navigation_title_short">Навігацыя з дапамогай кнопак гучнасці</string>
 </resources>

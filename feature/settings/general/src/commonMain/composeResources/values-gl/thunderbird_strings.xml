@@ -6,6 +6,9 @@
     <string name="animation_setting_off">Desactivado</string>
     <string name="animation_setting_on">Activado</string>
     <string name="animations_title">Animacións</string>
+    <string name="archive_action">Arquivar</string>
+    <string name="copy_action">Copiar</string>
+    <string name="delete_action">Borrar</string>
     <string name="display_preferences">Visualización</string>
     <string name="expand_folders">Expandir cartafoles</string>
     <string name="general_settings_left_swipe_title">Pase o dedo cara á esquerda</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Notificacións en pantalla de bloqueo</string>
     <string name="global_settings_messageview_autofit_width_label">Auto axustar mensaxes</string>
     <string name="global_settings_messageview_fixedwidth_label">Tamaño fixo de fontes</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Accións da mensaxe visible</string>
     <string name="global_settings_preview_lines_label">Previsualizar liñas</string>
+    <string name="global_settings_privacy_hide_timezone">Ocultar zona horaria</string>
+    <string name="global_settings_privacy_hide_useragent">Ocultar cliente de correo</string>
     <string name="global_settings_registered_name_color_label">Colorear contactos</string>
     <string name="global_settings_sender_above_subject_label">Nome enriba do asunto</string>
     <string name="global_settings_show_contact_name_label">Ver nome de contactos</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Interacción</string>
     <string name="messagelist_preferences">Lista de mensaxes</string>
     <string name="messageview_preferences">mensaxes</string>
+    <string name="move_action">Mover</string>
     <string name="navigation_drawer_preferences">Menú lateral</string>
     <string name="notifications_title">Notificacións</string>
+    <string name="privacy_preferences">Privacidade</string>
     <string name="setting_theme_dark">Escuro</string>
     <string name="setting_theme_follow_system">Usar o sistema por defecto</string>
     <string name="setting_theme_light">Claro</string>
     <string name="settings_theme_label">Tema</string>
     <string name="show_starred_count_title">Amosar o reconto das estrelas</string>
     <string name="show_unified_inbox_title">Amosar a caixa de entrada unificada</string>
+    <string name="spam_action">Correo lixo</string>
     <string name="volume_navigation_title_short">Navegación mediante a tecla de volume</string>
 </resources>

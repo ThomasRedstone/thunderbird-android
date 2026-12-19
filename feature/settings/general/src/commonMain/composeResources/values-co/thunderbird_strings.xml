@@ -6,6 +6,9 @@
     <string name="animation_setting_off">Inattivu</string>
     <string name="animation_setting_on">Attivu</string>
     <string name="animations_title">Animazione</string>
+    <string name="archive_action">Archiviu</string>
+    <string name="copy_action">Cupià</string>
+    <string name="delete_action">Squassà</string>
     <string name="display_preferences">Affissera</string>
     <string name="expand_folders">Spiegà i cartulari</string>
     <string name="general_settings_left_swipe_title">Spazzà versu à manca</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Nutificazioni di u screnu d’ammarchjunata</string>
     <string name="global_settings_messageview_autofit_width_label">Adattazione autumatica di i messaghji</string>
     <string name="global_settings_messageview_fixedwidth_label">Grafie à larghezza fissa</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Azzioni videvule in i messaghji</string>
     <string name="global_settings_preview_lines_label">Linee di fighjulata</string>
+    <string name="global_settings_privacy_hide_timezone">Piattà u fusu orariu</string>
+    <string name="global_settings_privacy_hide_useragent">Piattà u nome di messaghjeria</string>
     <string name="global_settings_registered_name_color_label">Culurisce i cuntatti</string>
     <string name="global_settings_sender_above_subject_label">Currispundente sopra u sughjettu</string>
     <string name="global_settings_show_contact_name_label">Affissà u nome di i cuntatti</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Interazzione</string>
     <string name="messagelist_preferences">Liste di i messaghji</string>
     <string name="messageview_preferences">Messaghji</string>
+    <string name="move_action">Dispiazzà</string>
     <string name="navigation_drawer_preferences">Listinu laterale</string>
     <string name="notifications_title">Nutificazioni</string>
+    <string name="privacy_preferences">Cunfidenzialità</string>
     <string name="setting_theme_dark">Scuru</string>
     <string name="setting_theme_follow_system">Impiegà u tema predefinitu di u sistema</string>
     <string name="setting_theme_light">Chjaru</string>
     <string name="settings_theme_label">Tema</string>
     <string name="show_starred_count_title">Affissà u numaru di stellati</string>
     <string name="show_unified_inbox_title">Affissà a scatula di ricezzione cuncolta</string>
+    <string name="spam_action">Merzaghju</string>
     <string name="volume_navigation_title_short">Navigà cù i tasti di vulume</string>
 </resources>

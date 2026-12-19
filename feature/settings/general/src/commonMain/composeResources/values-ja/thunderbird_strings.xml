@@ -6,6 +6,9 @@
     <string name="animation_setting_off">オフ</string>
     <string name="animation_setting_on">オン</string>
     <string name="animations_title">アニメーション</string>
+    <string name="archive_action">アーカイブ</string>
+    <string name="copy_action">コピー</string>
+    <string name="delete_action">削除</string>
     <string name="display_preferences">表示</string>
     <string name="expand_folders">フォルダーを展開する</string>
     <string name="general_settings_left_swipe_title">左へスワイプ</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">ロック画面通知</string>
     <string name="global_settings_messageview_autofit_width_label">メッセージ幅の自動調整</string>
     <string name="global_settings_messageview_fixedwidth_label">固定幅フォント</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">表示するメッセージのアクション</string>
     <string name="global_settings_preview_lines_label">プレビューの行数</string>
+    <string name="global_settings_privacy_hide_timezone">タイムゾーンを隠す</string>
+    <string name="global_settings_privacy_hide_useragent">メールクライアントを隠す</string>
     <string name="global_settings_registered_name_color_label">連絡先に色を付ける</string>
     <string name="global_settings_sender_above_subject_label">件名の上に名前を表示する</string>
     <string name="global_settings_show_contact_name_label">連絡先の名前を表示する</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">インタラクション</string>
     <string name="messagelist_preferences">メッセージ一覧</string>
     <string name="messageview_preferences">メッセージ</string>
+    <string name="move_action">移動</string>
     <string name="navigation_drawer_preferences">サイドメニュー</string>
     <string name="notifications_title">通知</string>
+    <string name="privacy_preferences">プライバシー</string>
     <string name="setting_theme_dark">ダーク</string>
     <string name="setting_theme_follow_system">システム標準を使用</string>
     <string name="setting_theme_light">ライト</string>
     <string name="settings_theme_label">テーマ</string>
     <string name="show_starred_count_title">スター付きの数を表示する</string>
     <string name="show_unified_inbox_title">統合受信トレイを表示する</string>
+    <string name="spam_action">迷惑メールとみなす</string>
     <string name="volume_navigation_title_short">音量キー操作</string>
 </resources>

@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">قائمة الحساب</string>
     <string name="animations_title">الحركة</string>
+    <string name="archive_action">أرشيف</string>
+    <string name="copy_action">انسخ</string>
+    <string name="delete_action">احذف</string>
     <string name="display_preferences">المظهر</string>
     <string name="general_settings_left_swipe_title">التمرير إلى اليسار</string>
     <string name="general_settings_message_list_density_title">كثافة</string>
@@ -43,7 +46,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">إشعارات الشاشة المقفلة</string>
     <string name="global_settings_messageview_autofit_width_label">ﻻئم الرسالة تلقائيًا</string>
     <string name="global_settings_messageview_fixedwidth_label">حجم خط ثابت</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">إجراءات الرسائل المرئية</string>
     <string name="global_settings_preview_lines_label">معاينة الخطوط</string>
+    <string name="global_settings_privacy_hide_timezone">احذف التوقيت</string>
+    <string name="global_settings_privacy_hide_useragent">إخفاء عميل البريد</string>
     <string name="global_settings_registered_name_color_label">تلوين المُتراسِلين</string>
     <string name="global_settings_sender_above_subject_label">المُراسل فوق موضوع الرسالة</string>
     <string name="global_settings_show_contact_name_label">اظهر أسماء المتراسيلن</string>
@@ -53,12 +59,15 @@
     <string name="interaction_preferences">التفاعل</string>
     <string name="messagelist_preferences">قوائم الرسالة</string>
     <string name="messageview_preferences">الرسائل</string>
+    <string name="move_action">حَرِّكْ</string>
     <string name="notifications_title">التنبيهات</string>
+    <string name="privacy_preferences">الخصوصية</string>
     <string name="setting_theme_dark">مظلِم</string>
     <string name="setting_theme_follow_system">استخدم النظام الافتراضي</string>
     <string name="setting_theme_light">مضيئ</string>
     <string name="settings_theme_label">السمة</string>
     <string name="show_starred_count_title">إظهار العدد المميّز بنجمة</string>
     <string name="show_unified_inbox_title">إظهار علبة الوارد الموحدة</string>
+    <string name="spam_action">بريد مزعج</string>
     <string name="volume_navigation_title_short">التنقل بمفاتيح الصوت</string>
 </resources>

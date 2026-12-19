@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Lista account</string>
     <string name="animations_title">Animazione</string>
+    <string name="archive_action">Archivia</string>
+    <string name="copy_action">Copia</string>
+    <string name="delete_action">Elimina</string>
     <string name="display_preferences">Aspetto</string>
     <string name="expand_folders">Espandi Cartelle</string>
     <string name="general_settings_left_swipe_title">Scorri a sinistra</string>
@@ -48,7 +51,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Notifiche schermata di blocco</string>
     <string name="global_settings_messageview_autofit_width_label">Adattamento automatico messaggi</string>
     <string name="global_settings_messageview_fixedwidth_label">Caratteri monospazio</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Azioni messaggio visibile</string>
     <string name="global_settings_preview_lines_label">Righe di anteprima</string>
+    <string name="global_settings_privacy_hide_timezone">Nascondi fuso orario</string>
+    <string name="global_settings_privacy_hide_useragent">Nascondi client email</string>
     <string name="global_settings_registered_name_color_label">Colora i contatti</string>
     <string name="global_settings_sender_above_subject_label">Corrispondenti sopra l\'oggetto</string>
     <string name="global_settings_show_contact_name_label">Mostra nomi dei contatti</string>
@@ -58,13 +64,16 @@
     <string name="interaction_preferences">Interazione</string>
     <string name="messagelist_preferences">Lista messaggi</string>
     <string name="messageview_preferences">Messaggi</string>
+    <string name="move_action">Sposta</string>
     <string name="navigation_drawer_preferences">Menu Laterale</string>
     <string name="notifications_title">Notifiche</string>
+    <string name="privacy_preferences">Privacy</string>
     <string name="setting_theme_dark">Scuro</string>
     <string name="setting_theme_follow_system">Predefinito di sistema</string>
     <string name="setting_theme_light">Chiaro</string>
     <string name="settings_theme_label">Tema</string>
     <string name="show_starred_count_title">Mostra conteggio Speciali</string>
     <string name="show_unified_inbox_title">Mostra posta combinata</string>
+    <string name="spam_action">Spam</string>
     <string name="volume_navigation_title_short">Naviga con i tasti del volume</string>
 </resources>

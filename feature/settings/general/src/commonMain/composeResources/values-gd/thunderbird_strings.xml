@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Liosta nan cunntasan</string>
     <string name="animations_title">Beòthachadh</string>
+    <string name="archive_action">Tasg-lann</string>
+    <string name="copy_action">Dèan lethbhreac</string>
+    <string name="delete_action">Sguab às</string>
     <string name="display_preferences">Sealladh</string>
     <string name="general_settings_left_swipe_title">Grad-shlaighd gun taobh chlì</string>
     <string name="general_settings_message_list_density_title">Dùmhlachd liosta nan teachdaireachdan</string>
@@ -43,7 +46,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Brathan air an sgrìn-ghlasaidh</string>
     <string name="global_settings_messageview_autofit_width_label">Fèin-fhreagair teachdaireachdan</string>
     <string name="global_settings_messageview_fixedwidth_label">Cruthan-clò le leud socraichte</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Gnìomhan theachdaireachdan ri fhaicinn</string>
     <string name="global_settings_preview_lines_label">Loidhnichean ro-sheallaidh</string>
+    <string name="global_settings_privacy_hide_timezone">Falaich an roinn-tìde</string>
+    <string name="global_settings_privacy_hide_useragent">Falaich cliant a’ phuist</string>
     <string name="global_settings_registered_name_color_label">Cuir dathan air an luchd-aithne</string>
     <string name="global_settings_sender_above_subject_label">An seòladair os cionn a’ chuspair</string>
     <string name="global_settings_show_contact_name_label">Seall ainmean an luchd-aithne</string>
@@ -53,12 +59,15 @@
     <string name="interaction_preferences">Eadar-ghabhail</string>
     <string name="messagelist_preferences">Liostaichean theachdaireachdan</string>
     <string name="messageview_preferences">Teachdaireachdan</string>
+    <string name="move_action">Gluais</string>
     <string name="notifications_title">Brathan</string>
+    <string name="privacy_preferences">Prìobhaideachd</string>
     <string name="setting_theme_dark">Dorcha</string>
     <string name="setting_theme_follow_system">Cleachd bun-roghainn an t-siostaim</string>
     <string name="setting_theme_light">Soilleir</string>
     <string name="settings_theme_label">Ùrlar</string>
     <string name="show_starred_count_title">Seall co mheud teachdaireachd a tha rionnag ris</string>
     <string name="show_unified_inbox_title">Seall an t-oll-bhogsa</string>
+    <string name="spam_action">Spama</string>
     <string name="volume_navigation_title_short">Seòladaireachd iuchraichean àirde na fuaime</string>
 </resources>

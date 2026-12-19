@@ -6,6 +6,9 @@
     <string name="animation_setting_off">Vypnuty</string>
     <string name="animation_setting_on">Zapnuty</string>
     <string name="animations_title">Animace</string>
+    <string name="archive_action">Archivovat</string>
+    <string name="copy_action">Kopírovat</string>
+    <string name="delete_action">Smazat</string>
     <string name="display_preferences">Zobrazení</string>
     <string name="expand_folders">Rozbalit složky</string>
     <string name="general_settings_left_swipe_title">Swipe doleva</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Oznámení na uzamčené obrazovce</string>
     <string name="global_settings_messageview_autofit_width_label">Automatické přizpůsobení zpráv</string>
     <string name="global_settings_messageview_fixedwidth_label">Písma s pevnou šířkou</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Zobrazení funkcí zpráv</string>
     <string name="global_settings_preview_lines_label">Počet řádků náhledu</string>
+    <string name="global_settings_privacy_hide_timezone">Skrýt časovou zónu</string>
+    <string name="global_settings_privacy_hide_useragent">Skrýt e-mailového klienta</string>
     <string name="global_settings_registered_name_color_label">Obarvit kontakty</string>
     <string name="global_settings_sender_above_subject_label">Odesílatel nad předmětem</string>
     <string name="global_settings_show_contact_name_label">Zobrazit jména kontaktů</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Ovládání</string>
     <string name="messagelist_preferences">Seznam zpráv</string>
     <string name="messageview_preferences">Zprávy</string>
+    <string name="move_action">Přesunout</string>
     <string name="navigation_drawer_preferences">Postranní nabídka</string>
     <string name="notifications_title">Oznámení</string>
+    <string name="privacy_preferences">Soukromí</string>
     <string name="setting_theme_dark">Tmavé</string>
     <string name="setting_theme_follow_system">Použít systémové výchozí</string>
     <string name="setting_theme_light">Světlé</string>
     <string name="settings_theme_label">Vzhled</string>
     <string name="show_starred_count_title">Zobrazit počet označených hvězdičkou</string>
     <string name="show_unified_inbox_title">Zobrazit jednotnou schránku</string>
+    <string name="spam_action">Nevyžádaná</string>
     <string name="volume_navigation_title_short">Navigace pomocí tlačítek hlasitosti</string>
 </resources>

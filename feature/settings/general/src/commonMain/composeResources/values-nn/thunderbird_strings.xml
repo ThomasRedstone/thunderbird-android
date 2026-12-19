@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Kontoliste</string>
     <string name="animations_title">Animasjon</string>
+    <string name="archive_action">Arkiver</string>
+    <string name="copy_action">Kopier</string>
+    <string name="delete_action">Slett</string>
     <string name="display_preferences">Vising</string>
     <string name="expand_folders">Utvid mapper</string>
     <string name="general_settings_left_swipe_title">Venstresveip</string>
@@ -48,7 +51,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Låseskjermvarsel</string>
     <string name="global_settings_messageview_autofit_width_label">Autojuster meldingar</string>
     <string name="global_settings_messageview_fixedwidth_label">Fastbreiddeskrifter</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Synlege meldingshandlingar</string>
     <string name="global_settings_preview_lines_label">Førehandsvis linjer</string>
+    <string name="global_settings_privacy_hide_timezone">Skjul tidssone</string>
+    <string name="global_settings_privacy_hide_useragent">Skjul e-postklient</string>
     <string name="global_settings_registered_name_color_label">Fargelegg kontaktar</string>
     <string name="global_settings_sender_above_subject_label">Korrespondent over emne</string>
     <string name="global_settings_show_contact_name_label">Vis kontaktnamn</string>
@@ -58,13 +64,16 @@
     <string name="interaction_preferences">Samhandling</string>
     <string name="messagelist_preferences">Meldingslister</string>
     <string name="messageview_preferences">Meldingar</string>
+    <string name="move_action">Flytt</string>
     <string name="navigation_drawer_preferences">Sidemeny</string>
     <string name="notifications_title">Varsel</string>
+    <string name="privacy_preferences">Personvern</string>
     <string name="setting_theme_dark">Mørk</string>
     <string name="setting_theme_follow_system">Bruk systemstandard</string>
     <string name="setting_theme_light">Ljos</string>
     <string name="settings_theme_label">Drakt</string>
     <string name="show_starred_count_title">Vis antal stjernemerka</string>
     <string name="show_unified_inbox_title">Vis samla innboks</string>
+    <string name="spam_action">Spam</string>
     <string name="volume_navigation_title_short">Volumknappnavigasjon</string>
 </resources>

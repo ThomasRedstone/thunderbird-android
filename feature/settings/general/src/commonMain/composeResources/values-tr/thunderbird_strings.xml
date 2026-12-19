@@ -6,6 +6,9 @@
     <string name="animation_setting_off">Kapalı</string>
     <string name="animation_setting_on">Açık</string>
     <string name="animations_title">Animasyon</string>
+    <string name="archive_action">Arşivle</string>
+    <string name="copy_action">Kopyala</string>
+    <string name="delete_action">Sil</string>
     <string name="display_preferences">Görünüm</string>
     <string name="expand_folders">Klasörleri genişlet</string>
     <string name="general_settings_left_swipe_title">Sola kaydır</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Kilit ekranı bildirimleri</string>
     <string name="global_settings_messageview_autofit_width_label">İletileri otomatik sığdır</string>
     <string name="global_settings_messageview_fixedwidth_label">Sabit genişlikli yazı tipleri</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Görünecek ileti işlemleri</string>
     <string name="global_settings_preview_lines_label">Ön izleme satırları</string>
+    <string name="global_settings_privacy_hide_timezone">Saat dilimini gizle</string>
+    <string name="global_settings_privacy_hide_useragent">E-posta istemcisini gizle</string>
     <string name="global_settings_registered_name_color_label">Kişileri renklendir</string>
     <string name="global_settings_sender_above_subject_label">Yazışan konunun üzerinde</string>
     <string name="global_settings_show_contact_name_label">Kişi isimlerini göster</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Etkileşim</string>
     <string name="messagelist_preferences">İleti listeleri</string>
     <string name="messageview_preferences">İletiler</string>
+    <string name="move_action">Taşı</string>
     <string name="navigation_drawer_preferences">Yan Menü</string>
     <string name="notifications_title">Bildirimler</string>
+    <string name="privacy_preferences">Gizlilik</string>
     <string name="setting_theme_dark">Koyu</string>
     <string name="setting_theme_follow_system">Sistem varsayılanını kullan</string>
     <string name="setting_theme_light">Açık</string>
     <string name="settings_theme_label">Tema</string>
     <string name="show_starred_count_title">Yıldızlı sayısını göster</string>
     <string name="show_unified_inbox_title">Birleşik gelen kutusunu göster</string>
+    <string name="spam_action">Spam</string>
     <string name="volume_navigation_title_short">Ses seviyesi tuşuyla gezinti</string>
 </resources>

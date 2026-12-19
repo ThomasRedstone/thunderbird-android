@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">അക്കൗണ്ട് പട്ടിക</string>
     <string name="animations_title">ആനിമേഷൻ</string>
+    <string name="archive_action">ശേഖരം</string>
+    <string name="copy_action">പകർത്തുക</string>
+    <string name="delete_action">ഇല്ലാതാക്കുക</string>
     <string name="display_preferences">ഡിസ്പ്ലേ</string>
     <string name="general_settings_swipe_action_archive">ശേഖരം</string>
     <string name="general_settings_swipe_action_delete">ഇല്ലാതാക്കുക</string>
@@ -30,7 +33,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">ലോക്ക് സ്ക്രീൻ അറിയിപ്പുകൾ</string>
     <string name="global_settings_messageview_autofit_width_label">യാന്ത്രികയോജക സന്ദേശങ്ങൾ</string>
     <string name="global_settings_messageview_fixedwidth_label">നിശ്ചിത-വീതിയുള്ള ഫോണ്ടുകൾ</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">ദൃശ്യസന്ദേശ പ്രവർത്തനങ്ങൾ</string>
     <string name="global_settings_preview_lines_label">വരികൾ പ്രദർശിപ്പിക്കുക</string>
+    <string name="global_settings_privacy_hide_timezone">സമയ മേഖല മറയ്ക്കൂ</string>
+    <string name="global_settings_privacy_hide_useragent">മെയിൽ ക്ലയന്റ് മറയ്‌ക്കുക</string>
     <string name="global_settings_registered_name_color_label">കോൺ‌ടാക്റ്റുകൾ‌ വർണ്ണിക്കുക</string>
     <string name="global_settings_sender_above_subject_label">വിഷയത്തിന് മുകളിൽ ലേഖകൻ</string>
     <string name="global_settings_show_contact_name_label">കോൺ‌ടാക്റ്റ് പേരുകൾ കാണിക്കുക</string>
@@ -40,10 +46,13 @@
     <string name="interaction_preferences">ഇടപെടൽ</string>
     <string name="messagelist_preferences">സന്ദേശ ലിസ്റ്റുകൾ</string>
     <string name="messageview_preferences">സന്ദേശങ്ങൾ</string>
+    <string name="move_action">നീക്കുക</string>
     <string name="notifications_title">അറിയിപ്പുകൾ</string>
+    <string name="privacy_preferences">സ്വകാര്യത</string>
     <string name="setting_theme_dark">ഇരുണ്ടത്</string>
     <string name="setting_theme_follow_system">സിസ്റ്റം തനത് ഉപയോഗിക്കുക</string>
     <string name="setting_theme_light">പ്രകാശിച്ചത്</string>
     <string name="settings_theme_label">തീം</string>
     <string name="show_unified_inbox_title">ഏകീകൃത ഇൻ‌ബോക്സ് കാണിക്കുക</string>
+    <string name="spam_action">സ്പാം</string>
 </resources>

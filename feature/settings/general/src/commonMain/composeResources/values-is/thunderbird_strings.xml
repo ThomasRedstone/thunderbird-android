@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Aðgangalisti</string>
     <string name="animations_title">Hreyfingar</string>
+    <string name="archive_action">Geymsla</string>
+    <string name="copy_action">Afrita</string>
+    <string name="delete_action">Fjarlægja</string>
     <string name="display_preferences">Birting</string>
     <string name="expand_folders">Fletta út möppum</string>
     <string name="general_settings_left_swipe_title">Strjúka til vinstri</string>
@@ -48,7 +51,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Tilkynningar á skjálæsingu</string>
     <string name="global_settings_messageview_autofit_width_label">Skilaboð passi sjálfvirkt</string>
     <string name="global_settings_messageview_fixedwidth_label">Jafnbreitt letur</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Aðgerðir á sýnileg skilaboð</string>
     <string name="global_settings_preview_lines_label">Forskoða línur</string>
+    <string name="global_settings_privacy_hide_timezone">Fela tímabelti</string>
+    <string name="global_settings_privacy_hide_useragent">Fela póstforrit</string>
     <string name="global_settings_registered_name_color_label">Lita tengiliði</string>
     <string name="global_settings_sender_above_subject_label">Samskiptaaðili fyrir ofan viðfangsefni</string>
     <string name="global_settings_show_contact_name_label">Birta nöfn tengiliða</string>
@@ -58,13 +64,16 @@
     <string name="interaction_preferences">Gagnvirkni</string>
     <string name="messagelist_preferences">Skilaboðalistar</string>
     <string name="messageview_preferences">Skilaboð</string>
+    <string name="move_action">Færa</string>
     <string name="navigation_drawer_preferences">Hliðarvalmynd</string>
     <string name="notifications_title">Tilkynningar</string>
+    <string name="privacy_preferences">Gagnaleynd</string>
     <string name="setting_theme_dark">Dökkt</string>
     <string name="setting_theme_follow_system">Nota það sem er sjálfgefið á kerfinu</string>
     <string name="setting_theme_light">Ljóst</string>
     <string name="settings_theme_label">Þema</string>
     <string name="show_starred_count_title">Birta fjölda stjarna</string>
     <string name="show_unified_inbox_title">Birta sameinað innhólf</string>
+    <string name="spam_action">Ruslpóstur</string>
     <string name="volume_navigation_title_short">Flakk með hljóðstyrkshnöppum</string>
 </resources>

@@ -6,6 +6,9 @@
     <string name="animation_setting_off">Nu</string>
     <string name="animation_setting_on">Da</string>
     <string name="animations_title">Animații</string>
+    <string name="archive_action">Arhivează</string>
+    <string name="copy_action">Copiază</string>
+    <string name="delete_action">Șterge</string>
     <string name="display_preferences">Afișaj</string>
     <string name="expand_folders">Expandare dosare</string>
     <string name="general_settings_left_swipe_title">Glisare spre stânga</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Notificări în ecranul de blocare</string>
     <string name="global_settings_messageview_autofit_width_label">Auto-dimensionează mesajele</string>
     <string name="global_settings_messageview_fixedwidth_label">Fonturi cu lățime fixă</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Acțiuni pentru mesaj vizibile</string>
     <string name="global_settings_preview_lines_label">Linii previzualizare</string>
+    <string name="global_settings_privacy_hide_timezone">Ascunde fusul orar</string>
+    <string name="global_settings_privacy_hide_useragent">Ascunde clientul de mail</string>
     <string name="global_settings_registered_name_color_label">Colorează contactele</string>
     <string name="global_settings_sender_above_subject_label">Corespondent deasupra subiect</string>
     <string name="global_settings_show_contact_name_label">Arată numele contactului</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Interacțiune</string>
     <string name="messagelist_preferences">Listă mesaje</string>
     <string name="messageview_preferences">Mesaje</string>
+    <string name="move_action">Mută</string>
     <string name="navigation_drawer_preferences">Meniu lateral</string>
     <string name="notifications_title">Notificări</string>
+    <string name="privacy_preferences">Confidențialitate</string>
     <string name="setting_theme_dark">Închisă</string>
     <string name="setting_theme_follow_system">Folosește setările implicite ale sistemului</string>
     <string name="setting_theme_light">Deschisă</string>
     <string name="settings_theme_label">Temă</string>
     <string name="show_starred_count_title">Afișează numărul de steluțe</string>
     <string name="show_unified_inbox_title">Afișează căsuța poștală de intrare unificată</string>
+    <string name="spam_action">Spam</string>
     <string name="volume_navigation_title_short">Navigare cu ajutorul tastelor de volum</string>
 </resources>

@@ -6,6 +6,9 @@
     <string name="animation_setting_off">Отключена</string>
     <string name="animation_setting_on">Включена</string>
     <string name="animations_title">Анимация</string>
+    <string name="archive_action">Архивировать</string>
+    <string name="copy_action">Копировать</string>
+    <string name="delete_action">Удалить</string>
     <string name="display_preferences">Вид</string>
     <string name="expand_folders">Развернуть папки</string>
     <string name="general_settings_left_swipe_title">Жест влево</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Встроить в экран блокировки</string>
     <string name="global_settings_messageview_autofit_width_label">Вписать по ширине</string>
     <string name="global_settings_messageview_fixedwidth_label">Моноширинный шрифт</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Действия для сообщения</string>
     <string name="global_settings_preview_lines_label">Строки предпросмотра</string>
+    <string name="global_settings_privacy_hide_timezone">Скрыть временную зону</string>
+    <string name="global_settings_privacy_hide_useragent">Скрыть почтовик</string>
     <string name="global_settings_registered_name_color_label">Цвет</string>
     <string name="global_settings_sender_above_subject_label">Отправитель над темой</string>
     <string name="global_settings_show_contact_name_label">Имя из контактов</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Интерфейс</string>
     <string name="messagelist_preferences">Список сообщений</string>
     <string name="messageview_preferences">Сообщения</string>
+    <string name="move_action">Переместить</string>
     <string name="navigation_drawer_preferences">Боковое меню</string>
     <string name="notifications_title">Уведомления</string>
+    <string name="privacy_preferences">Конфиденциальность</string>
     <string name="setting_theme_dark">Тёмная</string>
     <string name="setting_theme_follow_system">Как в системе</string>
     <string name="setting_theme_light">Светлая</string>
     <string name="settings_theme_label">Тема приложения</string>
     <string name="show_starred_count_title">Счётчик важных</string>
     <string name="show_unified_inbox_title">Показывать общий ящик для входящих</string>
+    <string name="spam_action">Отправить в спам</string>
     <string name="volume_navigation_title_short">Навигация кнопками громкости</string>
 </resources>

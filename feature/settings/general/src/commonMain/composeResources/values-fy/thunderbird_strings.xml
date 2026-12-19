@@ -6,6 +6,9 @@
     <string name="animation_setting_off">Ut</string>
     <string name="animation_setting_on">Oan</string>
     <string name="animations_title">Animaasje</string>
+    <string name="archive_action">Argivearje</string>
+    <string name="copy_action">Kopiearje</string>
+    <string name="delete_action">Fuortsmite</string>
     <string name="display_preferences">Werjefte</string>
     <string name="expand_folders">Mappen útklappe</string>
     <string name="general_settings_left_swipe_title">Nei links feie</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Startskermmelding</string>
     <string name="global_settings_messageview_autofit_width_label">Berjochten auto-passe</string>
     <string name="global_settings_messageview_fixedwidth_label">Fêste breedte lettertypen</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Sichtbere berjochtaksjes</string>
     <string name="global_settings_preview_lines_label">Rigels yn it foar besjen</string>
+    <string name="global_settings_privacy_hide_timezone">Tiidsône ferstopje</string>
+    <string name="global_settings_privacy_hide_useragent">E-mailclient ferstopje</string>
     <string name="global_settings_registered_name_color_label">Kontakten ynkleurje</string>
     <string name="global_settings_sender_above_subject_label">Korrespondint boppe ûnderwerp</string>
     <string name="global_settings_show_contact_name_label">Namme út adreslist toane</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Ynteraksje</string>
     <string name="messagelist_preferences">Berjochtelisten</string>
     <string name="messageview_preferences">Berjochten</string>
+    <string name="move_action">Ferpleatse</string>
     <string name="navigation_drawer_preferences">Sidemenu</string>
     <string name="notifications_title">Meldingen</string>
+    <string name="privacy_preferences">Privacy</string>
     <string name="setting_theme_dark">Donker</string>
     <string name="setting_theme_follow_system">Systeemstandert brûke</string>
     <string name="setting_theme_light">Ljocht</string>
     <string name="settings_theme_label">Tema</string>
     <string name="show_starred_count_title">Tal berjochten mei in stjer toane</string>
     <string name="show_unified_inbox_title">Kombinearre Postfek YN toane</string>
+    <string name="spam_action">Net-winske</string>
     <string name="volume_navigation_title_short">Navigaasje mei folumeknoppen</string>
 </resources>

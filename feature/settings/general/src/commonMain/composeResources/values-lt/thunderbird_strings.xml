@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Paskyrų sąrašas</string>
     <string name="animations_title">Animacija</string>
+    <string name="archive_action">Archyvuoti</string>
+    <string name="copy_action">Kopijuoti</string>
+    <string name="delete_action">Ištrinti</string>
     <string name="display_preferences">Rodymas</string>
     <string name="expand_folders">Išplėsti aplankus</string>
     <string name="general_settings_left_swipe_title">Braukimas kairėn</string>
@@ -44,7 +47,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Užrakto ekrano pranešimai</string>
     <string name="global_settings_messageview_autofit_width_label">Automatiškai pritaikyti laiškus</string>
     <string name="global_settings_messageview_fixedwidth_label">Nekintančio pločio šriftai</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Matomi laiško veiksmai</string>
     <string name="global_settings_preview_lines_label">Rodoma eilučių</string>
+    <string name="global_settings_privacy_hide_timezone">Slėpti laiko juostą</string>
+    <string name="global_settings_privacy_hide_useragent">Slėpti pašto klientą</string>
     <string name="global_settings_registered_name_color_label">Spalvinti kontaktus</string>
     <string name="global_settings_sender_above_subject_label">Korespondentas virš temos</string>
     <string name="global_settings_show_contact_name_label">Rodyti kontaktų vardus</string>
@@ -54,13 +60,16 @@
     <string name="interaction_preferences">Sąveika</string>
     <string name="messagelist_preferences">Laiškų sąrašai</string>
     <string name="messageview_preferences">Laiškai</string>
+    <string name="move_action">Perkelti</string>
     <string name="navigation_drawer_preferences">Šoninis meniu</string>
     <string name="notifications_title">Pranešimai</string>
+    <string name="privacy_preferences">Privatumas</string>
     <string name="setting_theme_dark">Tamsi</string>
     <string name="setting_theme_follow_system">Naudoti numatytuosius sistemos nustatymus</string>
     <string name="setting_theme_light">Šviesi</string>
     <string name="settings_theme_label">Tema</string>
     <string name="show_starred_count_title">Rodyti žvaigždučių skaičių</string>
     <string name="show_unified_inbox_title">Rodyti suvestinius gautuosius</string>
+    <string name="spam_action">Brukalas</string>
     <string name="volume_navigation_title_short">Perėjimas garsumo mygtukais</string>
 </resources>

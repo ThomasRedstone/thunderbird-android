@@ -3,6 +3,9 @@
 <resources>
     <string name="accountlist_preferences">Danh sách tài khoản</string>
     <string name="animations_title">Hình ảnh động</string>
+    <string name="archive_action">Lưu trữ</string>
+    <string name="copy_action">Sao chép</string>
+    <string name="delete_action">Xóa</string>
     <string name="display_preferences">Hiển thị</string>
     <string name="general_settings_left_swipe_title">Kéo qua Trái</string>
     <string name="general_settings_message_list_density_title">Mật độ</string>
@@ -43,7 +46,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Thông báo trong màn hình khóa</string>
     <string name="global_settings_messageview_autofit_width_label">Tin nhắn tự điều chỉnh kích thước</string>
     <string name="global_settings_messageview_fixedwidth_label">Phông chữ cách đều</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Hành động tin nhắn thấy được</string>
     <string name="global_settings_preview_lines_label">Số dòng xem trước</string>
+    <string name="global_settings_privacy_hide_timezone">Ẩn múi giờ</string>
+    <string name="global_settings_privacy_hide_useragent">Ẩn hiển thị</string>
     <string name="global_settings_registered_name_color_label">Màu hóa địa chỉ</string>
     <string name="global_settings_sender_above_subject_label">Tương ứng với chủ đề phía trên</string>
     <string name="global_settings_show_contact_name_label">Hiển thị tên địa chỉ</string>
@@ -53,12 +59,15 @@
     <string name="interaction_preferences">Tương tác</string>
     <string name="messagelist_preferences">Danh sách tin nhắn</string>
     <string name="messageview_preferences">Tin nhắn</string>
+    <string name="move_action">Di chuyển</string>
     <string name="notifications_title">Thông báo</string>
+    <string name="privacy_preferences">Riêng tư</string>
     <string name="setting_theme_dark">Tối</string>
     <string name="setting_theme_follow_system">Sử dụng mặc định hệ thống</string>
     <string name="setting_theme_light">Sáng</string>
     <string name="settings_theme_label">Giao diện</string>
     <string name="show_starred_count_title">Hiển thị số lượng gắn dấu sao</string>
     <string name="show_unified_inbox_title">Hiển thị hộp thư đồng nhất</string>
+    <string name="spam_action">Thư rác</string>
     <string name="volume_navigation_title_short">Điều hướng bằng nút âm lượng</string>
 </resources>

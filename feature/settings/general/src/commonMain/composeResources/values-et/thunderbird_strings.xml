@@ -6,6 +6,9 @@
     <string name="animation_setting_off">Väljalülitatud</string>
     <string name="animation_setting_on">Sisselülitatud</string>
     <string name="animations_title">Animatsioon</string>
+    <string name="archive_action">Arhiveeri</string>
+    <string name="copy_action">Kopeeri</string>
+    <string name="delete_action">Kustuta</string>
     <string name="display_preferences">Kuvaseadistused</string>
     <string name="expand_folders">Laienda kaustad</string>
     <string name="general_settings_left_swipe_title">Vasakule viipamine</string>
@@ -51,7 +54,10 @@
     <string name="global_settings_lock_screen_notification_visibility_title">Lukustuskuva teatised</string>
     <string name="global_settings_messageview_autofit_width_label">Sobita kirjad automaatselt</string>
     <string name="global_settings_messageview_fixedwidth_label">Fikseeritud laiusega fondid</string>
+    <string name="global_settings_messageview_visible_refile_actions_title">Nähtavad tegevused kirjaga</string>
     <string name="global_settings_preview_lines_label">Eelvaate ridu</string>
+    <string name="global_settings_privacy_hide_timezone">Peida ajavöönd</string>
+    <string name="global_settings_privacy_hide_useragent">Peida e-postiklient</string>
     <string name="global_settings_registered_name_color_label">Tooni kontaktid</string>
     <string name="global_settings_sender_above_subject_label">Saatja nimi teema kohal</string>
     <string name="global_settings_show_contact_name_label">Näita kontaktide nimesid</string>
@@ -61,13 +67,16 @@
     <string name="interaction_preferences">Koostoimimine</string>
     <string name="messagelist_preferences">Kirjade loendid</string>
     <string name="messageview_preferences">Kirjad</string>
+    <string name="move_action">Teisalda</string>
     <string name="navigation_drawer_preferences">Külgmenüü</string>
     <string name="notifications_title">Teated</string>
+    <string name="privacy_preferences">Privaatsus</string>
     <string name="setting_theme_dark">Tume</string>
     <string name="setting_theme_follow_system">Kasuta süsteemi vaikeseätet</string>
     <string name="setting_theme_light">Hele</string>
     <string name="settings_theme_label">Teema</string>
     <string name="show_starred_count_title">Näita tärniga tähistatud kirjade arvu</string>
     <string name="show_unified_inbox_title">Näita koondsisendkausta</string>
+    <string name="spam_action">Rämpspost</string>
     <string name="volume_navigation_title_short">Helivaljuse nupu kasutamine liikumiseks</string>
 </resources>

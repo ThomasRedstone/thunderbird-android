@@ -275,6 +275,42 @@
     "animation_setting_follow_system": {
       "module": "legacy/ui/legacy",
       "name": "animation_setting_follow_system"
+    },
+    "privacy_preferences": {
+      "module": "legacy/ui/legacy",
+      "name": "privacy_preferences"
+    },
+    "global_settings_privacy_hide_useragent": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_privacy_hide_useragent"
+    },
+    "global_settings_privacy_hide_timezone": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_privacy_hide_timezone"
+    },
+    "global_settings_messageview_visible_refile_actions_title": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_messageview_visible_refile_actions_title"
+    },
+    "delete_action": {
+      "module": "legacy/ui/legacy",
+      "name": "delete_action"
+    },
+    "archive_action": {
+      "module": "legacy/ui/legacy",
+      "name": "archive_action"
+    },
+    "move_action": {
+      "module": "legacy/ui/legacy",
+      "name": "move_action"
+    },
+    "copy_action": {
+      "module": "legacy/ui/legacy",
+      "name": "copy_action"
+    },
+    "spam_action": {
+      "module": "legacy/ui/legacy",
+      "name": "spam_action"
     }
   },
   "feature/mail/folder/picker": {

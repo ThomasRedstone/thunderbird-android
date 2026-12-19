@@ -12,6 +12,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
+import net.thunderbird.feature.mail.message.composer.ui.resources.Res
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_attachment_remove
+import org.jetbrains.compose.resources.stringResource
 
 /** One attachment in the composer, as the strip shows it: the name, the formatted size and a way to remove it. */
 public data class ComposeAttachmentItem(val id: String, val name: String, val size: Long) {
@@ -30,7 +33,7 @@ public fun AttachmentStrip(
     onRemove: ((String) -> Unit)?,
     enabled: Boolean = true,
     limitBytes: Long? = null,
-    removeLabel: (String) -> String = { "Remove $it" },
+    removeLabel: ((String) -> String)? = null,
 ) {
     if (attachments.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -38,7 +41,14 @@ public fun AttachmentStrip(
             attachments.forEach { item ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextBodyLarge("${item.name} (${formatAttachmentSize(item.size)})")
-                    if (onRemove != null) ButtonText(removeLabel(item.name), { onRemove(item.id) }, enabled = enabled)
+                    if (onRemove != null) {
+                        ButtonText(
+                            removeLabel?.invoke(item.name)
+                                ?: stringResource(Res.string.composer_attachment_remove, item.name),
+                            { onRemove(item.id) },
+                            enabled = enabled,
+                        )
+                    }
                 }
             }
         }

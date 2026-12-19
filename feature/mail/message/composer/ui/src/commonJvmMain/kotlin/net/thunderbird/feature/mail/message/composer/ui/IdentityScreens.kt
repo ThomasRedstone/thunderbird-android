@@ -18,6 +18,20 @@ import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
 import net.thunderbird.core.android.account.Identity
 import net.thunderbird.feature.mail.message.composer.response.IdentityInputError
 import net.thunderbird.feature.mail.message.composer.response.IdentityInputValidator
+import net.thunderbird.feature.mail.message.composer.ui.resources.Res
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_identity_add
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_identity_description
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_identity_email
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_identity_invalid_email
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_identity_invalid_reply_to
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_identity_make_default
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_identity_move_down
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_identity_move_up
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_identity_name
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_identity_reply_to
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_identity_signature
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_remove
+import org.jetbrains.compose.resources.stringResource
 
 public enum class IdentityFormField { DESCRIPTION, NAME, EMAIL, REPLY_TO, SIGNATURE }
 
@@ -87,33 +101,62 @@ public fun IdentityEditForm(
     enabled: Boolean = true,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        IdentityTextField(form, IdentityFormField.DESCRIPTION, "Description (optional)", onChange, onFocus, enabled)
-        IdentityTextField(form, IdentityFormField.NAME, "Your name", onChange, onFocus, enabled)
+        IdentityTextField(
+            form,
+            IdentityFormField.DESCRIPTION,
+            stringResource(Res.string.composer_identity_description),
+            onChange,
+            onFocus,
+            enabled,
+        )
+        IdentityTextField(
+            form,
+            IdentityFormField.NAME,
+            stringResource(Res.string.composer_identity_name),
+            onChange,
+            onFocus,
+            enabled,
+        )
         IdentityTextField(
             form,
             IdentityFormField.EMAIL,
-            "Email address",
+            stringResource(Res.string.composer_identity_email),
             onChange,
             onFocus,
             enabled,
             error == IdentityInputError.INVALID_EMAIL,
         )
-        if (error == IdentityInputError.INVALID_EMAIL) TextBodyLarge("Enter a valid email address.")
+        if (error ==
+            IdentityInputError.INVALID_EMAIL
+        ) {
+            TextBodyLarge(stringResource(Res.string.composer_identity_invalid_email))
+        }
         IdentityTextField(
             form,
             IdentityFormField.REPLY_TO,
-            "Reply-To (optional)",
+            stringResource(Res.string.composer_identity_reply_to),
             onChange,
             onFocus,
             enabled,
             error == IdentityInputError.INVALID_REPLY_TO,
         )
-        if (error == IdentityInputError.INVALID_REPLY_TO) TextBodyLarge("Enter valid Reply-To addresses.")
+        if (error ==
+            IdentityInputError.INVALID_REPLY_TO
+        ) {
+            TextBodyLarge(stringResource(Res.string.composer_identity_invalid_reply_to))
+        }
         ButtonText("Use signature: ${if (form.signatureUse) "on" else "off"}", {
             onChange(form.copy(signatureUse = !form.signatureUse))
         }, enabled = enabled)
         if (form.signatureUse) {
-            IdentityTextField(form, IdentityFormField.SIGNATURE, "Signature (plain text)", onChange, onFocus, enabled)
+            IdentityTextField(
+                form,
+                IdentityFormField.SIGNATURE,
+                stringResource(Res.string.composer_identity_signature),
+                onChange,
+                onFocus,
+                enabled,
+            )
         }
     }
 }
@@ -164,12 +207,34 @@ public fun IdentityListContent(
         identities.forEachIndexed { index, identity ->
             ButtonText(identity.listLabel(index), { onEdit(index) }, enabled = enabled)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (index > 0) ButtonText("Make default", { onMakeDefault(index) }, enabled = enabled)
-                if (index > 0) ButtonText("Move up", { onMoveUp(index) }, enabled = enabled)
-                if (index < identities.lastIndex) ButtonText("Move down", { onMoveDown(index) }, enabled = enabled)
-                if (identities.size > 1) ButtonText("Remove", { onRemove(index) }, enabled = enabled)
+                if (index >
+                    0
+                ) {
+                    ButtonText(stringResource(Res.string.composer_identity_make_default), {
+                        onMakeDefault(index)
+                    }, enabled = enabled)
+                }
+                if (index >
+                    0
+                ) {
+                    ButtonText(stringResource(Res.string.composer_identity_move_up), {
+                        onMoveUp(index)
+                    }, enabled = enabled)
+                }
+                if (index <
+                    identities.lastIndex
+                ) {
+                    ButtonText(stringResource(Res.string.composer_identity_move_down), {
+                        onMoveDown(index)
+                    }, enabled = enabled)
+                }
+                if (identities.size >
+                    1
+                ) {
+                    ButtonText(stringResource(Res.string.composer_remove), { onRemove(index) }, enabled = enabled)
+                }
             }
         }
-        ButtonText("Add identity", onAdd, enabled = enabled)
+        ButtonText(stringResource(Res.string.composer_identity_add), onAdd, enabled = enabled)
     }
 }

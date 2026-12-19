@@ -14,6 +14,10 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
+import net.thunderbird.feature.mail.message.composer.ui.resources.Res
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_recipient_invalid
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_remove
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * A recipient field's text divided into the entries already completed (each ends at a `,`, `;` or line break outside
@@ -84,8 +88,8 @@ public fun RecipientField(
     label: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    removeLabel: String = "Remove",
-    invalidLabel: String = "invalid",
+    removeLabel: String = stringResource(Res.string.composer_remove),
+    invalidLabel: String = stringResource(Res.string.composer_recipient_invalid),
 ) {
     val chips = committedChips(value.text, tokenizer)
     FlowRow(

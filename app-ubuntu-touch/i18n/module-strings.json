@@ -286,5 +286,35 @@
       "module": "legacy/ui/base",
       "name": "cancel_action"
     }
+  },
+  "feature/mail/message/composer/ui": {
+    "composer_remove": {
+      "module": "legacy/ui/legacy",
+      "name": "manage_identities_remove_action"
+    },
+    "composer_identity_name": {
+      "module": "legacy/ui/legacy",
+      "name": "edit_identity_name_label"
+    },
+    "composer_identity_email": {
+      "module": "legacy/ui/legacy",
+      "name": "edit_identity_email_label"
+    },
+    "composer_identity_make_default": {
+      "module": "legacy/ui/legacy",
+      "name": "manage_identities_move_top_action"
+    },
+    "composer_identity_move_up": {
+      "module": "legacy/ui/legacy",
+      "name": "manage_identities_move_up_action"
+    },
+    "composer_identity_move_down": {
+      "module": "legacy/ui/legacy",
+      "name": "manage_identities_move_down_action"
+    },
+    "composer_identity_add": {
+      "module": "legacy/ui/legacy",
+      "name": "new_identity_action"
+    }
   }
 }

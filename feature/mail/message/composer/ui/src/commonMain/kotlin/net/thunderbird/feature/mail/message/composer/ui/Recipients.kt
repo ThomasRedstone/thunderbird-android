@@ -9,6 +9,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
+import net.thunderbird.feature.mail.message.composer.ui.resources.Res
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_cc_bcc
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_recipient_invalid
+import net.thunderbird.feature.mail.message.composer.ui.resources.composer_remove
+import org.jetbrains.compose.resources.stringResource
 
 /** One recipient token of a To/Cc/Bcc field. [valid] is false for text that is not a usable address. */
 public data class RecipientChip(val display: String, val address: String, val valid: Boolean)
@@ -51,8 +56,8 @@ public fun RecipientChips(
     chips: List<RecipientChip>,
     onRemove: (Int) -> Unit,
     enabled: Boolean = true,
-    removeLabel: String = "Remove",
-    invalidLabel: String = "invalid",
+    removeLabel: String = stringResource(Res.string.composer_remove),
+    invalidLabel: String = stringResource(Res.string.composer_recipient_invalid),
 ) {
     if (chips.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -71,7 +76,7 @@ public fun CcBccExpander(
     visibility: CcBccVisibility,
     onExpand: () -> Unit,
     enabled: Boolean = true,
-    label: String = "Cc/Bcc",
+    label: String = stringResource(Res.string.composer_cc_bcc),
 ) {
     if (!(visibility.cc && visibility.bcc)) ButtonText(label, onExpand, enabled = enabled)
 }

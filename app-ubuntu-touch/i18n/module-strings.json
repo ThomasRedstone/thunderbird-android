@@ -1,0 +1,280 @@
+{
+  "feature/settings/general": {
+    "settings_theme_label": {
+      "module": "legacy/ui/legacy",
+      "name": "settings_theme_label"
+    },
+    "setting_theme_light": {
+      "module": "legacy/ui/legacy",
+      "name": "setting_theme_light"
+    },
+    "setting_theme_dark": {
+      "module": "legacy/ui/legacy",
+      "name": "setting_theme_dark"
+    },
+    "setting_theme_follow_system": {
+      "module": "legacy/ui/legacy",
+      "name": "setting_theme_follow_system"
+    },
+    "display_preferences": {
+      "module": "legacy/ui/legacy",
+      "name": "display_preferences"
+    },
+    "global_preferences": {
+      "module": "legacy/ui/legacy",
+      "name": "global_preferences"
+    },
+    "messagelist_preferences": {
+      "module": "legacy/ui/legacy",
+      "name": "messagelist_preferences"
+    },
+    "general_settings_message_list_density_title": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_message_list_density_title"
+    },
+    "general_settings_ui_density_compact": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_ui_density_compact"
+    },
+    "general_settings_ui_density_default": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_ui_density_default"
+    },
+    "general_settings_ui_density_relaxed": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_ui_density_relaxed"
+    },
+    "global_settings_preview_lines_label": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_preview_lines_label"
+    },
+    "general_settings_message_list_date_time_format_title": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_message_list_date_time_format_title"
+    },
+    "general_settings_message_list_date_time_format_contextual": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_message_list_date_time_format_contextual"
+    },
+    "general_settings_message_list_date_time_format_full": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_message_list_date_time_format_full"
+    },
+    "general_settings_message_list_date_time_format_iso": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_message_list_date_time_format_iso"
+    },
+    "global_settings_flag_label": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_flag_label"
+    },
+    "global_settings_show_correspondent_names_label": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_show_correspondent_names_label"
+    },
+    "global_settings_sender_above_subject_label": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_sender_above_subject_label"
+    },
+    "global_settings_show_contact_name_label": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_show_contact_name_label"
+    },
+    "global_settings_registered_name_color_label": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_registered_name_color_label"
+    },
+    "global_settings_show_contact_picture_label": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_show_contact_picture_label"
+    },
+    "global_settings_colorize_missing_contact_pictures_label": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_colorize_missing_contact_pictures_label"
+    },
+    "global_settings_threaded_view_label": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_threaded_view_label"
+    },
+    "messageview_preferences": {
+      "module": "legacy/ui/legacy",
+      "name": "messageview_preferences"
+    },
+    "global_settings_messageview_fixedwidth_label": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_messageview_fixedwidth_label"
+    },
+    "global_settings_messageview_autofit_width_label": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_messageview_autofit_width_label"
+    },
+    "interaction_preferences": {
+      "module": "legacy/ui/legacy",
+      "name": "interaction_preferences"
+    },
+    "volume_navigation_title_short": {
+      "module": "legacy/ui/legacy",
+      "name": "volume_navigation_title_short"
+    },
+    "global_settings_confirm_actions_title": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_confirm_actions_title"
+    },
+    "global_settings_confirm_action_delete": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_confirm_action_delete"
+    },
+    "global_settings_confirm_action_delete_starred": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_confirm_action_delete_starred"
+    },
+    "global_settings_confirm_action_delete_notif": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_confirm_action_delete_notif"
+    },
+    "global_settings_confirm_action_spam": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_confirm_action_spam"
+    },
+    "global_settings_confirm_menu_discard": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_confirm_menu_discard"
+    },
+    "global_settings_confirm_menu_mark_all_read": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_confirm_menu_mark_all_read"
+    },
+    "general_settings_swipe_actions_title": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_swipe_actions_title"
+    },
+    "general_settings_right_swipe_title": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_right_swipe_title"
+    },
+    "general_settings_left_swipe_title": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_left_swipe_title"
+    },
+    "general_settings_swipe_action_none": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_swipe_action_none"
+    },
+    "general_settings_swipe_action_toggle_selection": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_swipe_action_toggle_selection"
+    },
+    "general_settings_swipe_action_toggle_read": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_swipe_action_toggle_read"
+    },
+    "general_settings_swipe_action_toggle_star": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_swipe_action_toggle_star"
+    },
+    "general_settings_swipe_action_archive": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_swipe_action_archive"
+    },
+    "general_settings_swipe_action_delete": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_swipe_action_delete"
+    },
+    "general_settings_swipe_action_spam": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_swipe_action_spam"
+    },
+    "general_settings_swipe_action_move": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_swipe_action_move"
+    },
+    "general_settings_post_remove_action_title": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_post_remove_action_title"
+    },
+    "general_settings_post_remove_action_return_to_list": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_post_remove_action_return_to_list"
+    },
+    "general_settings_post_remove_action_show_previous_message": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_post_remove_action_show_previous_message"
+    },
+    "general_settings_post_remove_action_show_next_message": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_post_remove_action_show_next_message"
+    },
+    "notifications_title": {
+      "module": "legacy/ui/legacy",
+      "name": "notifications_title"
+    },
+    "global_settings_lock_screen_notification_visibility_title": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_lock_screen_notification_visibility_title"
+    },
+    "global_settings_lock_screen_notification_visibility_nothing": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_lock_screen_notification_visibility_nothing"
+    },
+    "global_settings_lock_screen_notification_visibility_app_name": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_lock_screen_notification_visibility_app_name"
+    },
+    "global_settings_lock_screen_notification_visibility_message_count": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_lock_screen_notification_visibility_message_count"
+    },
+    "global_settings_lock_screen_notification_visibility_senders": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_lock_screen_notification_visibility_senders"
+    },
+    "global_settings_lock_screen_notification_visibility_everything": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_lock_screen_notification_visibility_everything"
+    },
+    "general_settings_title": {
+      "module": "legacy/ui/legacy",
+      "name": "general_settings_title"
+    },
+    "show_unified_inbox_title": {
+      "module": "legacy/ui/legacy",
+      "name": "show_unified_inbox_title"
+    },
+    "show_starred_count_title": {
+      "module": "legacy/ui/legacy",
+      "name": "show_starred_count_title"
+    },
+    "expand_folders": {
+      "module": "legacy/ui/legacy",
+      "name": "expand_folders"
+    },
+    "animations_title": {
+      "module": "legacy/ui/legacy",
+      "name": "animations_title"
+    },
+    "global_settings_background_as_unread_indicator_label": {
+      "module": "legacy/ui/legacy",
+      "name": "global_settings_background_as_unread_indicator_label"
+    },
+    "navigation_drawer_preferences": {
+      "module": "legacy/ui/legacy",
+      "name": "navigation_drawer_preferences"
+    },
+    "accountlist_preferences": {
+      "module": "legacy/ui/legacy",
+      "name": "accountlist_preferences"
+    },
+    "animation_setting_on": {
+      "module": "legacy/ui/legacy",
+      "name": "animation_setting_on"
+    },
+    "animation_setting_off": {
+      "module": "legacy/ui/legacy",
+      "name": "animation_setting_off"
+    },
+    "animation_setting_follow_system": {
+      "module": "legacy/ui/legacy",
+      "name": "animation_setting_follow_system"
+    }
+  }
+}

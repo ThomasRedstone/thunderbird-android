@@ -118,3 +118,4 @@ Thunderbird's keys with the same meaning. A value already under the new key wins
 - Quiet time and notification extras: need the notification slice.
 - Background operations, telemetry, debug logging, language, font sizes, privacy: no UT equivalent (system service,
   no telemetry by policy, system language, fixed type scale).
+

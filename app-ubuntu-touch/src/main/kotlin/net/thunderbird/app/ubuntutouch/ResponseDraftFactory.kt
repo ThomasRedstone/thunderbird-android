@@ -2,6 +2,7 @@ package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.mail.K9MailLib
 import com.fsck.k9.mail.Message
+import com.fsck.k9.message.DraftIdentityHeader
 import com.fsck.k9.message.IdentityField
 import com.fsck.k9.message.IdentityHeaderParser
 import java.nio.file.Files
@@ -15,6 +16,8 @@ import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.QuoteStyle
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.message.composer.response.DraftContent
+import net.thunderbird.feature.mail.message.composer.response.DraftContentReader
 import net.thunderbird.feature.mail.message.composer.response.IdentityHelper
 import net.thunderbird.feature.mail.message.composer.response.QuoteDateFormatter
 import net.thunderbird.feature.mail.message.composer.response.ReplyThreading
@@ -94,16 +97,47 @@ internal class ResponseDraftFactory(
         val owner = accounts.firstOrNull { it.id == account } ?: error("Account absent")
         val store = UtIdentityStore(database)
         val identities = store.list(owner)
-        val (seed, picked) = stores.withStoredMessage(account, folder, uid) { message ->
+        val reopened = stores.withStoredMessage(account, folder, uid) { message ->
             check(isStoredMessageComplete(message)) { "Download the complete message first" }
-            val text = plainTextBody(message).orEmpty()
-            draftSeed(message, text) to draftIdentity(message, identities)
+            val content = DraftContentReader(engineMessageExtractor, silentLogger)
+                .read(message, OutgoingMailStore.MAX_ATTACHMENT_BYTES)
+            val header = identityHeader(message)
+            ReopenedDraft(draftSeed(message, content.text), draftIdentity(message, identities), header, content)
         }
         val outgoing = OutgoingMailStore(database)
-        val draft = outgoing.create(account, seed)
-        picked?.let { store.pick(draft.id, it) }
+        val draft = outgoing.create(account, reopened.seed)
+        try {
+            reopened.identity?.let { store.pick(draft.id, it) }
+            // Thunderbird's AttachmentPresenter.processDraftMessage: every file comes back, none is dropped silently.
+            reopened.content.attachments.forEach { outgoing.restoreAttachment(account, draft.id, it) }
+            OutgoingDraftExtras(database).put(draft.id, reopened.extras())
+        } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) {
+            outgoing.delete(account, draft.id)
+            throw failure
+        }
         return draft.id to stored
     }
+
+    /** The seed, picked identity, header and body parts a draft message was read into. */
+    private class ReopenedDraft(
+        val seed: ResponseSeed,
+        val identity: StoredIdentity?,
+        val header: DraftIdentityHeader,
+        val content: DraftContent,
+    ) {
+        /** What the composer cannot show but must send back: the HTML part and the header's quote and signature. */
+        fun extras() = DraftExtras(
+            html = content.html,
+            textAtOpen = seed.body,
+            quoteStyle = header.quoteStyle,
+            signature = header.signature,
+            signatureIsHtml = header.signatureIsHtml,
+            quotedTextMode = header.quotedTextMode,
+        )
+    }
+
+    private fun identityHeader(message: Message): DraftIdentityHeader =
+        DraftIdentityHeader.parse(message.getHeader(K9MailLib.IDENTITY_HEADER).firstOrNull(), silentLogger)
 
     private fun messageId(account: AccountId, folder: String, uid: String): Long {
         val store = stores.get(account)

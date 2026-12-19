@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Marcar como leído</string>
     <string name="reader_menu_mark_unread">Marcar como no leído</string>
     <string name="reader_menu_move">Mover a…</string>
+    <string name="reader_menu_star">Destacar el correo</string>
+    <string name="reader_menu_unstar">No marcar como destacado</string>
     <string name="reader_show_pictures">Mostrar imágenes remotas</string>
     <string name="reader_to_label">Para:</string>
 </resources>

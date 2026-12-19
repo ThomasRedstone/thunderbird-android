@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Mark read</string>
     <string name="reader_menu_mark_unread">Mark unread</string>
     <string name="reader_menu_move">Move to…</string>
+    <string name="reader_menu_star">Add star</string>
+    <string name="reader_menu_unstar">Remove star</string>
     <string name="reader_show_pictures">Show remote images</string>
     <string name="reader_to_label">To:</string>
 </resources>

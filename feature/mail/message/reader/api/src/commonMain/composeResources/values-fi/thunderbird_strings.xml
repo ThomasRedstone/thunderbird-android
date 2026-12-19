@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Merkitse luetuksi</string>
     <string name="reader_menu_mark_unread">Merkitse lukemattomaksi</string>
     <string name="reader_menu_move">Siirrä…</string>
+    <string name="reader_menu_star">Lisää tähti</string>
+    <string name="reader_menu_unstar">Poista tähti</string>
     <string name="reader_show_pictures">Näytä etäkuvat</string>
     <string name="reader_to_label">Vast.ottaja:</string>
 </resources>

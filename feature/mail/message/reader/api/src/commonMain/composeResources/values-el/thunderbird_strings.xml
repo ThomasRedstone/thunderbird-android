@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Σήμανση ως αναγνωσμένο</string>
     <string name="reader_menu_mark_unread">Σήμανση ως μη αναγνωσμένο</string>
     <string name="reader_menu_move">Μετακίνηση σε…</string>
+    <string name="reader_menu_star">Προσθήκη αστεριού</string>
+    <string name="reader_menu_unstar">Αφαίρεση αστεριού</string>
     <string name="reader_show_pictures">Εμφάνιση αποκρυμμένων εικόνων</string>
     <string name="reader_to_label">Προς:</string>
 </resources>

@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">标记为已读</string>
     <string name="reader_menu_mark_unread">标记为未读</string>
     <string name="reader_menu_move">移动到…</string>
+    <string name="reader_menu_star">添加星标</string>
+    <string name="reader_menu_unstar">移除星标</string>
     <string name="reader_show_pictures">显示远程图片</string>
     <string name="reader_to_label">收件人：</string>
 </resources>

@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">As lêzen markearje</string>
     <string name="reader_menu_mark_unread">As net-lêzen markearje</string>
     <string name="reader_menu_move">Ferpleatse nei…</string>
+    <string name="reader_menu_star">Stjer tafoegje</string>
+    <string name="reader_menu_unstar">Stjer fuortsmite</string>
     <string name="reader_show_pictures">Eksterne ôfbyldingen toane</string>
     <string name="reader_to_label">Oan:</string>
 </resources>

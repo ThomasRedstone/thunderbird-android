@@ -132,7 +132,9 @@ internal sealed interface LiveMailEvent {
     data class ShowFormatted(val remoteImages: ReaderRemoteContentChoice = ReaderRemoteContentChoice.Undecided) :
         LiveMailEvent
     data class Respond(val mode: ResponseMode) : LiveMailEvent
-    data class ChangeFlag(val flag: Flag, val enabled: Boolean) : LiveMailEvent
+
+    /** [returnToList] closes the open message once the change is stored, as Thunderbird does after mark unread. */
+    data class ChangeFlag(val flag: Flag, val enabled: Boolean, val returnToList: Boolean = false) : LiveMailEvent
 
     /**
      * Files the open message: Trash for delete, Archive, or the picked [target] folder for move. It runs the same
@@ -380,6 +382,16 @@ internal class LiveMailViewModel(
         network || download || action == LiveMailEvent.SyncQueuedFlags || action.isRefile() ||
             action == LiveMailEvent.EmptyFolder
 
+    /** Shows the result of [action]; a change that asks to return to the list also closes the open message. */
+    private fun settle(loaded: LiveMailState, operation: MailOperation?, action: LiveMailEvent?) {
+        uiState = loaded.copy(
+            canCancel = false,
+            cancelling = false,
+            notice = foregroundMailNotice(operation, loaded, action),
+        )
+        if (action is LiveMailEvent.ChangeFlag && action.returnToList && loaded.content != null) back(uiState)
+    }
+
     private fun load(
         initial: LiveMailState,
         uid: String? = null,
@@ -409,11 +421,7 @@ internal class LiveMailViewModel(
                         perform(initial, uid, network, download, action, operation)
                     }
                 }
-                uiState = loaded.copy(
-                    canCancel = false,
-                    cancelling = false,
-                    notice = foregroundMailNotice(operation, loaded, action),
-                )
+                settle(loaded, operation, action)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (@Suppress("TooGenericExceptionCaught") exception: Exception) {

@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Marca com a llegit</string>
     <string name="reader_menu_mark_unread">Marca com a no llegit</string>
     <string name="reader_menu_move">Mou a…</string>
+    <string name="reader_menu_star">Afegeix un estel</string>
+    <string name="reader_menu_unstar">Suprimeix l\'estel</string>
     <string name="reader_show_pictures">Mostra les imatges remotes</string>
     <string name="reader_to_label">A:</string>
 </resources>

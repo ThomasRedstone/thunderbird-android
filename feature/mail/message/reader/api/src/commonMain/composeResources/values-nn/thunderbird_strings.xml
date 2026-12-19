@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Marker som lesen</string>
     <string name="reader_menu_mark_unread">Merk som ulesen/ulesne</string>
     <string name="reader_menu_move">Flytt til…</string>
+    <string name="reader_menu_star">Legg til stjerne</string>
+    <string name="reader_menu_unstar">Fjern stjerne</string>
     <string name="reader_show_pictures">Vis eksterne bilete</string>
     <string name="reader_to_label">Til:</string>
 </resources>

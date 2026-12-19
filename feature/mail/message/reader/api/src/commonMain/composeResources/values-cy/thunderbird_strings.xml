@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Marcio wedi\'i ddarllen</string>
     <string name="reader_menu_mark_unread">Marcio heb ei darllen</string>
     <string name="reader_menu_move">Symud i…</string>
+    <string name="reader_menu_star">Ychwanegu seren</string>
+    <string name="reader_menu_unstar">Tynnu seren</string>
     <string name="reader_show_pictures">Dangos delweddau pell</string>
     <string name="reader_to_label">At:</string>
 </resources>

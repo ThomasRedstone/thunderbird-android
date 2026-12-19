@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Markatu irakurritako gisa</string>
     <string name="reader_menu_mark_unread">Markatu irakurri gabeko gisa</string>
     <string name="reader_menu_move">Mugitu hona…</string>
+    <string name="reader_menu_star">Gehitu izarra</string>
+    <string name="reader_menu_unstar">Kendu izarra</string>
     <string name="reader_show_pictures">Erakutsi urruneko irudiak</string>
     <string name="reader_to_label">Nori:</string>
 </resources>

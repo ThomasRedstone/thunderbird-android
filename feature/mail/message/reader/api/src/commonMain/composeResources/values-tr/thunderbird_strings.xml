@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Okundu olarak işaretle</string>
     <string name="reader_menu_mark_unread">Okunmadı olarak işaretle</string>
     <string name="reader_menu_move">Buraya taşı…</string>
+    <string name="reader_menu_star">Yıldız ekle</string>
+    <string name="reader_menu_unstar">Yıldızı kaldır</string>
     <string name="reader_show_pictures">Uzak resimleri göster</string>
     <string name="reader_to_label">Kime:</string>
 </resources>

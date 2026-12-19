@@ -12,12 +12,12 @@ enum class ReplyAction {
 
 /**
  * The actions the reader offers for one message. Reply and Forward need a complete plain-text body to quote;
- * [replyActions] null offers both replies; paging is offered only where the host has a neighbouring message.
+ * [replyActions] null offers both replies; the star is a bar button of the reader menu, as it is Thunderbird's header
+ * star, not a sheet action; paging is offered only where the host has a neighbouring message.
  */
 fun availableReaderActions(
     replyActions: ReplyActions?,
     canRespond: Boolean,
-    starred: Boolean,
     previousAvailable: Boolean,
     nextAvailable: Boolean,
     busy: Boolean,
@@ -30,7 +30,6 @@ fun availableReaderActions(
         add(MessageReaderAction.Forward)
     }
     if (!busy) {
-        add(if (starred) MessageReaderAction.Unstar else MessageReaderAction.Star)
         if (previousAvailable) add(MessageReaderAction.Previous)
         if (nextAvailable) add(MessageReaderAction.Next)
     }

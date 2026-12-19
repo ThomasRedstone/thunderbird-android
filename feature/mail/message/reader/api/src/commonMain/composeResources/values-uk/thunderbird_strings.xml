@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Позначити прочитаним</string>
     <string name="reader_menu_mark_unread">Позначити як непрочитане</string>
     <string name="reader_menu_move">Перемістити до…</string>
+    <string name="reader_menu_star">Додати зірочку</string>
+    <string name="reader_menu_unstar">Прибрати зірочку</string>
     <string name="reader_show_pictures">Показати віддалені зображення</string>
     <string name="reader_to_label">Кому:</string>
 </resources>

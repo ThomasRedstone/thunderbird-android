@@ -167,14 +167,33 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
         setContent { ThunderbirdBoltTheme { LiveMailScreen(state.value) { event = it } } }
         onNodeWithText("Mark read").performClick()
         assertThat(event).isEqualTo(LiveMailEvent.ChangeFlag(Flag.SEEN, true))
-        onNodeWithText("Message actions").performClick()
-        onNodeWithText("Star message").performClick()
-        waitForIdle()
+        onNodeWithText("Add star").performClick()
         assertThat(event).isEqualTo(LiveMailEvent.ChangeFlag(Flag.FLAGGED, true))
-        state.value = state.value.copy(busy = true)
-        onNodeWithText("Mark read").assertIsNotEnabled()
         onNodeWithText("Message actions").performClick()
         onNodeWithText("Star message").assertDoesNotExist()
+        state.value = state.value.copy(busy = true)
+        onNodeWithText("Mark read").assertIsNotEnabled()
+        onNodeWithText("Add star").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `marking a read message unread returns to the list as Thunderbird does`() = runComposeTest {
+        var event: LiveMailEvent? = null
+        val content = MailContent(MailSummary("1", "Fixture", "Sender", false), "Body", true)
+        setContent {
+            ThunderbirdBoltTheme {
+                LiveMailScreen(
+                    LiveMailState(
+                        emptyList(),
+                        account = AccountIdFactory.create(),
+                        folder = MailFolder("INBOX", "Inbox"),
+                        content = content,
+                    ),
+                ) { event = it }
+            }
+        }
+        onNodeWithText("Mark unread").performClick()
+        assertThat(event).isEqualTo(LiveMailEvent.ChangeFlag(Flag.SEEN, false, returnToList = true))
     }
 
     @Test
@@ -203,7 +222,7 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
         waitForIdle()
         assertThat(event).isEqualTo(LiveMailEvent.Respond(ResponseMode.FORWARD))
         state.value = state.value.copy(content = checkNotNull(state.value.content).copy(complete = false))
-        onNodeWithText("Message actions").performClick()
+        onNodeWithText("Message actions").assertDoesNotExist()
         onNodeWithText("Reply").assertDoesNotExist()
         state.value =
             state.value.copy(content = checkNotNull(state.value.content).copy(complete = true, plainText = false))

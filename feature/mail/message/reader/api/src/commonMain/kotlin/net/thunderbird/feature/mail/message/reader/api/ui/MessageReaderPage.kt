@@ -48,6 +48,8 @@ import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_mark_
 import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_message_actions
 import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_more
 import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_move
+import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_star
+import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_unstar
 import tfa.feature.mail.message.reader.api.generated.resources.reader_plain_text_required
 import tfa.feature.mail.message.reader.api.generated.resources.reader_preview_only
 import tfa.feature.mail.message.reader.api.generated.resources.reader_remote_images_prompt
@@ -91,6 +93,11 @@ data class MessageReaderPageContent(
 
 enum class MessageReaderPageAction {
     DOWNLOAD,
+
+    /** Add or remove the star (Thunderbird's header star). */
+    TOGGLE_STAR,
+
+    /** Mark read or unread; marking unread returns to the list, as Thunderbird's default setting does. */
     TOGGLE_READ,
 
     /** Delete the message; the host asks first when Thunderbird's confirm-delete settings say so. */
@@ -165,9 +172,11 @@ private fun ReaderMenuRows(content: MessageReaderPageContent, onAction: (Message
                         !moreShown
                 })
             }
-            ButtonText(stringResource(Res.string.reader_menu_message_actions), {
-                onAction(MessageReaderPageAction.OPEN_ACTIONS)
-            })
+            if (content.readerActions().isNotEmpty()) {
+                ButtonText(stringResource(Res.string.reader_menu_message_actions), {
+                    onAction(MessageReaderPageAction.OPEN_ACTIONS)
+                })
+            }
         }
         if (moreShown && content.menu.overflow.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -189,6 +198,10 @@ private fun ReaderMenuButton(
     onAction: (MessageReaderPageAction) -> Unit,
 ) {
     val label = when (action) {
+        ReaderMenuAction.TOGGLE_STAR -> stringResource(
+            if (content.starred) Res.string.reader_menu_unstar else Res.string.reader_menu_star,
+        )
+
         ReaderMenuAction.DELETE -> stringResource(Res.string.reader_menu_delete)
 
         ReaderMenuAction.TOGGLE_READ -> stringResource(
@@ -200,6 +213,7 @@ private fun ReaderMenuButton(
         ReaderMenuAction.MOVE -> stringResource(Res.string.reader_menu_move)
     }
     val pageAction = when (action) {
+        ReaderMenuAction.TOGGLE_STAR -> MessageReaderPageAction.TOGGLE_STAR
         ReaderMenuAction.DELETE -> MessageReaderPageAction.DELETE
         ReaderMenuAction.TOGGLE_READ -> MessageReaderPageAction.TOGGLE_READ
         ReaderMenuAction.ARCHIVE -> MessageReaderPageAction.ARCHIVE
@@ -263,7 +277,7 @@ private val MessageReaderPageContent.canRespond: Boolean
 
 /** What the action sheet offers for this message, by Thunderbird's reply rules. */
 fun MessageReaderPageContent.readerActions(): Set<MessageReaderAction> =
-    availableReaderActions(replyActions, canRespond, starred, previousAvailable, nextAvailable, busy)
+    availableReaderActions(replyActions, canRespond, previousAvailable, nextAvailable, busy)
 
 /** Match the mobile reader's order to the current folder list; never cross a list boundary. */
 fun <T> adjacentMessage(messages: List<T>, current: T, offset: Int): T? {

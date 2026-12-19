@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">علامت‌گذاری به‌عنوان خوانده شده</string>
     <string name="reader_menu_mark_unread">خوانده نشد</string>
     <string name="reader_menu_move">انتقال به…</string>
+    <string name="reader_menu_star">افزودن ستاره</string>
+    <string name="reader_menu_unstar">حذف ستاره</string>
     <string name="reader_show_pictures">نمایش تصاویر خارجی</string>
     <string name="reader_to_label">به:</string>
 </resources>

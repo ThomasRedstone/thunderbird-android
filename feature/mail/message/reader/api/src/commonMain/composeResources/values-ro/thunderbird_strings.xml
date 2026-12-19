@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Marchează ca citit</string>
     <string name="reader_menu_mark_unread">Marchează ca necitit</string>
     <string name="reader_menu_move">Mută la…</string>
+    <string name="reader_menu_star">Adaugă steluță</string>
+    <string name="reader_menu_unstar">Șterge steluța</string>
     <string name="reader_show_pictures">Afișează imagini de la distanță</string>
     <string name="reader_to_label">La:</string>
 </resources>

@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Marcáil á léamh</string>
     <string name="reader_menu_mark_unread">Marcáil gan léamh</string>
     <string name="reader_menu_move">Bog go…</string>
+    <string name="reader_menu_star">Cuir réalta leis</string>
+    <string name="reader_menu_unstar">Bain réalta</string>
     <string name="reader_show_pictures">Taispeáin íomhánna cianda</string>
     <string name="reader_to_label">Chuig:</string>
 </resources>

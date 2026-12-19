@@ -7,6 +7,8 @@
     <string name="reader_menu_mark_read">Pažymėti kaip skaitytą</string>
     <string name="reader_menu_mark_unread">Žymėti kaip neskaitytą</string>
     <string name="reader_menu_move">Perkelti į…</string>
+    <string name="reader_menu_star">Pridėti žvaigždutę</string>
+    <string name="reader_menu_unstar">Pašalinti žvaigždutę</string>
     <string name="reader_show_pictures">Rodyti nuotolinius paveikslėlius</string>
     <string name="reader_to_label">Kam:</string>
 </resources>

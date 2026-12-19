@@ -12,7 +12,9 @@ class ReaderMessageMenuTest {
     fun `by default delete and read toggle are in the bar and archive and move are in the overflow`() {
         val menu = menu()
 
-        assertThat(menu.bar).isEqualTo(listOf(ReaderMenuAction.DELETE, ReaderMenuAction.TOGGLE_READ))
+        assertThat(
+            menu.bar,
+        ).isEqualTo(listOf(ReaderMenuAction.TOGGLE_STAR, ReaderMenuAction.DELETE, ReaderMenuAction.TOGGLE_READ))
         assertThat(menu.overflow).isEqualTo(listOf(ReaderMenuAction.ARCHIVE, ReaderMenuAction.MOVE))
     }
 
@@ -22,6 +24,7 @@ class ReaderMessageMenuTest {
 
         assertThat(menu.bar).isEqualTo(
             listOf(
+                ReaderMenuAction.TOGGLE_STAR,
                 ReaderMenuAction.DELETE,
                 ReaderMenuAction.TOGGLE_READ,
                 ReaderMenuAction.ARCHIVE,
@@ -35,7 +38,7 @@ class ReaderMessageMenuTest {
     fun `an action the folder cannot do is offered nowhere`() {
         val menu = readerMenu(ReaderRefileVisibility(), canDelete = false, canArchive = false, canMove = true)
 
-        assertThat(menu.bar).isEqualTo(listOf(ReaderMenuAction.TOGGLE_READ))
+        assertThat(menu.bar).isEqualTo(listOf(ReaderMenuAction.TOGGLE_STAR, ReaderMenuAction.TOGGLE_READ))
         assertThat(menu.overflow).isEqualTo(listOf(ReaderMenuAction.MOVE))
     }
 
@@ -43,10 +46,25 @@ class ReaderMessageMenuTest {
     fun `a delete hidden from the bar stays reachable in the overflow`() {
         val menu = menu(ReaderRefileVisibility(delete = false))
 
-        assertThat(menu.bar).isEqualTo(listOf(ReaderMenuAction.TOGGLE_READ))
+        assertThat(menu.bar).isEqualTo(listOf(ReaderMenuAction.TOGGLE_STAR, ReaderMenuAction.TOGGLE_READ))
         assertThat(
             menu.overflow,
         ).isEqualTo(listOf(ReaderMenuAction.DELETE, ReaderMenuAction.ARCHIVE, ReaderMenuAction.MOVE))
+    }
+
+    @Test
+    fun `the star is first in the bar and absent when the message cannot be flagged`() {
+        val flaggable = readerMenu(ReaderRefileVisibility(), canDelete = true, canArchive = true, canMove = true)
+        val outbox = readerMenu(
+            ReaderRefileVisibility(),
+            canDelete = true,
+            canArchive = true,
+            canMove = true,
+            canFlag = false,
+        )
+
+        assertThat(flaggable.bar.first()).isEqualTo(ReaderMenuAction.TOGGLE_STAR)
+        assertThat(ReaderMenuAction.TOGGLE_STAR in outbox).isEqualTo(false)
     }
 
     @Test

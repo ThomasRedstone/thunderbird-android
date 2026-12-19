@@ -9,7 +9,7 @@ import net.thunderbird.app.ubuntutouch.settings.toInteractionSettings
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.mail.message.list.domain.model.SortCriteria
-import net.thunderbird.feature.mail.message.list.domain.model.SortType
+import net.thunderbird.feature.mail.message.list.extension.toSortType
 import net.thunderbird.feature.mail.message.list.preferences.MessageListPreferences
 import net.thunderbird.feature.mail.message.list.preferences.actionsRequiringUserConfirmation
 import net.thunderbird.feature.mail.message.list.ui.confirmation.canReportSpam
@@ -25,6 +25,7 @@ import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
 import net.thunderbird.feature.mail.message.list.ui.state.PaginationUi
 import net.thunderbird.feature.mail.message.list.ui.threading.groupedByThread
 import net.thunderbird.feature.mail.message.list.ui.threading.threadRow
+import net.thunderbird.core.android.account.SortType as DomainSortType
 
 /**
  * Projects the existing protected cache's current folder into the canonical mobile list model, applying the
@@ -59,10 +60,7 @@ internal fun LiveMailState.canonicalMessageList(
         )
     }
     val items = rows.visibleRows(options.groupConversations, thread).toImmutableList()
-    val criteria = SortCriteria(
-        sort.toCanonicalSortType(),
-        if (sort in setOf(MailSort.NEWEST, MailSort.OLDEST)) null else SortType.DateDesc,
-    )
+    val criteria = sort.toCanonicalCriteria()
     return MessageListState.LoadedMessages(
         metadata = MessageListMetadata(
             folder = Folder(mailFolder.id, owner, mailFolder.name, FolderType.REGULAR),
@@ -114,13 +112,12 @@ private fun List<Pair<MailSummary, MessageItemUi>>.visibleRows(grouped: Boolean,
         ).map { group -> threadRow(group.representative.second, group.members.map { it.second }) }
     }
 
-private fun MailSort.toCanonicalSortType(): SortType = when (this) {
-    MailSort.NEWEST -> SortType.DateDesc
-    MailSort.OLDEST -> SortType.DateAsc
-    MailSort.SUBJECT -> SortType.SubjectAsc
-    MailSort.SENDER -> SortType.SenderAsc
-    MailSort.UNREAD -> SortType.UnreadDesc
-    MailSort.STARRED -> SortType.FlaggedDesc
+/** Thunderbird's own mapping: the primary type and direction, then the date direction as the secondary. */
+private fun MailSort.toCanonicalCriteria(): SortCriteria {
+    val primary = type.toSortType(ascending)
+    val secondary = DomainSortType.SORT_DATE.toSortType(dateAscending)
+        .takeIf { primary !in SortCriteria.SecondaryNotRequiredForSortTypes }
+    return SortCriteria(primary, secondary)
 }
 
 /** Filings the open folder allows: not into the folder you are in, and delete only where Trash exists. */

@@ -9,6 +9,7 @@ import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
+import net.thunderbird.core.android.account.SortType
 import net.thunderbird.feature.account.AccountId
 
 /** Atomic private display preferences. Legacy global values default unconfigured views. IO callers only. */
@@ -18,12 +19,12 @@ internal class MailSortPreferences(private val path: Path) {
         val value = try {
             Files.newInputStream(destination).use {
                 val bytes = it.readNBytes(MAX_VALUE_BYTES + 1)
-                if (bytes.size > MAX_VALUE_BYTES) "" else bytes.toString(Charsets.UTF_8).trim()
+                if (bytes.size > MAX_VALUE_BYTES) "" else bytes.toString(Charsets.UTF_8)
             }
         } catch (_: NoSuchFileException) {
             return if (context == null) MailSort.NEWEST else read()
         }
-        return MailSort.entries.singleOrNull { it.name == value } ?: MailSort.NEWEST
+        return parseMailSort(value) ?: MailSort.NEWEST
     }
 
     fun save(sort: MailSort, context: MailSortContext? = null) {
@@ -35,7 +36,7 @@ internal class MailSortPreferences(private val path: Path) {
             PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")),
         )
         try {
-            Files.writeString(temporary, sort.name)
+            Files.writeString(temporary, sort.serialize())
             FileChannel.open(temporary, StandardOpenOption.WRITE).use { it.force(true) }
             Files.move(temporary, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         } finally {
@@ -81,4 +82,40 @@ internal fun LiveMailState.sortContext(): MailSortContext? {
     }
 }
 
-private const val MAX_VALUE_BYTES = 64
+private const val MAX_VALUE_BYTES = 1024
+
+/** Thunderbird's own storage keys for a legacy account's sort: the type, then each type's remembered direction. */
+internal const val SORT_TYPE_KEY = "sortTypeEnum"
+internal const val SORT_ASCENDING_KEY_PREFIX = "sortAscending."
+
+internal fun MailSort.serialize(): String = buildString {
+    appendLine("$SORT_TYPE_KEY=${type.name}")
+    SortType.entries.forEach { appendLine("$SORT_ASCENDING_KEY_PREFIX${it.name}=${ascendingOf(it)}") }
+}
+
+/** Older builds stored one preset name; those and anything malformed read as nothing, never as a crash. */
+internal fun parseMailSort(text: String): MailSort? {
+    val trimmed = text.trim()
+    return legacyPreset(trimmed) ?: parseKeyedMailSort(trimmed)
+}
+
+private fun parseKeyedMailSort(trimmed: String): MailSort? {
+    val values = trimmed.lineSequence().mapNotNull { line ->
+        line.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0].trim() to it[1].trim() }
+    }.toMap()
+    val type = SortType.entries.singleOrNull { it.name == values[SORT_TYPE_KEY] } ?: return null
+    val directions = SortType.entries.mapNotNull { sortType ->
+        values["$SORT_ASCENDING_KEY_PREFIX${sortType.name}"]?.toBooleanStrictOrNull()?.let { sortType to it }
+    }.toMap()
+    return MailSort.of(type, directions)
+}
+
+private fun legacyPreset(name: String): MailSort? = when (name) {
+    "NEWEST" -> MailSort.NEWEST
+    "OLDEST" -> MailSort.OLDEST
+    "SUBJECT" -> MailSort.SUBJECT
+    "SENDER" -> MailSort.SENDER
+    "UNREAD" -> MailSort.UNREAD
+    "STARRED" -> MailSort.STARRED
+    else -> null
+}

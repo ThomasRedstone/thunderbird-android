@@ -37,7 +37,6 @@ import net.thunderbird.app.ubuntutouch.MailOperationStatus
 import net.thunderbird.app.ubuntutouch.MailReaderHost
 import net.thunderbird.app.ubuntutouch.MailSelectionAction
 import net.thunderbird.app.ubuntutouch.MailSelectionControls
-import net.thunderbird.app.ubuntutouch.MailSort
 import net.thunderbird.app.ubuntutouch.MailSummary
 import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.RefileKind
@@ -438,10 +437,7 @@ private fun SearchAndSortControls(state: LiveMailState, onEvent: (LiveMailEvent)
             }, enabled = !busy)
         }
     }
-    ButtonText("Sort: ${state.sort.label}", {
-        val next = MailSort.entries[(state.sort.ordinal + 1) % MailSort.entries.size]
-        onEvent(LiveMailEvent.Sort(next))
-    }, enabled = !busy)
+    MailSortControl(state.sort, enabled = !busy) { onEvent(LiveMailEvent.Sort(it)) }
 }
 
 private fun CachedSearchScope.label(): String = when (this) {

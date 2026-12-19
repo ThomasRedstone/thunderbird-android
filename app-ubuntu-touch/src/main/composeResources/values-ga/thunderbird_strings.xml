@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Cuir post amach san áireamh</string>
     <string name="ut_notify_self_summary">Taispeáin fógra le haghaidh teachtaireachtaí a sheol mé</string>
     <string name="ut_notify_summary">Tabhair fógra sa bharra stádais nuair a thagann an post</string>
+    <string name="ut_remote_search_error">Theip ar chianchuardach</string>
+    <string name="ut_remote_search_no_network">Tá nasc líonra ag teastáil le haghaidh cuardaigh freastalaí.</string>
     <string name="ut_search_results">Torthaí cuardaigh</string>
     <string name="ut_search_sending_query">Iarratas á sheoladh chuig an bhfreastalaí</string>
     <string name="ut_sort_attach_first">Teachtaireachtaí le ceangaltáin ar dtús</string>

@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Inkluder utgåande e-post</string>
     <string name="ut_notify_self_summary">Vis notifikasjonar for meldingar eg har sendt</string>
     <string name="ut_notify_summary">Varsle i statuslinja når e-post kjem</string>
+    <string name="ut_remote_search_error">Fjernsøket vart mislukka</string>
+    <string name="ut_remote_search_no_network">Ei nettverkstilkopling trengst for å søkja på tenaren.</string>
     <string name="ut_search_results">Søkeresultat</string>
     <string name="ut_search_sending_query">Sender førespurnad til tenaren</string>
     <string name="ut_sort_attach_first">Meldingar med vedlegg fyrst</string>

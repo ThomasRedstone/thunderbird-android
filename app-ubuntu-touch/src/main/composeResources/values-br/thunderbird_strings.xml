@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Ebarzhañ posteloù da gas</string>
     <string name="ut_notify_self_summary">Diskouez ur rebuzadur evit kemennadennoù a gasan</string>
     <string name="ut_notify_summary">Rebuziñ en ho parrenn-statud pa erru ur postel</string>
+    <string name="ut_remote_search_error">C’hwitadenn war ar c’hlask</string>
+    <string name="ut_remote_search_no_network">Ret eo deoc’h bezañ kennasket evit klask war an dafariad</string>
     <string name="ut_search_results">Disoc’hoù ar c’hlask</string>
     <string name="ut_search_sending_query">Kas an azgoulenn d’an dafariad</string>
     <string name="ut_sort_attach_first">Kemennadennoù gant stagadennoù da gentañ</string>

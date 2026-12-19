@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Συμπερίληψη εξερχόμενου ταχυδρομείου</string>
     <string name="ut_notify_self_summary">Προβολή ειδοποίησης για μηνύματα που απέστειλα</string>
     <string name="ut_notify_summary">Ειδοποίηση στη γραμμή κατάστασης όταν φτάνει νέο μήνυμα</string>
+    <string name="ut_remote_search_error">Αποτυχία απομακρυσμένης αναζήτησης</string>
+    <string name="ut_remote_search_no_network">Η απομακρυσμένη αναζήτηση δεν είναι διαθέσιμη χωρίς σύνδεση δικτύου.</string>
     <string name="ut_search_results">Αποτελέσματα αναζήτησης</string>
     <string name="ut_search_sending_query">Αποστολή αιτήματος στον διακομιστή</string>
     <string name="ut_sort_attach_first">Πρώτα τα μηνύματα με συνημμένα</string>

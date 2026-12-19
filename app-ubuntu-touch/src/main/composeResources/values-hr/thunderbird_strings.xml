@@ -48,6 +48,8 @@
     <string name="ut_notify_self_label">Uključi odlaznu poštu</string>
     <string name="ut_notify_self_summary">Prikaži obavijest za poruke koje ja pošaljem</string>
     <string name="ut_notify_summary">Obavijesti me u traci stanja o pristigloj pošti</string>
+    <string name="ut_remote_search_error">Udaljeno pretraživanje nije uspjelo</string>
+    <string name="ut_remote_search_no_network">Potrebna je mrežna veza za pretragu poslužitelja.</string>
     <string name="ut_search_results">Rezultati pretraživanja</string>
     <string name="ut_search_sending_query">Šaljem upit poslužitelju</string>
     <string name="ut_sort_attach_first">Prvo poruke sa privicima</string>

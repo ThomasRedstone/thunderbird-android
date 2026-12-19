@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Также об исходящей</string>
     <string name="ut_notify_self_summary">Показать уведомление при отправке почты</string>
     <string name="ut_notify_summary">Показать уведомление о новой почте</string>
+    <string name="ut_remote_search_error">Сбой поиска на сервере</string>
+    <string name="ut_remote_search_no_network">Для поиска на сервере требуется подключение к сети.</string>
     <string name="ut_search_results">Результаты поиска</string>
     <string name="ut_search_sending_query">Отправка запроса на сервер</string>
     <string name="ut_sort_attach_first">С вложениями – без вложений</string>

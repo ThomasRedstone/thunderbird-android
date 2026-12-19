@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Включи изходяща поща</string>
     <string name="ut_notify_self_summary">Показване на известия за съобщенията които изпращам</string>
     <string name="ut_notify_summary">Уведомявай в статус бара при ново съобщение</string>
+    <string name="ut_remote_search_error">Търсенето на сървърва е неуспешно</string>
+    <string name="ut_remote_search_no_network">Нужна е връзка с мрежата, за да бъде извършено търсене в сървъра.</string>
     <string name="ut_search_results">Резултати от търсенето</string>
     <string name="ut_search_sending_query">Изпращане на заявката към сървъра</string>
     <string name="ut_sort_attach_first">Първо съобщенията с файлове</string>

@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">شامل نامه‌های خروجی</string>
     <string name="ut_notify_self_summary">برای پیام‌هایی که فرستادم یک آگاهی نمایش بده</string>
     <string name="ut_notify_summary">آگاهی در نپار وضعیت هنگام رسیدن نامه</string>
+    <string name="ut_remote_search_error">جستجو از دور ناموفق بود</string>
+    <string name="ut_remote_search_no_network">برای جستجو در سرور به اتصال شبکه نیاز دارید.</string>
     <string name="ut_search_results">نتایج جستجو</string>
     <string name="ut_search_sending_query">ارسال پرس‌وجو به سرور</string>
     <string name="ut_sort_attach_first">ابتدا، پیام‌های پیوست‌دار</string>

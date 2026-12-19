@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Kimenő leveleknél is</string>
     <string name="ut_notify_self_summary">Értesítés megjelenítése az elküldött üzeneteknél</string>
     <string name="ut_notify_summary">Értesítés az állapotsávon új levél érkezésekor</string>
+    <string name="ut_remote_search_error">A távoli keresés sikertelen</string>
+    <string name="ut_remote_search_no_network">Hálózati kapcsolat szükséges a kiszolgálón kereséshez.</string>
     <string name="ut_search_results">Keresési eredmények</string>
     <string name="ut_search_sending_query">Lekérdezés küldése a kiszolgálónak</string>
     <string name="ut_sort_attach_first">Melléklettel rendelkező üzenetek először</string>

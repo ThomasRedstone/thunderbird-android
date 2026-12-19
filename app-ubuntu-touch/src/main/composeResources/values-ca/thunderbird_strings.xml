@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Inclou correu de sortida</string>
     <string name="ut_notify_self_summary">Mostra una notificació per als missatges que envio</string>
     <string name="ut_notify_summary">Notifica-ho a la barra d\'estat quan arribi correu</string>
+    <string name="ut_remote_search_error">No s\'ha pogut fer la cerca remota</string>
+    <string name="ut_remote_search_no_network">No es pot fer la cerca sense connectivitat a la xarxa.</string>
     <string name="ut_search_results">Cerca resultats</string>
     <string name="ut_search_sending_query">S\'està enviant la consulta al servidor</string>
     <string name="ut_sort_attach_first">Missatges amb adjunt primer</string>

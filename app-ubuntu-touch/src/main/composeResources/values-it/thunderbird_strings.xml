@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Includi posta in uscita</string>
     <string name="ut_notify_self_summary">Mostra notifica per i messaggi inviati</string>
     <string name="ut_notify_summary">Notifica nella barra di stato la ricezione di un nuovi messaggi</string>
+    <string name="ut_remote_search_error">Ricerca remota non riuscita</string>
+    <string name="ut_remote_search_no_network">Le ricerche sul server richiedono una connessione alla rete</string>
     <string name="ut_search_results">Risultati ricerca</string>
     <string name="ut_search_sending_query">Invio richiesta al server</string>
     <string name="ut_sort_attach_first">Prima messaggi con allegati</string>

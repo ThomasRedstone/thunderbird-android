@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Sertakan surat keluar</string>
     <string name="ut_notify_self_summary">Tampilkan notifikasi untuk pesan yang saya kirim</string>
     <string name="ut_notify_summary">Beri tahu di bilah status saat ada surat masuk</string>
+    <string name="ut_remote_search_error">Penelusuran jarak jauh gagal</string>
+    <string name="ut_remote_search_no_network">Sambungan jaringan diperlukan untuk pencarian server.</string>
     <string name="ut_search_results">Hasil pencarian</string>
     <string name="ut_search_sending_query">Mengirim kueri ke server</string>
     <string name="ut_sort_attach_first">Pesan dengan lampiran terlebih dahulu</string>

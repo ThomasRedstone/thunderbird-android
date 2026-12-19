@@ -49,6 +49,8 @@
     <string name="ut_notify_self_label">Адпраўленне пошты</string>
     <string name="ut_notify_self_summary">Паказваць апавяшчэнні пры атрыманні пошты</string>
     <string name="ut_notify_summary">Паказваць на панэлі стану апавяшчэнні пра новую пошту</string>
+    <string name="ut_remote_search_error">Не ўдалося выканаць адлеглы пошук</string>
+    <string name="ut_remote_search_no_network">Для пошуку на серверы патрабуецца злучэнне з сеткай.</string>
     <string name="ut_search_results">Вынікі пошуку</string>
     <string name="ut_search_sending_query">Адпраўленне запытаў на сервер</string>
     <string name="ut_sort_attach_first">Спачатку лісты з далучанымі файламі</string>

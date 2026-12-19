@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Включити вихідні листи</string>
     <string name="ut_notify_self_summary">Показувати сповіщення про надіслані мною повідомлення</string>
     <string name="ut_notify_summary">Сповіщати в рядку статусу коли приходять листи</string>
+    <string name="ut_remote_search_error">Збій віддаленого пошуку</string>
+    <string name="ut_remote_search_no_network">Для пошуку на сервері необхідне з\'єднання з мережею.</string>
     <string name="ut_search_results">Результати пошуку</string>
     <string name="ut_search_sending_query">Надсилання запиту до сервера</string>
     <string name="ut_sort_attach_first">Спершу повідомлення з вкладеннями</string>

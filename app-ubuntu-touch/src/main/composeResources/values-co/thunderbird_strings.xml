@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Include i messaghji d’esciuta</string>
     <string name="ut_notify_self_summary">Affissà una nutificazione per i messaghji ch’aghju mandati</string>
     <string name="ut_notify_summary">Nutificazione in a barra di statu à ricezzione d’un messaghju novu</string>
+    <string name="ut_remote_search_error">Fiascu di a ricerca alluntanata</string>
+    <string name="ut_remote_search_no_network">Una cunnessione à a reta hè richiesta per una ricerca nant’à u servitore.</string>
     <string name="ut_search_results">Risultati di a ricerca</string>
     <string name="ut_search_sending_query">Inviu di a richiesta à u servitore</string>
     <string name="ut_sort_attach_first">Messaghji cù pezze ghjunte in primu</string>

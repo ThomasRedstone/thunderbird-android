@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Hafa með útsendan póst</string>
     <string name="ut_notify_self_summary">Birta tilkynningu fyrir skilaboð sem ég sendi</string>
     <string name="ut_notify_summary">Gefa merki á stöðustiku þegar nýr póstur berst</string>
+    <string name="ut_remote_search_error">Fjartengd leit mistókst</string>
+    <string name="ut_remote_search_no_network">Nettenging er nauðsynleg til að geta leitað á póstþjóni.</string>
     <string name="ut_search_results">Leitarniðurstöður</string>
     <string name="ut_search_sending_query">Sendi fyrirspurn á póstþjón</string>
     <string name="ut_sort_attach_first">Skilaboð með viðhengi fyrst</string>

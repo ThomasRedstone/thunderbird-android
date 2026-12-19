@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Inkludi elirajn leterojn</string>
     <string name="ut_notify_self_summary">Montras sciigojn pri mesaĝoj, kiujn mi sendas</string>
     <string name="ut_notify_summary">Sciigas en stata breto kiam retletero alvenas</string>
+    <string name="ut_remote_search_error">Fora serĉo fiaskis</string>
+    <string name="ut_remote_search_no_network">Interreta konekto estas bezonata por serĉi en servilo.</string>
     <string name="ut_search_results">Serĉ-rezultoj</string>
     <string name="ut_search_sending_query">Sendado de peto al servilo</string>
     <string name="ut_sort_attach_first">Mesaĝoj kun kunsendaĵoj unue</string>

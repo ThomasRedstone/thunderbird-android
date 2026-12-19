@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">보낸 편지함 포함</string>
     <string name="ut_notify_self_summary">내가 보낸 메시지에 대해 알림 보기</string>
     <string name="ut_notify_summary">메일이 도착하면 상태 표시줄에 알림 표시</string>
+    <string name="ut_remote_search_error">원격 검색 실패</string>
+    <string name="ut_remote_search_no_network">네트워크 연결이 없어 서버 검색을 할 수 없습니다.</string>
     <string name="ut_search_results">검색 결과</string>
     <string name="ut_search_sending_query">서버로 쿼리 전송 중</string>
     <string name="ut_sort_attach_first">첨부 파일이 있는 메시지 먼저</string>

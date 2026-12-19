@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Uwzględnij pocztę wychodzącą</string>
     <string name="ut_notify_self_summary">Pokaż powiadomienie dla wiadomości wysłanych przeze mnie</string>
     <string name="ut_notify_summary">Powiadomiaj na pasku stanu, gdy jest nowa wiadomość</string>
+    <string name="ut_remote_search_error">Wyszukiwanie na serwerze nie powiodło się</string>
+    <string name="ut_remote_search_no_network">Połączenie sieciowe jest wymagane, aby korzystać z wyszukiwania na serwerze.</string>
     <string name="ut_search_results">Wyniki wyszukiwania</string>
     <string name="ut_search_sending_query">Wysyłam żądanie do serwera</string>
     <string name="ut_sort_attach_first">Wiadomości z załącznikami jako pierwsze</string>

@@ -52,6 +52,8 @@
     <string name="ut_notify_self_label">Zahrnúť odchádzajúcu poštu</string>
     <string name="ut_notify_self_summary">Zobraziť oznámenie pre odoslané správy</string>
     <string name="ut_notify_summary">Oznamovať v stavovej lište, keď príde nová pošta</string>
+    <string name="ut_remote_search_error">Vzdialené vyhľadávanie sa nepodarilo</string>
+    <string name="ut_remote_search_no_network">Pripojenie k sieti je nevyhnutné pre vzdialené vyhľadávanie.</string>
     <string name="ut_search_results">Výsledky vyhľadávania</string>
     <string name="ut_search_sending_query">Odoslanie dotazu na server</string>
     <string name="ut_sort_attach_first">Správy s prílohami ako prvé</string>

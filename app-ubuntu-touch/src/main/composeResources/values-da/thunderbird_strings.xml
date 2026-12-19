@@ -50,6 +50,8 @@
     <string name="ut_notify_self_label">Medtag udgående mails</string>
     <string name="ut_notify_self_summary">Vis besked for mails sendt af mig</string>
     <string name="ut_notify_summary">Vis besked i statusbar når mail ankommer</string>
+    <string name="ut_remote_search_error">Fjernsøgning fejlede</string>
+    <string name="ut_remote_search_no_network">En netværksforbindelse er nødvendig når der søges på server.</string>
     <string name="ut_search_results">Søgeresultater</string>
     <string name="ut_search_sending_query">Sender forspørgsel til server</string>
     <string name="ut_sort_attach_first">Mail med vedhæftede filer først</string>

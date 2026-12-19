@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">Cynnwys negeseuon i\'w hanfon</string>
     <string name="ut_notify_self_summary">Dangos hysbysiad am negeseuon rwy\'n eu hanfon</string>
     <string name="ut_notify_summary">Dangos yn y bar statws pan fo neges newydd</string>
+    <string name="ut_remote_search_error">Methodd y chwilio pell</string>
+    <string name="ut_remote_search_no_network">Rhaid bod cysylltiad rhyngrwyd er mwyn chwilio\'r gweinydd.</string>
     <string name="ut_search_results">Canlyniadau Chwilio</string>
     <string name="ut_search_sending_query">Yn anfon ymholiad at y gweinydd</string>
     <string name="ut_sort_attach_first">Negeseuon gydag atodiadau\'n gyntaf</string>

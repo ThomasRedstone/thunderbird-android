@@ -53,6 +53,8 @@
     <string name="ut_notify_self_label">自分が送信したメールも通知する</string>
     <string name="ut_notify_self_summary">このアカウントから送信したメールも通知します</string>
     <string name="ut_notify_summary">メールの受信時はステータスバーに通知します</string>
+    <string name="ut_remote_search_error">サーバー検索に失敗しました</string>
+    <string name="ut_remote_search_no_network">サーバーでの検索にはネットワーク接続が必要です。</string>
     <string name="ut_search_results">検索結果</string>
     <string name="ut_search_sending_query">サーバーに検索クエリを送信中</string>
     <string name="ut_sort_attach_first">添付ファイルのあるメールから表示します</string>

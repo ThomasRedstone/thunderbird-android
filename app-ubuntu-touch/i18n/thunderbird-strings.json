@@ -191,6 +191,14 @@
     "module": "legacy/ui/legacy",
     "name": "search_results"
   },
+  "ut_remote_search_error": {
+    "module": "legacy/ui/legacy",
+    "name": "remote_search_error"
+  },
+  "ut_remote_search_no_network": {
+    "module": "legacy/ui/legacy",
+    "name": "remote_search_unavailable_no_network"
+  },
   "ut_search_no_results": {
     "module": "legacy/ui/legacy",
     "name": "message_list_empty_search"

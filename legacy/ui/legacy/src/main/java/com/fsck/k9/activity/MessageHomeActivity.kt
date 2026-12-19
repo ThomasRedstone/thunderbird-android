@@ -78,9 +78,9 @@ import net.thunderbird.feature.navigation.drawer.dropdown.DropDownDrawer
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
 import net.thunderbird.feature.search.legacy.LocalMessageSearchType
 import net.thunderbird.feature.search.legacy.SearchAccount
+import net.thunderbird.feature.search.legacy.quickMessageSearch
 import net.thunderbird.feature.search.legacy.api.MessageSearchField
 import net.thunderbird.feature.search.legacy.api.SearchAttribute
-import net.thunderbird.feature.search.legacy.api.SearchCondition
 import net.thunderbird.feature.search.legacy.serialization.LocalMessageSearchSerializer
 import org.koin.android.ext.android.inject
 import org.koin.core.component.KoinComponent
@@ -520,52 +520,7 @@ open class MessageHomeActivity :
         } else if (action == Intent.ACTION_SEARCH && queryString != null) {
             // Query was received from Search Dialog
             val query = queryString.trim()
-
-            val search = LocalMessageSearch().apply {
-                isManualSearch = true
-                or(
-                    SearchCondition(
-                        MessageSearchField.SENDER,
-                        SearchAttribute.CONTAINS,
-                        query,
-                    ),
-                )
-                or(
-                    SearchCondition(
-                        MessageSearchField.TO,
-                        SearchAttribute.CONTAINS,
-                        query,
-                    ),
-                )
-                or(
-                    SearchCondition(
-                        MessageSearchField.CC,
-                        SearchAttribute.CONTAINS,
-                        query,
-                    ),
-                )
-                or(
-                    SearchCondition(
-                        MessageSearchField.BCC,
-                        SearchAttribute.CONTAINS,
-                        query,
-                    ),
-                )
-                or(
-                    SearchCondition(
-                        MessageSearchField.SUBJECT,
-                        SearchAttribute.CONTAINS,
-                        query,
-                    ),
-                )
-                or(
-                    SearchCondition(
-                        MessageSearchField.MESSAGE_CONTENTS,
-                        SearchAttribute.CONTAINS,
-                        query,
-                    ),
-                )
-            }
+            val search = quickMessageSearch(query)
 
             val appData = intent.getBundleExtra(SearchManager.APP_DATA)
             if (appData != null) {

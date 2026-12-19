@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.mail.Address
+import com.fsck.k9.mail.internet.MessageIdGenerator
 import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeMessageHelper
 import com.fsck.k9.mail.internet.MimeMultipart
@@ -15,6 +16,7 @@ import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.composer.response.AttachmentParts
 import net.thunderbird.feature.mail.message.composer.response.IdentitySignature
 import net.thunderbird.feature.mail.message.composer.response.MessageAttachment
+import net.thunderbird.feature.mail.message.composer.response.MessageHeaderBuilder
 import net.thunderbird.feature.mail.message.composer.response.fromAddress
 import net.thunderbird.feature.mail.message.composer.response.replyToAddresses
 
@@ -32,6 +34,8 @@ internal data class OutgoingMail(
     val bcc: String = "",
     val inReplyTo: String = "",
     val references: String = "",
+    /** Why the last send attempt failed (shared-engine outbox only). */
+    val error: String? = null,
 ) {
     override fun toString(): String = "OutgoingMail(id=$id, state=$state)"
 }
@@ -145,6 +149,61 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
             id,
         )
         get(account.id, id)
+    }
+
+    /**
+     * The shared-engine counterpart of [queue]: builds the message with Thunderbird's header builder (a real
+     * Message-ID, Reply-To, threading headers) and returns it unsent for the engine's Outbox. The draft stays until
+     * the caller has saved the result, then goes with [delete].
+     */
+    fun build(account: UtMailAccount, id: String, identity: Identity? = null): MimeMessage {
+        val draft = get(account.id, id)
+        check(draft.state == OutgoingState.DRAFT)
+        val to = parseRecipientField(draft.recipients)
+        val cc = parseRecipientField(draft.cc)
+        val bcc = parseRecipientField(draft.bcc)
+        require(to.isNotEmpty() || cc.isNotEmpty() || bcc.isNotEmpty()) { "At least one recipient is required" }
+        val files = attachmentData(account.id, id)
+        val sentBody = identity?.let { IdentitySignature.appendTo(draft.body, it) } ?: draft.body
+        val message = MimeMessage()
+        MessageHeaderBuilder(MessageIdGenerator.getInstance()).apply {
+            sentDate = Date()
+            from = identity?.fromAddress() ?: Address(account.address)
+            this.to = to.toTypedArray().takeIf { it.isNotEmpty() }
+            this.cc = cc.toTypedArray().takeIf { it.isNotEmpty() }
+            this.bcc = bcc.toTypedArray().takeIf { it.isNotEmpty() }
+            subject = draft.subject
+            replyTo = identity?.replyToAddresses()?.takeIf { it.isNotEmpty() }
+            inReplyTo = draft.inReplyTo.takeIf { it.isNotEmpty() }
+            references = draft.references.takeIf { it.isNotEmpty() }
+        }.build(message)
+        message.setHeader("MIME-Version", "1.0")
+        if (files.isEmpty()) {
+            message.setHeader("Content-Type", "text/plain; charset=utf-8")
+            message.body = TextBody(sentBody)
+            message.setEncoding("quoted-printable")
+        } else {
+            MimeMessageHelper.setBody(message, multipartWith(sentBody, files))
+        }
+        return message
+    }
+
+    /** A row of the old outbox the shared engine's Outbox has yet to take over. */
+    class HandOver(val id: String, val state: OutgoingState, val hasUncertainAttempt: Boolean, val mime: ByteArray) {
+        val risky get() = hasUncertainAttempt || state == OutgoingState.UNCERTAIN || state == OutgoingState.SENDING
+    }
+
+    /** Queued, failed, uncertain and interrupted rows with their frozen MIME. Drafts and sent rows stay here. */
+    fun handOverCandidates(account: AccountId): List<HandOver> = database.query(
+        "SELECT id,state,uncertain_attempt,mime FROM outgoing WHERE account=? AND mime IS NOT NULL " +
+            "AND state IN ('QUEUED','FAILED','UNCERTAIN','SENDING') ORDER BY rowid",
+        account.toString(),
+    ) { HandOver(getText(0), OutgoingState.valueOf(getText(1)), getLong(2) != 0L, getBlob(3)) }
+
+    /** Removes a row the engine's Outbox has taken over, whatever its state was. */
+    fun handedOver(account: AccountId, id: String) = database.transaction {
+        database.execute("DELETE FROM outgoing_attachments WHERE outgoing=?", id)
+        database.execute("DELETE FROM outgoing WHERE account=? AND id=?", account.toString(), id)
     }
 
     /** Atomically freeze one attempt. A second caller cannot claim a SENDING/SENT/UNCERTAIN row. */

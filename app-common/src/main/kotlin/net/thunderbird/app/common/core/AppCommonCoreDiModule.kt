@@ -6,6 +6,8 @@ import net.thunderbird.app.common.core.file.appCommonFileDiModule
 import net.thunderbird.app.common.core.ui.appCommonCoreUiDiModule
 import net.thunderbird.core.common.provider.AppVersionProvider
 import net.thunderbird.core.logging.internal.coreLoggingAndroidDiModule
+import net.thunderbird.core.oauth.OAuthRefreshEngineFactory
+import net.thunderbird.core.oauth.internal.DefaultOAuthRefreshEngineFactory
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -17,6 +19,8 @@ internal val appCommonCoreDiModule: Module = module {
         appCommonCoreUiDiModule,
         coreLoggingAndroidDiModule,
     )
+
+    single<OAuthRefreshEngineFactory> { DefaultOAuthRefreshEngineFactory() }
 
     single<AppVersionProvider> { DefaultAppVersionProvider(context = androidContext(), logger = get()) }
 }

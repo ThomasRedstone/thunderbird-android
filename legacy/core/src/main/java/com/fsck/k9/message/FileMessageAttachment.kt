@@ -7,7 +7,10 @@ import java.io.FileNotFoundException
 import java.io.InputStream
 import net.thunderbird.feature.mail.message.composer.response.MessageAttachment
 
-/** Android's adapter: an [Attachment] whose bytes were already copied to a cache file. A missing file reads as empty. */
+/**
+ * Android's adapter: an [Attachment] whose bytes were already copied to a cache file.
+ * A missing file reads as empty.
+ */
 internal class FileMessageAttachment(private val attachment: Attachment) : MessageAttachment {
     private val file = File(attachment.fileName.orEmpty())
 

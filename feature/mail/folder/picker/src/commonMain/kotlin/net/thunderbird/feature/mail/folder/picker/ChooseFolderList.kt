@@ -52,6 +52,13 @@ public object ChooseFolderList {
         return folders.indexOfFirst { it.id == folderId }.takeIf { it != -1 }
     }
 
+    /**
+     * The folders of [folders] named by [recentIds], in that order (newest first). A recent folder no longer in
+     * [folders] (renamed, or the folder being left) is skipped.
+     */
+    public fun <Id : Any> recent(folders: List<FolderChoice<Id>>, recentIds: List<Id>): List<FolderChoice<Id>> =
+        recentIds.mapNotNull { id -> folders.firstOrNull { it.id == id } }
+
     /** Folders that can accept a message now: the only ones a move should offer as a destination. */
     public fun <Id : Any> selectable(folders: List<FolderChoice<Id>>): List<FolderChoice<Id>> =
         folders.filter { it.isReady }

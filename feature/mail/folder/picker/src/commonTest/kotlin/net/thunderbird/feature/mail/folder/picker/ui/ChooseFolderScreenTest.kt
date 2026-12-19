@@ -55,6 +55,25 @@ class ChooseFolderScreenTest : ComposeUiTestHarness() {
     }
 
     @Test
+    fun `recent folders come first under their heading and are not repeated`() = runComposeTest {
+        setContent {
+            ThunderbirdBoltTheme { ChooseFolderRows(folders, {}, recentIds = persistentListOf("Archive")) }
+        }
+        onNodeWithText("Recent folders").assertExists()
+        // One match only: a repeat in the main list would make this lookup ambiguous and fail.
+        onNodeWithText("Archive").assertExists()
+    }
+
+    @Test
+    fun `typing in the filter box hides the recent heading`() = runComposeTest {
+        setContent {
+            ThunderbirdBoltTheme { ChooseFolderRows(folders, {}, recentIds = persistentListOf("Archive")) }
+        }
+        onNodeWithText("Find folder").performTextInput("Work")
+        onNodeWithText("Recent folders").assertDoesNotExist()
+    }
+
+    @Test
     fun `a hidden folder shows only after Show hidden folders is ticked`() = runComposeTest {
         val withHidden = persistentListOf(FolderChoice("Work", "Work"), FolderChoice("Old", "Old", isHidden = true))
         setContent { ThunderbirdBoltTheme { ChooseFolderScreen("Move to", withHidden, {}, {}) } }

@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
@@ -29,6 +30,7 @@ import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_cancel
 import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_empty
 import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_filter
 import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_not_ready
+import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_recent
 import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_selected
 import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_show_hidden
 import org.jetbrains.compose.resources.stringResource
@@ -43,6 +45,7 @@ public data class ChooseFolderLabels(
     val notReady: String = "sync first",
     val selected: String = "Selected: ",
     val showHidden: String = "Show hidden folders",
+    val recent: String = "Recent folders",
 )
 
 /** The picker's words in the user's language: Thunderbird's translations where it has the same string. */
@@ -54,6 +57,7 @@ public fun chooseFolderLabels(): ChooseFolderLabels = ChooseFolderLabels(
     notReady = stringResource(Res.string.choose_folder_not_ready),
     selected = stringResource(Res.string.choose_folder_selected),
     showHidden = stringResource(Res.string.choose_folder_show_hidden),
+    recent = stringResource(Res.string.choose_folder_recent),
 )
 
 /**
@@ -92,7 +96,8 @@ public fun <Id : Any> ChooseFolderScreen(
 /**
  * The same filter box and rows without a title, scrolling or cancel, for a screen that already scrolls. [selectedId]
  * marks the row chosen so far; [enabled] false disables every row; [chooseUnready] lets a folder that is not
- * ready be picked (it stays labelled).
+ * ready be picked (it stays labelled). [recentIds] are the folders chosen last, newest first: they are listed first
+ * under their own heading while the filter box is empty, and left out of the rest of the list.
  */
 @Composable
 public fun <Id : Any> ChooseFolderRows(
@@ -103,15 +108,21 @@ public fun <Id : Any> ChooseFolderRows(
     enabled: Boolean = true,
     chooseUnready: Boolean = false,
     labels: ChooseFolderLabels = chooseFolderLabels(),
+    recentIds: ImmutableList<Id> = persistentListOf(),
 ) {
     var query by remember { mutableStateOf("") }
     var showHidden by remember { mutableStateOf(false) }
-    val shown = ChooseFolderList.filter(ChooseFolderList.withHidden(folders, showHidden, selectedId), query)
-        .toImmutableList()
+    val listed = ChooseFolderList.withHidden(folders, showHidden, selectedId)
+    val recent = if (query.isEmpty()) ChooseFolderList.recent(listed, recentIds) else emptyList()
+    val shown = ChooseFolderList.filter(listed.filter { it !in recent }, query).toImmutableList()
     Column(modifier.testTag(CHOOSE_FOLDER_TEST_TAG), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         TextFieldOutlined(query, { query = it }, Modifier.fillMaxWidth(), label = labels.filter)
         if (ChooseFolderList.hasHidden(folders)) CheckboxInput(labels.showHidden, showHidden, { showHidden = it })
-        if (shown.isEmpty()) TextBodyLarge(labels.empty)
+        if (shown.isEmpty() && recent.isEmpty()) TextBodyLarge(labels.empty)
+        if (recent.isNotEmpty()) {
+            TextBodyLarge(labels.recent)
+            recent.forEach { folder -> FolderRow(folder, selectedId, labels, enabled, chooseUnready, onChoose) }
+        }
         shown.forEach { folder -> FolderRow(folder, selectedId, labels, enabled, chooseUnready, onChoose) }
     }
 }

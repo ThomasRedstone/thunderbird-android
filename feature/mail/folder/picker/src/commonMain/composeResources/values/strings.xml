@@ -9,4 +9,5 @@
     <string name="choose_folder_empty">No folder can take this message.</string>
     <string name="choose_folder_not_ready">sync first</string>
     <string name="choose_folder_selected">Selected: </string>
+    <string name="choose_folder_recent">Recent folders</string>
 </resources>

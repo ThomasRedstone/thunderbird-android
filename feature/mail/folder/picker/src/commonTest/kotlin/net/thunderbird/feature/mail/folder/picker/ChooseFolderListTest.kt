@@ -31,6 +31,11 @@ class ChooseFolderListTest {
     }
 
     @Test
+    fun `recent lists the named folders in order and skips ones that are gone`() {
+        assertThat(ChooseFolderList.recent(all, listOf(4L, 99L, 3L))).containsExactly(projects, archive)
+    }
+
+    @Test
     fun `blank query keeps the list`() {
         assertThat(ChooseFolderList.filter(all, "")).isEqualTo(all)
         assertThat(ChooseFolderList.filter(all, null)).isEqualTo(all)

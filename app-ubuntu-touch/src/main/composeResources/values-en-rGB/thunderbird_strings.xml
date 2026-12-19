@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">Notify in status bar when mail arrives</string>
     <string name="ut_remote_search_error">Remote search failed</string>
     <string name="ut_remote_search_no_network">A network connection is required for server search.</string>
+    <string name="ut_search_everywhere">Search everywhere</string>
     <string name="ut_search_results">Search results</string>
+    <string name="ut_search_scope_account">Account</string>
+    <string name="ut_search_scope_folder">Folder</string>
     <string name="ut_search_sending_query">Sending query to server</string>
     <string name="ut_sort_attach_first">Messages with attachments first</string>
     <string name="ut_sort_by">Sort by…</string>
@@ -83,4 +86,5 @@
     <string name="ut_title_copy_to">Copy to…</string>
     <string name="ut_title_folders">Folders</string>
     <string name="ut_title_move_to">Move to…</string>
+    <string name="ut_unified_inbox">Unified Inbox</string>
 </resources>

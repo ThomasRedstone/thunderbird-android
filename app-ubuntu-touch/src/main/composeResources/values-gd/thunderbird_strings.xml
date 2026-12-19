@@ -54,7 +54,10 @@
     <string name="ut_notify_summary">Thoir brath dhomh air bàr na staide nuair a ruigeas post</string>
     <string name="ut_remote_search_error">Dh’fhàillig an lorg cèin</string>
     <string name="ut_remote_search_no_network">Feumaidh tu ceangal ris an lìonra mus urrainn dhut lorg a dhèanamh air an fhrithealaiche.</string>
+    <string name="ut_search_everywhere">Lorg anns gach àite</string>
     <string name="ut_search_results">Toraidhean an luirg</string>
+    <string name="ut_search_scope_account">Cunntas</string>
+    <string name="ut_search_scope_folder">Pasgan</string>
     <string name="ut_search_sending_query">A’ cur na ceiste dhan fhrithealaiche</string>
     <string name="ut_sort_attach_first">Teachdaireachdan le ceanglachain an toiseach</string>
     <string name="ut_sort_by">Seòrsaich a-rèir…</string>
@@ -82,4 +85,5 @@
     <string name="ut_title_copy_to">Lethbhreac gu…</string>
     <string name="ut_title_folders">Pasganan</string>
     <string name="ut_title_move_to">Gluais dha…</string>
+    <string name="ut_unified_inbox">An t-oll-bhogsa</string>
 </resources>

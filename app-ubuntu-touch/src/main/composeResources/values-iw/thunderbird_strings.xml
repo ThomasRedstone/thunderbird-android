@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">נא הודע לי בשורת מצב כאשר מגיע דואר</string>
     <string name="ut_remote_search_error">חיפוש מרוחק נכשל</string>
     <string name="ut_remote_search_no_network">נחוץ חיבור לרשת עבור חיפוש בשרת.</string>
+    <string name="ut_search_everywhere">חפש בכל מקום</string>
     <string name="ut_search_results">תוצאות חיפוש</string>
+    <string name="ut_search_scope_account">חשבון</string>
+    <string name="ut_search_scope_folder">תיקייה</string>
     <string name="ut_search_sending_query">שולח שאילתה לשרת</string>
     <string name="ut_sort_attach_first">הודעות עם קבצים מצורפים ראשונות</string>
     <string name="ut_sort_by">סדר לפי…</string>
@@ -83,4 +86,5 @@
     <string name="ut_title_copy_to">העתק אל…</string>
     <string name="ut_title_folders">תיקיות</string>
     <string name="ut_title_move_to">העבר אל…</string>
+    <string name="ut_unified_inbox">תיבת דואר נכנס אחידה</string>
 </resources>

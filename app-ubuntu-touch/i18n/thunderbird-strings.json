@@ -338,5 +338,21 @@
   "ut_notify_self_summary": {
     "module": "legacy/ui/legacy",
     "name": "account_settings_notify_self_summary"
+  },
+  "ut_search_everywhere": {
+    "module": "legacy/ui/legacy",
+    "name": "search_everywhere_action"
+  },
+  "ut_search_scope_folder": {
+    "module": "feature/widget/unread",
+    "name": "unread_widget_folder_title"
+  },
+  "ut_search_scope_account": {
+    "module": "feature/widget/unread",
+    "name": "unread_widget_account_title"
+  },
+  "ut_unified_inbox": {
+    "module": "legacy/ui/legacy",
+    "name": "integrated_inbox_title"
   }
 }

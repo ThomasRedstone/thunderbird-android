@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">Benachrichtigung in der Statuszeile anzeigen, wenn eine neue Nachricht empfangen wird</string>
     <string name="ut_remote_search_error">Suche fehlgeschlagen</string>
     <string name="ut_remote_search_no_network">Für die Suche auf dem Server ist eine Netzwerkverbindung nötig.</string>
+    <string name="ut_search_everywhere">Überall suchen</string>
     <string name="ut_search_results">Suchergebnisse</string>
+    <string name="ut_search_scope_account">Konto</string>
+    <string name="ut_search_scope_folder">Ordner</string>
     <string name="ut_search_sending_query">Anfrage an den Server senden</string>
     <string name="ut_sort_attach_first">Nachrichten mit Anhängen zuerst</string>
     <string name="ut_sort_by">Sortieren nach…</string>
@@ -84,4 +87,5 @@
     <string name="ut_title_copy_to">Kopieren nach…</string>
     <string name="ut_title_folders">Ordner</string>
     <string name="ut_title_move_to">Verschieben nach…</string>
+    <string name="ut_unified_inbox">Gemeinsamer Posteingang</string>
 </resources>

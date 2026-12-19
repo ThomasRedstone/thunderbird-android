@@ -77,6 +77,11 @@ internal data class LiveMailState(
     val query: String = "",
     val searchScope: CachedSearchScope = CachedSearchScope.FOLDER,
     val searchHits: List<CachedMailHit> = emptyList(),
+    /**
+     * Only the Unified Inbox's own messages are searched. Typing in the Unified Inbox searches every account, as
+     * Thunderbird's "Search everywhere" does, until this is chosen.
+     */
+    val unifiedInboxOnly: Boolean = false,
     val returnFolder: MailFolder? = null,
     val returnAccount: AccountId? = null,
     val composeRequest: ComposeRequest? = null,
@@ -105,6 +110,11 @@ internal data class LiveMailState(
     val serverSearchFailed: Boolean = false,
 ) {
     val searchAllFolders: Boolean get() = searchScope != CachedSearchScope.FOLDER
+
+    /** The Unified Inbox's search runs over every account's folders rather than over the Inboxes it lists. */
+    val searchesEverywhere: Boolean
+        get() = (searchScope == CachedSearchScope.ALL_ACCOUNTS) ||
+            (searchScope == CachedSearchScope.UNIFIED_INBOX && query.isNotBlank() && !unifiedInboxOnly)
     override fun toString(): String = "LiveMailState(redacted)"
 }
 
@@ -331,10 +341,18 @@ internal class LiveMailViewModel(
     }
 
     private fun changeSearchScope(current: LiveMailState, event: LiveMailEvent.SearchScope) {
-        if (current.folder != null && current.content == null &&
-            current.searchScope != CachedSearchScope.UNIFIED_INBOX
-        ) {
+        val unified = current.searchScope == CachedSearchScope.UNIFIED_INBOX
+        if (current.folder == null || current.content != null) return
+        if (!unified) {
             load(current.copy(searchScope = event.scope, messages = emptyList(), searchHits = emptyList()))
+        } else if (event.scope == CachedSearchScope.ALL_ACCOUNTS || event.scope == CachedSearchScope.UNIFIED_INBOX) {
+            // The Unified Inbox keeps its own list; only what a typed search covers changes.
+            load(
+                current.copy(
+                    unifiedInboxOnly = event.scope == CachedSearchScope.UNIFIED_INBOX,
+                    searchHits = emptyList(),
+                ),
+            )
         }
     }
 
@@ -698,27 +716,21 @@ internal class LiveMailViewModel(
                     repository.search(account, it.id, initial.query) { operation?.ensureActive() }
                 }.orEmpty()
             },
-            searchHits = when (initial.searchScope) {
-                CachedSearchScope.FOLDER -> emptyList()
-
-                CachedSearchScope.ACCOUNT -> repository.searchAccount(account, initial.query) {
-                    operation?.ensureActive()
-                }
-
-                CachedSearchScope.ALL_ACCOUNTS -> repository.searchAccounts(
-                    manager.findAll().map { it.id },
-                    initial.query,
-                ) { operation?.ensureActive() }
-
-                CachedSearchScope.UNIFIED_INBOX -> repository.unifiedMessages(
-                    unifiedInboxSearch(),
-                    manager.findAll().map { it.id },
-                    initial.query,
-                ) { operation?.ensureActive() }
-            },
+            searchHits = searchHits(initial, account, operation),
             content = if (uid != null && folder != null) repository.content(account, folder.id, uid) else null,
             busy = false,
         ).sortedForDisplay().retainListedSelection()
+    }
+
+    private fun searchHits(initial: LiveMailState, account: AccountId, operation: MailOperation?): List<CachedMailHit> {
+        val allAccounts = { manager.findAll().map { it.id } }
+        val active = { operation?.ensureActive() ?: Unit }
+        return when {
+            initial.searchScope == CachedSearchScope.FOLDER -> emptyList()
+            initial.searchScope == CachedSearchScope.ACCOUNT -> repository.searchAccount(account, initial.query, active)
+            initial.searchesEverywhere -> repository.searchAccounts(allAccounts(), initial.query, active)
+            else -> repository.unifiedMessages(unifiedInboxSearch(), allAccounts(), initial.query, active)
+        }
     }
 
     suspend fun flushForClose(): Boolean {

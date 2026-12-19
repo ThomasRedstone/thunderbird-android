@@ -51,7 +51,10 @@
     <string name="ut_notify_summary">Thông báo trên thanh trạng thái khi có thư đến</string>
     <string name="ut_remote_search_error">Tìm kiếm từ xa thất bại</string>
     <string name="ut_remote_search_no_network">Cần kết nối mạng để tìm kiếm trên máy chủ.</string>
+    <string name="ut_search_everywhere">Tìm kiếm tất cả</string>
     <string name="ut_search_results">Kiết quả tìm kiếm</string>
+    <string name="ut_search_scope_account">Tài khoản</string>
+    <string name="ut_search_scope_folder">Thư mục</string>
     <string name="ut_search_sending_query">Đang gửi yêu cầu đến máy chủ</string>
     <string name="ut_sort_attach_first">Tin nhắn có tệp đính kèm trước tiên</string>
     <string name="ut_sort_by">Sắp xếp theo…</string>
@@ -79,4 +82,5 @@
     <string name="ut_title_copy_to">Sao chép đến…</string>
     <string name="ut_title_folders">Thư mục</string>
     <string name="ut_title_move_to">Chuyển đến…</string>
+    <string name="ut_unified_inbox">Hộp thư đồng nhất</string>
 </resources>

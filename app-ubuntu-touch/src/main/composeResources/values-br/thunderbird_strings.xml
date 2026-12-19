@@ -54,7 +54,10 @@
     <string name="ut_notify_summary">Rebuziñ en ho parrenn-statud pa erru ur postel</string>
     <string name="ut_remote_search_error">C’hwitadenn war ar c’hlask</string>
     <string name="ut_remote_search_no_network">Ret eo deoc’h bezañ kennasket evit klask war an dafariad</string>
+    <string name="ut_search_everywhere">Klask e pep lec\'h</string>
     <string name="ut_search_results">Disoc’hoù ar c’hlask</string>
+    <string name="ut_search_scope_account">Kont</string>
+    <string name="ut_search_scope_folder">Teuliad</string>
     <string name="ut_search_sending_query">Kas an azgoulenn d’an dafariad</string>
     <string name="ut_sort_attach_first">Kemennadennoù gant stagadennoù da gentañ</string>
     <string name="ut_sort_by">Urzhiañ dre…</string>
@@ -83,4 +86,5 @@
     <string name="ut_title_copy_to">Eilañ etrezek…</string>
     <string name="ut_title_folders">Teuliadoù</string>
     <string name="ut_title_move_to">Dilec\'hiañ etrezek…</string>
+    <string name="ut_unified_inbox">Boest degemer unanet</string>
 </resources>

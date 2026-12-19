@@ -44,7 +44,11 @@ import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_action_back
 import net.thunderbird.app.ubuntutouch.resources.ut_action_search
 import net.thunderbird.app.ubuntutouch.resources.ut_message_list_empty
+import net.thunderbird.app.ubuntutouch.resources.ut_search_everywhere
 import net.thunderbird.app.ubuntutouch.resources.ut_search_no_results
+import net.thunderbird.app.ubuntutouch.resources.ut_search_scope_account
+import net.thunderbird.app.ubuntutouch.resources.ut_search_scope_folder
+import net.thunderbird.app.ubuntutouch.resources.ut_unified_inbox
 import net.thunderbird.app.ubuntutouch.saveRequest
 import net.thunderbird.app.ubuntutouch.selectionLabel
 import net.thunderbird.app.ubuntutouch.senderDisplayName
@@ -345,7 +349,7 @@ private fun MailMessageList(
                 CachedSearchScope.FOLDER -> checkNotNull(state.folder).name
                 CachedSearchScope.ACCOUNT -> "All cached folders"
                 CachedSearchScope.ALL_ACCOUNTS -> "All cached accounts"
-                CachedSearchScope.UNIFIED_INBOX -> "Unified Inbox"
+                CachedSearchScope.UNIFIED_INBOX -> stringResource(Res.string.ut_unified_inbox)
             },
         )
         SearchAndSortControls(state, onEvent)
@@ -374,7 +378,7 @@ private fun MailMessageList(
         val count = if (state.searchAllFolders) state.searchHits.size else state.messages.size
         if (state.query.isNotBlank()) {
             TextBodyLarge(
-                "$count cached matches · ${state.searchScope.label()}",
+                "$count cached matches · ${state.searchScopeLabel()}",
             )
         }
         TextBodyLarge("Offline search · Uncached text, HTML and attachments are not searched")
@@ -420,28 +424,33 @@ internal fun SearchResultButton(state: LiveMailState, hit: CachedMailHit, onEven
 @Composable
 private fun SearchAndSortControls(state: LiveMailState, onEvent: (LiveMailEvent) -> Unit) {
     val busy = state.busy
-    // The unified inbox is one fixed list; its search stays inside it.
-    if (state.searchScope != CachedSearchScope.UNIFIED_INBOX) {
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
-            ButtonText("This folder", {
+    // Typing in the Unified Inbox searches every account, as "Search everywhere" does; its own list is one tap away.
+    Row(Modifier.horizontalScroll(rememberScrollState())) {
+        if (state.searchScope == CachedSearchScope.UNIFIED_INBOX) {
+            ButtonText(stringResource(Res.string.ut_unified_inbox), {
+                onEvent(LiveMailEvent.SearchScope(CachedSearchScope.UNIFIED_INBOX))
+            }, Modifier.testTag("search-scope-unified"), enabled = !busy)
+        } else {
+            ButtonText(stringResource(Res.string.ut_search_scope_folder), {
                 onEvent(LiveMailEvent.SearchScope(CachedSearchScope.FOLDER))
-            }, enabled = !busy)
-            ButtonText("This account", {
+            }, Modifier.testTag("search-scope-folder"), enabled = !busy)
+            ButtonText(stringResource(Res.string.ut_search_scope_account), {
                 onEvent(LiveMailEvent.SearchScope(CachedSearchScope.ACCOUNT))
-            }, enabled = !busy)
-            ButtonText("All accounts", {
-                onEvent(LiveMailEvent.SearchScope(CachedSearchScope.ALL_ACCOUNTS))
-            }, enabled = !busy)
+            }, Modifier.testTag("search-scope-account"), enabled = !busy)
         }
+        ButtonText(stringResource(Res.string.ut_search_everywhere), {
+            onEvent(LiveMailEvent.SearchScope(CachedSearchScope.ALL_ACCOUNTS))
+        }, Modifier.testTag("search-scope-everywhere"), enabled = !busy)
     }
     MailSortControl(state.sort, enabled = !busy) { onEvent(LiveMailEvent.Sort(it)) }
 }
 
-private fun CachedSearchScope.label(): String = when (this) {
-    CachedSearchScope.FOLDER -> "This folder only"
-    CachedSearchScope.ACCOUNT -> "This account"
-    CachedSearchScope.ALL_ACCOUNTS -> "All accounts"
-    CachedSearchScope.UNIFIED_INBOX -> "Unified Inbox"
+@Composable
+private fun LiveMailState.searchScopeLabel(): String = when {
+    searchesEverywhere -> stringResource(Res.string.ut_search_everywhere)
+    searchScope == CachedSearchScope.FOLDER -> stringResource(Res.string.ut_search_scope_folder)
+    searchScope == CachedSearchScope.ACCOUNT -> stringResource(Res.string.ut_search_scope_account)
+    else -> stringResource(Res.string.ut_unified_inbox)
 }
 
 private fun accountLabel(state: LiveMailState, hit: CachedMailHit): String =

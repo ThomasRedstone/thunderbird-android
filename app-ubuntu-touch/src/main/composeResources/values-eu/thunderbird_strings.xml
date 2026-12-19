@@ -54,7 +54,10 @@
     <string name="ut_notify_summary">Jakinarazi egoera barran posta iristean</string>
     <string name="ut_remote_search_error">Urruneko bilaketak huts egin du</string>
     <string name="ut_remote_search_no_network">Zerbitzarian bilatzeko sareko konexioa behar da.</string>
+    <string name="ut_search_everywhere">Bilatu leku guztietan</string>
     <string name="ut_search_results">Bilaketaren emaitzak</string>
+    <string name="ut_search_scope_account">Kontua</string>
+    <string name="ut_search_scope_folder">Karpeta</string>
     <string name="ut_search_sending_query">Kontsulta zerbitzarira bidaltzen</string>
     <string name="ut_sort_attach_first">Eranskindun mezuak lehenengo</string>
     <string name="ut_sort_by">Ordenatu honen arabera…</string>
@@ -82,4 +85,5 @@
     <string name="ut_title_copy_to">Kopiatu hona…</string>
     <string name="ut_title_folders">Karpetak</string>
     <string name="ut_title_move_to">Mugitu hona…</string>
+    <string name="ut_unified_inbox">Sarrerako ontzi bateratua</string>
 </resources>

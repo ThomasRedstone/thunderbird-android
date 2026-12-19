@@ -24,7 +24,9 @@
     <string name="ut_action_remove_star">तारा हटाएं</string>
     <string name="ut_action_search">खोजें</string>
     <string name="ut_action_spam">स्पैम</string>
+    <string name="ut_search_everywhere">हर जगह खोजें</string>
     <string name="ut_search_results">खोज के रिज़ल्ट</string>
+    <string name="ut_search_scope_account">खाता</string>
     <string name="ut_title_accounts">अकाउंट</string>
     <string name="ut_title_copy_to">कॉपी ले जाएं…</string>
     <string name="ut_title_move_to">ले जाएं…</string>

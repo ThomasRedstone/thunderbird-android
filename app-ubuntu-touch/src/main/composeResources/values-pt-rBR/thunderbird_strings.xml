@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">Notifica, na barra de status, quando chegarem novas mensagens</string>
     <string name="ut_remote_search_error">Não foi possível efetuar a pesquisa remota</string>
     <string name="ut_remote_search_no_network">É necessária uma conexão de rede para pesquisar no servidor.</string>
+    <string name="ut_search_everywhere">Pesquisar em todos os lugares</string>
     <string name="ut_search_results">Resultados da pesquisa</string>
+    <string name="ut_search_scope_account">Conta</string>
+    <string name="ut_search_scope_folder">Pasta</string>
     <string name="ut_search_sending_query">Enviando a consulta ao servidor</string>
     <string name="ut_sort_attach_first">Mensagens com anexos primeiro</string>
     <string name="ut_sort_by">Ordenar por…</string>
@@ -84,4 +87,5 @@
     <string name="ut_title_copy_to">Copiar para…</string>
     <string name="ut_title_folders">Pastas</string>
     <string name="ut_title_move_to">Mover para…</string>
+    <string name="ut_unified_inbox">Caixa de Entrada Unificada</string>
 </resources>

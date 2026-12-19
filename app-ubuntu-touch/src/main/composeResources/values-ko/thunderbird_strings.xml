@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">메일이 도착하면 상태 표시줄에 알림 표시</string>
     <string name="ut_remote_search_error">원격 검색 실패</string>
     <string name="ut_remote_search_no_network">네트워크 연결이 없어 서버 검색을 할 수 없습니다.</string>
+    <string name="ut_search_everywhere">모든 곳에서 검색</string>
     <string name="ut_search_results">검색 결과</string>
+    <string name="ut_search_scope_account">계정</string>
+    <string name="ut_search_scope_folder">폴더</string>
     <string name="ut_search_sending_query">서버로 쿼리 전송 중</string>
     <string name="ut_sort_attach_first">첨부 파일이 있는 메시지 먼저</string>
     <string name="ut_sort_by">정렬 기준…</string>
@@ -84,4 +87,5 @@
     <string name="ut_title_copy_to">다음으로 복사</string>
     <string name="ut_title_folders">폴더</string>
     <string name="ut_title_move_to">다음으로 이동</string>
+    <string name="ut_unified_inbox">통합 편지함</string>
 </resources>

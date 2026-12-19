@@ -51,7 +51,10 @@
     <string name="ut_notify_summary">Паказваць на панэлі стану апавяшчэнні пра новую пошту</string>
     <string name="ut_remote_search_error">Не ўдалося выканаць адлеглы пошук</string>
     <string name="ut_remote_search_no_network">Для пошуку на серверы патрабуецца злучэнне з сеткай.</string>
+    <string name="ut_search_everywhere">Шукаць паўсюль</string>
     <string name="ut_search_results">Вынікі пошуку</string>
+    <string name="ut_search_scope_account">Акаўнт</string>
+    <string name="ut_search_scope_folder">Каталог</string>
     <string name="ut_search_sending_query">Адпраўленне запытаў на сервер</string>
     <string name="ut_sort_attach_first">Спачатку лісты з далучанымі файламі</string>
     <string name="ut_sort_by">Сартаванне…</string>
@@ -79,4 +82,5 @@
     <string name="ut_title_copy_to">Скапіяваць у…</string>
     <string name="ut_title_folders">Каталогі</string>
     <string name="ut_title_move_to">Перамясціць у…</string>
+    <string name="ut_unified_inbox">Усе атрыманыя</string>
 </resources>

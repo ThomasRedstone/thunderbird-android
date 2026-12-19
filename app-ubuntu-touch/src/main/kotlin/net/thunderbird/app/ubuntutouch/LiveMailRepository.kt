@@ -1,12 +1,14 @@
 package net.thunderbird.app.ubuntutouch
 
 import app.k9mail.legacy.mailstore.FolderDetailsAccessor
+import app.k9mail.legacy.mailstore.MessageDetailsAccessor
 import java.nio.file.Path
 import kotlinx.coroutines.CancellationException
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.folder.FolderRole
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
+import net.thunderbird.feature.search.legacy.LocalMessageSearch
 import net.thunderbird.feature.search.legacy.api.MessageSearchField
 import net.thunderbird.feature.search.legacy.api.SearchAttribute
 import net.thunderbird.feature.search.legacy.quickMessageSearch
@@ -121,6 +123,18 @@ internal interface LiveMailRepository {
     /** The messages of [folder] matching [query]; blank lists them all. Stores run Thunderbird's own quick search. */
     fun search(account: AccountId, folder: String, query: String, checkActive: () -> Unit): List<MailSummary> =
         searchCachedMail(this, account, folder, query, checkActive)
+
+    /**
+     * Thunderbird's search over every folder of the accounts [search] names (all of [accounts] when it names none),
+     * each hit keeping its own account and folder. [query] is the text [search] was built from. Stores run [search]
+     * as their own SQL; the default lists each folder's matches.
+     */
+    fun searchStored(
+        search: LocalMessageSearch,
+        accounts: List<AccountId>,
+        query: String,
+        checkActive: () -> Unit,
+    ): List<CachedMailHit> = searchFolderByFolder(this, search, accounts, query, checkActive)
 
     /** Whether [account] can ask its server to search, as Thunderbird's "Search on server" does. */
     fun canSearchOnServer(account: AccountId): Boolean = false
@@ -356,6 +370,51 @@ internal class PersistentLiveMailRepository(
         return found
     }
 
+    /**
+     * [search] (Thunderbird's [quickMessageSearch], with its account and folder conditions) run once per account over
+     * all of its folders instead of folder by folder. A blank [query] lists everything; text the store cannot run
+     * falls back to the literal folder-by-folder search.
+     */
+    @Suppress("TooGenericExceptionCaught", "SwallowedException") // Unrunnable search text is not a failure.
+    override fun searchStored(
+        search: LocalMessageSearch,
+        accounts: List<AccountId>,
+        query: String,
+        checkActive: () -> Unit,
+    ): List<CachedMailHit> {
+        require(query.length <= MAX_SEARCH_LENGTH) { "Search is too long" }
+        checkActive()
+        val named = search.accountIds
+        val targets = (if (search.searchAllAccounts()) accounts else accounts.filter { it in named }).distinct()
+        val clause = if (query.isBlank()) {
+            null
+        } else {
+            SqlWhereClause.Builder().withConditions(search.conditions).build()
+        }
+        return targets.flatMap { account ->
+            checkActive()
+            try {
+                storedHits(account, clause?.selection ?: "1 = 1", clause?.selectionArgs.orEmpty().toTypedArray())
+            } catch (unsupported: Exception) {
+                checkActive()
+                searchFolderByFolder(this, search, listOf(account), query, checkActive)
+            }
+        }.also { checkActive() }
+    }
+
+    private fun storedHits(account: AccountId, selection: String, selectionArgs: Array<String>): List<CachedMailHit> {
+        val folders = stores.foldersInDisplayOrder(account, markHidden = true).associate { (id, folder) ->
+            id to folder
+        }
+        return stores.get(account).getMessages(
+            selection = selection,
+            selectionArgs = selectionArgs,
+            sortOrder = SUMMARY_ORDER,
+        ) { message ->
+            folders[message.folderId]?.let { CachedMailHit(account, it, summaryOf(account, it.id, message)) }
+        }
+    }
+
     @Suppress("TooGenericExceptionCaught", "SwallowedException") // Unrunnable search text is not a failure.
     private fun storedSearch(
         account: AccountId,
@@ -392,28 +451,30 @@ internal class PersistentLiveMailRepository(
         stores.get(account).getMessages(
             selection = selection,
             selectionArgs = selectionArgs,
-            sortOrder = "date DESC, messages.id DESC",
-        ) { message ->
-            val flags = buildSet {
-                if (message.isRead) add(Flag.SEEN)
-                if (message.isStarred) add(Flag.FLAGGED)
-                if (message.isAnswered) add(Flag.ANSWERED)
-                if (message.isForwarded) add(Flag.FORWARDED)
-            }.let { actions.overlay(account, folder, message.messageServerId, it) }
-            MailSummary(
-                message.messageServerId,
-                message.subject ?: "(No subject)",
-                message.fromAddresses.joinToString { it.toString() },
-                Flag.SEEN !in flags,
-                Flag.FLAGGED in flags,
-                message.messageDate,
-                message.threadRoot,
-                preview = message.preview.takeIf { it.isPreviewTextAvailable }?.previewText.orEmpty(),
-                senderAddress = message.fromAddresses.joinToString { it.address },
-                arrivalDate = message.internalDate,
-                hasAttachments = message.hasAttachments,
-            )
-        }
+            sortOrder = SUMMARY_ORDER,
+        ) { message -> summaryOf(account, folder, message) }
+
+    private fun summaryOf(account: AccountId, folder: String, message: MessageDetailsAccessor): MailSummary {
+        val flags = buildSet {
+            if (message.isRead) add(Flag.SEEN)
+            if (message.isStarred) add(Flag.FLAGGED)
+            if (message.isAnswered) add(Flag.ANSWERED)
+            if (message.isForwarded) add(Flag.FORWARDED)
+        }.let { actions.overlay(account, folder, message.messageServerId, it) }
+        return MailSummary(
+            message.messageServerId,
+            message.subject ?: "(No subject)",
+            message.fromAddresses.joinToString { it.toString() },
+            Flag.SEEN !in flags,
+            Flag.FLAGGED in flags,
+            message.messageDate,
+            message.threadRoot,
+            preview = message.preview.takeIf { it.isPreviewTextAvailable }?.previewText.orEmpty(),
+            senderAddress = message.fromAddresses.joinToString { it.address },
+            arrivalDate = message.internalDate,
+            hasAttachments = message.hasAttachments,
+        )
+    }
 
     /** Wraps a value so a missing store folder is distinguishable from a null value read inside it. */
     private class Found<T>(val value: T)
@@ -534,3 +595,5 @@ internal class PersistentLiveMailRepository(
         }
     }
 }
+
+private const val SUMMARY_ORDER = "date DESC, messages.id DESC"

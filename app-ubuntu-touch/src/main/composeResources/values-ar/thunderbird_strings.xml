@@ -54,7 +54,10 @@
     <string name="ut_notify_summary">إظهار إشعارات على شريط الحالة عند تلقي بريد جديد</string>
     <string name="ut_remote_search_error">فشل البحث عن بعد</string>
     <string name="ut_remote_search_no_network">مطلوب اتصال شبكة للبحث عن الخادم.</string>
+    <string name="ut_search_everywhere">البحث في كل مكان</string>
     <string name="ut_search_results">نتائج البحث</string>
+    <string name="ut_search_scope_account">الحساب</string>
+    <string name="ut_search_scope_folder">مجلد</string>
     <string name="ut_search_sending_query">إرسال الطلب إلى الخادوم</string>
     <string name="ut_sort_attach_first">الرسائل التي تحتوي على مُرفَقات أولاً</string>
     <string name="ut_sort_by">رتب مستخدمًا…</string>
@@ -82,4 +85,5 @@
     <string name="ut_title_copy_to">نسخ إلى…</string>
     <string name="ut_title_folders">المجلدات</string>
     <string name="ut_title_move_to">نقل إلى…</string>
+    <string name="ut_unified_inbox">البريد الوارد الموحَّد</string>
 </resources>

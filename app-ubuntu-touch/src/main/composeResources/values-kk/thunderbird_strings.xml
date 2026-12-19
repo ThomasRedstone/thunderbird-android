@@ -12,4 +12,5 @@
     <string name="ut_about_website_title">Сайт</string>
     <string name="ut_action_back">Артқа</string>
     <string name="ut_action_cancel">Бас тарту</string>
+    <string name="ut_search_scope_account">Тіркелгі</string>
 </resources>

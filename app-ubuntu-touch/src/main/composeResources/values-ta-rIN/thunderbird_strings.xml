@@ -53,6 +53,7 @@
     <string name="ut_notify_summary">அஞ்சல் வரும்போது நிலை பட்டியில் அறிவிக்கவும்</string>
     <string name="ut_remote_search_error">தொலைநிலை தேடல் தோல்வியடைந்தது</string>
     <string name="ut_remote_search_no_network">சேவையக தேடலுக்கு பிணைய இணைப்பு தேவை.</string>
+    <string name="ut_search_everywhere">எல்லா இடங்களிலும் தேடுங்கள்</string>
     <string name="ut_search_results">தேடல் முடிவுகள்</string>
     <string name="ut_search_sending_query">சேவையகத்திற்கு வினவலை அனுப்புகிறது</string>
     <string name="ut_sort_attach_first">முதலில் இணைப்புகளுடன் செய்திகள்</string>
@@ -81,4 +82,5 @@
     <string name="ut_title_copy_to">நகலெடு…</string>
     <string name="ut_title_folders">கோப்புறைகள்</string>
     <string name="ut_title_move_to">செல்லுங்கள்…</string>
+    <string name="ut_unified_inbox">ஒருங்கிணைந்த இன்பாக்ச்</string>
 </resources>

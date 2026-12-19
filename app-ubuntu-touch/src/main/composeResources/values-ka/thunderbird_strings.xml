@@ -31,6 +31,8 @@
     <string name="ut_lock_screen_senders">მესიჯების რაოდენობა და გამგზავნები</string>
     <string name="ut_notify_label">შეტყობინება ახალ წერილზე</string>
     <string name="ut_search_results">ძებნის შედეგი</string>
+    <string name="ut_search_scope_account">ანგარიში</string>
+    <string name="ut_search_scope_folder">საკეცი</string>
     <string name="ut_search_sending_query">იგზავნება მოთხოვნა სერვერთან</string>
     <string name="ut_sort_attach_first">დანართიანი მესიჯები პირველ რიგში</string>
     <string name="ut_sort_by_attach">დანართები</string>
@@ -45,4 +47,5 @@
     <string name="ut_switch_on">ჩართვა</string>
     <string name="ut_title_accounts">ანგარიშები</string>
     <string name="ut_title_folders">საკეცები</string>
+    <string name="ut_unified_inbox">გაერთიანებული შემავალი</string>
 </resources>

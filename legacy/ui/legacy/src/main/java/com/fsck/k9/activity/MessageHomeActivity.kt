@@ -520,22 +520,17 @@ open class MessageHomeActivity :
         } else if (action == Intent.ACTION_SEARCH && queryString != null) {
             // Query was received from Search Dialog
             val query = queryString.trim()
-            val search = quickMessageSearch(query)
-
             val appData = intent.getBundleExtra(SearchManager.APP_DATA)
-            if (appData != null) {
-                val searchAccountIdRaw = appData.getString(EXTRA_SEARCH_ACCOUNT)
-                if (searchAccountIdRaw != null) {
-                    search.addAccountId(AccountIdFactory.of(searchAccountIdRaw))
-                    // searches started from a folder list activity will provide an account, but no folder
-                    if (appData.containsKey(EXTRA_SEARCH_FOLDER)) {
-                        val folderId = appData.getLong(EXTRA_SEARCH_FOLDER)
-                        search.addAllowedFolder(folderId)
-                    }
-                } else if (BuildConfig.DEBUG) {
-                    throw AssertionError("Invalid app data in search intent")
-                }
+            val searchAccountIdRaw = appData?.getString(EXTRA_SEARCH_ACCOUNT)
+            if (appData != null && searchAccountIdRaw == null && BuildConfig.DEBUG) {
+                throw AssertionError("Invalid app data in search intent")
             }
+            // searches started from a folder list activity will provide an account, but no folder
+            val search = quickMessageSearch(
+                query = query,
+                accountId = searchAccountIdRaw?.let { AccountIdFactory.of(it) },
+                folderId = appData?.takeIf { it.containsKey(EXTRA_SEARCH_FOLDER) }?.getLong(EXTRA_SEARCH_FOLDER),
+            )
 
             return LaunchData(
                 search = search,

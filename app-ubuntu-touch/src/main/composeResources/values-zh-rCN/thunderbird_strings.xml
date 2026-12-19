@@ -55,7 +55,10 @@
     <string name="ut_notify_summary">邮件到达时在状态栏显示通知</string>
     <string name="ut_remote_search_error">远程搜索失败</string>
     <string name="ut_remote_search_no_network">服务器搜索需要网络连接。</string>
+    <string name="ut_search_everywhere">进行全面搜索</string>
     <string name="ut_search_results">搜索结果</string>
+    <string name="ut_search_scope_account">账号</string>
+    <string name="ut_search_scope_folder">文件夹</string>
     <string name="ut_search_sending_query">正在将查询发送到服务器</string>
     <string name="ut_sort_attach_first">带附件邮件在前</string>
     <string name="ut_sort_by">排序依据…</string>
@@ -84,4 +87,5 @@
     <string name="ut_title_copy_to">复制到…</string>
     <string name="ut_title_folders">文件夹</string>
     <string name="ut_title_move_to">移动到…</string>
+    <string name="ut_unified_inbox">统一收件箱</string>
 </resources>

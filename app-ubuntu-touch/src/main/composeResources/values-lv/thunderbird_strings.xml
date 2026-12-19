@@ -50,7 +50,10 @@
     <string name="ut_notify_summary">Paziņot statusa joslā, kad saņemts jauns pasts</string>
     <string name="ut_remote_search_error">Attālinātā meklēšana neizdevās</string>
     <string name="ut_remote_search_no_network">Nepieciešams tīkla savienojums, lai meklētu serverī.</string>
+    <string name="ut_search_everywhere">Meklēt visur</string>
     <string name="ut_search_results">Meklēšanas rezultāti</string>
+    <string name="ut_search_scope_account">Konts</string>
+    <string name="ut_search_scope_folder">Mape</string>
     <string name="ut_search_sending_query">Sūta uz serveri pieprasījumu</string>
     <string name="ut_sort_attach_first">Ziņas ar pielikumiem vispirms</string>
     <string name="ut_sort_by">Kārtot pēc…</string>
@@ -78,4 +81,5 @@
     <string name="ut_title_copy_to">Kopēt uz…</string>
     <string name="ut_title_folders">Mapes</string>
     <string name="ut_title_move_to">Pārvietot uz…</string>
+    <string name="ut_unified_inbox">Apvienotā Iesūtne</string>
 </resources>

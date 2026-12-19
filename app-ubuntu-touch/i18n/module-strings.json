@@ -276,5 +276,15 @@
       "module": "legacy/ui/legacy",
       "name": "animation_setting_follow_system"
     }
+  },
+  "feature/mail/folder/picker": {
+    "choose_folder_filter": {
+      "module": "legacy/ui/legacy",
+      "name": "filter_folders_action"
+    },
+    "choose_folder_cancel": {
+      "module": "legacy/ui/base",
+      "name": "cancel_action"
+    }
   }
 }

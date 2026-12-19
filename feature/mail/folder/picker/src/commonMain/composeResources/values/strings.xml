@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Reused from Thunderbird; translations come from i18n/module-strings.json in app-ubuntu-touch. -->
+    <string name="choose_folder_filter">Find folder</string>
+    <string name="choose_folder_cancel">Cancel</string>
+
+    <!-- No Thunderbird equivalent: English only. -->
+    <string name="choose_folder_empty">No folder can take this message.</string>
+    <string name="choose_folder_not_ready">sync first</string>
+    <string name="choose_folder_selected">Selected: </string>
+</resources>

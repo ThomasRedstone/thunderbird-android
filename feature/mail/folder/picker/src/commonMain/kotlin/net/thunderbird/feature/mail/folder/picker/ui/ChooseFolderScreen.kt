@@ -23,6 +23,13 @@ import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
 import net.thunderbird.feature.mail.folder.picker.ChooseFolderList
 import net.thunderbird.feature.mail.folder.picker.FolderChoice
+import net.thunderbird.feature.mail.folder.picker.resources.Res
+import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_cancel
+import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_empty
+import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_filter
+import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_not_ready
+import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_selected
+import org.jetbrains.compose.resources.stringResource
 
 public const val CHOOSE_FOLDER_TEST_TAG: String = "ChooseFolderPicker"
 
@@ -33,6 +40,16 @@ public data class ChooseFolderLabels(
     val empty: String = "No folder can take this message.",
     val notReady: String = "sync first",
     val selected: String = "Selected: ",
+)
+
+/** The picker's words in the user's language: Thunderbird's translations where it has the same string. */
+@Composable
+public fun chooseFolderLabels(): ChooseFolderLabels = ChooseFolderLabels(
+    filter = stringResource(Res.string.choose_folder_filter),
+    cancel = stringResource(Res.string.choose_folder_cancel),
+    empty = stringResource(Res.string.choose_folder_empty),
+    notReady = stringResource(Res.string.choose_folder_not_ready),
+    selected = stringResource(Res.string.choose_folder_selected),
 )
 
 /**
@@ -47,7 +64,7 @@ public fun <Id : Any> ChooseFolderScreen(
     onChoose: (FolderChoice<Id>) -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
-    labels: ChooseFolderLabels = ChooseFolderLabels(),
+    labels: ChooseFolderLabels = chooseFolderLabels(),
 ) {
     var query by remember { mutableStateOf("") }
     val shown = ChooseFolderList.filter(folders, query).toImmutableList()
@@ -78,7 +95,7 @@ public fun <Id : Any> ChooseFolderRows(
     selectedId: Id? = null,
     enabled: Boolean = true,
     chooseUnready: Boolean = false,
-    labels: ChooseFolderLabels = ChooseFolderLabels(),
+    labels: ChooseFolderLabels = chooseFolderLabels(),
 ) {
     var query by remember { mutableStateOf("") }
     val shown = ChooseFolderList.filter(folders, query).toImmutableList()

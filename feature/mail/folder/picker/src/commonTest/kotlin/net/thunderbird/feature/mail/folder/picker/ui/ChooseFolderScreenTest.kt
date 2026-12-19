@@ -42,7 +42,7 @@ class ChooseFolderScreenTest : ComposeUiTestHarness() {
     @Test
     fun `typing narrows the list`() = runComposeTest {
         setContent { ThunderbirdBoltTheme { ChooseFolderScreen("Move to", folders, {}, {}) } }
-        onNodeWithText("Filter folders").performTextInput("arch")
+        onNodeWithText("Find folder").performTextInput("arch")
         onNodeWithText("Work").assertDoesNotExist()
         onNodeWithText("Archive").assertExists()
     }

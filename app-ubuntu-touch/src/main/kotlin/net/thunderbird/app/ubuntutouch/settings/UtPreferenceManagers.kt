@@ -9,6 +9,7 @@ import net.thunderbird.core.preference.display.visualSettings.message.list.Displ
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListPreferencesManager
 import net.thunderbird.core.preference.interaction.InteractionSettings
 import net.thunderbird.core.preference.interaction.InteractionSettingsPreferenceManager
+import net.thunderbird.core.preference.interaction.PostRemoveNavigation
 import net.thunderbird.core.preference.notification.NotificationPreference
 import net.thunderbird.core.preference.notification.NotificationPreferenceManager
 
@@ -114,7 +115,8 @@ internal class UtDisplayInboxSettingsPreferenceManager(
 
 /**
  * Thunderbird's interaction settings manager over the same file. The delete, spam and mark all read confirmations are
- * stored under their original keys; everything else reads as Thunderbird's default and is not stored.
+ * stored under their original keys, with the swipe actions and the post-remove navigation; everything else reads as
+ * Thunderbird's default and is not stored.
  */
 internal class UtInteractionSettingsPreferenceManager(
     private val preferences: UtGeneralPreferences,
@@ -126,6 +128,10 @@ internal class UtInteractionSettingsPreferenceManager(
                 confirmDeleteStarred = config.isConfirmDeleteStarred,
                 confirmSpam = config.isConfirmSpam,
                 confirmMarkAllRead = config.isConfirmMarkAllRead,
+                swipeActions = config.swipeActions,
+                postRemoveNavigation = PostRemoveNavigation.entries
+                    .firstOrNull { it.name == config.messageViewPostRemoveNavigation }
+                    ?: preferences.messageList.value.postRemoveNavigation,
             ),
         )
     }

@@ -17,6 +17,7 @@ import java.util.Date
 import java.util.UUID
 import net.thunderbird.app.ubuntutouch.settings.UtAccountLegacySettings
 import net.thunderbird.app.ubuntutouch.settings.UtAccountSyncSettings
+import net.thunderbird.app.ubuntutouch.settings.UtPrivacySettings
 import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.android.account.QuoteStyle
 import net.thunderbird.feature.account.AccountId
@@ -56,7 +57,11 @@ internal data class OutgoingAttachment(val id: String, val name: String, val mim
 
 /** One application owner. All access is account-scoped and blocking; callers must use IO. */
 @Suppress("TooManyFunctions", "MagicNumber") // SQL projections/state transitions form one persistence contract.
-internal class OutgoingMailStore(private val database: MailDatabase) {
+internal class OutgoingMailStore(
+    private val database: MailDatabase,
+    /** Thunderbird's privacy settings, read each time a message is built. */
+    private val privacy: () -> UtPrivacySettings = { UtPrivacySettings() },
+) {
     fun create(account: AccountId, seed: ResponseSeed = ResponseSeed()): OutgoingMail {
         validate(listOf(seed.to, seed.cc, seed.bcc, seed.subject, seed.inReplyTo, seed.references), seed.body)
         val id = UUID.randomUUID().toString()
@@ -158,6 +163,9 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
         val message = MimeMessage()
         MessageHeaderBuilder(MessageIdGenerator.getInstance()).apply {
             sentDate = Date()
+            val hidden = privacy()
+            hideTimeZone = hidden.hideTimeZone
+            userAgent = USER_AGENT.takeUnless { hidden.hideUserAgent }
             from = identity?.fromAddress() ?: Address(account.address)
             this.to = to.toTypedArray().takeIf { it.isNotEmpty() }
             this.cc = cc.toTypedArray().takeIf { it.isNotEmpty() }
@@ -367,6 +375,9 @@ internal class OutgoingMailStore(private val database: MailDatabase) {
     }
 
     internal companion object {
+        /** The User-Agent header added to sent mail unless the privacy setting hides it. */
+        const val USER_AGENT = "Thunderbird for Ubuntu Touch"
+
         const val MAX_HEADER_LENGTH = 8192
         const val MAX_BODY_LENGTH = 2 * 1024 * 1024
         const val MAX_ATTACHMENTS = 20

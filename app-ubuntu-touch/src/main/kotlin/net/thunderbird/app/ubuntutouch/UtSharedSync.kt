@@ -48,6 +48,8 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import net.thunderbird.app.ubuntutouch.settings.UtAccountLegacySettings
 import net.thunderbird.app.ubuntutouch.settings.UtAccountNotificationSettings
+import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
+import net.thunderbird.app.ubuntutouch.settings.UtPrivacySettings
 import net.thunderbird.backend.api.BackendFactory
 import net.thunderbird.backend.api.BackendStorageFactory
 import net.thunderbird.components.core.logging.Logger
@@ -829,6 +831,7 @@ internal fun buildUtSharedSync(
     stored: UtAccountLegacySettings? = null,
     notifications: UtAccountNotificationSettings? = null,
     identities: UtIdentityStore? = null,
+    privacy: () -> UtPrivacySettings = { UtPrivacySettings() },
 ): UtSharedSync {
     // The sync commands module reads this process-wide hook when it builds pending commands.
     val uidPrefix = UtLocalMessageUidPrefixProvider()
@@ -959,7 +962,7 @@ internal fun buildUtSharedSync(
         { account -> UtOutboxStateRepository(stores.database(account)) },
         saveData,
         ledger,
-        OutgoingMailStore(database),
+        OutgoingMailStore(database, privacy),
     )
     return UtSharedSync(
         controller, accounts, ut, stores, localStores, notifier, newMail, backends, connections, outbox,
@@ -981,6 +984,7 @@ internal fun utSharedSyncDiModule() = module {
             stored = get(),
             notifications = get(),
             identities = get(),
+            privacy = { getOrNull<UtGeneralPreferences>()?.privacy?.value ?: UtPrivacySettings() },
         )
     } onClose { it?.close() }
 }

@@ -71,6 +71,7 @@ internal fun LiveMailState.canonicalMessageList(
             swipeActions = persistentMapOf(
                 accountId to utSwipeActions(
                     accountId,
+                    defaults = options.swipeActions,
                     filings = swipeFilings(mailFolder.id),
                 ),
             ),

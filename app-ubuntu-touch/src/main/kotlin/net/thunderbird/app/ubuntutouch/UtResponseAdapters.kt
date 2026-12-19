@@ -8,11 +8,13 @@ import com.fsck.k9.mail.ServerSettings
 import java.net.URI
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import net.thunderbird.app.ubuntutouch.settings.UtPrivacySettings
 import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.common.appConfig.PlatformConfigProvider
 import net.thunderbird.core.preference.GeneralSettings
 import net.thunderbird.core.preference.GeneralSettingsManager
+import net.thunderbird.core.preference.privacy.PrivacySettings
 import net.thunderbird.feature.account.storage.profile.AvatarDto
 import net.thunderbird.feature.account.storage.profile.AvatarTypeDto
 import net.thunderbird.feature.account.storage.profile.ProfileDto
@@ -68,8 +70,13 @@ internal object UtQuoteResources : QuoteResources {
 }
 
 /** Fixed default settings with debug logging off; read by `QuoteDateFormatter` and the message store. */
-internal class UtGeneralSettingsManager : GeneralSettingsManager {
-    private val settings = MutableStateFlow(GeneralSettings(platformConfigProvider = UtPlatformConfig))
+internal class UtGeneralSettingsManager(privacy: UtPrivacySettings = UtPrivacySettings()) : GeneralSettingsManager {
+    private val settings = MutableStateFlow(
+        GeneralSettings(
+            platformConfigProvider = UtPlatformConfig,
+            privacy = PrivacySettings(isHideTimeZone = privacy.hideTimeZone, isHideUserAgent = privacy.hideUserAgent),
+        ),
+    )
 
     override fun getSettings(): GeneralSettings = settings.value
     override fun getSettingsFlow(): Flow<GeneralSettings> = settings

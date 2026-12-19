@@ -57,6 +57,7 @@ import net.thunderbird.app.ubuntutouch.unifiedInboxSearch
 import net.thunderbird.app.ubuntutouch.unifiedMessages
 import net.thunderbird.app.ubuntutouch.withFlagSyncResult
 import net.thunderbird.core.common.mail.Flag
+import net.thunderbird.core.preference.interaction.PostRemoveNavigation
 import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.folder.FolderRole
@@ -189,6 +190,8 @@ internal class LiveMailViewModel(
     private val sortPreferences: MailSortPreferences? = null,
     private val htmlViewer: MessageHtmlViewer = UnavailableMessageHtmlViewer,
     private val notifications: NewMailNotifier = NewMailNotifier.None,
+    /** Thunderbird's post-remove navigation, read when the open message is filed. */
+    private val postRemoveNavigation: () -> PostRemoveNavigation = { PostRemoveNavigation.ReturnToMessageList },
 ) : BaseViewModel<LiveMailState, LiveMailEvent, Nothing>(initialState = LiveMailState(emptyList())),
     AutoCloseable {
     private val selectedSort = sortPreferences?.read() ?: MailSort.NEWEST
@@ -376,7 +379,9 @@ internal class LiveMailViewModel(
             -> current.content?.let { load(current, uid = it.summary.id, action = event) }
 
             is LiveMailEvent.RefileOpen ->
-                if (current.canRefileOpen(event)) load(current, action = event)
+                if (current.canRefileOpen(event)) {
+                    load(current, uid = current.neighbourAfterRemove(postRemoveNavigation()), action = event)
+                }
 
             is LiveMailEvent.ShowFormatted ->
                 showFormattedView(scope, htmlViewer, current.content, event.remoteImages, formattedViewFailed)
@@ -804,6 +809,23 @@ private fun LiveMailState.searchingFor(action: LiveMailEvent?): Boolean =
 
 private fun keepInitialOnFailure(action: LiveMailEvent?, operation: MailOperation?): Boolean =
     operation?.cancellationRequested == true || action is LiveMailEvent.Source
+
+/**
+ * The message the reader shows after the open one is filed away: the next or previous of the folder's list, or null to
+ * return to the list. Only a plain folder list has an order to follow; a search, thread or other-folder return has
+ * none.
+ */
+internal fun LiveMailState.neighbourAfterRemove(navigation: PostRemoveNavigation): String? {
+    val opened = content?.summary?.id
+    val plain = opened != null && returnFolder == null && returnAccount == null && !searchAllFolders && thread == null
+    val index = if (plain) messages.indexOfFirst { it.id == opened } else -1
+    val step = when (navigation) {
+        PostRemoveNavigation.ReturnToMessageList -> 0
+        PostRemoveNavigation.ShowPreviousMessage -> -1
+        PostRemoveNavigation.ShowNextMessage -> 1
+    }
+    return if (index < 0 || step == 0) null else messages.getOrNull(index + step)?.id
+}
 
 /** Filing the open message closes it: the list the reader was opened from is shown again. */
 private fun LiveMailState.afterOpenRefile(action: LiveMailEvent?): LiveMailState =

@@ -221,7 +221,7 @@ private fun CachedReader(
             sender = settings.senderDisplayName(content.readerSender(), content.readerSenderAddress().orEmpty()),
             senderPhotoUrl = settings.senderPhotoUrl(content.readerSenderAddress()),
             fixedWidthFont = settings.fixedWidthFont,
-            menu = state.readerMenu(),
+            menu = state.readerMenu(settings.refileVisibility),
         )
     Column(modifier) {
         ReaderTools(state, onSave, onMove, onEvent, remoteChoice)

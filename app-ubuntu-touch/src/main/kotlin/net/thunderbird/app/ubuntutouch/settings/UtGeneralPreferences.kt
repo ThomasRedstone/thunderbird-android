@@ -6,12 +6,16 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import net.thunderbird.core.common.action.SwipeAction
+import net.thunderbird.core.common.action.SwipeActions
 import net.thunderbird.core.common.contact.ContactLookup
 import net.thunderbird.core.preference.AppTheme
 import net.thunderbird.core.preference.LockScreenNotificationVisibility
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat
 import net.thunderbird.core.preference.display.visualSettings.message.list.UiDensity
+import net.thunderbird.core.preference.interaction.PostRemoveNavigation
 import net.thunderbird.core.preference.notification.NOTIFICATION_PREFERENCE_DEFAULT_LOCK_SCREEN_NOTIFICATION_VISIBILITY
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRefileVisibility
 
 /**
  * App wide settings of the Ubuntu Touch client, kept in one small private `key=value` file.
@@ -38,6 +42,7 @@ internal class UtGeneralPreferences(private val path: Path) {
             ?: NOTIFICATION_PREFERENCE_DEFAULT_LOCK_SCREEN_NOTIFICATION_VISIBILITY,
     )
     private val mutableQuietTime = MutableStateFlow(readQuietTime(values))
+    private val mutablePrivacy = MutableStateFlow(readPrivacy(values))
     val theme: StateFlow<AppTheme> = mutableTheme
 
     val messageList: StateFlow<UtMessageListSettings> = mutableMessageList
@@ -47,6 +52,9 @@ internal class UtGeneralPreferences(private val path: Path) {
 
     /** Thunderbird's Quiet Time: a window in which notifications are off (or only silenced). */
     val quietTime: StateFlow<UtQuietTime> = mutableQuietTime
+
+    /** Thunderbird's privacy settings that outgoing messages honour. */
+    val privacy: StateFlow<UtPrivacySettings> = mutablePrivacy
 
     /** What new-mail notifications may show on the lock screen. */
     val lockScreenNotificationVisibility: StateFlow<LockScreenNotificationVisibility> = mutableLockScreen
@@ -76,9 +84,26 @@ internal class UtGeneralPreferences(private val path: Path) {
                 FIXED_WIDTH_FONT_KEY to value.fixedWidthFont.toString(),
                 CONFIRM_SPAM_KEY to value.confirmSpam.toString(),
                 CONFIRM_MARK_ALL_READ_KEY to value.confirmMarkAllRead.toString(),
+                SWIPE_RIGHT_KEY to value.swipeActions.rightAction.name,
+                SWIPE_LEFT_KEY to value.swipeActions.leftAction.name,
+                POST_REMOVE_KEY to value.postRemoveNavigation.name,
+                REFILE_DELETE_KEY to value.refileVisibility.delete.toString(),
+                REFILE_ARCHIVE_KEY to value.refileVisibility.archive.toString(),
+                REFILE_MOVE_KEY to value.refileVisibility.move.toString(),
             ),
         )
         mutableMessageList.value = value.copy(contacts = mutableMessageList.value.contacts)
+    }
+
+    @Synchronized
+    fun setPrivacy(value: UtPrivacySettings) {
+        write(
+            mapOf(
+                HIDE_USER_AGENT_KEY to value.hideUserAgent.toString(),
+                HIDE_TIME_ZONE_KEY to value.hideTimeZone.toString(),
+            ),
+        )
+        mutablePrivacy.value = value
     }
 
     /**
@@ -170,6 +195,17 @@ internal class UtGeneralPreferences(private val path: Path) {
             confirmSpam = values[CONFIRM_SPAM_KEY]?.toBooleanStrictOrNull() ?: defaults.confirmSpam,
             confirmMarkAllRead = values[CONFIRM_MARK_ALL_READ_KEY]?.toBooleanStrictOrNull()
                 ?: defaults.confirmMarkAllRead,
+            swipeActions = SwipeActions(
+                leftAction = values.swipe(SWIPE_LEFT_KEY, defaults.swipeActions.leftAction),
+                rightAction = values.swipe(SWIPE_RIGHT_KEY, defaults.swipeActions.rightAction),
+            ),
+            postRemoveNavigation = PostRemoveNavigation.entries.firstOrNull { it.name == values[POST_REMOVE_KEY] }
+                ?: defaults.postRemoveNavigation,
+            refileVisibility = ReaderRefileVisibility(
+                delete = values.flag(REFILE_DELETE_KEY, defaults.refileVisibility.delete),
+                archive = values.flag(REFILE_ARCHIVE_KEY, defaults.refileVisibility.archive),
+                move = values.flag(REFILE_MOVE_KEY, defaults.refileVisibility.move),
+            ),
         )
     }
 
@@ -223,6 +259,14 @@ internal class UtGeneralPreferences(private val path: Path) {
         const val FIXED_WIDTH_FONT_KEY = "messageViewFixedWidthFont"
         const val CONFIRM_SPAM_KEY = "confirmSpam"
         const val CONFIRM_MARK_ALL_READ_KEY = "confirmMarkAllRead"
+        const val SWIPE_RIGHT_KEY = "swipeActionRight"
+        const val SWIPE_LEFT_KEY = "swipeActionLeft"
+        const val POST_REMOVE_KEY = "messageViewPostRemoveNavigation"
+        const val REFILE_DELETE_KEY = "messageViewDeleteActionVisible"
+        const val REFILE_ARCHIVE_KEY = "messageViewArchiveActionVisible"
+        const val REFILE_MOVE_KEY = "messageViewMoveActionVisible"
+        const val HIDE_USER_AGENT_KEY = "hideUserAgent"
+        const val HIDE_TIME_ZONE_KEY = "hideTimeZone"
         const val SHOW_UNIFIED_INBOX_KEY = "showUnifiedInbox"
         const val SHOW_STARRED_COUNT_KEY = "showStarredCount"
         const val DRAWER_EXPAND_ALL_FOLDER_KEY = "drawerExpandAllFolder"
@@ -240,6 +284,11 @@ internal class UtGeneralPreferences(private val path: Path) {
             )
         }
 
+        fun readPrivacy(values: Map<String, String>) = UtPrivacySettings(
+            hideUserAgent = values.flag(HIDE_USER_AGENT_KEY, false),
+            hideTimeZone = values.flag(HIDE_TIME_ZONE_KEY, false),
+        )
+
         fun readDrawer(values: Map<String, String>): UtDrawerSettings {
             val defaults = UtDrawerSettings()
             return UtDrawerSettings(
@@ -251,6 +300,9 @@ internal class UtGeneralPreferences(private val path: Path) {
         }
     }
 }
+
+private fun Map<String, String>.swipe(key: String, default: SwipeAction): SwipeAction =
+    SwipeAction.entries.firstOrNull { it.name == this[key] } ?: default
 
 private fun Map<String, String>.flag(key: String, default: Boolean): Boolean =
     this[key]?.toBooleanStrictOrNull() ?: default

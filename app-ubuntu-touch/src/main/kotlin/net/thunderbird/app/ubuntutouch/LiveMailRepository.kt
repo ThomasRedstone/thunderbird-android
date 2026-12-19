@@ -5,6 +5,7 @@ import app.k9mail.legacy.mailstore.MessageDetailsAccessor
 import app.k9mail.legacy.mailstore.MoreMessages
 import java.nio.file.Path
 import kotlinx.coroutines.CancellationException
+import net.thunderbird.app.ubuntutouch.settings.UtPrivacySettings
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.folder.FolderRole
@@ -176,6 +177,7 @@ internal class PersistentLiveMailRepository(
     private val accounts: UtAccountManager? = null,
     /** A private directory for reading cached attachments when a forward copies them; null forwards without them. */
     private val attachmentRoot: Path? = null,
+    private val privacy: () -> UtPrivacySettings = { UtPrivacySettings() },
 ) : LiveMailRepository {
     private val migration = LegacyWriteMigration(database, stores, shared, accounts)
 
@@ -186,7 +188,12 @@ internal class PersistentLiveMailRepository(
         storedMessageSource(stores, account, folder, uid, offset)
 
     override fun respond(account: AccountId, folder: String, uid: String, mode: ResponseMode): String {
-        val factory = ResponseDraftFactory(database, stores, attachmentRoot?.let { CachedAttachmentStore(stores, it) })
+        val factory = ResponseDraftFactory(
+            database,
+            stores,
+            attachmentRoot?.let { CachedAttachmentStore(stores, it) },
+            privacy,
+        )
         if (mode != ResponseMode.EDIT_DRAFT) return factory.create(account, folder, uid, mode)
         val mirror = ComposerDraftMirror(database, shared)
         val (draft, messageId) = factory.openDraft(account, folder, uid) { mirror.outgoingFor(account, it) }

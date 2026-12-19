@@ -234,17 +234,7 @@ internal class LiveMailViewModel(
 
             is LiveMailEvent.OpenMessage -> {
                 require(!current.searchAllFolders && current.messages.any { it.id == event.uid })
-                if (current.draftsFolder != null && current.folder?.id == current.draftsFolder) {
-                    // Like Thunderbird, a message of the Drafts folder opens in the composer (EDIT_DRAFT).
-                    load(
-                        current,
-                        uid = event.uid,
-                        download = true,
-                        action = LiveMailEvent.Respond(ResponseMode.EDIT_DRAFT),
-                    )
-                } else {
-                    load(current, uid = event.uid)
-                }
+                openMessage(current, event.uid)
             }
 
             LiveMailEvent.Refresh -> load(current, network = true)
@@ -254,6 +244,15 @@ internal class LiveMailViewModel(
             LiveMailEvent.Back -> back(current)
 
             else -> Unit
+        }
+    }
+
+    /** Like Thunderbird, a message of the Drafts folder opens in the composer (EDIT_DRAFT), others in the reader. */
+    private fun openMessage(current: LiveMailState, uid: String) {
+        if (current.draftsFolder != null && current.folder?.id == current.draftsFolder) {
+            load(current, uid = uid, download = true, action = LiveMailEvent.Respond(ResponseMode.EDIT_DRAFT))
+        } else {
+            load(current, uid = uid)
         }
     }
 

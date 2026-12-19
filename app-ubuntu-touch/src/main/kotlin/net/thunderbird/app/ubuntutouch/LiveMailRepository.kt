@@ -175,7 +175,7 @@ internal class PersistentLiveMailRepository(
     }
 
     override fun editableDraftsFolder(account: AccountId): String? =
-        if (shared == null) null else folderWithRole(account, FolderRole.DRAFTS)?.id
+        shared?.let { folderWithRole(account, FolderRole.DRAFTS)?.id }
 
     override fun isDownloaded(account: AccountId, folder: String, uid: String): Boolean =
         stores.withStoredMessage(account, folder, uid) { isStoredMessageComplete(it) }

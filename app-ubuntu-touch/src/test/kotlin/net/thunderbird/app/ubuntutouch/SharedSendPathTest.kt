@@ -307,7 +307,7 @@ class SharedSendPathTest {
     }
 
     @Test
-    fun `a draft only the Drafts folder holds reopens with its recipients, body and identity, and a save replaces it`() {
+    fun `a draft only the Drafts folder holds reopens whole and a save replaces it`() {
         withOracleStore {
             it.getFolder("Drafts").takeUnless { f -> f.exists() }?.create(jakarta.mail.Folder.HOLDS_MESSAGES)
         }

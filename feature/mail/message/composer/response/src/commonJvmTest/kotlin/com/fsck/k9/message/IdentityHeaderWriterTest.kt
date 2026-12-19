@@ -1,3 +1,5 @@
+@file:Suppress("FunctionNaming", "MagicNumber")
+
 package com.fsck.k9.message
 
 import assertk.assertThat

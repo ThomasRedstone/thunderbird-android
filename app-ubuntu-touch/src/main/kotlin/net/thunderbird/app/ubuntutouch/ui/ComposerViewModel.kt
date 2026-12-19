@@ -74,22 +74,7 @@ internal class ComposerViewModel(
 
             ComposerEvent.Save -> operate { mirrored(saveDraft(it)) }
 
-            ComposerEvent.Queue -> if (warnsEmptySubject(current)) {
-                uiState = current.copy(emptySubjectNotified = true)
-            } else {
-                operate {
-                    val saved = saveDraft(it)
-                    val account = checkNotNull(manager.findById(checkNotNull(saved.account)))
-                    val id = checkNotNull(saved.selected).id
-                    val identity = identityStore?.list(account)?.getOrNull(saved.identity)?.identity
-                    if (outbox != null) {
-                        reload(saved, outbox.queue(account, id, identity).id)
-                    } else {
-                        store.queue(account, id, identity)
-                        reload(saved, checkNotNull(saved.selected).id)
-                    }
-                }
-            }
+            ComposerEvent.Queue -> queue(current)
 
             ComposerEvent.Send -> send(retry = false, acknowledge = false)
 
@@ -100,6 +85,26 @@ internal class ComposerViewModel(
             ComposerEvent.CancelRetry -> uiState = current.copy(confirmRetry = false)
 
             else -> navigate(event, current)
+        }
+    }
+
+    /** Queues the draft, unless the subject is empty and the user has not yet been told (Thunderbird's prompt). */
+    private fun queue(current: ComposerState) {
+        if (warnsEmptySubject(current)) {
+            uiState = current.copy(emptySubjectNotified = true)
+            return
+        }
+        operate {
+            val saved = saveDraft(it)
+            val account = checkNotNull(manager.findById(checkNotNull(saved.account)))
+            val id = checkNotNull(saved.selected).id
+            val identity = identityStore?.list(account)?.getOrNull(saved.identity)?.identity
+            if (outbox != null) {
+                reload(saved, outbox.queue(account, id, identity).id)
+            } else {
+                store.queue(account, id, identity)
+                reload(saved, checkNotNull(saved.selected).id)
+            }
         }
     }
 

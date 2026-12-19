@@ -131,7 +131,7 @@ internal class ResponseDraftFactory(
         )
     }
 
-    /** The identity whose name and address the draft header records, as `MessageCompose.processDraftMessage` finds it. */
+    /** The identity the draft header names, found as `MessageCompose.processDraftMessage` finds it. */
     internal fun draftIdentity(message: Message, identities: List<StoredIdentity>): StoredIdentity? {
         val header = message.getHeader(K9MailLib.IDENTITY_HEADER).firstOrNull()
         val fields = IdentityHeaderParser.parse(header, silentLogger)

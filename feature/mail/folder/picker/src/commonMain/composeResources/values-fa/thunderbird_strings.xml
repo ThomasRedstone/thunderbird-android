@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">لغو</string>
     <string name="choose_folder_filter">یافتن پوشه</string>
+    <string name="choose_folder_show_hidden">نمایش پوشه‌های مخفی</string>
 </resources>

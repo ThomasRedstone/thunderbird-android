@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Mégse</string>
     <string name="choose_folder_filter">Mappa keresése</string>
+    <string name="choose_folder_show_hidden">Rejtett mappák megjelenítése</string>
 </resources>

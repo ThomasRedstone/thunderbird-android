@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Отказ</string>
     <string name="choose_folder_filter">Намери папка</string>
+    <string name="choose_folder_show_hidden">Показване на скрити папки</string>
 </resources>

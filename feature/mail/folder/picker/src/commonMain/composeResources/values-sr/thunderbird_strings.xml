@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Одустани</string>
     <string name="choose_folder_filter">Пронађи фолдер</string>
+    <string name="choose_folder_show_hidden">Прикажи скривене фолдере</string>
 </resources>

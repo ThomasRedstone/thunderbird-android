@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">キャンセル</string>
     <string name="choose_folder_filter">フォルダーを探す</string>
+    <string name="choose_folder_show_hidden">隠しフォルダーを表示</string>
 </resources>

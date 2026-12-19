@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Cancelar</string>
     <string name="choose_folder_filter">Encontrar pasta</string>
+    <string name="choose_folder_show_hidden">Mostrar pastas escondidas</string>
 </resources>

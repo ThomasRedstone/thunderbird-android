@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Renunță</string>
     <string name="choose_folder_filter">Găsește dosar</string>
+    <string name="choose_folder_show_hidden">Afișează dosarele ascunse</string>
 </resources>

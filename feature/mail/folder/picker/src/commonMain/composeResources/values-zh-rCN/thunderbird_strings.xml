@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">取消</string>
     <string name="choose_folder_filter">查找文件夹</string>
+    <string name="choose_folder_show_hidden">显示隐藏的文件夹</string>
 </resources>

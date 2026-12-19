@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Hætta við</string>
     <string name="choose_folder_filter">Finna möppu</string>
+    <string name="choose_folder_show_hidden">Sýna faldar möppur</string>
 </resources>

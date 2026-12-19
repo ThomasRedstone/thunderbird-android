@@ -285,6 +285,10 @@
     "choose_folder_cancel": {
       "module": "legacy/ui/base",
       "name": "cancel_action"
+    },
+    "choose_folder_show_hidden": {
+      "module": "legacy/ui/legacy",
+      "name": "folder_list_show_hidden_folders"
     }
   },
   "feature/mail/message/composer/ui": {

@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Скасаваць</string>
     <string name="choose_folder_filter">Пошук каталога</string>
+    <string name="choose_folder_show_hidden">Паказваць схаваныя каталогі</string>
 </resources>

@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Atsisakyti</string>
     <string name="choose_folder_filter">Rasti aplanko</string>
+    <string name="choose_folder_show_hidden">Rodyti paslėptus aplankus</string>
 </resources>

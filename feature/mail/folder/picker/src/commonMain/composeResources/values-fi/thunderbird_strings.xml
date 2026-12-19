@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Peruuta</string>
     <string name="choose_folder_filter">Etsi kansio</string>
+    <string name="choose_folder_show_hidden">Näytä piilotetut kansiot</string>
 </resources>

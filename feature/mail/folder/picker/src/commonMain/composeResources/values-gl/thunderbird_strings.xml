@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Cancelar</string>
     <string name="choose_folder_filter">Buscar cartafol</string>
+    <string name="choose_folder_show_hidden">Amosar cartafoles ocultos</string>
 </resources>

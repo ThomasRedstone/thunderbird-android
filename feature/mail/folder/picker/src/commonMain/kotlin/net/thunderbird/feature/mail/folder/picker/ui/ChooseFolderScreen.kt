@@ -21,6 +21,7 @@ import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
+import net.thunderbird.components.ui.bolt.molecule.input.CheckboxInput
 import net.thunderbird.feature.mail.folder.picker.ChooseFolderList
 import net.thunderbird.feature.mail.folder.picker.FolderChoice
 import net.thunderbird.feature.mail.folder.picker.resources.Res
@@ -29,6 +30,7 @@ import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_empty
 import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_filter
 import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_not_ready
 import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_selected
+import net.thunderbird.feature.mail.folder.picker.resources.choose_folder_show_hidden
 import org.jetbrains.compose.resources.stringResource
 
 public const val CHOOSE_FOLDER_TEST_TAG: String = "ChooseFolderPicker"
@@ -40,6 +42,7 @@ public data class ChooseFolderLabels(
     val empty: String = "No folder can take this message.",
     val notReady: String = "sync first",
     val selected: String = "Selected: ",
+    val showHidden: String = "Show hidden folders",
 )
 
 /** The picker's words in the user's language: Thunderbird's translations where it has the same string. */
@@ -50,11 +53,13 @@ public fun chooseFolderLabels(): ChooseFolderLabels = ChooseFolderLabels(
     empty = stringResource(Res.string.choose_folder_empty),
     notReady = stringResource(Res.string.choose_folder_not_ready),
     selected = stringResource(Res.string.choose_folder_selected),
+    showHidden = stringResource(Res.string.choose_folder_show_hidden),
 )
 
 /**
- * The shared folder picker: a title, a filter box, and one row per folder in [folders]. A folder that is not ready is
- * listed disabled so it can be seen but never chosen. [folders] should already be passed through
+ * The shared folder picker: a title, a filter box, and one row per folder in [folders], hiding the folders
+ * the user hid until "Show hidden folders" is ticked (offered only when there are any). A folder that is not ready
+ * is listed disabled so it can be seen but never chosen. [folders] should already be passed through
  * [ChooseFolderList.visible].
  */
 @Composable
@@ -67,13 +72,15 @@ public fun <Id : Any> ChooseFolderScreen(
     labels: ChooseFolderLabels = chooseFolderLabels(),
 ) {
     var query by remember { mutableStateOf("") }
-    val shown = ChooseFolderList.filter(folders, query).toImmutableList()
+    var showHidden by remember { mutableStateOf(false) }
+    val shown = ChooseFolderList.filter(ChooseFolderList.withHidden(folders, showHidden), query).toImmutableList()
     Column(
         modifier.fillMaxSize().padding(16.dp).testTag(CHOOSE_FOLDER_TEST_TAG),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TextTitleLarge(title)
         TextFieldOutlined(query, { query = it }, Modifier.fillMaxWidth(), label = labels.filter)
+        if (ChooseFolderList.hasHidden(folders)) CheckboxInput(labels.showHidden, showHidden, { showHidden = it })
         if (shown.isEmpty()) TextBodyLarge(labels.empty)
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(shown, key = { it.id }) { folder -> FolderRow(folder, null, labels, true, false, onChoose) }
@@ -98,9 +105,12 @@ public fun <Id : Any> ChooseFolderRows(
     labels: ChooseFolderLabels = chooseFolderLabels(),
 ) {
     var query by remember { mutableStateOf("") }
-    val shown = ChooseFolderList.filter(folders, query).toImmutableList()
+    var showHidden by remember { mutableStateOf(false) }
+    val shown = ChooseFolderList.filter(ChooseFolderList.withHidden(folders, showHidden, selectedId), query)
+        .toImmutableList()
     Column(modifier.testTag(CHOOSE_FOLDER_TEST_TAG), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         TextFieldOutlined(query, { query = it }, Modifier.fillMaxWidth(), label = labels.filter)
+        if (ChooseFolderList.hasHidden(folders)) CheckboxInput(labels.showHidden, showHidden, { showHidden = it })
         if (shown.isEmpty()) TextBodyLarge(labels.empty)
         shown.forEach { folder -> FolderRow(folder, selectedId, labels, enabled, chooseUnready, onChoose) }
     }

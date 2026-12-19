@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Nullañ</string>
     <string name="choose_folder_filter">Klask un teuliad</string>
+    <string name="choose_folder_show_hidden">Diskouez an teuliadoù kuzhet</string>
 </resources>

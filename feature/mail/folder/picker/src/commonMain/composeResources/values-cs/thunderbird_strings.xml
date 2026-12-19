@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Zrušit</string>
     <string name="choose_folder_filter">Najít složku</string>
+    <string name="choose_folder_show_hidden">Zobrazit skryté složky</string>
 </resources>

@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Ακύρωση</string>
     <string name="choose_folder_filter">Εύρεση φακέλου</string>
+    <string name="choose_folder_show_hidden">Εμφάνιση κρυφών φακέλων</string>
 </resources>

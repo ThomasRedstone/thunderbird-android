@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Anuloje</string>
     <string name="choose_folder_filter">Gjej në dosje</string>
+    <string name="choose_folder_show_hidden">Shfaq dosje të fshehura</string>
 </resources>

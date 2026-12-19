@@ -4,7 +4,9 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import kotlin.test.Test
 import net.thunderbird.feature.mail.folder.FolderType
 
@@ -55,5 +57,15 @@ class ChooseFolderListTest {
         assertThat(ChooseFolderList.indexOf(all, 3L)).isEqualTo(2)
         assertThat(ChooseFolderList.indexOf(all, 99L)).isNull()
         assertThat(ChooseFolderList.indexOf(all, null)).isNull()
+    }
+
+    @Test
+    fun `hidden folders are left out unless asked for`() {
+        val secret = FolderChoice(6L, "Secret", isHidden = true)
+        val list = listOf(inbox, secret)
+        assertThat(ChooseFolderList.withHidden(list, showHidden = false)).containsExactly(inbox)
+        assertThat(ChooseFolderList.withHidden(list, showHidden = true)).containsExactly(inbox, secret)
+        assertThat(ChooseFolderList.hasHidden(list)).isTrue()
+        assertThat(ChooseFolderList.hasHidden(all)).isFalse()
     }
 }

@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Cealaigh</string>
     <string name="choose_folder_filter">Aimsigh fillteán</string>
+    <string name="choose_folder_show_hidden">Taispeáin fillteáin fholaithe</string>
 </resources>

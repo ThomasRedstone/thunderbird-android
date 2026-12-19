@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Annuleren</string>
     <string name="choose_folder_filter">Map zoeken</string>
+    <string name="choose_folder_show_hidden">Verborgen mappen tonen</string>
 </resources>

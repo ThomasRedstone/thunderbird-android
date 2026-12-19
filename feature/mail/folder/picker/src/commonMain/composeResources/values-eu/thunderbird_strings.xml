@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Utzi</string>
     <string name="choose_folder_filter">Bilatu karpeta</string>
+    <string name="choose_folder_show_hidden">Erakutsi ezkutuko karpetak</string>
 </resources>

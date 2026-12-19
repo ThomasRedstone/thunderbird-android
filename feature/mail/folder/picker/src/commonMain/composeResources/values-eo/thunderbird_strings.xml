@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Nuligi</string>
     <string name="choose_folder_filter">Serĉi mesaĝujon</string>
+    <string name="choose_folder_show_hidden">Montri kaŝitajn mesaĝujojn</string>
 </resources>

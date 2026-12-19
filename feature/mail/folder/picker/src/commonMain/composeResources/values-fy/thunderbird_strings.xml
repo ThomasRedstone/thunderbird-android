@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Annulearje</string>
     <string name="choose_folder_filter">Map sykje</string>
+    <string name="choose_folder_show_hidden">Ferstoppe mappen toane</string>
 </resources>

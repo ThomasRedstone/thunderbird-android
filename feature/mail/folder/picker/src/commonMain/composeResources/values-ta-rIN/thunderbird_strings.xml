@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">வேண்டாம்</string>
     <string name="choose_folder_filter">கோப்புறை தேடு</string>
+    <string name="choose_folder_show_hidden">மறைக்கப்பட்ட கோப்புறைகளைக் காட்டு</string>
 </resources>

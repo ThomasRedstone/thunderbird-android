@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Cancel</string>
     <string name="choose_folder_filter">Find folder</string>
+    <string name="choose_folder_show_hidden">Show hidden folders</string>
 </resources>

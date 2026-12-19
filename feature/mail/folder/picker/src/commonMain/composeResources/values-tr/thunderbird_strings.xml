@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">İptal</string>
     <string name="choose_folder_filter">Klasör bul</string>
+    <string name="choose_folder_show_hidden">Gizli klasörleri göster</string>
 </resources>

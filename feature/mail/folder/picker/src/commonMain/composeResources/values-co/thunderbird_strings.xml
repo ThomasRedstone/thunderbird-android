@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Abbandunà</string>
     <string name="choose_folder_filter">Truvà un cartulare</string>
+    <string name="choose_folder_show_hidden">Affissà i cartulari piattati</string>
 </resources>

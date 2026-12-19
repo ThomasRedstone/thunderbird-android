@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Annulla</string>
     <string name="choose_folder_filter">Trova cartella</string>
+    <string name="choose_folder_show_hidden">Mostra cartelle nascoste</string>
 </resources>

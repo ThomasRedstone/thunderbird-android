@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">ביטול</string>
     <string name="choose_folder_filter">מצא תיקייה</string>
+    <string name="choose_folder_show_hidden">הצג תיקיות מוסתרות</string>
 </resources>

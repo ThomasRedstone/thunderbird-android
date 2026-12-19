@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Batalkan</string>
     <string name="choose_folder_filter">Cari folder</string>
+    <string name="choose_folder_show_hidden">Tampilkan folder tersembunyi</string>
 </resources>

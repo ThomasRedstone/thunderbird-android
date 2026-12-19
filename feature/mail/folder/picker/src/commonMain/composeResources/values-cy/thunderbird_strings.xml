@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Diddymu</string>
     <string name="choose_folder_filter">Chwilio am ffolder</string>
+    <string name="choose_folder_show_hidden">Dangos ffolderi cudd</string>
 </resources>

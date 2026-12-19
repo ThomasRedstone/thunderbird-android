@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Hủy bỏ</string>
     <string name="choose_folder_filter">Tìm thư mục</string>
+    <string name="choose_folder_show_hidden">Hiện những thư mục ẩn</string>
 </resources>

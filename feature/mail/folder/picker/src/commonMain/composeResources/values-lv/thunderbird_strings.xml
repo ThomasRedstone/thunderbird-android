@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Atcelt</string>
     <string name="choose_folder_filter">Meklēt mapi</string>
+    <string name="choose_folder_show_hidden">Rādīt slēptās mapes</string>
 </resources>

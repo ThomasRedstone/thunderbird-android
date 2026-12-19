@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">取消</string>
     <string name="choose_folder_filter">尋找信件匣</string>
+    <string name="choose_folder_show_hidden">顯示已隱藏資料夾</string>
 </resources>

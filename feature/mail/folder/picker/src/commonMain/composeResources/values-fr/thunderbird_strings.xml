@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Annuler</string>
     <string name="choose_folder_filter">Trouver un dossier</string>
+    <string name="choose_folder_show_hidden">Afficher les dossiers cachés</string>
 </resources>

@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Скасувати</string>
     <string name="choose_folder_filter">Знайти папку</string>
+    <string name="choose_folder_show_hidden">Показати приховані папки</string>
 </resources>

@@ -3,6 +3,7 @@
     <!-- Reused from Thunderbird; translations come from i18n/module-strings.json in app-ubuntu-touch. -->
     <string name="choose_folder_filter">Find folder</string>
     <string name="choose_folder_cancel">Cancel</string>
+    <string name="choose_folder_show_hidden">Show hidden folders</string>
 
     <!-- No Thunderbird equivalent: English only. -->
     <string name="choose_folder_empty">No folder can take this message.</string>

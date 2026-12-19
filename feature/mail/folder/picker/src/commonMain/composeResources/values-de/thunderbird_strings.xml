@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Abbrechen</string>
     <string name="choose_folder_filter">Ordner suchen</string>
+    <string name="choose_folder_show_hidden">Ausgeblendete Ordner anzeigen</string>
 </resources>

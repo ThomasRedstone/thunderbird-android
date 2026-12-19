@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Sguir dheth</string>
     <string name="choose_folder_filter">Lorg sa phasgan</string>
+    <string name="choose_folder_show_hidden">Seall na pasganan falaichte</string>
 </resources>

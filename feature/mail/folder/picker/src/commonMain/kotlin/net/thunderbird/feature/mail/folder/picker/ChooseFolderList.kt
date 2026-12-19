@@ -12,6 +12,19 @@ public object ChooseFolderList {
         folders.filter { it.type != FolderType.OUTBOX && it.id != currentFolderId }
 
     /**
+     * [folders] without the hidden ones, unless [showHidden]: Thunderbird's "Show hidden folders" option, off by
+     * default. The folder [keep] (the one already chosen) stays listed even if hidden.
+     */
+    public fun <Id : Any> withHidden(
+        folders: List<FolderChoice<Id>>,
+        showHidden: Boolean,
+        keep: Id? = null,
+    ): List<FolderChoice<Id>> = if (showHidden) folders else folders.filter { !it.isHidden || it.id == keep }
+
+    /** True when at least one of [folders] is hidden, so "Show hidden folders" has something to do. */
+    public fun <Id : Any> hasHidden(folders: List<FolderChoice<Id>>): Boolean = folders.any { it.isHidden }
+
+    /**
      * True when [name] contains any space-separated word of [query], or [query] is blank. [normalize] folds case, so
      * a platform can pass its locale-aware lowercase.
      */

@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">Tühista</string>
     <string name="choose_folder_filter">Leia kaust</string>
+    <string name="choose_folder_show_hidden">Näita peidetud kaustu</string>
 </resources>

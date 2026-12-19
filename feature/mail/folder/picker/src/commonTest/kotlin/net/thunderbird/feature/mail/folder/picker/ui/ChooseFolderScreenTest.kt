@@ -53,4 +53,19 @@ class ChooseFolderScreenTest : ComposeUiTestHarness() {
         onNodeWithText("Selected: Work").assertExists()
         onNodeWithText("Archive").assertExists()
     }
+
+    @Test
+    fun `a hidden folder shows only after Show hidden folders is ticked`() = runComposeTest {
+        val withHidden = persistentListOf(FolderChoice("Work", "Work"), FolderChoice("Old", "Old", isHidden = true))
+        setContent { ThunderbirdBoltTheme { ChooseFolderScreen("Move to", withHidden, {}, {}) } }
+        onNodeWithText("Old").assertDoesNotExist()
+        onNodeWithText("Show hidden folders").performClick()
+        onNodeWithText("Old").assertExists()
+    }
+
+    @Test
+    fun `the option is not offered when no folder is hidden`() = runComposeTest {
+        setContent { ThunderbirdBoltTheme { ChooseFolderScreen("Move to", folders, {}, {}) } }
+        onNodeWithText("Show hidden folders").assertDoesNotExist()
+    }
 }

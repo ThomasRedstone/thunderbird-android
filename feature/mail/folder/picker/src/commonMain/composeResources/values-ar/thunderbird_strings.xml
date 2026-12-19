@@ -3,4 +3,5 @@
 <resources>
     <string name="choose_folder_cancel">إلغ</string>
     <string name="choose_folder_filter">البحث عن مجلد</string>
+    <string name="choose_folder_show_hidden">عرض المجلدات المخفية</string>
 </resources>

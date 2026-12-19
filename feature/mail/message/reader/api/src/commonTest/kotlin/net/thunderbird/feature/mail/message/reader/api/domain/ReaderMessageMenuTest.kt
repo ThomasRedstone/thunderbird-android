@@ -74,4 +74,37 @@ class ReaderMessageMenuTest {
         assertThat(readerDeleteNeedsConfirmation(false, true, starred = false)).isEqualTo(false)
         assertThat(readerDeleteNeedsConfirmation(false, true, starred = true)).isEqualTo(true)
     }
+
+    @Test
+    fun `unsubscribe, headers, edit as new and export follow the overflow in Thunderbird's order when offered`() {
+        val menu = readerMenu(
+            ReaderRefileVisibility(),
+            canDelete = true,
+            canArchive = true,
+            canMove = true,
+            canEditAsNew = true,
+            canUnsubscribe = true,
+            canShowHeaders = true,
+            canExport = true,
+        )
+
+        assertThat(menu.overflow.takeLast(4)).isEqualTo(
+            listOf(
+                ReaderMenuAction.EDIT_AS_NEW,
+                ReaderMenuAction.UNSUBSCRIBE,
+                ReaderMenuAction.SHOW_HEADERS,
+                ReaderMenuAction.EXPORT_EML,
+            ),
+        )
+    }
+
+    @Test
+    fun `the extra actions are absent unless offered`() {
+        val menu = readerMenu(ReaderRefileVisibility(), canDelete = true, canArchive = true, canMove = true)
+
+        assertThat(ReaderMenuAction.UNSUBSCRIBE in menu).isEqualTo(false)
+        assertThat(ReaderMenuAction.SHOW_HEADERS in menu).isEqualTo(false)
+        assertThat(ReaderMenuAction.EDIT_AS_NEW in menu).isEqualTo(false)
+        assertThat(ReaderMenuAction.EXPORT_EML in menu).isEqualTo(false)
+    }
 }

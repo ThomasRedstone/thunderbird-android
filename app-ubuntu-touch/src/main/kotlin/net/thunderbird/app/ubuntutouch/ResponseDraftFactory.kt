@@ -29,7 +29,7 @@ import net.thunderbird.feature.mail.message.composer.response.TextQuoteCreator
 private val silentLogger: Logger = object : Logger by ToggleableLogger(DefaultLogger(sink = ConsoleLogSink()), false) {}
 
 /** [EDIT_DRAFT] reopens a message of the Drafts folder, as Thunderbird's EDIT_DRAFT action does. */
-internal enum class ResponseMode { REPLY, REPLY_ALL, FORWARD, EDIT_DRAFT }
+internal enum class ResponseMode { REPLY, REPLY_ALL, FORWARD, EDIT_DRAFT, EDIT_AS_NEW }
 
 internal data class ResponseSeed(
     val to: String = "",
@@ -93,6 +93,16 @@ internal class ResponseDraftFactory(
     ): Pair<String, Long> {
         val stored = messageId(account, folder, uid)
         bufferFor(stored)?.let { return it to stored }
+        return reopen(account, folder, uid) to stored
+    }
+
+    /**
+     * Thunderbird's EDIT_AS_NEW: the message's recipients, subject, body, attachments and identity in a new draft that
+     * is linked to nothing, so saving or sending it leaves the original where it is.
+     */
+    fun editAsNew(account: AccountId, folder: String, uid: String): String = reopen(account, folder, uid)
+
+    private fun reopen(account: AccountId, folder: String, uid: String): String {
         val accounts = AccountSettingsStorage(database).all()
         val owner = accounts.firstOrNull { it.id == account } ?: error("Account absent")
         val store = UtIdentityStore(database)
@@ -102,7 +112,13 @@ internal class ResponseDraftFactory(
             val content = DraftContentReader(engineMessageExtractor, silentLogger)
                 .read(message, OutgoingMailStore.MAX_ATTACHMENT_BYTES)
             val header = identityHeader(message)
-            ReopenedDraft(draftSeed(message, content.text), draftIdentity(message, identities), header, content)
+            ReopenedDraft(
+                draftSeed(message, content.text),
+                draftIdentity(message, identities),
+                header,
+                content,
+                readReceipt = message.getHeader("Disposition-Notification-To").isNotEmpty(),
+            )
         }
         val outgoing = OutgoingMailStore(database)
         val draft = outgoing.create(account, reopened.seed)
@@ -111,11 +127,13 @@ internal class ResponseDraftFactory(
             // Thunderbird's AttachmentPresenter.processDraftMessage: every file comes back, none is dropped silently.
             reopened.content.attachments.forEach { outgoing.restoreAttachment(account, draft.id, it) }
             OutgoingDraftExtras(database).put(draft.id, reopened.extras())
+            // Thunderbird's processDraftMessage: a draft that asked for a receipt still does.
+            if (reopened.readReceipt) outgoing.setReadReceipt(draft.id, true)
         } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) {
             outgoing.delete(account, draft.id)
             throw failure
         }
-        return draft.id to stored
+        return draft.id
     }
 
     /** The seed, picked identity, header and body parts a draft message was read into. */
@@ -124,6 +142,7 @@ internal class ResponseDraftFactory(
         val identity: StoredIdentity?,
         val header: DraftIdentityHeader,
         val content: DraftContent,
+        val readReceipt: Boolean = false,
     ) {
         /** What the composer cannot show but must send back: the HTML part and the header's quote and signature. */
         fun extras() = DraftExtras(

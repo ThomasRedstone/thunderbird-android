@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">메시지의 남은 부분 다운로드</string>
     <string name="reader_menu_archive">보관</string>
     <string name="reader_menu_delete">삭제</string>
+    <string name="reader_menu_edit_as_new">새로운 메시지처럼 수정하기</string>
+    <string name="reader_menu_export_eml">EML로 내보내기</string>
     <string name="reader_menu_mark_read">읽음으로 표시</string>
     <string name="reader_menu_mark_unread">읽지 않음으로 표시</string>
     <string name="reader_menu_move">다음으로 이동</string>
+    <string name="reader_menu_show_headers">헤더 보기</string>
     <string name="reader_menu_star">별표 표시</string>
     <string name="reader_menu_unstar">별표 삭제</string>
+    <string name="reader_menu_unsubscribe">구독 취소</string>
     <string name="reader_show_pictures">외부 이미지 표시</string>
     <string name="reader_to_label">받는 사람:</string>
 </resources>

@@ -4,11 +4,14 @@
     <string name="reader_download_full_message">Преузми читаву поруку</string>
     <string name="reader_menu_archive">Архивирај</string>
     <string name="reader_menu_delete">Избриши</string>
+    <string name="reader_menu_edit_as_new">Измени као нову поруку</string>
     <string name="reader_menu_mark_read">Означи као прочитано</string>
     <string name="reader_menu_mark_unread">Означи као непрочитано</string>
     <string name="reader_menu_move">Премести у…</string>
+    <string name="reader_menu_show_headers">Прикажи заглавља</string>
     <string name="reader_menu_star">Додај звездицу</string>
     <string name="reader_menu_unstar">Уклони звездицу</string>
+    <string name="reader_menu_unsubscribe">Откажи претплату</string>
     <string name="reader_show_pictures">Прикажи удаљене слике</string>
     <string name="reader_to_label">За:</string>
 </resources>

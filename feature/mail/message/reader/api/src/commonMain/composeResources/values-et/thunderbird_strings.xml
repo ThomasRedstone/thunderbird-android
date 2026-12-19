@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Laadi kogu kiri alla</string>
     <string name="reader_menu_archive">Arhiveeri</string>
     <string name="reader_menu_delete">Kustuta</string>
+    <string name="reader_menu_edit_as_new">Ava uue e-kirjana</string>
+    <string name="reader_menu_export_eml">Ekspordi EML-failina</string>
     <string name="reader_menu_mark_read">Märgi loetuks</string>
     <string name="reader_menu_mark_unread">Märgi mitteloetuks</string>
     <string name="reader_menu_move">Teisalda…</string>
+    <string name="reader_menu_show_headers">Näita päiseid</string>
     <string name="reader_menu_star">Lisa tärn</string>
     <string name="reader_menu_unstar">Eemalda tärn</string>
+    <string name="reader_menu_unsubscribe">Eemalda tellimus</string>
     <string name="reader_show_pictures">Näita kirjavälist sisu</string>
     <string name="reader_to_label">Kellele:</string>
 </resources>

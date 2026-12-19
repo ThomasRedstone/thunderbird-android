@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">הורד את ההודעה המלאה</string>
     <string name="reader_menu_archive">ארכיון</string>
     <string name="reader_menu_delete">מחק</string>
+    <string name="reader_menu_edit_as_new">ערוך כהודעה חדשה</string>
+    <string name="reader_menu_export_eml">ייצא כ־EML</string>
     <string name="reader_menu_mark_read">סמן כנקראה</string>
     <string name="reader_menu_mark_unread">סמן כלא נקרא</string>
     <string name="reader_menu_move">העבר אל…</string>
+    <string name="reader_menu_show_headers">הצג כותרות</string>
     <string name="reader_menu_star">סמן כוכב</string>
     <string name="reader_menu_unstar">הסר כוכב</string>
+    <string name="reader_menu_unsubscribe">ביטול הרשמה</string>
     <string name="reader_show_pictures">הצגת תמונות מרוחקות</string>
     <string name="reader_to_label">אל:</string>
 </resources>

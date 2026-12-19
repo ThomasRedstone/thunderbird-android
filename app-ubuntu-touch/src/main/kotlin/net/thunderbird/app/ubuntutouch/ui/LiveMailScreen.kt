@@ -36,6 +36,7 @@ import net.thunderbird.app.ubuntutouch.MailSelectionAction
 import net.thunderbird.app.ubuntutouch.MailSelectionControls
 import net.thunderbird.app.ubuntutouch.MailSummary
 import net.thunderbird.app.ubuntutouch.RefileKind
+import net.thunderbird.app.ubuntutouch.ResponseMode
 import net.thunderbird.app.ubuntutouch.canonicalMessageList
 import net.thunderbird.app.ubuntutouch.readerSender
 import net.thunderbird.app.ubuntutouch.readerSenderAddress
@@ -166,7 +167,7 @@ internal fun LiveMailScreen(
 }
 
 @Composable
-@Suppress("LongMethod") // Hosts the reader page with its delete prompt and folder picker.
+@Suppress("LongMethod", "CyclomaticComplexMethod") // Hosts the reader page with its prompts and pickers.
 private fun CachedReader(
     state: LiveMailState,
     content: MailContent,
@@ -221,7 +222,7 @@ private fun CachedReader(
             sender = settings.senderDisplayName(content.readerSender(), content.readerSenderAddress().orEmpty()),
             senderPhotoUrl = settings.senderPhotoUrl(content.readerSenderAddress()),
             fixedWidthFont = settings.fixedWidthFont,
-            menu = state.readerMenu(),
+            menu = state.readerMenu(canExport = onSave != null && saveRequest != null),
         )
     Column(modifier) {
         ReaderTools(state, onSave, onMove, onEvent, remoteChoice)
@@ -234,6 +235,8 @@ private fun CachedReader(
 
                     action == MessageReaderPageAction.DELETE &&
                         settings.readerDeleteNeedsConfirmation(content.summary.starred) -> confirmingDelete = true
+
+                    action == MessageReaderPageAction.EXPORT_EML -> saveRequest?.let { onSave?.invoke(it) }
 
                     else -> onReaderAction(action, content, host, onEvent) { remoteChoice = it }
                 }
@@ -290,6 +293,15 @@ private fun onReaderAction(
         MessageReaderPageAction.ARCHIVE -> onEvent(LiveMailEvent.RefileOpen(RefileKind.ARCHIVE))
 
         MessageReaderPageAction.MOVE -> Unit
+
+        MessageReaderPageAction.UNSUBSCRIBE -> onEvent(LiveMailEvent.Unsubscribe)
+
+        // Thunderbird's "Show headers" opens the message source, which starts with the headers.
+        MessageReaderPageAction.SHOW_HEADERS -> onEvent(LiveMailEvent.Source())
+
+        MessageReaderPageAction.EDIT_AS_NEW -> onEvent(LiveMailEvent.Respond(ResponseMode.EDIT_AS_NEW))
+
+        MessageReaderPageAction.EXPORT_EML -> Unit
 
         // The screen shows the folder picker before this is reached.
         MessageReaderPageAction.SHOW_REMOTE_IMAGES -> onRemoteImages(ReaderRemoteContentChoice.Allowed)

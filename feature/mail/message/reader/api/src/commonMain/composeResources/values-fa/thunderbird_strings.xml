@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">دانلود پیام کامل</string>
     <string name="reader_menu_archive">بایگانی</string>
     <string name="reader_menu_delete">حذف</string>
+    <string name="reader_menu_edit_as_new">ویرایش به‌عنوان پیام جدید</string>
+    <string name="reader_menu_export_eml">برون‌ریزی به EML</string>
     <string name="reader_menu_mark_read">علامت‌گذاری به‌عنوان خوانده شده</string>
     <string name="reader_menu_mark_unread">خوانده نشد</string>
     <string name="reader_menu_move">انتقال به…</string>
+    <string name="reader_menu_show_headers">نمایش سرایندها</string>
     <string name="reader_menu_star">افزودن ستاره</string>
     <string name="reader_menu_unstar">حذف ستاره</string>
+    <string name="reader_menu_unsubscribe">لغو اشتراک</string>
     <string name="reader_show_pictures">نمایش تصاویر خارجی</string>
     <string name="reader_to_label">به:</string>
 </resources>

@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Scaricà u messaghju cumpletu</string>
     <string name="reader_menu_archive">Archiviu</string>
     <string name="reader_menu_delete">Squassà</string>
+    <string name="reader_menu_edit_as_new">Mudificà cum’è un messaghju novu</string>
+    <string name="reader_menu_export_eml">Espurtà cum’è EML</string>
     <string name="reader_menu_mark_read">Marcà cum’è lettu</string>
     <string name="reader_menu_mark_unread">Marcà cum’è à leghje</string>
     <string name="reader_menu_move">Dispiazzà versu…</string>
+    <string name="reader_menu_show_headers">Affissà l’intestature</string>
     <string name="reader_menu_star">Aghjunghje una stella</string>
     <string name="reader_menu_unstar">Caccià a stella</string>
+    <string name="reader_menu_unsubscribe">Disabbunassi</string>
     <string name="reader_show_pictures">Affissà e fiure alluntanate</string>
     <string name="reader_to_label">À :</string>
 </resources>

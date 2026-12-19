@@ -177,7 +177,14 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single { MailSortPreferences(mailDatabasePath().resolveSibling("mail-sort")) }
             single<MessageHtmlViewer> { messageHtmlViewer(isUbuntuTouch) }
             factory {
-                LiveMailViewModel(get(), get(), sortPreferences = get(), htmlViewer = get(), notifications = get())
+                LiveMailViewModel(
+                    get(),
+                    get(),
+                    sortPreferences = get(),
+                    htmlViewer = get(),
+                    notifications = get(),
+                    linkOpener = if (isUbuntuTouch) LomiriLinkOpener() else DesktopLinkOpener(),
+                )
             }
             single { MessageSaveRuntime(get(), get(), mailDatabasePath().parent, currentAppId()) }
             single { ContentImportRuntime(currentAppId(), contentHubIncomingRoots(currentAppId())) } onClose

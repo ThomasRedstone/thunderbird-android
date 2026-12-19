@@ -3,5 +3,6 @@
 <resources>
     <string name="reader_menu_archive">คลังเก็บ</string>
     <string name="reader_menu_delete">ลบ</string>
+    <string name="reader_menu_edit_as_new">แก้ไขเป็นข้อความใหม่</string>
     <string name="reader_menu_move">ย้ายไปที่…</string>
 </resources>

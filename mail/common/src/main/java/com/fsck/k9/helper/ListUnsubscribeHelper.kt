@@ -11,6 +11,7 @@ object ListUnsubscribeHelper {
 
     // As K-9 Mail is an email client, we prefer a mailto: unsubscribe method
     // but if none is found, a https URL is acceptable too
+    @Suppress("ReturnCount") // Thunderbird's own early exits, moved unchanged.
     fun getPreferredListUnsubscribeUri(message: Message): UnsubscribeUri? {
         val headerValues = message.getHeader(LIST_UNSUBSCRIBE_HEADER)
         if (headerValues.isEmpty()) {
@@ -35,6 +36,7 @@ object ListUnsubscribeHelper {
         return null
     }
 
+    @Suppress("ReturnCount") // Thunderbird's own early exits, moved unchanged.
     private fun extractUri(headerValue: String?): URI? {
         if (headerValue == null || headerValue.isEmpty()) {
             return null

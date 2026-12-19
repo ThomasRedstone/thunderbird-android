@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Prejmi celotno sporočilo</string>
     <string name="reader_menu_archive">Arhiviraj</string>
     <string name="reader_menu_delete">Izbriši</string>
+    <string name="reader_menu_edit_as_new">Uredi kot novo sporočilo</string>
+    <string name="reader_menu_export_eml">Izvozi kot EML</string>
     <string name="reader_menu_mark_read">Označi kot prebrano</string>
     <string name="reader_menu_mark_unread">Označi kot neprebrano</string>
     <string name="reader_menu_move">Premakni v …</string>
+    <string name="reader_menu_show_headers">Prikaži glave sporočil</string>
     <string name="reader_menu_star">Označi z zvezdico</string>
     <string name="reader_menu_unstar">Odstrani zvezdico</string>
+    <string name="reader_menu_unsubscribe">Prekliči naročnino</string>
     <string name="reader_show_pictures">Pokaži oddaljene slike</string>
     <string name="reader_to_label">Za:</string>
 </resources>

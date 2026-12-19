@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Deskargatu mezu osoa</string>
     <string name="reader_menu_archive">Artxibatu</string>
     <string name="reader_menu_delete">Ezabatu</string>
+    <string name="reader_menu_edit_as_new">Editatu mezu berri gisa</string>
+    <string name="reader_menu_export_eml">Esportatu EML gisa</string>
     <string name="reader_menu_mark_read">Markatu irakurritako gisa</string>
     <string name="reader_menu_mark_unread">Markatu irakurri gabeko gisa</string>
     <string name="reader_menu_move">Mugitu hona…</string>
+    <string name="reader_menu_show_headers">Erakutsi goiburuak</string>
     <string name="reader_menu_star">Gehitu izarra</string>
     <string name="reader_menu_unstar">Kendu izarra</string>
+    <string name="reader_menu_unsubscribe">Harpidetza kendu</string>
     <string name="reader_show_pictures">Erakutsi urruneko irudiak</string>
     <string name="reader_to_label">Nori:</string>
 </resources>

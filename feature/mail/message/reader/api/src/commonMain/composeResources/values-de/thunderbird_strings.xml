@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Gesamte Nachricht herunterladen</string>
     <string name="reader_menu_archive">Archivieren</string>
     <string name="reader_menu_delete">Löschen</string>
+    <string name="reader_menu_edit_as_new">Als neue Nachricht bearbeiten</string>
+    <string name="reader_menu_export_eml">Als EML exportieren</string>
     <string name="reader_menu_mark_read">Als gelesen markieren</string>
     <string name="reader_menu_mark_unread">Als ungelesen markieren</string>
     <string name="reader_menu_move">Verschieben nach…</string>
+    <string name="reader_menu_show_headers">Kopfzeilen anzeigen</string>
     <string name="reader_menu_star">Als wichtig markieren</string>
     <string name="reader_menu_unstar">Als unwichtig markieren</string>
+    <string name="reader_menu_unsubscribe">Abmelden</string>
     <string name="reader_show_pictures">Externe Bilder anzeigen</string>
     <string name="reader_to_label">An:</string>
 </resources>

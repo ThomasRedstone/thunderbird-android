@@ -18,6 +18,10 @@
     <string name="reader_menu_move">Move to…</string>
     <string name="reader_menu_star">Add star</string>
     <string name="reader_menu_unstar">Remove star</string>
+    <string name="reader_menu_unsubscribe">Unsubscribe</string>
+    <string name="reader_menu_show_headers">Show headers</string>
+    <string name="reader_menu_edit_as_new">Edit as new message</string>
+    <string name="reader_menu_export_eml">Export as EML</string>
     <string name="reader_download_full_message">Download complete message</string>
     <string name="reader_show_pictures">Show remote images</string>
     <string name="reader_to_label">To:</string>

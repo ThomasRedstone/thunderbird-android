@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Загрузить полностью</string>
     <string name="reader_menu_archive">Архивировать</string>
     <string name="reader_menu_delete">Удалить</string>
+    <string name="reader_menu_edit_as_new">Редактировать как новое сообщение</string>
+    <string name="reader_menu_export_eml">Экспорт как EML</string>
     <string name="reader_menu_mark_read">Прочитано</string>
     <string name="reader_menu_mark_unread">Не прочитано</string>
     <string name="reader_menu_move">Переместить в…</string>
+    <string name="reader_menu_show_headers">Все заголовки</string>
     <string name="reader_menu_star">Важное</string>
     <string name="reader_menu_unstar">Обычное</string>
+    <string name="reader_menu_unsubscribe">Отписаться</string>
     <string name="reader_show_pictures">Загрузить изображения</string>
     <string name="reader_to_label">Кому:</string>
 </resources>

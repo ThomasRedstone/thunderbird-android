@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Pellgargañ ar gemennadenn glok</string>
     <string name="reader_menu_archive">Diellaouiñ</string>
     <string name="reader_menu_delete">Dilemel</string>
+    <string name="reader_menu_edit_as_new">Embann evel ur postel nevez</string>
+    <string name="reader_menu_export_eml">Ezporzhiañ e stumm EML</string>
     <string name="reader_menu_mark_read">Merkañ evel lennet</string>
     <string name="reader_menu_mark_unread">Merkañ evel anlennet</string>
     <string name="reader_menu_move">Dilec\'hiañ etrezek…</string>
+    <string name="reader_menu_show_headers">Diskouez an talbennoù</string>
     <string name="reader_menu_star">Ouzhpennañ ur steredenn</string>
     <string name="reader_menu_unstar">Dilemel ar steredenn</string>
+    <string name="reader_menu_unsubscribe">Digoumantiñ</string>
     <string name="reader_show_pictures">Diskouez ar skeudennoù a-bell</string>
     <string name="reader_to_label">Da:</string>
 </resources>

@@ -4,11 +4,14 @@
     <string name="reader_download_full_message">Lataa koko viesti</string>
     <string name="reader_menu_archive">Arkistoi</string>
     <string name="reader_menu_delete">Poista</string>
+    <string name="reader_menu_edit_as_new">Muokkaa uutena viestinä</string>
     <string name="reader_menu_mark_read">Merkitse luetuksi</string>
     <string name="reader_menu_mark_unread">Merkitse lukemattomaksi</string>
     <string name="reader_menu_move">Siirrä…</string>
+    <string name="reader_menu_show_headers">Näytä otsikot</string>
     <string name="reader_menu_star">Lisää tähti</string>
     <string name="reader_menu_unstar">Poista tähti</string>
+    <string name="reader_menu_unsubscribe">Lopeta tilaus</string>
     <string name="reader_show_pictures">Näytä etäkuvat</string>
     <string name="reader_to_label">Vast.ottaja:</string>
 </resources>

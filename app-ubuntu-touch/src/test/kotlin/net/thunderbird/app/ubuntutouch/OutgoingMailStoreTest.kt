@@ -187,6 +187,34 @@ class OutgoingMailStoreTest {
     }
 
     @Test
+    fun `a read receipt choice adds the Disposition-Notification-To headers and survives restart`() {
+        val path = directory.root.toPath().resolve("receipt.sqlite")
+        val reference = MailDatabase(path).use { database ->
+            val account = account(database)
+            val testSubject = OutgoingMailStore(database)
+            val draft = testSubject.create(account.id)
+            testSubject.save(account.id, draft.id, "to@example.invalid", "Receipt", "Body")
+            testSubject.setReadReceipt(draft.id, true)
+            account.id to draft.id
+        }
+        MailDatabase(path).use { database ->
+            val (accountId, id) = reference
+            val account = UtAccountManager(
+                AccountSettingsStorage(database),
+                FakeCredentialStore(),
+            ).findById(accountId)!!
+            val testSubject = OutgoingMailStore(database)
+            assertThat(testSubject.readReceipt(id)).isTrue()
+            val asked = testSubject.build(account, id)
+            assertThat(asked.getHeader("Disposition-Notification-To").size).isEqualTo(1)
+            assertThat(testSubject.buildDraft(account, id).getHeader("Disposition-Notification-To").size).isEqualTo(1)
+            testSubject.setReadReceipt(id, false)
+            assertThat(testSubject.readReceipt(id)).isFalse()
+            assertThat(testSubject.build(account, id).getHeader("Disposition-Notification-To").isEmpty()).isTrue()
+        }
+    }
+
+    @Test
     fun `schema five upgrade preserves frozen MIME and uncertainty with empty added recipients`() {
         val path = directory.root.toPath().resolve("upgrade.sqlite")
         val reference = MailDatabase(path).use { database ->

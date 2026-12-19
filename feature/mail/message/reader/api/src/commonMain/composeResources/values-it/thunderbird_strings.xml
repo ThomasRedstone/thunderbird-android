@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Scarica messaggio completo</string>
     <string name="reader_menu_archive">Archivia</string>
     <string name="reader_menu_delete">Elimina</string>
+    <string name="reader_menu_edit_as_new">Modifica come nuovo messaggio</string>
+    <string name="reader_menu_export_eml">Esporta come EML</string>
     <string name="reader_menu_mark_read">Letto</string>
     <string name="reader_menu_mark_unread">Segna come da leggere</string>
     <string name="reader_menu_move">Sposta in…</string>
+    <string name="reader_menu_show_headers">Mostra intestazioni</string>
     <string name="reader_menu_star">Aggiungi stella</string>
     <string name="reader_menu_unstar">Rimuovi stella</string>
+    <string name="reader_menu_unsubscribe">Disiscriviti</string>
     <string name="reader_show_pictures">Mostra immagini remote</string>
     <string name="reader_to_label">A:</string>
 </resources>

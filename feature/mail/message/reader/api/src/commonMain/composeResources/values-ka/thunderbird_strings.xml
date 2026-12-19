@@ -4,7 +4,9 @@
     <string name="reader_download_full_message">მთლიანი მესიჯის ჩამოტვირთვა</string>
     <string name="reader_menu_archive">არქივაცია</string>
     <string name="reader_menu_delete">წაშლა</string>
+    <string name="reader_menu_edit_as_new">რედაქტირება როგორც ახალი მესიჯი</string>
     <string name="reader_menu_mark_unread">მონიშვნა წაუკითხავად</string>
+    <string name="reader_menu_show_headers">სათაურების ჩვენება</string>
     <string name="reader_menu_star">ვარსკვლავის დამატება</string>
     <string name="reader_menu_unstar">ვარსკვლავის წაშლა</string>
     <string name="reader_to_label">ვის:</string>

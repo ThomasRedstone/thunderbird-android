@@ -19,13 +19,20 @@ import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPageActio
 import org.jetbrains.compose.resources.stringResource
 
 /** The reader menu for the open message of [state]: what its account and folder allow, in Thunderbird's layout. */
-internal fun LiveMailState.readerMenu(visibility: ReaderRefileVisibility = ReaderRefileVisibility()): ReaderMenu {
+internal fun LiveMailState.readerMenu(
+    visibility: ReaderRefileVisibility = ReaderRefileVisibility(),
+    canExport: Boolean = false,
+): ReaderMenu {
     val filings = canonicalFilings()
     return readerMenu(
         visibility = visibility,
         canDelete = filings.delete,
         canArchive = filings.archive,
         canMove = filings.targets.isNotEmpty(),
+        canEditAsNew = content?.complete == true,
+        canUnsubscribe = content?.unsubscribe != null,
+        canShowHeaders = true,
+        canExport = canExport,
     )
 }
 

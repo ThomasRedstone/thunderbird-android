@@ -33,6 +33,10 @@ internal class OutgoingDraftExtras(private val database: MailDatabase) {
                 quoted_text_mode TEXT NOT NULL)""",
         )
         database.execute(
+            """CREATE TABLE IF NOT EXISTS outgoing_read_receipt(
+                outgoing TEXT PRIMARY KEY NOT NULL REFERENCES outgoing(id) ON DELETE CASCADE)""",
+        )
+        database.execute(
             """CREATE TABLE IF NOT EXISTS outgoing_attachment_inline(
                 attachment TEXT PRIMARY KEY NOT NULL REFERENCES outgoing_attachments(id) ON DELETE CASCADE,
                 content_id TEXT NOT NULL)""",
@@ -68,6 +72,18 @@ internal class OutgoingDraftExtras(private val database: MailDatabase) {
             quotedTextMode = QuotedTextMode.entries.firstOrNull { it.name == getText(5) } ?: QuotedTextMode.SHOW,
         )
     }.firstOrNull()
+
+    /** Thunderbird's per-message "Read receipt" choice: whether sending adds `Disposition-Notification-To`. */
+    fun readReceipt(outgoing: String): Boolean =
+        database.query("SELECT 1 FROM outgoing_read_receipt WHERE outgoing=?", outgoing) { getLong(0) }.isNotEmpty()
+
+    fun setReadReceipt(outgoing: String, requested: Boolean) {
+        if (requested) {
+            database.execute("INSERT OR IGNORE INTO outgoing_read_receipt(outgoing) VALUES(?)", outgoing)
+        } else {
+            database.execute("DELETE FROM outgoing_read_receipt WHERE outgoing=?", outgoing)
+        }
+    }
 
     fun markInline(attachment: String, contentId: String) {
         database.execute(

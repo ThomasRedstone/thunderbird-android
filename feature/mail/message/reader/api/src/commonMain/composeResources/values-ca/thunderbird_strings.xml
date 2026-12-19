@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Descarrega el missatge complet</string>
     <string name="reader_menu_archive">Arxiva</string>
     <string name="reader_menu_delete">Suprimeix</string>
+    <string name="reader_menu_edit_as_new">Edita\'l com a missatge nou</string>
+    <string name="reader_menu_export_eml">Exporta com a EML</string>
     <string name="reader_menu_mark_read">Marca com a llegit</string>
     <string name="reader_menu_mark_unread">Marca com a no llegit</string>
     <string name="reader_menu_move">Mou a…</string>
+    <string name="reader_menu_show_headers">Mostra les capçaleres</string>
     <string name="reader_menu_star">Afegeix un estel</string>
     <string name="reader_menu_unstar">Suprimeix l\'estel</string>
+    <string name="reader_menu_unsubscribe">Cancel·la subscripció</string>
     <string name="reader_show_pictures">Mostra les imatges remotes</string>
     <string name="reader_to_label">A:</string>
 </resources>

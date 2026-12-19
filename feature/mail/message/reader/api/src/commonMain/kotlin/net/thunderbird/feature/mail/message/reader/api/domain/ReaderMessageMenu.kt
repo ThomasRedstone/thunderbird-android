@@ -8,6 +8,18 @@ enum class ReaderMenuAction {
     TOGGLE_READ,
     ARCHIVE,
     MOVE,
+
+    /** Thunderbird's "Edit as new message": a copy of the message reopened in the composer. */
+    EDIT_AS_NEW,
+
+    /** Thunderbird's "Unsubscribe", from the List-Unsubscribe header. */
+    UNSUBSCRIBE,
+
+    /** Thunderbird's "Show headers": the message source. */
+    SHOW_HEADERS,
+
+    /** Thunderbird's "Export as EML". */
+    EXPORT_EML,
 }
 
 /**
@@ -36,12 +48,17 @@ data class ReaderMenu(
  * setting says so and otherwise in the overflow (Thunderbird's "Move/Archive" submenu), each only when the message
  * [canArchive] or [canMove]. The bar order is star, delete, read/unread, archive, move.
  */
+@Suppress("CyclomaticComplexMethod") // One flag per Thunderbird menu entry.
 fun readerMenu(
     visibility: ReaderRefileVisibility,
     canDelete: Boolean,
     canArchive: Boolean,
     canMove: Boolean,
     canFlag: Boolean = true,
+    canEditAsNew: Boolean = false,
+    canUnsubscribe: Boolean = false,
+    canShowHeaders: Boolean = false,
+    canExport: Boolean = false,
 ): ReaderMenu {
     val bar = buildList {
         if (canFlag) add(ReaderMenuAction.TOGGLE_STAR)
@@ -55,6 +72,11 @@ fun readerMenu(
         if (!visibility.move && canMove) add(ReaderMenuAction.MOVE)
         // A delete hidden from the bar stays reachable, as the refile menu is Thunderbird's only other route.
         if (!visibility.delete && canDelete) add(0, ReaderMenuAction.DELETE)
+        // The rest follow Thunderbird's overflow menu order: edit as new, unsubscribe, show headers, export.
+        if (canEditAsNew) add(ReaderMenuAction.EDIT_AS_NEW)
+        if (canUnsubscribe) add(ReaderMenuAction.UNSUBSCRIBE)
+        if (canShowHeaders) add(ReaderMenuAction.SHOW_HEADERS)
+        if (canExport) add(ReaderMenuAction.EXPORT_EML)
     }
     return ReaderMenu(bar, overflow)
 }

@@ -4,11 +4,14 @@
     <string name="reader_download_full_message">Спампаваць ліст цалкам</string>
     <string name="reader_menu_archive">Архіў</string>
     <string name="reader_menu_delete">Выдаліць</string>
+    <string name="reader_menu_edit_as_new">Рэдагаваць як новы ліст</string>
     <string name="reader_menu_mark_read">Пазначыць прачытаным</string>
     <string name="reader_menu_mark_unread">Пазначыць як нечытанае</string>
     <string name="reader_menu_move">Перамясціць у…</string>
+    <string name="reader_menu_show_headers">Паказаць загалоўкі</string>
     <string name="reader_menu_star">Адзначыць</string>
     <string name="reader_menu_unstar">Выдаліць адзнаку</string>
+    <string name="reader_menu_unsubscribe">Адпісацца</string>
     <string name="reader_show_pictures">Паказваць адлеглыя выявы</string>
     <string name="reader_to_label">Каму:</string>
 </resources>

@@ -4,11 +4,14 @@
     <string name="reader_download_full_message">تنزيل الرسالة كاملةً</string>
     <string name="reader_menu_archive">أرشيف</string>
     <string name="reader_menu_delete">احذف</string>
+    <string name="reader_menu_edit_as_new">تحرير كرسالة جديدة</string>
     <string name="reader_menu_mark_read">علامة القراءة</string>
     <string name="reader_menu_mark_unread">علامة غير مقروء</string>
     <string name="reader_menu_move">نقل إلى…</string>
+    <string name="reader_menu_show_headers">أظهر الرؤوس</string>
     <string name="reader_menu_star">أضف نجمة</string>
     <string name="reader_menu_unstar">احذف النجمة</string>
+    <string name="reader_menu_unsubscribe">إلغاء الاشتراك</string>
     <string name="reader_show_pictures">عرض الصور البعيدة</string>
     <string name="reader_to_label">إلى :</string>
 </resources>

@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Niðurhala heil skilaboð</string>
     <string name="reader_menu_archive">Geymsla</string>
     <string name="reader_menu_delete">Fjarlægja</string>
+    <string name="reader_menu_edit_as_new">Breyta sem nýjum skilaboðum</string>
+    <string name="reader_menu_export_eml">Flytja út sem EML</string>
     <string name="reader_menu_mark_read">Merkja sem lesið</string>
     <string name="reader_menu_mark_unread">Merkja sem ólesið</string>
     <string name="reader_menu_move">Færa í…</string>
+    <string name="reader_menu_show_headers">Birta hausa</string>
     <string name="reader_menu_star">Bæta við stjörnu</string>
     <string name="reader_menu_unstar">Fjarlægja stjörnu</string>
+    <string name="reader_menu_unsubscribe">Hætta áskrift</string>
     <string name="reader_show_pictures">Birta fjartengdar myndir</string>
     <string name="reader_to_label">Til:</string>
 </resources>

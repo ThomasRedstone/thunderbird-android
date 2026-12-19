@@ -332,6 +332,7 @@ class SharedSendPathTest {
                 body = "First",
             ),
         )
+        drafts.setReadReceipt(draft.id, true)
         assertThat(outbox.saveDraftCopy(account, draft.id, alternate.identity)).isEqualTo(true)
         // As if another client had saved it: no edit buffer and no link here.
         drafts.delete(account.id, draft.id)
@@ -351,6 +352,15 @@ class SharedSendPathTest {
         assertThat(identityStore.forDraft(account, reopened).id).isEqualTo("alt")
         // Opening it again finds the buffer instead of making a second one.
         assertThat(factory.openDraft(account.id, "Drafts", uid) { reopened }.first).isEqualTo(reopened)
+        // The receipt request saved in the draft's header comes back as the composer option.
+        assertThat(drafts.readReceipt(reopened)).isEqualTo(true)
+        // Edit as new reopens the same message as a second, unlinked buffer, leaving the first alone.
+        val copy = factory.editAsNew(account.id, "Drafts", uid)
+        assertThat(copy == reopened).isEqualTo(false)
+        assertThat(drafts.get(account.id, copy).subject).isEqualTo("Plan")
+        assertThat(drafts.get(account.id, copy).body).isEqualTo("First")
+        assertThat(drafts.readReceipt(copy)).isEqualTo(true)
+        drafts.delete(account.id, copy)
 
         ComposerDraftMirror(database, shared).link(account.id, reopened, messageId)
         drafts.save(account.id, reopened, RECIPIENT, "Plan", "Edited")

@@ -4,8 +4,10 @@
     <string name="reader_download_full_message">പൂർണ്ണ സന്ദേശം ഡൗൺ‌ലോഡു ചെയ്യുക</string>
     <string name="reader_menu_archive">ശേഖരം</string>
     <string name="reader_menu_delete">ഇല്ലാതാക്കുക</string>
+    <string name="reader_menu_edit_as_new">പുതിയ സന്ദേശമായി എഡിറ്റ് ചെയ്യുക</string>
     <string name="reader_menu_mark_unread">വായിക്കാത്തതായി അടയാളപ്പെടുത്തുക</string>
     <string name="reader_menu_move">ഇതിലേക്ക് നീക്കുക…</string>
+    <string name="reader_menu_show_headers">തലക്കെട്ടുകൾ പ്രദർശിപ്പിക്കുക</string>
     <string name="reader_menu_star">നക്ഷത്രം ചേർക്കുക</string>
     <string name="reader_menu_unstar">നക്ഷത്രം കളയുക</string>
     <string name="reader_to_label">സ്വീകർത്താവ്:</string>

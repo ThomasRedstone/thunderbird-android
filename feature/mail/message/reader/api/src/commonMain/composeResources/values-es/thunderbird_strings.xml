@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Descargar correo completo</string>
     <string name="reader_menu_archive">Archivar</string>
     <string name="reader_menu_delete">Borrar</string>
+    <string name="reader_menu_edit_as_new">Editar como un correo nuevo</string>
+    <string name="reader_menu_export_eml">Exportar como EML</string>
     <string name="reader_menu_mark_read">Marcar como leído</string>
     <string name="reader_menu_mark_unread">Marcar como no leído</string>
     <string name="reader_menu_move">Mover a…</string>
+    <string name="reader_menu_show_headers">Mostrar cabeceras</string>
     <string name="reader_menu_star">Destacar el correo</string>
     <string name="reader_menu_unstar">No marcar como destacado</string>
+    <string name="reader_menu_unsubscribe">Cancelar suscripción</string>
     <string name="reader_show_pictures">Mostrar imágenes remotas</string>
     <string name="reader_to_label">Para:</string>
 </resources>

@@ -2,6 +2,8 @@ package net.thunderbird.app.ubuntutouch
 
 import app.k9mail.legacy.mailstore.FolderDetailsAccessor
 import app.k9mail.legacy.mailstore.MessageDetailsAccessor
+import com.fsck.k9.helper.ListUnsubscribeHelper
+import com.fsck.k9.helper.UnsubscribeUri
 import java.nio.file.Path
 import kotlinx.coroutines.CancellationException
 import net.thunderbird.core.common.mail.Flag
@@ -44,6 +46,8 @@ internal data class MailContent(
     val html: String? = null,
     val recipients: MailRecipients = MailRecipients(),
     val replyActions: ReplyActions? = null,
+    /** Thunderbird's preferred List-Unsubscribe route (mailto before https); null when the message has none. */
+    val unsubscribe: UnsubscribeUri? = null,
 )
 
 /** Local reads never request credentials or initiate network activity. Blocking methods require an IO caller. */
@@ -54,6 +58,11 @@ internal interface LiveMailRepository {
     }
     fun respond(account: AccountId, folder: String, uid: String, mode: ResponseMode): String {
         error("Responses are unavailable")
+    }
+
+    /** A new local draft from [seed], for the composer; the user sends it. Throws when the seed is not valid. */
+    fun composeDraft(account: AccountId, seed: ResponseSeed): String {
+        error("Drafts are unavailable")
     }
 
     /** The Drafts folder whose messages open in the composer (shared engine only), or null. */
@@ -177,14 +186,19 @@ internal class PersistentLiveMailRepository(
     override fun source(account: AccountId, folder: String, uid: String, offset: Long): MailSourcePage =
         storedMessageSource(stores, account, folder, uid, offset)
 
+    @Suppress("ReturnCount") // One early exit per way of opening a message in the composer.
     override fun respond(account: AccountId, folder: String, uid: String, mode: ResponseMode): String {
         val factory = ResponseDraftFactory(database, stores, attachmentRoot?.let { CachedAttachmentStore(stores, it) })
+        if (mode == ResponseMode.EDIT_AS_NEW) return factory.editAsNew(account, folder, uid)
         if (mode != ResponseMode.EDIT_DRAFT) return factory.create(account, folder, uid, mode)
         val mirror = ComposerDraftMirror(database, shared)
         val (draft, messageId) = factory.openDraft(account, folder, uid) { mirror.outgoingFor(account, it) }
         mirror.link(account, draft, messageId)
         return draft
     }
+
+    override fun composeDraft(account: AccountId, seed: ResponseSeed): String =
+        OutgoingMailStore(database).create(account, seed).id
 
     override fun editableDraftsFolder(account: AccountId): String? =
         folderWithRole(account, FolderRole.DRAFTS)?.id
@@ -466,6 +480,7 @@ internal class PersistentLiveMailRepository(
                 bodyHtml?.let { renderer -> runCatching { renderer.render(message) }.getOrNull() },
                 mailRecipients(message),
                 replyActions(message, AccountSettingsStorage(database).all().find { it.id == account }?.address),
+                ListUnsubscribeHelper.getPreferredListUnsubscribeUri(message),
             )
         }
     }

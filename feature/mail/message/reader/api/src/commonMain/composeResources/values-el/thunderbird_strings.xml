@@ -4,11 +4,15 @@
     <string name="reader_download_full_message">Λήψη πλήρους μηνύματος</string>
     <string name="reader_menu_archive">Αρχειοθέτηση</string>
     <string name="reader_menu_delete">Διαγραφή</string>
+    <string name="reader_menu_edit_as_new">Επεξεργασία ως νέο μήνυμα</string>
+    <string name="reader_menu_export_eml">Εξαγωγή ως EML</string>
     <string name="reader_menu_mark_read">Σήμανση ως αναγνωσμένο</string>
     <string name="reader_menu_mark_unread">Σήμανση ως μη αναγνωσμένο</string>
     <string name="reader_menu_move">Μετακίνηση σε…</string>
+    <string name="reader_menu_show_headers">Προβολή κεφαλίδων</string>
     <string name="reader_menu_star">Προσθήκη αστεριού</string>
     <string name="reader_menu_unstar">Αφαίρεση αστεριού</string>
+    <string name="reader_menu_unsubscribe">Κατάργηση συνδρομής</string>
     <string name="reader_show_pictures">Εμφάνιση αποκρυμμένων εικόνων</string>
     <string name="reader_to_label">Προς:</string>
 </resources>

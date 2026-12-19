@@ -1,6 +1,7 @@
 package net.thunderbird.feature.mail.message.composer.response
 
 import com.fsck.k9.mail.Body
+import com.fsck.k9.mail.BoundaryGenerator
 import com.fsck.k9.mail.filter.Base64OutputStream
 import com.fsck.k9.mail.internet.Headers
 import com.fsck.k9.mail.internet.MimeBodyPart
@@ -32,6 +33,12 @@ public interface MessageAttachment {
 
     /** The raw byte count used as the body size; defaults to [size]. */
     public fun contentLength(): Long = size ?: 0L
+
+    /** The `Content-ID` of an inline part (an image the HTML body shows with `cid:`), without angle brackets. */
+    public val contentId: String? get() = null
+
+    /** True for a part sent with `Content-Disposition: inline` inside the HTML body's `multipart/related`. */
+    public val inline: Boolean get() = false
 }
 
 /** The attachment body: raw bytes from [MessageAttachment.openStream], encoded on write like `TempFileBody`. */
@@ -90,6 +97,32 @@ public object AttachmentParts {
         container.addBodyPart(MimeBodyPart.create(text, "text/plain"))
         attachments.forEach { container.addBodyPart(create(it)) }
         return container
+    }
+
+    /**
+     * `MessageBuilder.buildBody`'s HTML layout: `multipart/alternative` with the text first and the HTML second (the
+     * HTML in a `multipart/related` with its inline parts when it has any), inside a `multipart/mixed` with the other
+     * files when there are any. Parts are given as the draft held them, so a saved HTML draft is sent back unchanged.
+     */
+    public fun withHtml(text: Body, html: Body, attachments: List<MessageAttachment>): MimeMultipart {
+        val alternative = MimeMultipart("multipart/alternative", BoundaryGenerator.getInstance().generateBoundary())
+        alternative.addBodyPart(MimeBodyPart.create(text, "text/plain"))
+        val htmlPart = MimeBodyPart.create(html, "text/html")
+        val inlineParts = attachments.filter { it.inline && it.contentId != null }
+        if (inlineParts.isEmpty()) {
+            alternative.addBodyPart(htmlPart)
+        } else {
+            val related = MimeMultipart("multipart/related", BoundaryGenerator.getInstance().generateBoundary())
+            related.addBodyPart(htmlPart)
+            inlineParts.forEach { related.addBodyPart(create(it, INLINE, "<${it.contentId}>")) }
+            alternative.addBodyPart(MimeBodyPart.create(related))
+        }
+        val files = attachments - inlineParts.toSet()
+        if (files.isEmpty()) return alternative
+        val mixed = MimeMultipart.newInstance()
+        mixed.addBodyPart(MimeBodyPart.create(alternative))
+        files.forEach { mixed.addBodyPart(create(it)) }
+        return mixed
     }
 
     private const val DEFAULT_MIME_TYPE = "application/octet-stream"

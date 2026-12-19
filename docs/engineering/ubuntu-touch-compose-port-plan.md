@@ -63,7 +63,6 @@ Compose Desktop app reuses it instead of keeping local copies.
    5b. Done (identities, send-as, inline chips): `IdentityList`, `IdentityInputValidator`, `IdentitySignature` (the signature is appended after the quote when the message is built, idempotent) and the identity form and list composables are shared (`:feature:mail:message:composer:response` and `:ui`); UT keeps only the SQLite adapter `UtIdentityStore` (side tables created on first use, no schema bump; the first read seeds the default identity from the account and the old signature). The picked identity is stored with the draft; `OutgoingMailStore.queue` takes it and sets From, Reply-To and the signature, and replies and forwards pick the identity the original was sent to (`IdentityHelper`). `RecipientField` shows completed recipients as chips in the same wrapping row as the text input, and the full field text stays the model so Maliit key routing is unchanged; forwards split the quote at the header separator so the quote toggle works there too. Dropped: UT's per-kind (replies, forwards) signature flags, which Thunderbird does not have. Not done: HTML signatures.
 6. HTML compose, attachments and PGP.
 
-
 ## Account setup and onboarding gaps
 
 Ubuntu Touch already runs Thunderbird's own `OnboardingNavHost` and `AccountSetupNavHost` (welcome, auto-discovery,
@@ -71,12 +70,13 @@ incoming and outgoing server config and validation, special folders, display opt
 permissions). No setup step is an app-local screen. The gaps are in what the host does with the wizard's answers
 and in the steps Android only offers.
 
-| Gap | State |
-| --- | --- |
-| Sync frequency, notify, signature, sender name and special folders chosen in the wizard were dropped by `UtAccountCreator`; only the display name was kept | Fixed: `UtWizardOptions` writes them to the stores the settings screens read |
-| Wizard account name (the label) was ignored; the sender name was used as the label | Fixed: the label is the account name, then the sender name, then the address |
-| "Messages to display" count has no UT counterpart | Open: the value is not stored |
-| Thundermail sign-in and QR scan (`AccountSetupRoute.Thundermail*`) are Android-only | Open: hidden by `THUNDERMAIL_ONBOARDING_ENABLED` being off, no UT screen |
-| Settings import (file and QR) is Android-only: `isSettingsImportAvailable` is false on JVM | Open: needs a file picker adapter (Content Hub) over Thunderbird's import code |
-| Permissions step (contacts, notifications) is a no-op on JVM | Not a gap: the step is skipped, the OS grants implicitly |
-| Account owner name suggestion (`AccountOwnerNameProvider`) returns null | Open: no profile source on UT |
+|                                                                            Gap                                                                             |                                     State                                      |
+|------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
+| Sync frequency, notify, signature, sender name and special folders chosen in the wizard were dropped by `UtAccountCreator`; only the display name was kept | Fixed: `UtWizardOptions` writes them to the stores the settings screens read   |
+| Wizard account name (the label) was ignored; the sender name was used as the label                                                                         | Fixed: the label is the account name, then the sender name, then the address   |
+| "Messages to display" count has no UT counterpart                                                                                                          | Open: the value is not stored                                                  |
+| Thundermail sign-in and QR scan (`AccountSetupRoute.Thundermail*`) are Android-only                                                                        | Open: hidden by `THUNDERMAIL_ONBOARDING_ENABLED` being off, no UT screen       |
+| Settings import (file and QR) is Android-only: `isSettingsImportAvailable` is false on JVM                                                                 | Open: needs a file picker adapter (Content Hub) over Thunderbird's import code |
+| Permissions step (contacts, notifications) is a no-op on JVM                                                                                               | Not a gap: the step is skipped, the OS grants implicitly                       |
+| Account owner name suggestion (`AccountOwnerNameProvider`) returns null                                                                                    | Open: no profile source on UT                                                  |
+

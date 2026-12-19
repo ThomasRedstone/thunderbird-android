@@ -2,9 +2,9 @@ package net.thunderbird.app.ubuntutouch
 
 import app.k9mail.legacy.mailstore.FolderDetailsAccessor
 import app.k9mail.legacy.mailstore.MessageDetailsAccessor
+import app.k9mail.legacy.mailstore.MoreMessages
 import com.fsck.k9.helper.ListUnsubscribeHelper
 import com.fsck.k9.helper.UnsubscribeUri
-import app.k9mail.legacy.mailstore.MoreMessages
 import java.nio.file.Path
 import kotlinx.coroutines.CancellationException
 import net.thunderbird.app.ubuntutouch.settings.UtPrivacySettings

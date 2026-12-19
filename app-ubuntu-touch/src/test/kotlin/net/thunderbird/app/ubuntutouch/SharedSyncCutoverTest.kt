@@ -123,6 +123,18 @@ class SharedSyncCutoverTest {
     }
 
     @Test
+    fun `load more grows the visible limit past the first hundred messages`() {
+        repeat(UT_FOLDER_VISIBLE_LIMIT + 20) { deliver("Message $it", "Body") }
+        val testSubject = repository(engine())
+        testSubject.refresh(account.id, "INBOX")
+        assertThat(testSubject.messages(account.id, "INBOX").size).isEqualTo(UT_FOLDER_VISIBLE_LIMIT)
+        assertThat(testSubject.hasMoreMessages(account.id, "INBOX")).isTrue()
+        testSubject.loadMore(account.id, "INBOX", MailOperation())
+        assertThat(testSubject.messages(account.id, "INBOX").size).isEqualTo(UT_FOLDER_VISIBLE_LIMIT + 20)
+        assertThat(testSubject.hasMoreMessages(account.id, "INBOX")).isFalse()
+    }
+
+    @Test
     fun `switch on startup refresh fetches the inbox and announces new mail once`() {
         deliver("Startup", "Body")
         val testSubject = repository(engine())

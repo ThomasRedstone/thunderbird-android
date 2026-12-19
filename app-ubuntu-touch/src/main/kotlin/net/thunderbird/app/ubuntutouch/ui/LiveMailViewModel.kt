@@ -108,6 +108,8 @@ internal data class LiveMailState(
     val serverSearch: Boolean = false,
     /** The last server search failed; the screen says so with Thunderbird's own string. */
     val serverSearchFailed: Boolean = false,
+    /** The open folder has more messages on the server than its visible limit: the list ends in "Load more". */
+    val moreMessages: Boolean = false,
 ) {
     val searchAllFolders: Boolean get() = searchScope != CachedSearchScope.FOLDER
 
@@ -141,6 +143,9 @@ internal sealed interface LiveMailEvent {
 
     /** Thunderbird's "Search on server" for the open query, read-only: it stores the matches and lists them. */
     data object SearchOnServer : LiveMailEvent
+
+    /** Thunderbird's "Load more messages" footer of the open folder. */
+    data object LoadMore : LiveMailEvent
     data class SearchScope(val scope: CachedSearchScope) : LiveMailEvent
     data class OpenSearchResult(val hit: CachedMailHit) : LiveMailEvent
     data class OpenMessage(val uid: String) : LiveMailEvent
@@ -360,7 +365,7 @@ internal class LiveMailViewModel(
         when (event) {
             LiveMailEvent.ReloadCached -> load(current.forCachedReload(), action = event)
 
-            is LiveMailEvent.Search, LiveMailEvent.SearchOnServer -> searchEvent(current, event)
+            is LiveMailEvent.Search, LiveMailEvent.SearchOnServer, LiveMailEvent.LoadMore -> searchEvent(current, event)
 
             is LiveMailEvent.SearchScope -> changeSearchScope(current, event)
 
@@ -392,7 +397,7 @@ internal class LiveMailViewModel(
     private fun searchEvent(current: LiveMailState, event: LiveMailEvent) {
         if (event is LiveMailEvent.Search) {
             search(current, event.query)
-        } else if (current.canSearchOnServer()) {
+        } else if (if (event == LiveMailEvent.LoadMore) current.canLoadMore() else current.canSearchOnServer()) {
             load(current, action = event)
         }
     }
@@ -423,6 +428,7 @@ internal class LiveMailViewModel(
 
     private fun usesTransport(network: Boolean, download: Boolean, action: LiveMailEvent?) =
         network || download || action == LiveMailEvent.SearchOnServer || action == LiveMailEvent.SyncQueuedFlags ||
+            action == LiveMailEvent.LoadMore ||
             action.isRefile() ||
             action == LiveMailEvent.EmptyFolder
 
@@ -575,16 +581,7 @@ internal class LiveMailViewModel(
         if (action is LiveMailEvent.Sort) sortPreferences?.save(action.sort, initial.sortContext())
         if (action == LiveMailEvent.ConfirmDiscard) repository.discardFlags(account)
         if (network) refreshFromServer(account, initial, action, checkNotNull(operation))
-        if (action == LiveMailEvent.SearchOnServer) {
-            rejectingPassword(account) {
-                repository.searchOnServer(
-                    account,
-                    checkNotNull(initial.folder).id,
-                    initial.query,
-                    checkNotNull(operation),
-                )
-            }
-        }
+        performFolderServerAction(account, initial, action, operation)
         val wholeDraft = action == LiveMailEvent.Respond(ResponseMode.EDIT_DRAFT) && uid != null &&
             repository.isDownloaded(account, checkNotNull(initial.folder).id, checkNotNull(uid))
         if (download && uid != null && !wholeDraft) {
@@ -684,6 +681,23 @@ internal class LiveMailViewModel(
         failure?.let { throw it }
     }
 
+    private fun performFolderServerAction(
+        account: AccountId,
+        initial: LiveMailState,
+        action: LiveMailEvent?,
+        operation: MailOperation?,
+    ) {
+        if (action != LiveMailEvent.SearchOnServer && action != LiveMailEvent.LoadMore) return
+        val folder = checkNotNull(initial.folder).id
+        rejectingPassword(account) {
+            if (action == LiveMailEvent.LoadMore) {
+                repository.loadMore(account, folder, checkNotNull(operation))
+            } else {
+                repository.searchOnServer(account, folder, initial.query, checkNotNull(operation))
+            }
+        }
+    }
+
     private fun readCache(initial: LiveMailState, uid: String?, operation: MailOperation? = null): LiveMailState {
         val account = checkNotNull(initial.account)
         val folders = repository.folders(account)
@@ -709,6 +723,8 @@ internal class LiveMailViewModel(
             folder = folder,
             serverSearch = repository.canSearchOnServer(account),
             serverSearchFailed = false,
+            moreMessages = folder != null && showsFolderPage(initial, folder, uid) &&
+                repository.hasMoreMessages(account, folder.id),
             messages = if (initial.searchAllFolders) {
                 emptyList()
             } else {
@@ -771,6 +787,16 @@ private fun failureNotice(action: LiveMailEvent?): String? = if (action == LiveM
 /** The server search runs on one folder's typed query, never on a message, a thread or a cross-folder search. */
 private fun LiveMailState.canSearchOnServer(): Boolean =
     serverSearch && folder != null && content == null && !searchAllFolders && thread == null && query.isNotBlank() &&
+        !busy
+
+/** Only a plain folder list can be extended: not the unified inbox, a message, a thread or a search. */
+private fun showsFolderPage(initial: LiveMailState, folder: MailFolder?, uid: String?): Boolean =
+    folder != null && folder != UNIFIED_CARRIER_FOLDER && uid == null && !initial.searchAllFolders &&
+        initial.query.isBlank() && initial.thread == null
+
+/** The footer only extends the open folder's own list, not a message, a thread or a search. */
+private fun LiveMailState.canLoadMore(): Boolean =
+    moreMessages && folder != null && content == null && !searchAllFolders && thread == null && query.isBlank() &&
         !busy
 
 private fun LiveMailState.searchingFor(action: LiveMailEvent?): Boolean =

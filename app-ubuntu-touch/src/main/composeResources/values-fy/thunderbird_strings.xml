@@ -43,6 +43,7 @@
     <string name="ut_identity_new">Nije identiteit</string>
     <string name="ut_identity_save">Bewarje</string>
     <string name="ut_label_signature">Hantekening</string>
+    <string name="ut_load_more_messages">Mear berjochten lade</string>
     <string name="ut_lock_screen_app_name">Applikaasjenamme</string>
     <string name="ut_lock_screen_everything">Itselde. Ek nei skermûntskoatteling</string>
     <string name="ut_lock_screen_message_count">Tal nije berjochten</string>

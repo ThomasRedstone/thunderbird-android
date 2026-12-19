@@ -40,6 +40,7 @@
     <string name="ut_identity_new">Ny identitet</string>
     <string name="ut_identity_save">Gem</string>
     <string name="ut_label_signature">Signatur</string>
+    <string name="ut_load_more_messages">Hent flere beskeder</string>
     <string name="ut_lock_screen_app_name">Programnavn</string>
     <string name="ut_lock_screen_everything">Samme som når skærmen er ulåst</string>
     <string name="ut_lock_screen_message_count">Antal af nye beskeder</string>

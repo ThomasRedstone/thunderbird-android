@@ -43,6 +43,7 @@
     <string name="ut_identity_new">Neue Identität erstellen</string>
     <string name="ut_identity_save">Speichern</string>
     <string name="ut_label_signature">Signatur</string>
+    <string name="ut_load_more_messages">Weitere Nachrichten laden</string>
     <string name="ut_lock_screen_app_name">Anwendungsname</string>
     <string name="ut_lock_screen_everything">Wie bei entsperrtem Bildschirm</string>
     <string name="ut_lock_screen_message_count">Anzahl der neuen Nachrichten</string>

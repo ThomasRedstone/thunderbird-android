@@ -3,6 +3,7 @@ package net.thunderbird.app.ubuntutouch
 import app.k9mail.legacy.mailstore.ListenableMessageStore
 import app.k9mail.legacy.mailstore.MessageStoreFactory
 import app.k9mail.legacy.mailstore.MessageStoreManager
+import app.k9mail.legacy.mailstore.MoreMessages
 import app.k9mail.legacy.message.controller.MessageReference
 import app.k9mail.legacy.message.controller.MessagingListener
 import com.fsck.k9.backend.BackendManager
@@ -506,14 +507,28 @@ internal class UtSharedSync(
             failure?.let { throw it }
         }
 
-        fun sync(folder: String) {
+        fun sync(folder: String) = syncFolder(folder) { controller.synchronizeMailboxBlocking(id, folder) }
+
+        /**
+         * Thunderbird's "Load more messages": [MessagingController.loadMoreMessagesSynchronous] raises the folder's
+         * visible limit by the account's display count and syncs the folder again over this operation's connections.
+         */
+        fun loadMore(folder: String) = syncFolder(folder) {
+            val folderId = checkNotNull(stores.get(id).getFolderId(folder)) { "Folder absent from cache" }
+            // ImapSync only recomputes moreMessages while it is UNKNOWN, so without this the footer would stay on
+            // after the last page has been loaded.
+            stores.get(id).setMoreMessages(folderId, MoreMessages.UNKNOWN)
+            controller.loadMoreMessagesSynchronous(id, folderId)
+        }
+
+        private fun syncFolder(folder: String, run: () -> Unit) {
             ensureActive()
             failures.remove(id)
             notifier.drain(id)
             // Like the UT session: a folder's first completed sync only learns what is already there.
             val baseline = StoredFolderBaseline(stores.backendStorage(id))
             val established = baseline.isEstablished(folder)
-            controller.synchronizeMailboxBlocking(id, folder)
+            run()
             ensureActive()
             failures.remove(id)?.let { error(it) }
             // Serialised with account removal: nothing is written back for an account removed mid-sync.

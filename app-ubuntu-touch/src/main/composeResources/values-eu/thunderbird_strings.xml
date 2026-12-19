@@ -42,6 +42,7 @@
     <string name="ut_identity_new">Identitate berria</string>
     <string name="ut_identity_save">Gorde</string>
     <string name="ut_label_signature">Sinadura</string>
+    <string name="ut_load_more_messages">Kargatu mezu gehiago</string>
     <string name="ut_lock_screen_app_name">Aplikazioaren izena</string>
     <string name="ut_lock_screen_everything">Pantaila desblokeatuta dagoenean bezala</string>
     <string name="ut_lock_screen_message_count">Mezu berrien kopurua</string>

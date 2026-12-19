@@ -36,6 +36,7 @@
     <string name="ut_identity_new">പുതിയ ഐഡന്റിറ്റി</string>
     <string name="ut_identity_save">സേവ്</string>
     <string name="ut_label_signature">ഒപ്പ്</string>
+    <string name="ut_load_more_messages">കൂടുതൽ സന്ദേശങ്ങൾ ലോഡുചെയ്യുക</string>
     <string name="ut_lock_screen_app_name">അപ്ലിക്കേഷന്റെ പേര്</string>
     <string name="ut_lock_screen_everything">സ്‌ക്രീൻ അൺലോക്കുചെയ്‌തതിന് സമാനമാണ്</string>
     <string name="ut_lock_screen_message_count">പുതിയ സന്ദേശങ്ങളുടെ എണ്ണം</string>

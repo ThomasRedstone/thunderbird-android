@@ -43,6 +43,7 @@
     <string name="ut_identity_new">هویت جدید</string>
     <string name="ut_identity_save">ذخیره</string>
     <string name="ut_label_signature">امضا</string>
+    <string name="ut_load_more_messages">بارگیری پیام‌های بیشتر</string>
     <string name="ut_lock_screen_app_name">نام برنامه</string>
     <string name="ut_lock_screen_everything">همانند زمانی که صفحه قفل نیست</string>
     <string name="ut_lock_screen_message_count">تعداد پیام‌های جدید</string>

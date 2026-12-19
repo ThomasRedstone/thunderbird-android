@@ -2,6 +2,7 @@ package net.thunderbird.app.ubuntutouch
 
 import app.k9mail.legacy.mailstore.FolderDetailsAccessor
 import app.k9mail.legacy.mailstore.MessageDetailsAccessor
+import app.k9mail.legacy.mailstore.MoreMessages
 import java.nio.file.Path
 import kotlinx.coroutines.CancellationException
 import net.thunderbird.core.common.mail.Flag
@@ -142,6 +143,13 @@ internal interface LiveMailRepository {
     /** Thunderbird's remote search: stores the server's matches in [folder], where [search] then lists them. */
     fun searchOnServer(account: AccountId, folder: String, query: String, operation: MailOperation): Unit =
         throw UnsupportedOperationException("Server search is not available")
+
+    /** Whether the server holds messages of [folder] beyond its visible limit (Thunderbird's `moreMessages`). */
+    fun hasMoreMessages(account: AccountId, folder: String): Boolean = false
+
+    /** Thunderbird's "Load more messages": raises [folder]'s visible limit by the display count and syncs it. */
+    fun loadMore(account: AccountId, folder: String, operation: MailOperation): Unit =
+        throw UnsupportedOperationException("Loading more messages is not available")
     fun content(account: AccountId, folder: String, uid: String): MailContent
     fun refresh(account: AccountId, folder: String?)
     fun refresh(account: AccountId, folder: String?, operation: MailOperation) = refresh(account, folder)
@@ -482,6 +490,13 @@ internal class PersistentLiveMailRepository(
             operation,
             { account -> if (engine(account).pendingCount(account) == 0) emptyList() else listOf("") },
         ) { account, _, active -> sendQueued(shared, account, emptyList(), active) }
+
+    override fun hasMoreMessages(account: AccountId, folder: String): Boolean =
+        storedFolder(account, folder) { it.moreMessages == MoreMessages.TRUE }?.value == true
+
+    override fun loadMore(account: AccountId, folder: String, operation: MailOperation) {
+        engine(account).begin(account, operation).use { it.loadMore(folder) }
+    }
 
     override fun canSearchOnServer(account: AccountId): Boolean = true
 

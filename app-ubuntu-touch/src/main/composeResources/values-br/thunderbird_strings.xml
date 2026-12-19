@@ -42,6 +42,7 @@
     <string name="ut_identity_new">Pivelezh nevez</string>
     <string name="ut_identity_save">Enrollañ</string>
     <string name="ut_label_signature">Sinadur</string>
+    <string name="ut_load_more_messages">Kargañ kemennadennoù ouzhpenn</string>
     <string name="ut_lock_screen_app_name">Anv an arload</string>
     <string name="ut_lock_screen_everything">Memes tra ha p’eo dibrenn ar skramm</string>
     <string name="ut_lock_screen_message_count">Niver a bosteloù nevez</string>

@@ -93,6 +93,7 @@ internal fun handleCanonicalMessageListEvent(
         MessageListEvent.ExitSelectionMode -> dispatch(LiveMailEvent.Selection(MailSelectionAction.Clear))
         MessageListEvent.EnterSelectionMode -> dispatch(LiveMailEvent.Selection(MailSelectionAction.Start))
         MessageListEvent.Refresh -> dispatch(LiveMailEvent.Refresh)
+        MessageListEvent.OnFooterClick -> dispatch(LiveMailEvent.LoadMore)
         is RefileEvent.DeleteMessages -> mailbox.file(event.messages, RefileKind.DELETE, null, dispatch)
         is RefileEvent.ArchiveMessages -> mailbox.file(event.messages, RefileKind.ARCHIVE, null, dispatch)
         is RefileEvent.SpamMessages -> mailbox.file(event.messages, RefileKind.SPAM, null, dispatch)

@@ -42,6 +42,7 @@
     <string name="ut_identity_new">Dearbh-aithne ùr</string>
     <string name="ut_identity_save">Sàbhail</string>
     <string name="ut_label_signature">An t-eàrr-sgrìobhadh</string>
+    <string name="ut_load_more_messages">Luchdaich barrachd theachdaireachdan</string>
     <string name="ut_lock_screen_app_name">Ainm na h-aplacaid</string>
     <string name="ut_lock_screen_everything">An aon rud nuair nach bi an sgrìn glaiste</string>
     <string name="ut_lock_screen_message_count">Co mheud teachdaireachd ùr</string>

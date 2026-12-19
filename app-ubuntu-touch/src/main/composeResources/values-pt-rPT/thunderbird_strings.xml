@@ -42,6 +42,7 @@
     <string name="ut_identity_new">Nova identidade</string>
     <string name="ut_identity_save">Guardar</string>
     <string name="ut_label_signature">Assinatura</string>
+    <string name="ut_load_more_messages">Carregar mais mensagens</string>
     <string name="ut_lock_screen_app_name">Nome da aplicação</string>
     <string name="ut_lock_screen_everything">O mesmo quando o ecrã está desbloqueado</string>
     <string name="ut_lock_screen_message_count">Número de novas mensagens</string>

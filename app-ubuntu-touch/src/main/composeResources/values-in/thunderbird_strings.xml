@@ -43,6 +43,7 @@
     <string name="ut_identity_new">Identitas baru</string>
     <string name="ut_identity_save">Simpan</string>
     <string name="ut_label_signature">Tanda tangan</string>
+    <string name="ut_load_more_messages">Muat lebih banyak pesan</string>
     <string name="ut_lock_screen_app_name">Nama aplikasi</string>
     <string name="ut_lock_screen_everything">Sama seperti saat layar tidak dikunci</string>
     <string name="ut_lock_screen_message_count">Jumlah pesan baru</string>

@@ -24,6 +24,7 @@
     <string name="ut_action_remove_star">तारा हटाएं</string>
     <string name="ut_action_search">खोजें</string>
     <string name="ut_action_spam">स्पैम</string>
+    <string name="ut_load_more_messages">और मैसेज लोड करें</string>
     <string name="ut_search_everywhere">हर जगह खोजें</string>
     <string name="ut_search_results">खोज के रिज़ल्ट</string>
     <string name="ut_search_scope_account">खाता</string>

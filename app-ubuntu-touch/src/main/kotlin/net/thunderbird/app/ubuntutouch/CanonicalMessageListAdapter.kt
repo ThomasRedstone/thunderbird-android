@@ -4,6 +4,9 @@ import androidx.compose.ui.graphics.Color
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.runBlocking
+import net.thunderbird.app.ubuntutouch.resources.Res
+import net.thunderbird.app.ubuntutouch.resources.ut_load_more_messages
 import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
 import net.thunderbird.app.ubuntutouch.settings.toInteractionSettings
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
@@ -25,6 +28,7 @@ import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
 import net.thunderbird.feature.mail.message.list.ui.state.PaginationUi
 import net.thunderbird.feature.mail.message.list.ui.threading.groupedByThread
 import net.thunderbird.feature.mail.message.list.ui.threading.threadRow
+import org.jetbrains.compose.resources.getString
 import net.thunderbird.core.android.account.SortType as DomainSortType
 
 /**
@@ -72,7 +76,12 @@ internal fun LiveMailState.canonicalMessageList(
             ),
             sortCriteriaPerAccount = persistentMapOf(accountId to criteria),
             isActive = true,
-            footer = MessageListFooter(showFooter = false),
+            footer = if (moreMessages) {
+                // Thunderbird's list footer: a click loads more of the folder (MessagingController.loadMoreMessages).
+                MessageListFooter(showFooter = true, text = runBlocking { getString(Res.string.ut_load_more_messages) })
+            } else {
+                MessageListFooter(showFooter = false)
+            },
             paging = PaginationUi(endReached = true),
         ),
         preferences = options.toPreferences(),

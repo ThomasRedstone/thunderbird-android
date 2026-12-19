@@ -42,6 +42,7 @@
     <string name="ut_identity_new">Nova identigilo</string>
     <string name="ut_identity_save">Konservi</string>
     <string name="ut_label_signature">Subskribo</string>
+    <string name="ut_load_more_messages">Ŝargi pli da mesaĝoj</string>
     <string name="ut_lock_screen_app_name">Aplikaĵa nomo</string>
     <string name="ut_lock_screen_everything">Same kiel sur malŝlosita ekrano</string>
     <string name="ut_lock_screen_message_count">Kiom da novaj mesaĝoj</string>

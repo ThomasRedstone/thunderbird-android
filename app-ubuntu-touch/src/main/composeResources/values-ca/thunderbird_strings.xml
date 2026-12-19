@@ -42,6 +42,7 @@
     <string name="ut_identity_new">Nova identitat</string>
     <string name="ut_identity_save">Desa</string>
     <string name="ut_label_signature">Signatura</string>
+    <string name="ut_load_more_messages">Carrega més missatges</string>
     <string name="ut_lock_screen_app_name">Nom de l\'aplicació</string>
     <string name="ut_lock_screen_everything">El mateix que amb la pantalla desblocada</string>
     <string name="ut_lock_screen_message_count">Compte de missatges nou</string>

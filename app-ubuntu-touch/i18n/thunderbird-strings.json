@@ -351,6 +351,10 @@
     "module": "feature/widget/unread",
     "name": "unread_widget_account_title"
   },
+  "ut_load_more_messages": {
+    "module": "legacy/ui/legacy",
+    "name": "message_list_load_more_messages_action"
+  },
   "ut_unified_inbox": {
     "module": "legacy/ui/legacy",
     "name": "integrated_inbox_title"

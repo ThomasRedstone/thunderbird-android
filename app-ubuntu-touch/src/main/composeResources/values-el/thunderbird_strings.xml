@@ -43,6 +43,7 @@
     <string name="ut_identity_new">Νέα ταυτότητα</string>
     <string name="ut_identity_save">Αποθήκευση</string>
     <string name="ut_label_signature">Υπογραφή</string>
+    <string name="ut_load_more_messages">Φόρτωση περισσότερων μηνυμάτων</string>
     <string name="ut_lock_screen_app_name">Όνομα εφαρμογής</string>
     <string name="ut_lock_screen_everything">Ομοίως με τότε που η οθόνη είναι ξεκλείδωτη</string>
     <string name="ut_lock_screen_message_count">Αριθμός νέων μηνυμάτων</string>

@@ -39,6 +39,7 @@
     <string name="ut_identity_new">Đánh tính mới</string>
     <string name="ut_identity_save">Lưu lại</string>
     <string name="ut_label_signature">Chữ ký</string>
+    <string name="ut_load_more_messages">Tải thêm thư</string>
     <string name="ut_lock_screen_app_name">Tên ứng dụng</string>
     <string name="ut_lock_screen_everything">Giống với khi màn hình đã mở khóa</string>
     <string name="ut_lock_screen_message_count">Số tin nhắn mới</string>

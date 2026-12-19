@@ -75,7 +75,10 @@ class UtSharedGeneralSettingsTest {
         assertThat(ids).contains(GeneralSettingKeys.MESSAGE_LIST_PREVIEW_LINES)
         assertThat(ids).contains(GeneralSettingKeys.MESSAGE_LIST_SHOW_CORRESPONDENT_NAMES)
         assertThat(ids).contains(GeneralSettingKeys.MESSAGE_LIST_BACKGROUND_AS_UNREAD_INDICATOR)
-        assertThat(ids).doesNotContain(GeneralSettingKeys.MESSAGE_LIST_SHOW_CONTACT_PICTURE)
+        assertThat(ids).contains(GeneralSettingKeys.MESSAGE_LIST_SHOW_CONTACT_NAME)
+        assertThat(ids).contains(GeneralSettingKeys.MESSAGE_LIST_SHOW_CONTACT_PICTURE)
+        // Contact colour and colourize stay hidden: the UT list has no name colouring.
+        assertThat(ids).doesNotContain(GeneralSettingKeys.MESSAGE_LIST_COLORIZE_MISSING_CONTACT_PICTURES)
         assertThat(ids).contains(GeneralSettingKeys.SHOW_STARRED_COUNT)
         assertThat(ids).contains(GeneralSettingKeys.SHOW_UNIFIED_INBOX)
         assertThat(ids).contains(GeneralSettingKeys.DRAWER_EXPAND_ALL_FOLDER)

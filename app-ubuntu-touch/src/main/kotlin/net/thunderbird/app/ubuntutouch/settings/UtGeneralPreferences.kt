@@ -6,6 +6,7 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import net.thunderbird.core.common.contact.ContactLookup
 import net.thunderbird.core.preference.AppTheme
 import net.thunderbird.core.preference.LockScreenNotificationVisibility
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat
@@ -73,13 +74,24 @@ internal class UtGeneralPreferences(private val path: Path) {
                 CONFIRM_DELETE_STARRED_KEY to value.confirmDeleteStarred.toString(),
                 PREVIEW_LINES_KEY to value.previewLines.toString(),
                 SHOW_CORRESPONDENT_NAMES_KEY to value.showCorrespondentNames.toString(),
+                SHOW_CONTACT_NAMES_KEY to value.showContactNames.toString(),
+                SHOW_CONTACT_PICTURES_KEY to value.showContactPictures.toString(),
                 BACKGROUND_UNREAD_KEY to value.backgroundAsUnreadIndicator.toString(),
                 FIXED_WIDTH_FONT_KEY to value.fixedWidthFont.toString(),
                 CONFIRM_SPAM_KEY to value.confirmSpam.toString(),
                 CONFIRM_MARK_ALL_READ_KEY to value.confirmMarkAllRead.toString(),
             ),
         )
-        mutableMessageList.value = value
+        mutableMessageList.value = value.copy(contacts = mutableMessageList.value.contacts)
+    }
+
+    /**
+     * Gives the list and reader the phone address book to read contact names and pictures from. Not a stored setting:
+     * every new [lookup] republishes [messageList], so rows already on screen pick up contacts as they load.
+     */
+    @Synchronized
+    fun attachContacts(lookup: ContactLookup?) {
+        mutableMessageList.value = mutableMessageList.value.copy(contacts = lookup)
     }
 
     @Synchronized
@@ -160,6 +172,8 @@ internal class UtGeneralPreferences(private val path: Path) {
                 ?: defaults.previewLines,
             showCorrespondentNames = values[SHOW_CORRESPONDENT_NAMES_KEY]?.toBooleanStrictOrNull()
                 ?: defaults.showCorrespondentNames,
+            showContactNames = values.flag(SHOW_CONTACT_NAMES_KEY, defaults.showContactNames),
+            showContactPictures = values.flag(SHOW_CONTACT_PICTURES_KEY, defaults.showContactPictures),
             backgroundAsUnreadIndicator = values[BACKGROUND_UNREAD_KEY]?.toBooleanStrictOrNull()
                 ?: defaults.backgroundAsUnreadIndicator,
             fixedWidthFont = values[FIXED_WIDTH_FONT_KEY]?.toBooleanStrictOrNull() ?: defaults.fixedWidthFont,
@@ -195,6 +209,10 @@ internal class UtGeneralPreferences(private val path: Path) {
         const val SHOW_STARS_KEY = "messageListStars"
         const val PREVIEW_LINES_KEY = "messageListPreviewLines"
         const val SHOW_CORRESPONDENT_NAMES_KEY = "messageListShowCorrespondentNames"
+
+        // Thunderbird's own keys (DisplayMessageListSettingKey).
+        const val SHOW_CONTACT_NAMES_KEY = "showContactName"
+        const val SHOW_CONTACT_PICTURES_KEY = "showContactPicture"
         const val BACKGROUND_UNREAD_KEY = "messageListBackgroundAsUnreadIndicator"
 
         // The shared screen offers 0 to 6 preview lines, as Thunderbird does.
@@ -244,3 +262,6 @@ internal class UtGeneralPreferences(private val path: Path) {
         }
     }
 }
+
+private fun Map<String, String>.flag(key: String, default: Boolean): Boolean =
+    this[key]?.toBooleanStrictOrNull() ?: default

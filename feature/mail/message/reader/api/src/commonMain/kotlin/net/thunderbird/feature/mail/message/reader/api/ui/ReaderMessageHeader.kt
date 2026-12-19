@@ -3,6 +3,7 @@ package net.thunderbird.feature.mail.message.reader.api.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
+import net.thunderbird.components.ui.bolt.atom.image.RemoteImage
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextBodySmall
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
@@ -52,7 +54,7 @@ fun ReaderMessageHeader(
 ) {
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            ReaderAvatar(header.avatarLetter, header.senderName)
+            ReaderAvatar(header.avatarLetter, header.senderName, header.avatarUrl)
             Column(Modifier.weight(1f)) {
                 TextTitleLarge(header.senderName)
                 if (header.showSenderAddress) TextBodySmall(header.senderAddress.orEmpty())
@@ -79,10 +81,16 @@ fun ReaderMessageHeader(
 }
 
 @Composable
-private fun ReaderAvatar(letter: String, seed: String) {
+private fun ReaderAvatar(letter: String, seed: String, photoUrl: String?) {
     val color = AVATAR_COLORS[(seed.hashCode() and Int.MAX_VALUE) % AVATAR_COLORS.size]
     Box(Modifier.size(40.dp).clip(CircleShape).background(color), Alignment.Center) {
-        TextBodyLarge(letter, color = Color.White)
+        val initial: @Composable BoxScope.() -> Unit = { TextBodyLarge(letter, color = Color.White) }
+        if (photoUrl == null) {
+            initial()
+        } else {
+            // The initial shows while the picture loads and stays if it cannot be opened.
+            RemoteImage(photoUrl, Modifier.size(40.dp), placeholder = initial)
+        }
     }
 }
 

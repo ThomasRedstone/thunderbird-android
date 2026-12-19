@@ -44,18 +44,7 @@ internal fun LiveMailState.canonicalMessageList(
             id = summary.id,
             messageReference = summary.id,
             account = owner,
-            senders = ComposedAddressUi(
-                displayName = if (options.showCorrespondentNames) {
-                    summary.sender
-                } else {
-                    summary.senderAddress.ifEmpty { summary.sender }
-                },
-                displayNameStyles = if (summary.unread) {
-                    ComposedAddressStyle.AllBold
-                } else {
-                    persistentListOf(ComposedAddressStyle.Regular(0))
-                },
-            ),
+            senders = summary.senders(options),
             subject = summary.subject,
             excerpt = summary.preview,
             formattedReceivedAt = summary.effectiveDate?.let {
@@ -97,7 +86,7 @@ private fun UtMessageListSettings.toPreferences() = MessageListPreferences(
     density = density,
     groupConversations = groupConversations,
     showCorrespondentNames = showCorrespondentNames,
-    showMessageAvatar = false,
+    showMessageAvatar = showContactPictures && contacts != null,
     showFavouriteButton = showStars,
     senderAboveSubject = senderAboveSubject,
     excerptLines = previewLines,
@@ -140,4 +129,17 @@ private fun LiveMailState.swipeFilings(openFolder: String) = UtSwipeFilings(
     delete = trashFolder != null && trashFolder != openFolder,
     spam = canReportSpam(openFolder, spamFolder) && spamFolder !in moveBlocked,
     move = folders.any { it.id != openFolder },
+)
+
+private fun MailSummary.senders(options: UtMessageListSettings) = ComposedAddressUi(
+    displayName = options.senderDisplayName(
+        if (options.showCorrespondentNames) sender else senderAddress.ifEmpty { sender },
+        senderAddress,
+    ),
+    avatar = options.senderAvatar(sender, senderAddress),
+    displayNameStyles = if (unread) {
+        ComposedAddressStyle.AllBold
+    } else {
+        persistentListOf(ComposedAddressStyle.Regular(0))
+    },
 )

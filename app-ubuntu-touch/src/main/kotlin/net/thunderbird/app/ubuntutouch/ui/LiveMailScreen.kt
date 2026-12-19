@@ -42,12 +42,16 @@ import net.thunderbird.app.ubuntutouch.MailSummary
 import net.thunderbird.app.ubuntutouch.MaliitKeyboard
 import net.thunderbird.app.ubuntutouch.RefileKind
 import net.thunderbird.app.ubuntutouch.canonicalMessageList
+import net.thunderbird.app.ubuntutouch.readerSender
+import net.thunderbird.app.ubuntutouch.readerSenderAddress
 import net.thunderbird.app.ubuntutouch.rememberMailReaderHost
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_action_back
 import net.thunderbird.app.ubuntutouch.resources.ut_action_search
 import net.thunderbird.app.ubuntutouch.saveRequest
 import net.thunderbird.app.ubuntutouch.selectionLabel
+import net.thunderbird.app.ubuntutouch.senderDisplayName
+import net.thunderbird.app.ubuntutouch.senderPhotoUrl
 import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
 import net.thunderbird.app.ubuntutouch.spansAccounts
 import net.thunderbird.app.ubuntutouch.toLiveMailEvent
@@ -217,7 +221,12 @@ private fun CachedReader(
             next != null,
             hostedAttachments,
             ReaderRemoteContent(hasRemoteImages, remoteChoice),
-        ).copy(fixedWidthFont = settings.fixedWidthFont, menu = state.readerMenu())
+        ).copy(
+            sender = settings.senderDisplayName(content.readerSender(), content.readerSenderAddress().orEmpty()),
+            senderPhotoUrl = settings.senderPhotoUrl(content.readerSenderAddress()),
+            fixedWidthFont = settings.fixedWidthFont,
+            menu = state.readerMenu(),
+        )
     Column(modifier) {
         ReaderTools(state, onSave, onMove, onEvent, remoteChoice)
         MessageReaderPage(

@@ -69,6 +69,22 @@ class UtMessageListSettingsTest {
     }
 
     @Test
+    fun `contact name and picture choices survive a restart and the address book is never stored`() {
+        val path = directory.root.toPath().resolve("general-settings")
+        val book = net.thunderbird.core.common.contact.ContactLookup { null }
+        val preferences = UtGeneralPreferences(path)
+        preferences.setMessageList(UtMessageListSettings(showContactNames = true, showContactPictures = false))
+        preferences.attachContacts(book)
+        preferences.setMessageList(preferences.messageList.value.copy(showStars = false))
+
+        assertThat(preferences.messageList.value.contacts).isEqualTo(book)
+        val reopened = UtGeneralPreferences(path).messageList.value
+        assertThat(reopened.showContactNames).isEqualTo(true)
+        assertThat(reopened.showContactPictures).isEqualTo(false)
+        assertThat(reopened.contacts).isEqualTo(null)
+    }
+
+    @Test
     fun `a file holding only the theme reads the message list defaults`() {
         val path = directory.root.toPath().resolve("general-settings")
         Files.writeString(path, "theme=LIGHT\n")

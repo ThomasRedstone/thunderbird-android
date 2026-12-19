@@ -120,7 +120,8 @@ sections and wording from it. Ubuntu Touch backs it with `UtPreferencesGeneralSe
 file, and passes the keys it can honour (`UT_GENERAL_SETTING_KEYS`) so the other rows are not drawn.
 
 Shown: theme, message list density, date format, preview lines (0 to 6, default 2, from the cached preview), stars,
-correspondent names (off shows the bare address), sender above subject, the background unread indicator, conversation grouping, and the confirmations
+correspondent names (off shows the bare address), contact names and contact pictures (see below), sender above subject,
+the background unread indicator, conversation grouping, and the confirmations
 for delete and delete starred. Kept as Ubuntu Touch rows in their own section: the lock screen visibility (Ubuntu Touch
 wording) and the sync engine choice (`sharedSync`, no Thunderbird equivalent).
 
@@ -138,8 +139,8 @@ Thunderbird's keys with the same meaning. A value already under the new key wins
 ### Hidden because Ubuntu Touch cannot honour them yet
 
 - Animations (the UT shell has no animation switch to drive).
-- Contact name, contact picture, contact colour, colourize missing pictures: need a contact source; UT has no contact
-  photos or names to show.
+- Contact colour and colourize missing pictures: the UT list has no name colouring or generated picture colours to
+  switch. (Contact name and contact picture are shown now, see "Contact names and pictures".)
 - Message view: fixed-width font, auto-fit width, refile actions: owned by the reader port.
 - Volume key navigation, post-remove and post-mark navigation, swipe actions: touch-only or not present in the list.
 - Confirmations for discard and delete from notification: those actions do not exist on UT yet. (Spam and mark all
@@ -150,3 +151,19 @@ Thunderbird's keys with the same meaning. A value already under the new key wins
 - Background operations, telemetry, debug logging, language, font sizes, privacy: no UT equivalent (system service,
   no telemetry by policy, system language, fixed type scale).
 
+
+## Contact names and pictures
+
+`ContactLookup` (core:common) is the platform-neutral read side of Thunderbird's `ContactRepository`; the Android
+repository implements it unchanged. On Ubuntu Touch `DbusContactSource` reads the phone address book
+(address-book-service on the session bus, the `contacts` policy group the click already has, read only) and serves it
+from memory. The list and reader use it for two settings, stored under Thunderbird's keys `showContactName` (default
+off) and `showContactPicture` (default on):
+
+- Show contact name replaces the sender's display name with the contact's name when the sender is in the address
+  book. A row with several senders is left as it is.
+- Show contact picture draws the contact's photo, or the sender's initial when there is none, in the list and the
+  reader header. Photos come as `file:` URLs or inline data; inline data is cached under `<cache>/contact-photos`.
+  If the book has no photo the monogram stays; if the service is missing, nothing changes.
+
+Not yet checked on a phone: whether address-book-service hands out photos that the confined app can read.

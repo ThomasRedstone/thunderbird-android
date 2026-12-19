@@ -79,3 +79,61 @@ class CanonicalMessageListAdapterTest {
         assertThat(matching.first()).isEqualTo(emptyList())
     }
 }
+
+class CanonicalMessageListContactsTest {
+    private val account = AccountIdFactory.create()
+    private val folder = MailFolder("INBOX", "Inbox")
+    private val book = object : net.thunderbird.core.common.contact.ContactLookup {
+        override fun contactFor(emailAddress: String) = when (emailAddress) {
+            "alice@example.org" -> net.thunderbird.core.common.contact.ContactIdentity("Alice Archer", "file:///a.jpg")
+            "bob@example.org" -> net.thunderbird.core.common.contact.ContactIdentity("Bob Brown")
+            else -> null
+        }
+    }
+    private val state = LiveMailState(
+        accounts = emptyList(),
+        account = account,
+        folder = folder,
+        messages = listOf(
+            MailSummary("one", "S", "A. A.", unread = false, senderAddress = "alice@example.org"),
+            MailSummary("two", "S", "Bob", unread = false, senderAddress = "bob@example.org"),
+            MailSummary("three", "S", "Stranger", unread = false, senderAddress = "x@example.org"),
+        ),
+    )
+
+    private fun project(options: net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings) =
+        checkNotNull(state.canonicalMessageList(options))
+
+    @Test
+    fun `contact names and pictures are used when on and the book has the sender`() {
+        val options = net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings(
+            showContactNames = true,
+            showContactPictures = true,
+            contacts = book,
+        )
+        val result = project(options)
+        assertThat(result.messages.map { it.senders.displayName })
+            .isEqualTo(listOf("Alice Archer", "Bob Brown", "Stranger"))
+        assertThat(result.messages[0].senders.avatar)
+            .isEqualTo(net.thunderbird.feature.mail.message.list.ui.state.Avatar.Image("file:///a.jpg"))
+        assertThat(
+            result.messages[2].senders.avatar is net.thunderbird.feature.mail.message.list.ui.state.Avatar.Monogram,
+        )
+            .isEqualTo(true)
+        assertThat(result.preferences.showMessageAvatar).isEqualTo(true)
+    }
+
+    @Test
+    fun `nothing changes when the settings are off or there is no address book`() {
+        val off = net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings(
+            showContactNames = false,
+            showContactPictures = false,
+            contacts = book,
+        )
+        assertThat(project(off).messages.map { it.senders.displayName }).isEqualTo(listOf("A. A.", "Bob", "Stranger"))
+        assertThat(project(off).messages.map { it.senders.avatar }).isEqualTo(listOf(null, null, null))
+        val none = net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings(showContactNames = true)
+        assertThat(project(none).messages.map { it.senders.avatar }).isEqualTo(listOf(null, null, null))
+        assertThat(project(none).preferences.showMessageAvatar).isEqualTo(false)
+    }
+}

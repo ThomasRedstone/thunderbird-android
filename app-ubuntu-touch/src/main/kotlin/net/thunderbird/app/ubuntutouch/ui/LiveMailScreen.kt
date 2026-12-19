@@ -40,6 +40,7 @@ import net.thunderbird.app.ubuntutouch.MailSelectionControls
 import net.thunderbird.app.ubuntutouch.MailSort
 import net.thunderbird.app.ubuntutouch.MailSummary
 import net.thunderbird.app.ubuntutouch.MaliitKeyboard
+import net.thunderbird.app.ubuntutouch.RefileKind
 import net.thunderbird.app.ubuntutouch.canonicalMessageList
 import net.thunderbird.app.ubuntutouch.rememberMailReaderHost
 import net.thunderbird.app.ubuntutouch.resources.Res
@@ -47,6 +48,7 @@ import net.thunderbird.app.ubuntutouch.resources.ut_action_back
 import net.thunderbird.app.ubuntutouch.resources.ut_action_search
 import net.thunderbird.app.ubuntutouch.saveRequest
 import net.thunderbird.app.ubuntutouch.selectionLabel
+import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
 import net.thunderbird.app.ubuntutouch.spansAccounts
 import net.thunderbird.app.ubuntutouch.toLiveMailEvent
 import net.thunderbird.components.ui.bolt.atom.button.ButtonIcon
@@ -85,6 +87,7 @@ internal fun LiveMailScreen(
     messageListRenderer: MessageListContract.MessageListScreenRenderer? = null,
     canonicalState: MessageListState? = null,
     onCanonicalEvent: ((MessageListEvent) -> Unit)? = null,
+    readerSettings: UtMessageListSettings = UtMessageListSettings(),
     onEvent: (LiveMailEvent) -> Unit,
 ) {
     val height = keyboard?.height?.collectAsState()?.value ?: 0
@@ -102,7 +105,15 @@ internal fun LiveMailScreen(
             when {
                 state.source != null -> MailSourceScreen(state.source, state.busy, onEvent, Modifier.weight(1f))
 
-                content != null -> CachedReader(state, content, onSave, onMove, onEvent, Modifier.weight(1f))
+                content != null -> CachedReader(
+                    state,
+                    content,
+                    onSave,
+                    onMove,
+                    readerSettings,
+                    onEvent,
+                    Modifier.weight(1f),
+                )
 
                 state.folder != null -> {
                     MailMessageList(
@@ -155,14 +166,39 @@ internal fun LiveMailScreen(
 }
 
 @Composable
+@Suppress("LongMethod") // Hosts the reader page with its delete prompt and folder picker.
 private fun CachedReader(
     state: LiveMailState,
     content: MailContent,
     onSave: ((MessageSaveEvent) -> Unit)?,
     onMove: ((MailMoveEvent.Open) -> Unit)?,
+    settings: UtMessageListSettings,
     onEvent: (LiveMailEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var confirmingDelete by remember(content.summary.id) { mutableStateOf(false) }
+    var choosingMove by remember(content.summary.id) { mutableStateOf(false) }
+    if (choosingMove) {
+        MoveTargetPicker(
+            state.canonicalFilings().targets,
+            onPick = {
+                choosingMove = false
+                onEvent(LiveMailEvent.RefileOpen(RefileKind.MOVE, it))
+            },
+            onClose = { choosingMove = false },
+            modifier = modifier,
+        )
+        return
+    }
+    if (confirmingDelete) {
+        ReaderDeleteConfirmation(
+            onConfirm = {
+                confirmingDelete = false
+                onEvent(LiveMailEvent.RefileOpen(RefileKind.DELETE))
+            },
+            onDismiss = { confirmingDelete = false },
+        )
+    }
     val ids = if (state.searchAllFolders) emptyList() else state.messages.map { it.id }
     val previous = adjacentMessage(ids, content.summary.id, -1)
     val next = adjacentMessage(ids, content.summary.id, 1)
@@ -181,13 +217,22 @@ private fun CachedReader(
             next != null,
             hostedAttachments,
             ReaderRemoteContent(hasRemoteImages, remoteChoice),
-        )
+        ).copy(fixedWidthFont = settings.fixedWidthFont, menu = state.readerMenu())
     Column(modifier) {
         ReaderTools(state, onSave, onMove, onEvent, remoteChoice)
         MessageReaderPage(
             pageContent,
             Modifier.weight(1f),
-            onAction = { action -> onReaderAction(action, content, host, onEvent) { remoteChoice = it } },
+            onAction = { action ->
+                when {
+                    action == MessageReaderPageAction.MOVE -> choosingMove = true
+
+                    action == MessageReaderPageAction.DELETE &&
+                        settings.readerDeleteNeedsConfirmation(content.summary.starred) -> confirmingDelete = true
+
+                    else -> onReaderAction(action, content, host, onEvent) { remoteChoice = it }
+                }
+            },
             onAttachment = onSave?.let { save ->
                 { index ->
                     val attachment = content.attachments.getOrNull(index)
@@ -224,9 +269,20 @@ private fun onReaderAction(
 ) {
     when (action) {
         MessageReaderPageAction.DOWNLOAD -> onEvent(LiveMailEvent.Download)
+
         MessageReaderPageAction.TOGGLE_READ -> onEvent(LiveMailEvent.ChangeFlag(Flag.SEEN, content.summary.unread))
+
         MessageReaderPageAction.OPEN_ACTIONS -> host.openActions()
+
+        MessageReaderPageAction.DELETE -> onEvent(LiveMailEvent.RefileOpen(RefileKind.DELETE))
+
+        MessageReaderPageAction.ARCHIVE -> onEvent(LiveMailEvent.RefileOpen(RefileKind.ARCHIVE))
+
+        MessageReaderPageAction.MOVE -> Unit
+
+        // The screen shows the folder picker before this is reached.
         MessageReaderPageAction.SHOW_REMOTE_IMAGES -> onRemoteImages(ReaderRemoteContentChoice.Allowed)
+
         MessageReaderPageAction.KEEP_REMOTE_IMAGES_BLOCKED -> onRemoteImages(ReaderRemoteContentChoice.Blocked)
     }
 }

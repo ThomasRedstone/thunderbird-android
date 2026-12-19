@@ -14,6 +14,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
@@ -21,6 +25,8 @@ import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.feature.mail.message.reader.api.domain.MessageReaderAction
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderCryptoStatus
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderHeaderState
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderMenu
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderMenuAction
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRecipientGroup
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRemoteContent
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
@@ -57,6 +63,10 @@ data class MessageReaderPageContent(
     val cryptoStatus: ReaderCryptoStatus = ReaderCryptoStatus.DISABLED,
     /** Remote pictures in the formatted body and what the reader chose about them. */
     val remoteContent: ReaderRemoteContent = ReaderRemoteContent(),
+    /** Thunderbird's "fixed-width font" message view setting: the plain-text body is drawn in a monospace font. */
+    val fixedWidthFont: Boolean = false,
+    /** The refile and read actions to offer; the default is the read toggle alone, as before the menu existed. */
+    val menu: ReaderMenu = ReaderMenu(bar = listOf(ReaderMenuAction.TOGGLE_READ)),
 ) {
     override fun toString(): String = "MessageReaderPageContent(redacted)"
 }
@@ -64,6 +74,13 @@ data class MessageReaderPageContent(
 enum class MessageReaderPageAction {
     DOWNLOAD,
     TOGGLE_READ,
+
+    /** Delete the message; the host asks first when Thunderbird's confirm-delete settings say so. */
+    DELETE,
+    ARCHIVE,
+
+    /** The host shows its folder picker and moves the message to the chosen folder. */
+    MOVE,
 
     /** The host shows its action sheet: [MessageReaderPageContent.readerActions] says what to offer. */
     OPEN_ACTIONS,
@@ -97,19 +114,68 @@ fun MessageReaderPage(
         ReaderRemoteContentPrompt(content.remoteContent, onAction)
         content.accountName?.let { TextBodyLarge("Account: $it") }
         if (onAction != null) {
-            Row(Modifier.horizontalScroll(rememberScrollState())) {
-                ButtonText(
-                    if (content.unread) "Mark read" else "Mark unread",
-                    { onAction(MessageReaderPageAction.TOGGLE_READ) },
-                    enabled = !content.busy,
-                )
-                ButtonText("Message actions", { onAction(MessageReaderPageAction.OPEN_ACTIONS) })
-            }
+            ReaderMenuRows(content, onAction)
             if (!content.plainText) TextBodyLarge("Reply and forward require a cached plain-text body in this preview.")
         }
-        SelectionContainer { TextBodyLarge(content.body) }
+        SelectionContainer { ReaderPlainBody(content) }
         ReaderAttachments(content, onAttachment)
     }
+}
+
+@Composable
+private fun ReaderPlainBody(content: MessageReaderPageContent) {
+    if (content.fixedWidthFont) {
+        TextBodyLarge(
+            buildAnnotatedString {
+                withStyle(SpanStyle(fontFamily = FontFamily.Monospace)) { append(content.body) }
+            },
+        )
+    } else {
+        TextBodyLarge(content.body)
+    }
+}
+
+@Composable
+private fun ReaderMenuRows(content: MessageReaderPageContent, onAction: (MessageReaderPageAction) -> Unit) {
+    var moreShown by remember(content.subject) { mutableStateOf(false) }
+    Column {
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            content.menu.bar.forEach { ReaderMenuButton(it, content, onAction) }
+            if (content.menu.overflow.isNotEmpty()) ButtonText("More", { moreShown = !moreShown })
+            ButtonText("Message actions", { onAction(MessageReaderPageAction.OPEN_ACTIONS) })
+        }
+        if (moreShown && content.menu.overflow.isNotEmpty()) {
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                content.menu.overflow.forEach {
+                    ReaderMenuButton(it, content) { action ->
+                        moreShown = false
+                        onAction(action)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReaderMenuButton(
+    action: ReaderMenuAction,
+    content: MessageReaderPageContent,
+    onAction: (MessageReaderPageAction) -> Unit,
+) {
+    val label = when (action) {
+        ReaderMenuAction.DELETE -> "Delete"
+        ReaderMenuAction.TOGGLE_READ -> if (content.unread) "Mark read" else "Mark unread"
+        ReaderMenuAction.ARCHIVE -> "Archive"
+        ReaderMenuAction.MOVE -> "Move to folder"
+    }
+    val pageAction = when (action) {
+        ReaderMenuAction.DELETE -> MessageReaderPageAction.DELETE
+        ReaderMenuAction.TOGGLE_READ -> MessageReaderPageAction.TOGGLE_READ
+        ReaderMenuAction.ARCHIVE -> MessageReaderPageAction.ARCHIVE
+        ReaderMenuAction.MOVE -> MessageReaderPageAction.MOVE
+    }
+    ButtonText(label, { onAction(pageAction) }, enabled = !content.busy)
 }
 
 @Composable

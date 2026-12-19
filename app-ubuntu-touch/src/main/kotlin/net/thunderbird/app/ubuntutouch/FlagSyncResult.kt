@@ -72,4 +72,4 @@ internal fun foregroundMailNotice(operation: MailOperation?, loaded: LiveMailSta
 internal fun LiveMailEvent?.isLocalMailWrite(): Boolean = this != null && this != LiveMailEvent.SyncQueuedFlags
 
 internal fun LiveMailEvent?.isRefile(): Boolean =
-    this is LiveMailEvent.Selection && action is MailSelectionAction.Refile
+    (this is LiveMailEvent.Selection && action is MailSelectionAction.Refile) || this is LiveMailEvent.RefileOpen

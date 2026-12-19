@@ -148,6 +148,16 @@ internal fun LiveMailState.refileTarget(action: MailSelectionAction.Refile): Str
     }
 }
 
+/**
+ * Filing the open message needs a reader opened from a listed folder, and a target that is not the folder it is in.
+ * It is the single-message form of [canRefile]: the target rules are the same.
+ */
+internal fun LiveMailState.canRefileOpen(event: LiveMailEvent.RefileOpen): Boolean {
+    val opened = content ?: return false
+    val target = refileTarget(MailSelectionAction.Refile(event.kind, event.target))
+    return source == null && folder != null && opened.summary.id.isNotEmpty() && target != null && target != folder.id
+}
+
 /** A bulk filing needs a selection of listed messages from one folder and a different target folder. */
 internal fun LiveMailState.canRefile(action: MailSelectionAction.Refile): Boolean {
     val keys = selection.keys

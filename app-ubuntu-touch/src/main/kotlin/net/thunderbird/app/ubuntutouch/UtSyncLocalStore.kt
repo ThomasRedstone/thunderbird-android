@@ -7,14 +7,18 @@ import com.fsck.k9.controller.MessagingControllerCommands.PendingMarkAllAsRead
 import com.fsck.k9.controller.MessagingControllerCommands.PendingSetFlag
 import com.fsck.k9.controller.PendingCommandSerializer
 import com.fsck.k9.mail.FetchProfile
+import com.fsck.k9.mail.Message
+import com.fsck.k9.mail.Multipart
 import com.fsck.k9.mail.Part
-import com.fsck.k9.mailstore.OutboxState
+import com.fsck.k9.mail.internet.BinaryTempFileBody
+import com.fsck.k9.mailstore.BinaryMemoryBody
 import com.fsck.k9.mailstore.SyncLocalFolder
 import com.fsck.k9.mailstore.SyncLocalMessage
 import com.fsck.k9.mailstore.SyncLocalStore
 import com.fsck.k9.mailstore.SyncLocalStoreProvider
-import com.fsck.k9.mailstore.SyncOutboxStateRepository
 import com.fsck.k9.storage.messages.K9MessageStore
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
@@ -27,8 +31,9 @@ private const val PENDING_COMMANDS_TABLE = "pending_commands"
  * The sync engine's view of a UT account's store: Thunderbird's [K9MessageStore], the same one the UT screens read.
  *
  * Only what the engine needs to download mail and apply flags is implemented. Everything the UT path keeps for itself
- * (outbox, moves, deletes, drafts, threads) throws [UnsupportedOperationException] so a stray call fails loudly
- * instead of bypassing the UT safety stores.
+ * (moves, deletes, drafts, threads) throws [UnsupportedOperationException] so a stray call fails loudly
+ * instead of bypassing the UT safety stores. The Outbox is served here (a local-only folder over Thunderbird's own
+ * tables) because Thunderbird's controller sends from it.
  */
 internal class UtSyncLocalStoreProvider(
     private val stores: UtMessageStoreProvider,
@@ -46,7 +51,7 @@ internal class UtSyncLocalStore(
 ) : SyncLocalStore {
     private val serializer = PendingCommandSerializer.getInstance()
 
-    override val outboxStateRepository: SyncOutboxStateRepository = UnsupportedOutboxState
+    override val outboxStateRepository: UtOutboxStateRepository = UtOutboxStateRepository(database)
 
     override val pendingCommands: List<PendingCommand>
         get() = database.execute(false) { db ->
@@ -69,13 +74,20 @@ internal class UtSyncLocalStore(
             localUidPrefix,
         )
 
-    override fun getFolder(folderId: Long): SyncLocalFolder = UtSyncLocalFolder(
-        accountId,
-        store,
-        store.getFolderServerId(folderId) ?: throw MessagingException("Folder $folderId does not exist"),
-        database,
-        localUidPrefix,
-    )
+    /** A folder with no server id (the Outbox) is addressed by its row id, under a synthetic server id. */
+    override fun getFolder(folderId: Long): SyncLocalFolder {
+        val serverId = store.getFolderServerId(folderId)
+        if (serverId != null) return UtSyncLocalFolder(accountId, store, serverId, database, localUidPrefix)
+        if (store.getFolder(folderId) { it.id } == null) throw MessagingException("Folder $folderId does not exist")
+        return UtSyncLocalFolder(
+            accountId,
+            store,
+            "$LOCAL_ONLY_SERVER_ID_PREFIX$folderId",
+            database,
+            localUidPrefix,
+            folderId,
+        )
+    }
 
     override fun getPersonalNamespaces(forceListAll: Boolean): List<SyncLocalFolder> =
         store.getFolders(excludeLocalOnly = false) { it.serverId }.filterNotNull().map { getFolder(it) }
@@ -118,11 +130,14 @@ internal class UtSyncLocalFolder(
     override val serverId: String,
     private val database: LockableDatabase,
     private val localUidPrefix: String,
+    /** Set for a local-only folder, which has no server id to look it up by. */
+    private val fixedFolderId: Long? = null,
 ) : SyncLocalFolder {
-    private val folderId: Long? get() = store.getFolderId(serverId)
+    private val folderId: Long? get() = fixedFolderId ?: store.getFolderId(serverId)
 
     private fun <T> details(read: (app.k9mail.legacy.mailstore.FolderDetailsAccessor) -> T): T =
-        store.getFolder(serverId) { read(it) } ?: throw MessagingException("Folder $serverId does not exist")
+        (fixedFolderId?.let { id -> store.getFolder(id) { read(it) } } ?: store.getFolder(serverId) { read(it) })
+            ?: throw MessagingException("Folder $serverId does not exist")
 
     override val databaseId: Long get() = details { it.id }
     override val name: String get() = details { it.name }
@@ -162,8 +177,33 @@ internal class UtSyncLocalFolder(
 
     override fun getMessageUidById(id: Long): String? = store.getMessageServerId(id)
 
-    override fun fetch(messages: List<SyncLocalMessage>, fetchProfile: FetchProfile): Unit =
-        unsupported("Local fetch")
+    /** Loads each message's headers and body from the store, as Thunderbird's local folder does before sending. */
+    override fun fetch(messages: List<SyncLocalMessage>, fetchProfile: FetchProfile) {
+        val id = folderId ?: throw MessagingException("Folder $serverId does not exist")
+        for (message in messages) {
+            val stored =
+                store.loadMessage(id, message.uid) ?: throw MessagingException("Message ${message.uid} is gone")
+            val bytes = ByteArrayOutputStream().also { stored.writeTo(it) }.toByteArray()
+            message.parse(ByteArrayInputStream(bytes), silentEngineLogger)
+            keepBodiesReadable(message)
+        }
+    }
+
+    /**
+     * A parsed body lives in a temporary file that is deleted when it is read once. An APPEND reads the message twice
+     * (to count it, then to write it), so the bodies are held in memory, as Thunderbird's local messages are.
+     */
+    private fun keepBodiesReadable(part: Part) {
+        when (val body = part.body) {
+            is BinaryTempFileBody ->
+                part.body =
+                    BinaryMemoryBody(body.inputStream.use { it.readBytes() }, body.encoding)
+
+            is Multipart -> body.bodyParts.forEach(::keepBodiesReadable)
+
+            is Message -> keepBodiesReadable(body)
+        }
+    }
 
     override fun changeUid(message: SyncLocalMessage) {
         val values = ContentValues().apply { put("uid", message.uid) }
@@ -252,7 +292,9 @@ internal class UtSyncLocalFolder(
                 if (m.isAnswered) add(Flag.ANSWERED)
                 if (m.isForwarded) add(Flag.FORWARDED)
             }
-            UtSyncLocalMessage(this, m.id, m.messageServerId, m.threadRoot, flags)
+            // Only a local-only folder (the Outbox) keeps send flags, and it is small: read them per message.
+            val extra = if (fixedFolderId != null) store.getMessageFlags(id, m.messageServerId) else emptySet()
+            UtSyncLocalMessage(this, m.id, m.messageServerId, m.threadRoot, flags + extra)
         }
         return store.getMessages(
             selection,
@@ -293,15 +335,8 @@ internal class UtSyncLocalMessage(
     }
 }
 
-private object UnsupportedOutboxState : SyncOutboxStateRepository {
-    override fun getOutboxState(messageId: Long): OutboxState = unsupported("The outbox")
-    override fun initializeOutboxState(messageId: Long): Unit = unsupported("The outbox")
-    override fun removeOutboxState(messageId: Long): Unit = unsupported("The outbox")
-    override fun incrementSendAttempts(messageId: Long): Unit = unsupported("The outbox")
-    override fun decrementSendAttempts(messageId: Long): Unit = unsupported("The outbox")
-    override fun setSendAttemptError(messageId: Long, errorMessage: String): Unit = unsupported("The outbox")
-    override fun setSendAttemptsExceeded(messageId: Long): Unit = unsupported("The outbox")
-}
+/** The server id the engine sees for a local-only folder such as the Outbox: it has none in the store. */
+internal const val LOCAL_ONLY_SERVER_ID_PREFIX = "K9MAIL_INTERNAL_LOCAL_"
 
 private fun unsupported(what: String): Nothing =
     throw UnsupportedOperationException("$what stays on the UT path; the shared sync engine must not touch it")

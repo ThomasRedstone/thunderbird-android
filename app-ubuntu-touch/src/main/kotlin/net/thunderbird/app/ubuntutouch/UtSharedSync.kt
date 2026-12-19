@@ -57,7 +57,6 @@ import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.feature.account.AccountId
-import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
 import net.thunderbird.feature.mail.message.list.LocalDeleteOperationDecider
 import net.thunderbird.feature.notification.api.NotificationId
 import net.thunderbird.feature.notification.api.NotificationManager
@@ -105,6 +104,8 @@ internal fun utLegacyAccount(
         oAuthState = oAuthState,
         incomingServerSettings = passwords?.let { account.incoming.newPassword(it.incoming) } ?: account.incoming,
         outgoingServerSettings = passwords?.let { account.outgoing.newPassword(it.outgoing) } ?: account.outgoing,
+        // Thunderbird files a Sent copy after sending; the Sent folder (or none) is the account's own choice.
+        isUploadSentMessages = true,
         // The same sync parameters the UT session uses: manual expunge, remote deletions, 1 MB auto-download.
         expungePolicy = Expunge.EXPUNGE_MANUALLY,
         // Deleting moves to the Trash folder, as in Thunderbird.
@@ -126,6 +127,8 @@ internal class UtLegacyAccounts(
     /** The server id of each special folder the account has, as the UT folder roles stand now. */
     private val specialFolders: (UtMailAccount) -> Map<MailFolderRole, String> = { emptyMap() },
     private val folderId: (AccountId, String) -> Long? = { _, _ -> null },
+    /** The server id of the folder that receives the Sent copy, or null for none. */
+    private val sentFolder: (UtMailAccount) -> String? = { null },
 ) : LegacyAccountManager {
     private val cache = ConcurrentHashMap<AccountId, LegacyAccount>()
 
@@ -153,6 +156,7 @@ internal class UtLegacyAccounts(
             trashFolderId = id(MailFolderRole.TRASH),
             archiveFolderId = id(MailFolderRole.ARCHIVE),
             spamFolderId = id(MailFolderRole.SPAM),
+            sentFolderId = sentFolder(account)?.let { folderId(account.id, it) },
         )
     }
 
@@ -310,16 +314,6 @@ private object NoLocalDeletes : LocalDeleteOperationDecider {
     override fun isDeleteImmediately(accountId: AccountId, folderId: Long): Boolean = false
 }
 
-private object UtOutboxFolders : OutboxFolderManager {
-    // No engine outbox: -1 is Thunderbird's "none", which its delete and move code already handles.
-    override suspend fun getOutboxFolderId(accountId: AccountId, createIfMissing: Boolean): Long = -1L
-
-    override suspend fun createOutboxFolder(accountId: AccountId) =
-        throw UnsupportedOperationException("The outbox stays on the UT path")
-
-    override suspend fun hasPendingMessages(accountId: AccountId): Boolean = false
-}
-
 private object UtSyncPolicy : SyncPolicy {
     override val maxSendAttempts: Int = MAX_SEND_ATTEMPTS
     override val manualWakeLockTimeoutMillis: Long = WAKE_LOCK_TIMEOUT_MILLIS
@@ -455,6 +449,7 @@ internal class UtSharedSync(
     private val newMail: NewMailNotifier,
     private val backends: BackendManager,
     private val connections: UtEngineConnections,
+    val outbox: UtOutbox,
 ) : AutoCloseable {
     private val failures = ConcurrentHashMap<AccountId, String>()
     private val listener = messagingListener("UtSharedSync listener") { method, args ->
@@ -555,6 +550,26 @@ internal class UtSharedSync(
             }
             ensureActive()
             return localStores.getInstance(id).pendingCommands.isEmpty()
+        }
+
+        /**
+         * Sends what is waiting in Thunderbird's Outbox through the controller, over this operation's connections,
+         * then uploads the Sent copy the controller queued (none when the account keeps no Sent copy). An attempt that
+         * fails or is interrupted leaves its message in the Outbox as an error; it is never sent again until the user
+         * releases it.
+         */
+        fun sendOutbox(): OutboxRun {
+            ensureActive()
+            outbox.prepare(id)
+            try {
+                controller.sendPendingMessagesSynchronous(id)
+            } finally {
+                outbox.settle(id)
+            }
+            ensureActive()
+            awaitLocalWork()
+            val copied = flush()
+            return OutboxRun(unsent = outbox.waiting(id).size, copyPending = !copied)
         }
 
         /** Downloads the whole message through the engine, like opening it in Thunderbird; throws if it fails. */
@@ -692,6 +707,9 @@ internal class UtSharedSync(
     }
 }
 
+/** What one [UtSharedSync.Operation.sendOutbox] left behind: messages not attempted and a Sent copy still to upload. */
+internal data class OutboxRun(val unsent: Int, val copyPending: Boolean)
+
 /** Builds the shared engine over the UT stores. Only called when the switch is on. */
 @Suppress("LongParameterList", "LongMethod") // One place that wires the engine to the UT stores.
 internal fun buildUtSharedSync(
@@ -711,11 +729,14 @@ internal fun buildUtSharedSync(
     val uidPrefix = UtLocalMessageUidPrefixProvider()
     com.fsck.k9.controller.localMessageUidPrefixProvider = { uidPrefix.get() }
     val roles = MailFolderRoleStore(database, stores)
+    val sentCopies = SentCopyStore(database, stores)
+    val ledger = SendLedger()
     val accounts = UtLegacyAccounts(
         ut,
         stored,
         specialFolders = { roles.read(it) },
         folderId = { account, server -> stores.get(account).getFolderId(server) },
+        sentFolder = { sentCopies.target(it.id) },
     )
     val connections = UtEngineConnections(sockets)
     val tokens = OAuth2TokenProviderCreator { id ->
@@ -773,11 +794,17 @@ internal fun buildUtSharedSync(
                 logger = logger,
                 imapStoreFactory = DefaultImapStoreFactory(),
             ).createBackend(accountId)
-            return ValidatingBackend(backend) { folder -> liveValidity(accountId, folder) }
+            return RecordingSendBackend(
+                accountId,
+                ValidatingBackend(backend) { folder -> liveValidity(accountId, folder) },
+                ledger,
+            )
         }
     }
     val backends = BackendManager(mapOf("imap" to imap), accounts)
     val localStores = UtSyncLocalStoreProvider(stores, uidPrefix.get())
+    val outboxFolders = UtOutboxFolders(stores)
+    val saveData = utSaveMessageDataCreator()
     val notifier = UtSyncNotifier()
     val controller = MessagingController(
         notifier,
@@ -807,7 +834,7 @@ internal fun buildUtSharedSync(
                     ListenableMessageStore(stores.get(accountId), Dispatchers.Unconfined)
             },
         ),
-        utSaveMessageDataCreator(),
+        saveData,
         NoLocalDeletes,
         uidPrefix,
         emptyList(),
@@ -815,13 +842,23 @@ internal fun buildUtSharedSync(
         logger,
         logger,
         QuietNotificationManager,
-        UtOutboxFolders,
+        outboxFolders,
         accounts,
         UtSyncPolicy,
         UtSyncPlatform,
         ControllerThreadSetup { },
     )
-    return UtSharedSync(controller, accounts, ut, stores, localStores, notifier, newMail, backends, connections)
+    val outbox = UtOutbox(
+        stores,
+        outboxFolders,
+        { account -> UtOutboxStateRepository(stores.database(account)) },
+        saveData,
+        ledger,
+        OutgoingMailStore(database),
+    )
+    return UtSharedSync(
+        controller, accounts, ut, stores, localStores, notifier, newMail, backends, connections, outbox,
+    )
 }
 
 /** Loaded only when [sharedSyncEnabled]; without it nothing here is constructed. */

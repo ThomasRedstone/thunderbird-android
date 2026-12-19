@@ -210,7 +210,16 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
             single { SentCopyFiler(get(), get()) }
             single { OutgoingMailSender(get(), get(), get()) }
             single { UtIdentityStore(get()) }
-            factory { ComposerViewModel(get(), get(), get(), filing = get(), identityStore = get()) }
+            factory {
+                ComposerViewModel(
+                    get(),
+                    get(),
+                    get(),
+                    filing = get(),
+                    identityStore = get(),
+                    outbox = if (sharedSync) SharedComposerOutbox(get(), get(), get()) else null,
+                )
+            }
             single<Logger> { DefaultLogger(sink = ConsoleLogSink()) }
             single { MaliitKeyboard(get()) }
             single { DbusContactSource(photoDirectory = contactPhotoDirectory()) }

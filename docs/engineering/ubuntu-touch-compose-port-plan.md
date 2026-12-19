@@ -80,3 +80,49 @@ and in the steps Android only offers.
 | Permissions step (contacts, notifications) is a no-op on JVM                                                                                               | Not a gap: the step is skipped, the OS grants implicitly                       |
 | Account owner name suggestion (`AccountOwnerNameProvider`) returns null                                                                                    | Open: no profile source on UT                                                  |
 
+
+## Sending, replies and forwards: gap list
+
+When the shared sync engine is on (`shared != null`, the default), sending goes through Thunderbird's
+`MessagingController` and its Outbox. The pieces below are what Ubuntu Touch had before and what replaces them.
+
+|                              UT piece                              |                                    Thunderbird counterpart                                    |                                 JVM-usable now?                                  |
+|--------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| `OutgoingMailStore` (`outgoing` table, state machine)              | Outbox local-only folder plus `outbox_state` table, `MessagingController.sendMessage`         | Yes: controller and `K9MessageStore` are JVM. UT supplies `OutboxFolderManager` and `OutboxStateRepository` adapters (the Android ones use `ContentValues` and `LockableDatabase`) |
+| `OutgoingMailSender` (claim, SMTP, finish)                         | `MessagingController.sendPendingMessagesSynchronous` over `backend.sendMessage`               | Yes. Needs `SyncLocalFolder.fetch` (UT adapter over `K9MessageStore.loadMessage`)  |
+| `SessionOutgoingTransport`                                         | `SmtpTransport` inside the engine backend, on the `OperationSockets`                          | Yes, already built by `DefaultImapBackendFactory`                                |
+| `SentCopyStore`, `SentCopyFiler`, `sent_settings`                  | `LegacyAccount.sentFolderId` and `isUploadSentMessages`; `moveOrDeleteSentMessage`, `PendingAppend` | Yes. UT maps its Sent folder choice onto the two account fields                  |
+| `OutgoingMailStore.queue` (MIME build, `mail.invalid` Message-ID)  | `MessageBuilder.buildHeader` (header part) and `SimpleMessageBuilder`                         | No: both are Android-bound (Activity, AsyncTask, `DI.get`). The header part is pure and needs moving to commonJvm in `:feature:mail:message:composer:response` |
+| Body, signature and attachment assembly                            | `MessageBuilder` body parts                                                                   | Already shared: `AttachmentParts`, `IdentitySignature`                           |
+| `ResponseDraftFactory` (reply, reply-all, forward, attachments)    | `ReplyToParser`, `ReplyThreading`, `TextQuoteCreator`, `QuoteDateFormatter`, `IdentityHelper` | Already shared (step 3). Forwards keep attachments and In-Reply-To/References    |
+| Drafts (`DRAFT` rows in `outgoing`)                                | Drafts folder, `MessagingController.saveDraft`                                                | Partly: not moved. Drafts stay local until the composer moves (open)             |
+| Outbox failure display (`FAILED`, `UNCERTAIN`)                     | `SendState.ERROR`, `RETRIES_EXCEEDED`, `showSendFailedNotification`                           | Yes. UT captures the failure in `UtSyncNotifier` and shows it in the composer     |
+| `ComposerViewModel`, `ComposerScreen`                              | `MessageCompose`, `MessageActions`                                                            | UI stays UT; it talks to an outbox gateway                                       |
+
+Not moved: drafts in the Drafts folder, HTML bodies, PGP.
+
+Old path: `OutgoingMailStore`, `OutgoingMailSender`, `SentCopyFiler` and the transports remain only for
+`shared == null` (the General setting or `MAIL_DEMO_SHARED_SYNC=0`). In shared mode they are used for drafts only,
+and to hand old queued mail over once to the Outbox.
+
+### State after the send-path move
+
+- Header building moved: `MessageHeaderBuilder` (commonJvm of `:feature:mail:message:composer:response`) is the one
+  header builder. Java `MessageBuilder.buildHeader` delegates to it, so Android behaviour is unchanged.
+- Sending: queuing saves the message in Thunderbird's Outbox (a local-only folder, `outbox_state` for its state) and then
+  deletes the UT draft. Sending runs only on the user's action: `Operation.sendOutbox` calls
+  `sendPendingMessagesSynchronous`, then uploads the Sent copy through Thunderbird's own `PendingAppend`.
+- Guarantees kept: the Outbox survives a restart; a failed message stays there as an error with its reason and is not
+  sent again until the user retries; an attempt interrupted mid-send (crash) becomes "Delivery unknown" and needs an
+  explicit acknowledgement before it is retried; the Message-ID is stable, so nothing is queued twice.
+- Sent copy: follows `LegacyAccount.isUploadSentMessages` and `sentFolderId`, which UT maps from its Sent folder choice
+  (a choice of "no folder" means no copy). Thunderbird has no special case for servers that file sent mail themselves
+  (Gmail), so for those the Sent folder choice should be "no folder"; otherwise the server shows two copies.
+- Migration: on first access per account, old `outgoing` rows that were queued, failed, uncertain or sending are moved
+  to the Outbox once and removed from the old table; nothing is sent by the hand-over. A row that was plainly queued is
+  sendable; every other row becomes an error, and one that may already have been delivered is marked "Delivery
+  unknown". Chosen over sending through the old path one last time because it needs no second send path at all and
+  cannot send a message the user has not seen again. A Message-ID check covers a crash between the two writes.
+- Reply and forward already use the shared `ResponseDraftFactory` (`ReplyToParser`, `ReplyThreading`,
+  `TextQuoteCreator`, `QuoteDateFormatter`); forwards keep attachments.
+- Still on the old pieces: drafts (`DRAFT` rows), and everything for `shared == null`. HTML bodies and PGP are not moved.

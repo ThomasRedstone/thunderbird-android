@@ -39,6 +39,21 @@ class RecipientFieldTest {
     }
 
     @Test
+    fun `the composing region survives the round trip so the next preedit replaces it`() {
+        val whole = TextFieldValue("a@example.org, tho", TextRange(18), composition = TextRange(15, 18))
+        val pending = pendingValue(whole)
+        assertThat(pending.composition).isEqualTo(TextRange(0, 3))
+
+        val edited =
+            withEditedPending(
+                whole,
+                pending.copy(text = "thom", selection = TextRange(4), composition = TextRange(0, 4)),
+            )
+        assertThat(edited.text).isEqualTo("a@example.org, thom")
+        assertThat(edited.composition).isEqualTo(TextRange(15, 19))
+    }
+
+    @Test
     fun `removing a chip keeps the others and the pending entry`() {
         val tokenizer = RecipientTokenizer { text ->
             text.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }.map { RecipientChip(it, it, true) }

@@ -47,7 +47,10 @@ public fun splitRecipientText(text: String): RecipientTextSplit {
     return RecipientTextSplit(text.substring(0, end), text.substring(end))
 }
 
-/** The pending part of [value] as its own field value, with the selection moved to match. */
+/**
+ * The pending part of [value] as its own field value, with the selection and the keyboard's composing region moved
+ * to match. Keeping the composing region lets the next preedit replace the last one instead of adding to it.
+ */
 public fun pendingValue(value: TextFieldValue): TextFieldValue {
     val split = splitRecipientText(value.text)
     val offset = split.committed.length
@@ -57,7 +60,9 @@ public fun pendingValue(value: TextFieldValue): TextFieldValue {
             (value.selection.start - offset).coerceIn(0, split.pending.length),
             (value.selection.end - offset).coerceIn(0, split.pending.length),
         ),
-        composition = null,
+        composition = value.composition
+            ?.takeIf { it.min >= offset }
+            ?.let { TextRange(it.start - offset, it.end - offset) },
     )
 }
 

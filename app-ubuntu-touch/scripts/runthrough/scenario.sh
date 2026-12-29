@@ -190,6 +190,8 @@ s_remove_account() {
   echo "signon identities left: $(mdb_q 'select count(*) from signon_identity_index')" >&2
 }
 
+. "$HERE/maliit-typing.sh"  # s_maliit_typing (on-screen keyboard path, fake Maliit)
+
 run_scenario() {
   step account-setup s_account_setup
   step open-inbox s_open_inbox
@@ -203,5 +205,5 @@ run_scenario() {
   step restart-persists s_restart
   step kill-during-sync s_kill_during_sync
   step remove-account s_remove_account
-  RESULTS+=("NOTE  maliit-typing: NOT COVERED. Typing goes through X key events, which reach the text fields by the hardware-keyboard path, not Maliit's commit/preedit path; that needs touch injection on the on-screen keyboard.")
+  step maliit-typing s_maliit_typing
 }

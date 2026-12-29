@@ -206,3 +206,20 @@ func sealForTest(t *testing.T, pk []byte, plaintext string) string {
 	}
 	return mustJSON(t, envelope{V: 1, N: nonce, C: c, T: mac(mk, []byte("v1"), nonce, c)})
 }
+
+func TestSealedCardOpensTheAccountInboxWhenTheAppNamesIt(t *testing.T) {
+	const id = "0b6f2c1e-3d4a-4c7e-9a10-5e2f6d7a8b90"
+	h := hints{Accounts: map[string]string{"home": "Home mail"}, AppAccounts: map[string]string{"home": id}}
+	sealed := sealForTest(t, key(t), `{"account":"home","count":2}`)
+	c := card(t, build(parse(t, payloadJSON(sealed)), h, key(t)))
+	if got := c["actions"].([]string)[0]; got != "mail-demo://inbox/"+id {
+		t.Fatalf("actions = %v", c["actions"])
+	}
+}
+
+func TestUnsafeAccountIdFallsBackToLaunch(t *testing.T) {
+	h := hints{AppAccounts: map[string]string{"home": "../x?y"}}
+	if got := tapTarget(h, "home")[0]; got != launch[0] {
+		t.Fatalf("target = %v", got)
+	}
+}

@@ -74,7 +74,14 @@ internal class PostalAccountErrorNotifier(
             val name = accountName(account) ?: return
             val notification = runBlocking { build(name) }
             val shown = if (visibility.showsFullText()) notification else notification.lockScreenForm()
-            postal.post(PostalCard(tagOf(notification, account), shown.title, shown.contentText.orEmpty()))
+            postal.post(
+                PostalCard(
+                    tagOf(notification, account),
+                    shown.title,
+                    shown.contentText.orEmpty(),
+                    actions = listOfNotNull(linkOf(notification, account).toUrl()),
+                ),
+            )
         } catch (_: Exception) {
             // Best effort.
         }
@@ -102,8 +109,16 @@ internal class PostalAccountErrorNotifier(
     }
 
     private companion object {
-        // Only used for the settings action's target, which Postal cards do not carry.
+        // Required by the notification model; the tap target is the link, which names the account.
         const val ACCOUNT_NUMBER = 0
+
+        // Authentication and certificate problems open the server settings of the side that failed; a send failure
+        // opens the Outbox, where the unsent message waits.
+        fun linkOf(notification: Notification, account: AccountId): AppLink = when (notification) {
+            is AuthenticationErrorNotification -> AppLink.ServerSettings(account, !notification.isIncomingServerError)
+            is CertificateErrorNotification -> AppLink.ServerSettings(account, !notification.isIncomingServerError)
+            else -> AppLink.Outbox(account)
+        }
 
         fun authenticationTag(account: AccountId, incoming: Boolean) = "auth-error-${side(incoming)}-$account"
         fun certificateTag(account: AccountId, incoming: Boolean) = "cert-error-${side(incoming)}-$account"

@@ -28,7 +28,14 @@ internal fun interface NewMailNotifier {
 }
 
 /** One Lomiri notification card, with no sender, subject or preview text by construction. Null [counter]: no emblem. */
-internal data class PostalCard(val tag: String, val summary: String, val body: String, val counter: Int? = null)
+internal data class PostalCard(
+    val tag: String,
+    val summary: String,
+    val body: String,
+    val counter: Int? = null,
+    /** What a tap opens: URLs for the url-dispatcher, the first being the default. Empty: the card does nothing. */
+    val actions: List<String> = emptyList(),
+)
 
 /** What each account currently has posted, kept across restarts so the launcher emblem total survives them. */
 internal interface NotifiedCounts {
@@ -94,11 +101,23 @@ internal class PostalNewMailNotifier(
         val card = when (appearance()) {
             LockscreenNotificationAppearance.None -> return
 
-            LockscreenNotificationAppearance.AppName -> PostalCard(tag(account), appName, "", total(account, count))
+            LockscreenNotificationAppearance.AppName -> PostalCard(
+                tag(account),
+                appName,
+                "",
+                total(account, count),
+                inboxTap(account),
+            )
 
             else -> {
                 val summary = runBlocking { summary(account, accountName, count) }
-                PostalCard(tag(account), summary.title, summary.contentText.orEmpty(), total(account, count))
+                PostalCard(
+                    tag(account),
+                    summary.title,
+                    summary.contentText.orEmpty(),
+                    total(account, count),
+                    inboxTap(account),
+                )
             }
         }
         // A broken notification service must never fail the sync that found the mail.
@@ -149,6 +168,9 @@ internal class PostalNewMailNotifier(
             additionalMessagesCount = 0,
             group = NotificationGroup(NotificationGroupKey(tag(account)), appName),
         )
+
+    // The sync reports how many messages arrived, not which, so a tap opens the account's inbox.
+    private fun inboxTap(account: AccountId) = listOfNotNull(AppLink.Inbox(account).toUrl())
 
     // One card per account: a later sync replaces the earlier card.
     private fun tag(account: AccountId) = "new-mail-$account"

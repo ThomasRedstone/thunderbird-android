@@ -777,7 +777,7 @@ internal class ImapSync(
      * folder. A removal that large is what a wrong or truncated answer from the server looks like, so unless the
      * server says the folder is empty it only goes ahead when some of the server's newest messages are now stored
      * locally and a fresh search of the same range still leaves out the messages to remove. Otherwise nothing is
-     * removed this time and the next sync decides again.
+     * removed this time, and the next sync removes them if it reaches the same answer.
      */
     @Suppress("LongParameterList")
     private fun confirmRemovals(
@@ -792,32 +792,48 @@ internal class ImapSync(
     ): List<String> {
         val isLargeRemoval = localMessageCount >= LARGE_REMOVAL_MINIMUM &&
             destroyMessageUids.size * 2 > localMessageCount
-        val remoteMessageCount = remoteFolder.messageCount
         val doubt = when {
-            !isLargeRemoval || remoteMessageCount == 0 -> null
+            destroyMessageUids.isEmpty() || !isLargeRemoval || remoteFolder.messageCount == 0 -> null
             keptRemoteUids.none { backendFolder.isMessagePresent(it) } ->
                 "none of the server's newest messages are stored locally"
-            else -> {
-                val rechecked = remoteFolder.getMessages(
-                    start = remoteStart.coerceAtMost(remoteMessageCount),
-                    end = remoteMessageCount,
-                    earliestDate = earliestDate,
-                    listener = null,
-                ).mapTo(mutableSetOf()) { it.uid }
-                // Messages the first search returned are removed for their age, not their absence.
-                val changed = rechecked.isEmpty() || destroyMessageUids.any { it in rechecked && it !in searchedUids }
-                if (changed) "the server's answer changed when asked again" else null
-            }
+            serverAnswerChanged(remoteFolder, destroyMessageUids, searchedUids, remoteStart, earliestDate) ->
+                "the server's answer changed when asked again"
+            else -> null
         }
-        if (doubt != null) {
+        // The removal held back by the previous sync, if any: the same answer twice in a row is believed, so a folder
+        // really emptied or cleared elsewhere matches the server after at most two syncs.
+        val deferred = backendFolder.getFolderExtraNumber(EXTRA_DEFERRED_REMOVAL) ?: 0L
+        val confirmedBefore = deferred == destroyMessageUids.size.toLong()
+        val holdBack = doubt != null && !confirmedBefore
+        if (holdBack) {
             logger.warn(tag = TAG) {
                 "SYNC: Not removing ${destroyMessageUids.size} of $localMessageCount messages in " +
-                    "${remoteFolder.serverId}; $doubt"
+                    "${remoteFolder.serverId} until the next sync; $doubt"
             }
-            return emptyList()
         }
+        val nextDeferred = if (holdBack) destroyMessageUids.size.toLong() else 0L
+        if (deferred != nextDeferred) backendFolder.setFolderExtraNumber(EXTRA_DEFERRED_REMOVAL, nextDeferred)
 
-        return destroyMessageUids
+        return if (holdBack) emptyList() else destroyMessageUids
+    }
+
+    /** Whether a fresh search of the window now returns nothing, or returns a message the first search left out. */
+    private fun serverAnswerChanged(
+        remoteFolder: ImapFolder,
+        destroyMessageUids: List<String>,
+        searchedUids: Set<String>,
+        remoteStart: Int,
+        earliestDate: Date?,
+    ): Boolean {
+        val remoteMessageCount = remoteFolder.messageCount
+        val rechecked = remoteFolder.getMessages(
+            start = remoteStart.coerceAtMost(remoteMessageCount),
+            end = remoteMessageCount,
+            earliestDate = earliestDate,
+            listener = null,
+        ).mapTo(mutableSetOf()) { it.uid }
+        // Messages the first search returned are removed for their age, not their absence.
+        return rechecked.isEmpty() || destroyMessageUids.any { it in rechecked && it !in searchedUids }
     }
 
     private fun updateMoreMessages(
@@ -838,6 +854,7 @@ internal class ImapSync(
     companion object {
         private const val EXTRA_UID_VALIDITY = "imapUidValidity"
         private const val EXTRA_HIGHEST_KNOWN_UID = "imapHighestKnownUid"
+        private const val EXTRA_DEFERRED_REMOVAL = "imapDeferredRemoval"
 
         /** Folders smaller than this have no large removals to confirm. */
         private const val LARGE_REMOVAL_MINIMUM = 10

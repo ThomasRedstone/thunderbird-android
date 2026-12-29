@@ -26,6 +26,14 @@ open class TestImapFolder(override val serverId: String) : ImapFolder {
     /** Whether searches answer with no messages while [messageCount] still counts them, as a faulty server might. */
     var searchReturnsNothing: Boolean = false
 
+    /** After this many message bodies, fetching bodies fails, as a dropped connection or killed sync would. */
+    var failBodyFetchAfter: Int? = null
+        set(value) {
+            field = value
+            bodiesFetched = 0
+        }
+    private var bodiesFetched = 0
+
     var wasExpunged: Boolean = false
         private set
 
@@ -44,6 +52,12 @@ open class TestImapFolder(override val serverId: String) : ImapFolder {
         messages[uid] = message
         messageFlags[uid] = mutableSetOf()
 
+        messageCount = messages.size
+    }
+
+    fun removeMessage(uid: Long) {
+        messages.remove(uid)
+        messageFlags.remove(uid)
         messageCount = messages.size
     }
 
@@ -106,8 +120,13 @@ open class TestImapFolder(override val serverId: String) : ImapFolder {
     ) {
         if (messages.isEmpty()) return
 
+        val fetchesBody = FetchProfile.Item.BODY in fetchProfile || FetchProfile.Item.BODY_SANE in fetchProfile
         for (imapMessage in messages) {
             val uid = imapMessage.uid.toLong()
+            if (fetchesBody) {
+                failBodyFetchAfter?.let { if (bodiesFetched >= it) throw java.io.IOException("Connection dropped") }
+                bodiesFetched++
+            }
 
             val flags = messageFlags[uid].orEmpty().toSet()
             imapMessage.setFlags(flags, true)

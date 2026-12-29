@@ -6,6 +6,7 @@ import assertk.assertions.containsAtLeast
 import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import com.fsck.k9.backend.api.FolderInfo
@@ -177,6 +178,55 @@ class ImapSyncTest {
 
         assertThat(backendFolder.getMessageServerIds()).hasSize(20)
         verify(syncListener).syncFinished(FOLDER_SERVER_ID)
+
+        // The same answer on the next sync is believed.
+        imapSync.sync(FOLDER_SERVER_ID, syncConfig, syncListener)
+
+        assertThat(backendFolder.getMessageServerIds()).isEmpty()
+    }
+
+    @Test
+    fun `sync should empty a folder emptied on the server in one sync`() = runTest {
+        for (uid in 1L..20L) addMessageToBackendFolder(uid)
+        val syncConfig = defaultSyncConfig.copy(syncRemoteDeletions = true)
+
+        imapSync.sync(FOLDER_SERVER_ID, syncConfig, syncListener)
+
+        assertThat(backendFolder.getMessageServerIds()).isEmpty()
+    }
+
+    @Test
+    fun `sync should remove most of a folder when they were really removed on the server`() = runTest {
+        for (uid in 1L..20L) addMessageToImapAndBackendFolder(uid, DEFAULT_MESSAGE_DATE)
+        for (uid in 4L..20L) imapFolder.removeMessage(uid)
+        val syncConfig = defaultSyncConfig.copy(syncRemoteDeletions = true)
+
+        imapSync.sync(FOLDER_SERVER_ID, syncConfig, syncListener)
+
+        assertThat(backendFolder.getMessageServerIds()).containsExactlyInAnyOrder("1", "2", "3")
+    }
+
+    @Test
+    fun `syncs stopped part way through a large gap keep what they downloaded and finish later`() = runTest {
+        for (uid in 1L..20L) addMessageToBackendFolder(uid)
+        for (uid in 101L..400L) addMessageToImapFolder(uid)
+        val syncConfig = defaultSyncConfig.copy(syncRemoteDeletions = true)
+
+        val sizes = mutableListOf<Int>()
+        repeat(3) {
+            imapFolder.failBodyFetchAfter = 10
+            imapSync.sync(FOLDER_SERVER_ID, syncConfig, syncListener)
+            imapFolder.failBodyFetchAfter = null
+            sizes += backendFolder.getMessageServerIds().size
+        }
+        imapSync.sync(FOLDER_SERVER_ID, syncConfig, syncListener)
+
+        // Each stopped sync keeps the old messages and adds what it downloaded before it stopped; the third has only
+        // five left to download, so it finishes and removes the old ones.
+        assertThat(sizes).isEqualTo(listOf(30, 40, 25))
+        val stored = backendFolder.getMessageServerIds()
+        assertThat(stored).hasSize(DEFAULT_VISIBLE_LIMIT)
+        assertThat(stored.all { it.toLong() > 100 }).isTrue()
     }
 
     @Test

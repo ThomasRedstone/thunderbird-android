@@ -122,6 +122,7 @@ internal class ImapSync(
 
             val remoteMessages = mutableListOf<ImapMessage>()
             val remoteUidMap = mutableMapOf<String, ImapMessage>()
+            val searchedUids = mutableSetOf<String>()
 
             logger.verbose(tag = TAG) { "SYNC: Remote message count for folder $folder is $remoteMessageCount" }
 
@@ -161,6 +162,7 @@ internal class ImapSync(
                         total = messageCount,
                     )
 
+                    searchedUids.add(thisMess.uid)
                     val uid = thisMess.uid.toLong()
                     if (uid > highestKnownUid && uid > newHighestKnownUid) {
                         newHighestKnownUid = uid
@@ -185,32 +187,22 @@ internal class ImapSync(
             }
 
             /*
-             * Remove any messages that are in the local store but no longer on the remote store or are too old
+             * Messages that are in the local store but no longer on the remote store or are too old. They are
+             * removed only after the new messages have been downloaded, so a sync that stops part way never leaves
+             * the folder with fewer messages than it had.
              */
-            var moreMessages = backendFolder.getMoreMessages()
+            val destroyMessageUids = mutableListOf<String>()
             if (syncConfig.syncRemoteDeletions) {
-                val destroyMessageUids = mutableListOf<String>()
                 for (localMessageUid in localUidMap!!.keys) {
                     if (remoteUidMap[localMessageUid] == null) {
                         destroyMessageUids.add(localMessageUid)
                     }
                 }
-
-                if (destroyMessageUids.isNotEmpty()) {
-                    moreMessages = MoreMessages.UNKNOWN
-                    backendFolder.destroyMessages(destroyMessageUids)
-                    for (uid in destroyMessageUids) {
-                        listener.syncRemovedMessage(folderServerId = folder, messageServerId = uid)
-                    }
-                }
             }
+            val localMessageCount = localUidMap!!.size
 
             @Suppress("UNUSED_VALUE") // free memory early? (better break up the method!)
             localUidMap = null
-
-            if (moreMessages === MoreMessages.UNKNOWN) {
-                updateMoreMessages(remoteFolder, backendFolder, earliestDate, remoteStart)
-            }
 
             /*
              * Now we download the actual content of messages.
@@ -223,6 +215,29 @@ internal class ImapSync(
                 highestKnownUid = highestKnownUid,
                 listener = listener,
             )
+
+            var moreMessages = backendFolder.getMoreMessages()
+            val confirmedDestroyUids = confirmRemovals(
+                remoteFolder = remoteFolder,
+                backendFolder = backendFolder,
+                destroyMessageUids = destroyMessageUids,
+                localMessageCount = localMessageCount,
+                keptRemoteUids = remoteUidMap.keys,
+                searchedUids = searchedUids,
+                remoteStart = remoteStart,
+                earliestDate = earliestDate,
+            )
+            if (confirmedDestroyUids.isNotEmpty()) {
+                moreMessages = MoreMessages.UNKNOWN
+                backendFolder.destroyMessages(confirmedDestroyUids)
+                for (uid in confirmedDestroyUids) {
+                    listener.syncRemovedMessage(folderServerId = folder, messageServerId = uid)
+                }
+            }
+
+            if (moreMessages === MoreMessages.UNKNOWN) {
+                updateMoreMessages(remoteFolder, backendFolder, earliestDate, remoteStart)
+            }
 
             listener.folderStatusChanged(folder)
 
@@ -757,6 +772,54 @@ internal class ImapSync(
         return messageChanged
     }
 
+    /**
+     * The local messages to remove, after a second look at the server when the sync would remove most of the
+     * folder. A removal that large is what a wrong or truncated answer from the server looks like, so unless the
+     * server says the folder is empty it only goes ahead when some of the server's newest messages are now stored
+     * locally and a fresh search of the same range still leaves out the messages to remove. Otherwise nothing is
+     * removed this time and the next sync decides again.
+     */
+    @Suppress("LongParameterList")
+    private fun confirmRemovals(
+        remoteFolder: ImapFolder,
+        backendFolder: BackendFolder,
+        destroyMessageUids: List<String>,
+        localMessageCount: Int,
+        keptRemoteUids: Set<String>,
+        searchedUids: Set<String>,
+        remoteStart: Int,
+        earliestDate: Date?,
+    ): List<String> {
+        val isLargeRemoval = localMessageCount >= LARGE_REMOVAL_MINIMUM &&
+            destroyMessageUids.size * 2 > localMessageCount
+        val remoteMessageCount = remoteFolder.messageCount
+        val doubt = when {
+            !isLargeRemoval || remoteMessageCount == 0 -> null
+            keptRemoteUids.none { backendFolder.isMessagePresent(it) } ->
+                "none of the server's newest messages are stored locally"
+            else -> {
+                val rechecked = remoteFolder.getMessages(
+                    start = remoteStart.coerceAtMost(remoteMessageCount),
+                    end = remoteMessageCount,
+                    earliestDate = earliestDate,
+                    listener = null,
+                ).mapTo(mutableSetOf()) { it.uid }
+                // Messages the first search returned are removed for their age, not their absence.
+                val changed = rechecked.isEmpty() || destroyMessageUids.any { it in rechecked && it !in searchedUids }
+                if (changed) "the server's answer changed when asked again" else null
+            }
+        }
+        if (doubt != null) {
+            logger.warn(tag = TAG) {
+                "SYNC: Not removing ${destroyMessageUids.size} of $localMessageCount messages in " +
+                    "${remoteFolder.serverId}; $doubt"
+            }
+            return emptyList()
+        }
+
+        return destroyMessageUids
+    }
+
     private fun updateMoreMessages(
         remoteFolder: ImapFolder,
         backendFolder: BackendFolder,
@@ -775,5 +838,8 @@ internal class ImapSync(
     companion object {
         private const val EXTRA_UID_VALIDITY = "imapUidValidity"
         private const val EXTRA_HIGHEST_KNOWN_UID = "imapHighestKnownUid"
+
+        /** Folders smaller than this have no large removals to confirm. */
+        private const val LARGE_REMOVAL_MINIMUM = 10
     }
 }

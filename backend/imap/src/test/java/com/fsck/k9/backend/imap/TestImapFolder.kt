@@ -23,6 +23,9 @@ open class TestImapFolder(override val serverId: String) : ImapFolder {
 
     override var messageCount: Int = 0
 
+    /** Whether searches answer with no messages while [messageCount] still counts them, as a faulty server might. */
+    var searchReturnsNothing: Boolean = false
+
     var wasExpunged: Boolean = false
         private set
 
@@ -84,6 +87,7 @@ open class TestImapFolder(override val serverId: String) : ImapFolder {
         require(start > 0)
         require(end >= start)
         require(end <= messages.size)
+        if (searchReturnsNothing) return emptyList()
 
         return messages.keys.sortedDescending()
             .slice((start - 1) until end)

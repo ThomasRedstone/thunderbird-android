@@ -4,6 +4,7 @@ import app.k9mail.backend.testing.InMemoryBackendStorage
 import assertk.assertThat
 import assertk.assertions.containsAtLeast
 import assertk.assertions.containsExactlyInAnyOrder
+import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
@@ -150,6 +151,31 @@ class ImapSyncTest {
 
         assertThat(backendFolder.getMessageServerIds()).containsExactlyInAnyOrder("23")
         verify(syncListener).syncStarted(FOLDER_SERVER_ID)
+        verify(syncListener).syncFinished(FOLDER_SERVER_ID)
+    }
+
+    @Test
+    fun `sync should remove local messages once the newer messages that replace them are stored`() = runTest {
+        for (uid in 1L..20L) addMessageToBackendFolder(uid)
+        for (uid in 101L..120L) addMessageToImapFolder(uid)
+        val syncConfig = defaultSyncConfig.copy(syncRemoteDeletions = true)
+
+        imapSync.sync(FOLDER_SERVER_ID, syncConfig, syncListener)
+
+        val expected = (101..120).map { "$it" }.toTypedArray()
+        assertThat(backendFolder.getMessageServerIds()).containsExactlyInAnyOrder(*expected)
+    }
+
+    @Test
+    fun `sync should keep local messages when the server counts messages but returns none`() = runTest {
+        for (uid in 1L..20L) addMessageToBackendFolder(uid)
+        for (uid in 101L..120L) addMessageToImapFolder(uid)
+        imapFolder.searchReturnsNothing = true
+        val syncConfig = defaultSyncConfig.copy(syncRemoteDeletions = true)
+
+        imapSync.sync(FOLDER_SERVER_ID, syncConfig, syncListener)
+
+        assertThat(backendFolder.getMessageServerIds()).hasSize(20)
         verify(syncListener).syncFinished(FOLDER_SERVER_ID)
     }
 

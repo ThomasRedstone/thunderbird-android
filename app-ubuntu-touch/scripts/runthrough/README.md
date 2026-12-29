@@ -12,7 +12,7 @@ Failure screenshots are `FAIL-*.png` in the run dir; look, then delete them. Pas
 account-setup (manual settings, every field typed), open-inbox, read-message, reply-send and compose-send
 (checked at the server's SMTP), move-archive and delete (server folder counts), search, settings-text,
 restart-persists, kill-during-sync (killed mid-sync, relaunched, local and server converge, no duplicates),
-remove-account (through the app's own flow; reports signon identities left behind).
+remove-account (through the app's own flow; reports signon identities left behind), and maliit-typing (below).
 
 ## Safety
 
@@ -41,8 +41,8 @@ remove-account (through the app's own flow; reports signon identities left behin
 
 ## Not covered
 
-- On-screen keyboard (Maliit): X key events reach text fields by the hardware-keyboard path. Real coverage needs
-  touch injection through `/dev/uinput`; not implemented.
+- The real Maliit keyboard. maliit-typing covers the app's side of the Maliit protocol against a fake server on the PC;
+  nothing here runs the real keyboard. See "Maliit typing on the phone".
 - Landscape, other screen sizes. Coordinates are dp at 392x851 and were calibrated on Xvfb; phone calibration is unverified.
 - Search has only a weak oracle (screen hash changes with a query and again when cleared).
 
@@ -51,3 +51,62 @@ remove-account (through the app's own flow; reports signon identities left behin
 `tools/xdrive` is a small Go XTEST driver (`go build` for amd64 and arm64, `CGO_ENABLED=0`). `run.sh` builds it
 and the server into `$RT_BUILD` (default `~/build/ut-runthrough`). `test/skip-paths.sh` checks the skip paths with a fake ssh.
 Env overrides are listed at the top of `run.sh`.
+
+## maliit-typing: the on-screen keyboard path
+
+Every other step types with X key events, which reach a text field through the hardware-keyboard path. On the phone
+the keyboard is Maliit, reached over D-Bus, and two faults lived only there (the To field never asked for the
+keyboard; preedit updates repeated the letters before them). `maliit-typing` drives that path on `--target xvfb`.
+
+What runs: `run.sh` starts a private `dbus-daemon --session` (a short directory under `/tmp`, removed on exit; the
+real session bus is never touched) and `maliit/main.go`, a fake Maliit server. The app is pointed at that bus with
+`DBUS_SESSION_BUS_ADDRESS` and asks for the Maliit path with `MAIL_TEST_MALIIT=1` (honoured only in test mode, so
+only by this harness). Set `RT_MALIIT=0` to run without it; the step then fails (there is no keyboard to drive).
+
+The protocol, as the app speaks it (`MaliitKeyboard.kt`): it reads `org.maliit.Server.Address.address` from
+`org.maliit.server` at `/org/maliit/server/address` on the session bus, then opens a peer-to-peer D-Bus connection to that
+address (SASL EXTERNAL, no `Hello`). It exports `com.meego.inputmethod.inputcontext1` at
+`/com/meego/inputmethod/inputcontext` (`commitString`, `updatePreedit`, `keyEvent`, `updateInputMethodArea`,
+`notifyImInitiatedHiding`) and calls `com.meego.inputmethod.uiserver1` at `/com/meego/inputmethod/uiserver1`
+(`reset`, `activateContext`, `updateWidgetInformation`, `showInputMethod`, `hideInputMethod`). The fake serves the
+address property and the peer socket, answers every uiserver1 call, writes each one to `$RUN/maliit-calls.log`, and
+takes commands on a control socket (`maliitfake ctl SOCK preedit|commit TEXT|backspace|enter|area X Y W H|imhide`).
+
+For every field the run-through reaches the step checks that
+- the app asked for the keyboard when the field was tapped (`showInputMethod`, with `hiddenText=true` for password and
+  number fields, as the app sends it) and released it when focus went elsewhere (`hideInputMethod`);
+- the text is there exactly once after preedit chunks then a commit, a whole-word commit (what a swipe sends), backspace
+  and Enter. The field's text comes from the app's keyboard probe (`MAIL_TEST_KEYBOARD_PROBE`, test mode only:
+  the value the field reports to its input session after each edit), not from a screenshot. What ends up in the
+  database (account address, names, servers) or in the sent message (subject, body, recipients at the server) is
+  checked there too.
+
+Fields: the account wizard (email, IMAP server/port/user/password, SMTP server/port/user/password, account name, your
+name, signature), the inbox search, in the composer To, Cc, Bcc, Subject and the body (then sent: the server must hold
+the subject, body once, and one copy each for To, Cc and Bcc), and the settings dialog's account name. The step runs
+last, from a removed account, and also on its own: `run.sh VERSION --target xvfb --steps maliit-typing`.
+
+How a field is left, and what each leaves the keyboard doing (all asserted): a single-line field is released by Enter (the
+app clears focus on Done); a recipient field keeps the input and the keyboard after Enter (for the next recipient), and
+tapping the next field then starts a new input session without a new `showInputMethod`, as the keyboard is already up;
+a multi-line field keeps focus on Enter, so it is left by going on (Next, Send); a field in a dialog ignores Enter and is
+left with Accept. Tapping blank space does not clear focus in this app. The keyboard probe does not report Enter on a
+single-line field (it is an IME action, not an edit), so a recipient chip is checked through the sent message.
+
+Machine load: the hub says "Working" while it finds folders, and on a loaded PC taps land early, so the step waits for
+the folder list in the database and for the screen to settle before tapping a field that is not focused. It never
+retries a tap: a tap that does not open the keyboard is the failure this step exists to catch.
+
+Known gaps against real Maliit: the fake sends what a keyboard sends but is not one. It has no predictive engine, so no
+preedit-backspace behaviour, no autocorrect and no surrounding-text round trip; it replies to every call; it does not
+check the SASL uid; the app ignores the replacement range and cursor arguments of `commitString`, so they are always 0.
+The peer connection is dbus-java on the app's side and a hand-written SASL and message loop (godbus for the messages) on the
+fake's, not libdbus or Qt as in Maliit.
+
+### Maliit typing on the phone (follow-up, not done)
+
+The same assertions, with the real keyboard: run the step with the fake's commands replaced by touch injection on the
+on-screen keys (`/dev/uinput` touch device, key positions read from the keyboard's layout or found once by screenshot),
+and the calls log replaced by the app's own record. The app's probe (`MAIL_TEST_KEYBOARD_PROBE`) works on the phone in
+test mode too, so the exactly-once check carries over unchanged. Do it only with the screen on, the phone unlocked and
+idle, on a spare app name or after the click is installed as in "Gating a phone build"; never mid-use.

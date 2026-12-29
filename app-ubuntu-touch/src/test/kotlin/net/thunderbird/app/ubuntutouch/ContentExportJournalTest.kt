@@ -1,6 +1,5 @@
 package net.thunderbird.app.ubuntutouch
 
-import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
@@ -9,6 +8,7 @@ import java.nio.file.attribute.PosixFilePermissions
 import kotlinx.coroutines.CancellationException
 import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -93,7 +93,9 @@ class ContentExportJournalTest {
                 assertThat(ContentExportJournal(root, exports).records()).isEqualTo(listOf(pending))
                 journal.forgetReleased(pending)
                 assertThat(journal.records()).isEqualTo(emptyList())
-                assertThat(stores.get(account).isMessagePresent(LegacyFolderIdFactory.of(account.value, 1L), "1")).isTrue()
+                assertThat(
+                    stores.get(account).isMessagePresent(LegacyFolderIdFactory.of(account.value, 1L), "1"),
+                ).isTrue()
             }
         }
     }

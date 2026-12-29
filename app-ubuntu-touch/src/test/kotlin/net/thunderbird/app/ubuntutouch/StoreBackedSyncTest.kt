@@ -1,6 +1,5 @@
 package net.thunderbird.app.ubuntutouch
 
-import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
@@ -21,6 +20,7 @@ import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -64,7 +64,9 @@ class StoreBackedSyncTest {
                 folder.setMoreMessages(MoreMessages.FALSE)
                 folder.setLastChecked(5L)
 
-                assertThat(stores.get(account).getMessageServerIds(LegacyFolderIdFactory.of(account.value, 1L))).isEqualTo(setOf("1", "2"))
+                assertThat(
+                    stores.get(account).getMessageServerIds(LegacyFolderIdFactory.of(account.value, 1L)),
+                ).isEqualTo(setOf("1", "2"))
 
                 val repository = localRepository(database, manager, stores, TestLogger())
                 // Thunderbird's display order, as the drawer shows it: Inbox, special folders, then the rest.
@@ -75,7 +77,11 @@ class StoreBackedSyncTest {
                 assertThat(listed.map { it.id }).containsExactly("2", "1")
                 assertThat(listed.map { it.subject }).containsExactly("Newer", "Older")
                 assertThat(listed.map { it.unread }).containsExactly(false, true)
-                assertThat(stores.get(account).getMessageFlags(LegacyFolderIdFactory.of(account.value, 1L), "2").contains(Flag.SEEN)).isTrue()
+                assertThat(
+                    stores.get(
+                        account,
+                    ).getMessageFlags(LegacyFolderIdFactory.of(account.value, 1L), "2").contains(Flag.SEEN),
+                ).isTrue()
             }
         }
     }

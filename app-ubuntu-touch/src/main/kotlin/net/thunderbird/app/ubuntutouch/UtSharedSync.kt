@@ -628,7 +628,14 @@ internal class UtSharedSync(
             // Offline, the earlier save is still only queued: the controller replaces it locally and the queued
             // replace later uploads the new copy only, so a failed settle is not a failed save.
             if (existing != null) runCatching { settleDrafts() }.onFailure { ensureActive() }
-            val saved = controller.saveDraft(id, message, existing?.let { id.messageIdOf(it) }, message.subject)?.legacy()
+            val saved = controller.saveDraft(
+                id,
+                message,
+                existing?.let {
+                    id.messageIdOf(it)
+                },
+                message.subject,
+            )?.legacy()
             awaitLocalWork()
             flush()
             return saved

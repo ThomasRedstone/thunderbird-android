@@ -119,7 +119,15 @@ internal class UtOutboxStateRepository(
     private val clock: Clock = Clock.System,
 ) : SyncOutboxStateRepository {
     override fun getOutboxState(messageId: MessageId): OutboxState = database.execute(false) { db ->
-        db.query(TABLE, COLUMNS, "message_id = ?", arrayOf(messageId.legacy().toString()), null, null, null).use { cursor ->
+        db.query(
+            TABLE,
+            COLUMNS,
+            "message_id = ?",
+            arrayOf(messageId.legacy().toString()),
+            null,
+            null,
+            null,
+        ).use { cursor ->
             check(cursor.moveToFirst()) { "No outbox_state entry for message with id ${messageId.legacy()}" }
             OutboxState(
                 SendState.fromDatabaseName(cursor.getStringOrThrow("send_state")),

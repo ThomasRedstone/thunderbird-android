@@ -532,7 +532,8 @@ open class MessageHomeActivity :
             val search = quickMessageSearch(
                 query = query,
                 accountId = searchAccountIdRaw?.let { AccountIdFactory.of(it) },
-                folderId = appData?.getString(EXTRA_SEARCH_FOLDER)?.let { runCatching { FolderIdFactory.of(it) }.getOrNull() },
+                folderId = appData?.getString(EXTRA_SEARCH_FOLDER)
+                    ?.let { runCatching { FolderIdFactory.of(it) }.getOrNull() },
             )
 
             return LaunchData(

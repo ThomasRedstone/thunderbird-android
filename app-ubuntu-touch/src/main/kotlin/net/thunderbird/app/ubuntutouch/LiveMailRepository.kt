@@ -432,7 +432,12 @@ internal class PersistentLiveMailRepository(
         }
     }
 
-    private fun storedSummaries(account: AccountId, folder: String, folderId: FolderId, uid: String?): List<MailSummary> =
+    private fun storedSummaries(
+        account: AccountId,
+        folder: String,
+        folderId: FolderId,
+        uid: String?,
+    ): List<MailSummary> =
         summaries(
             account,
             folder,

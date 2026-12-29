@@ -188,6 +188,7 @@ internal object FakeData {
         )
     }
 
+    @Suppress("LongMethod")
     fun createDisplayFolderList(hasUnifiedFolder: Boolean): PersistentList<DisplayFolder> {
         val folders = mutableListOf<DisplayFolder>()
 

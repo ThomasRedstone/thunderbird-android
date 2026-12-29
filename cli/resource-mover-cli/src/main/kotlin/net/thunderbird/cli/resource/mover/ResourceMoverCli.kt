@@ -49,9 +49,13 @@ class ResourceMoverCli(
         }
 
         stringResourceMover.moveKeys(
-            source = from ?: throw UsageError("Missing option --from"),
-            target = to ?: throw UsageError("Missing option --to"),
-            keys = keys ?: throw UsageError("Missing option --keys"),
+            source = requireOption("--from", from),
+            target = requireOption("--to", to),
+            keys = requireOption("--keys", keys),
         )
+    }
+
+    private fun <T : Any> requireOption(name: String, value: T?): T {
+        return value ?: throw UsageError("Missing option $name")
     }
 }

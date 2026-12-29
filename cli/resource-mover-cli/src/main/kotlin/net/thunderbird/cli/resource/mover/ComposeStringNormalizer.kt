@@ -29,11 +29,11 @@ object ComposeStringNormalizer {
 
     fun normalize(xml: String): String {
         return elementRegex.replace(xml) { match ->
-            val body = match.groupValues[2]
+            val (open, body, close) = match.destructured
             if (body.contains("<![CDATA[")) {
                 match.value
             } else {
-                match.groupValues[1] + normalizeValue(body) + match.groupValues[3]
+                open + normalizeValue(body) + close
             }
         }
     }

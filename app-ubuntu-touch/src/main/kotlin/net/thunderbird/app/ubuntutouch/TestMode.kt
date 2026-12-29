@@ -79,30 +79,27 @@ internal fun testModeFromEnvironment(
     when (val switch = environment[TEST_MODE_VARIABLE].orEmpty()) {
         "", "0" -> return null
         "1" -> Unit
-        else -> throw TestModeException("$TEST_MODE_VARIABLE must be 1 or unset, not \"$switch\"")
+        else -> refuse("$TEST_MODE_VARIABLE must be 1 or unset, not \"$switch\"")
     }
     val hosts = environment[TEST_ALLOWED_HOSTS_VARIABLE].orEmpty().split(',').map {
         it.trim()
     }.filter { it.isNotEmpty() }
-    hosts.forEach {
-        if (!HOST_PATTERN.matches(
-                it,
-            )
-        ) {
-            throw TestModeException("$TEST_ALLOWED_HOSTS_VARIABLE: \"$it\" is not a plain host")
-        }
+    hosts.firstOrNull { !HOST_PATTERN.matches(it) }?.let {
+        refuse("$TEST_ALLOWED_HOSTS_VARIABLE: \"$it\" is not a plain host")
     }
     val data = canonical(mailDataDirectory(environment, userHome))
     val real = listOfNotNull(userHome, environment["HOME"]?.takeIf { it.isNotBlank() }?.let(Path::of))
         .filter { it.isAbsolute }
         .map { canonical(it.resolve(".local").resolve("share").resolve(APP_DATA_DIRECTORY)) }
     if (real.any { data.startsWith(it) || it.startsWith(data) }) {
-        throw TestModeException(
+        refuse(
             "Test mode refuses to run on the real data directory $data; set XDG_DATA_HOME to a scratch directory",
         )
     }
     return TestMode(hosts.toSet())
 }
+
+private fun refuse(reason: String): Nothing = throw TestModeException(reason)
 
 private val HOST_PATTERN = Regex("[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?")
 

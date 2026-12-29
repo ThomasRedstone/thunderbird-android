@@ -5,6 +5,7 @@ import assertk.assertions.contains
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.fsck.k9.mail.ssl.createPlainSocket
@@ -13,7 +14,6 @@ import java.net.ServerSocket
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.test.assertFailsWith
 import kotlinx.coroutines.runBlocking
 import okhttp3.Request
 import org.junit.Rule
@@ -31,11 +31,11 @@ class TestModeTest {
     @Test
     fun `non allowed host is refused for IMAP direct TLS and the STARTTLS upgrade`() {
         val factory = JvmTrustedSocketFactory(hosts = mode)
-        assertFailsWith<HostNotAllowedException> { factory.createSocket(null, "imap.real-provider.example", 993, null) }
+        failsWith<HostNotAllowedException> { factory.createSocket(null, "imap.real-provider.example", 993, null) }
         ServerSocket(0).use { server ->
             val plain = java.net.Socket("localhost", server.localPort)
             plain.use {
-                assertFailsWith<HostNotAllowedException> {
+                failsWith<HostNotAllowedException> {
                     factory.createSocket(plain, "imap.real-provider.example", 143, null)
                 }
             }
@@ -46,7 +46,7 @@ class TestModeTest {
     fun `non allowed host is refused for the plain connection that IMAP and SMTP open before STARTTLS`() {
         val factory = JvmTrustedSocketFactory(hosts = mode)
         factory.createPlainSocket().use { socket ->
-            val error = assertFailsWith<HostNotAllowedException> {
+            val error = failsWith<HostNotAllowedException> {
                 socket.connect(InetSocketAddress.createUnresolved("smtp.real-provider.example", 587), 1000)
             }
             assertThat(error.message!!).contains("smtp.real-provider.example")
@@ -73,7 +73,7 @@ class TestModeTest {
                 socket.connect(InetSocketAddress("localhost", server.localPort), 2000)
             }
             factory.createPlainSocket().use { socket ->
-                assertFailsWith<HostNotAllowedException> {
+                failsWith<HostNotAllowedException> {
                     socket.connect(InetSocketAddress("192.0.2.1", server.localPort), 200)
                 }
             }
@@ -89,10 +89,10 @@ class TestModeTest {
     @Test
     fun `non allowed host is refused for OAuth token and profile requests`() = runBlocking {
         JdkOAuthTokenHttp(hosts = mode).use { http ->
-            assertFailsWith<HostNotAllowedException> {
+            failsWith<HostNotAllowedException> {
                 http.post(URI("https://oauth2.googleapis.com/token"), mapOf("a" to "b"))
             }
-            assertFailsWith<HostNotAllowedException> {
+            failsWith<HostNotAllowedException> {
                 http.get(URI("https://openidconnect.googleapis.com/v1/userinfo"), "fake-token")
             }
         }
@@ -146,27 +146,27 @@ class TestModeTest {
         val home = directory.newFolder("home").toPath()
         val real = home.resolve(".local/share/mail-demo.thomasredstone")
         // By default (no XDG_DATA_HOME), by explicit XDG_DATA_HOME, and via the dir's parent or a dot-dot path.
-        assertFailsWith<TestModeException> { testModeFromEnvironment(mapOf(TEST_MODE_VARIABLE to "1"), home) }
-        assertFailsWith<TestModeException> {
+        failsWith<TestModeException> { testModeFromEnvironment(mapOf(TEST_MODE_VARIABLE to "1"), home) }
+        failsWith<TestModeException> {
             testModeFromEnvironment(environment(home.resolve(".local/share")), home)
         }
-        assertFailsWith<TestModeException> {
+        failsWith<TestModeException> {
             testModeFromEnvironment(environment(home.resolve(".local/share/x/..")), home)
         }
-        assertFailsWith<TestModeException> {
+        failsWith<TestModeException> {
             testModeFromEnvironment(environment(home.resolve(".local/share/../share")), home)
         }
         Files.createDirectories(real)
         val link = home.resolve("innocent")
         Files.createSymbolicLink(link, home.resolve(".local/share"))
-        assertFailsWith<TestModeException> { testModeFromEnvironment(environment(link), home) }
+        failsWith<TestModeException> { testModeFromEnvironment(environment(link), home) }
     }
 
     @Test
     fun `start up refuses a real data directory given through HOME when user home differs`() {
         val home = directory.newFolder("home").toPath()
         val other = directory.newFolder("other").toPath()
-        assertFailsWith<TestModeException> {
+        failsWith<TestModeException> {
             testModeFromEnvironment(
                 mapOf(
                     TEST_MODE_VARIABLE to "1",
@@ -193,7 +193,7 @@ class TestModeTest {
             assertThat(lines.size).isEqualTo(1)
             assertThat(lines.single()).contains("Test mode ON")
             assertThat(lines.single()).contains("100.105.229.93")
-            assertFailsWith<HostNotAllowedException> { ActiveHostPolicy.current.require("evil.example") }
+            failsWith<HostNotAllowedException> { ActiveHostPolicy.current.require("evil.example") }
         } finally {
             ActiveHostPolicy.install(UnrestrictedHosts)
         }
@@ -205,17 +205,24 @@ class TestModeTest {
         val scratch = directory.newFolder("scratch").toPath()
         assertThat(testModeFromEnvironment(mapOf("XDG_DATA_HOME" to scratch.toString()), home)).isNull()
         assertThat(testModeFromEnvironment(mapOf(TEST_MODE_VARIABLE to "0"), home)).isNull()
-        assertFailsWith<TestModeException> {
+        failsWith<TestModeException> {
             testModeFromEnvironment(environment(scratch, TEST_MODE_VARIABLE to "true"), home)
         }
-        assertFailsWith<TestModeException> {
+        failsWith<TestModeException> {
             testModeFromEnvironment(environment(scratch, TEST_ALLOWED_HOSTS_VARIABLE to "host:993"), home)
         }
-        assertFailsWith<TestModeException> {
+        failsWith<TestModeException> {
             testModeFromEnvironment(environment(scratch, TEST_ALLOWED_HOSTS_VARIABLE to "*.example"), home)
         }
         // No list means nothing is allowed.
         val none = testModeFromEnvironment(environment(scratch), home)!!
-        assertFailsWith<HostNotAllowedException> { none.require("localhost") }
+        failsWith<HostNotAllowedException> { none.require("localhost") }
     }
+}
+
+/** The thrown exception, checked with assertk (ADR-0003) and returned so a test can inspect it. */
+private inline fun <reified T : Throwable> failsWith(block: () -> Any?): T {
+    val error = runCatching { block() }.exceptionOrNull()
+    assertThat(error).isNotNull().isInstanceOf<T>()
+    return error as T
 }

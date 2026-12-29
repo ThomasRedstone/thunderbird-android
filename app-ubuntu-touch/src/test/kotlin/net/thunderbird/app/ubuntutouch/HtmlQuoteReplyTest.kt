@@ -44,13 +44,12 @@ class HtmlQuoteReplyTest {
     fun setup() {
         previousMime = BinaryTempFileBody.getTempDirectory()
         BinaryTempFileBody.setTempDirectory(directory.newFolder("mime"))
-        val koin = startKoin {
-            modules(
-                appCompositionDiModule,
-                messageHtmlDiModule,
-                module { single<Logger> { DefaultLogger(sink = ConsoleLogSink()) } },
-            )
-        }.koin
+        val graph = listOf(
+            appCompositionDiModule,
+            messageHtmlDiModule,
+            module { single<Logger> { DefaultLogger(sink = ConsoleLogSink()) } },
+        )
+        val koin = startKoin { modules(graph) }.koin
         runBlocking { initializeBundledFeatureFlags(koin) }
         bodyHtml = koin.get()
         database = MailDatabase(directory.root.toPath().resolve("mail.sqlite"))

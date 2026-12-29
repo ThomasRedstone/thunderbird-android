@@ -51,3 +51,14 @@ remove-account (through the app's own flow; reports signon identities left behin
 `tools/xdrive` is a small Go XTEST driver (`go build` for amd64 and arm64, `CGO_ENABLED=0`). `run.sh` builds it
 and the server into `$RT_BUILD` (default `~/build/ut-runthrough`). `test/skip-paths.sh` checks the skip paths with a fake ssh.
 Env overrides are listed at the top of `run.sh`.
+
+## Taps and screen state
+
+Coordinates are fixed, but navigation taps are state-checked: `tap_change X Y` (lib.sh) clicks, waits for the picture to
+change, then for it to stop changing, and fails when nothing changed; `open_drawer` waits for the drawer to finish
+sliding in (a tap during the slide is swallowed, which once left the drawer open and failed the next three steps).
+`require_list` / `drawer_is_open` read one pixel next to the drawer (`xdrive pixel X Y`; calibrated for the dark theme)
+so a stuck drawer fails the step that finds it, naming the cause. Controls are not yet found by accessibility name or
+test tag: Compose Desktop on Linux publishes no accessibility tree, so that needs an app-side hook (in test mode, dump the
+semantics tree with bounds to a file or socket) and an `xdrive tap-tag NAME` that reads it.
+A failed run keeps the instance's `app.log` in the run directory.

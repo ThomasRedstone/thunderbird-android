@@ -10,7 +10,7 @@
 //	xdrive -pid P -need rt-mail <command> [args]     one command
 //	xdrive -pid P -need rt-mail run < script         one command per line (the guard runs before each)
 //
-// Commands: status, click X Y, dclick X Y, down X Y, up X Y, move X Y, drag X1 Y1 X2 Y2, scroll N,
+// Commands: status, hash, pixel X Y, click X Y, dclick X Y, down X Y, up X Y, move X Y, drag X1 Y1 X2 Y2, scroll N,
 // type TEXT, key NAME[+NAME...] ..., shot FILE.png, sleep MS, settle MS, expect-painted.
 // X and Y are window-relative pixels, or fractions of the window size when written with a decimal point.
 package main
@@ -318,6 +318,15 @@ func (d *driver) exec(f []string) {
 	case "hash": // a short hash of the window image, to tell whether the screen changed
 		h, _ := d.hash(d.guard())
 		fmt.Println(h)
+	case "pixel": // pixel X Y: the colour at a window-relative point as RRGGBB (negative = from the far edge)
+		need(2)
+		w := d.guard()
+		img, ok := d.image(w)
+		if !ok {
+			fail(1, "cannot read the window image")
+		}
+		c := img.RGBAAt(d.coord(f[1], img.Bounds().Dx()), d.coord(f[2], img.Bounds().Dy()))
+		fmt.Printf("%02x%02x%02x\n", c.R, c.G, c.B)
 	case "expect-painted": // exit 4 while the window still looks like the splash
 		w := d.guard()
 		img, ok := d.image(w)

@@ -10,7 +10,7 @@ db_is() { pull_db && [ "$(db_q "$1")" = "$2" ]; }
 mdb_is() { pull_db && [ "$(mdb_q "$1")" = "$2" ]; }
 smtp_is() { [ "$(st_smtp)" = "$1" ]; }
 
-go_inbox_from_mailbox() { xd "click 28 32" "sleep 1800" "click 60 117" "sleep 3200"; }  # drawer -> Inbox
+go_inbox_from_mailbox() { open_drawer && tap_change 60 117; }  # drawer -> Inbox, each tap checked against the picture
 go_inbox_from_compose() { xd "click 48 24" "sleep 1500" "click 196 268" "sleep 2500"; } # Mailboxes -> INBOX
 
 # advance: press Next, wait for the screen to change, then until it stops changing (the wizard checks the server in between).
@@ -125,8 +125,11 @@ s_delete() {
 # ---- 8. search (weak oracle: the picture must change with a query and change again when cleared) ---------------------------
 s_search() {
   local h0 h1 h2
+  require_list || return 1
   h0=$(xd1 hash)
-  xd "click 196 403" "key ctrl+a" "type message 4" "click 52 455" "sleep 1800" || return 1
+  # the first tap must change the picture (focus ring); if not, this is not the message list (drawer still open?)
+  tap_change 196 403 3 || { fail_with "search field did not respond: not on the message list (drawer still open?)"; return 1; }
+  xd "key ctrl+a" "type message 4" "click 52 455" "sleep 1800" || return 1
   h1=$(xd1 hash)
   xd "click 143 453" "sleep 1500" || return 1
   h2=$(xd1 hash)
@@ -137,8 +140,13 @@ s_search() {
 
 # ---- 9. settings text field --------------------------------------------------------------------------------------------------
 s_settings_text() {
-  xd "click 28 32" "sleep 1800" "click 60 -35" "sleep 2200" "scroll 30" "sleep 1000" "click 60 -116" "sleep 1200" \
-     "click 110 87" "sleep 1200" "click 80 459" "sleep 1000" "key ctrl+a" "type RT Renamed" "key Tab Tab Return" "sleep 1500" || return 1
+  require_list || return 1
+  open_drawer && tap_change 60 -35 || { fail_with "could not open Settings from the drawer"; return 1; }
+  xd "scroll 30" "sleep 1000" || return 1
+  tap_change 60 -116 || { fail_with "account entry in Settings did not respond"; return 1; }
+  tap_change 110 87 || { fail_with "profile page did not open"; return 1; }
+  tap_change 80 459 3 || { fail_with "account name field did not take focus"; return 1; }
+  xd "key ctrl+a" "type RT Renamed" "key Tab Tab Return" "sleep 1500" || return 1
   wait_for 15 mdb_is "select display_name from accounts" "RT Renamed" || { fail_with "account name edit not stored"; return 1; }
 }
 

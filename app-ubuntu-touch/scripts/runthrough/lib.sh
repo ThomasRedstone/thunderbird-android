@@ -28,6 +28,52 @@ xd1() { # a single xdrive command with its output returned
   fi
 }
 
+
+# ---- state-checked taps -------------------------------------------------------------------------------------------------
+# A blind "click, sleep N" is the harness's weakest link: a tap that lands while a screen is still animating (the drawer
+# sliding in) is swallowed and the run carries on against the wrong screen. These helpers only move on once the picture
+# has changed and then stopped changing, and say so when it never did.
+
+# settle_fast: wait until the picture stops changing (two equal samples 0.4 s apart), at most ~20 s.
+settle_fast() {
+  local h1 h2 i
+  h1=$(xd1 hash)
+  for i in $(seq 1 50); do sleep 0.4; h2=$(xd1 hash); [ "$h2" = "$h1" ] && return 0; h1=$h2; done
+  return 1
+}
+
+# tap_change X Y [SECONDS]: click, wait up to SECONDS (default 6) for the picture to change, then for it to settle.
+# Fails (non-zero) when the click changed nothing, i.e. it was swallowed or hit the wrong place.
+tap_change() {
+  local h0 h1 i
+  h0=$(xd1 hash)
+  xd "click $1 $2" || return 1
+  for i in $(seq 1 $((${3:-6} * 5))); do
+    sleep 0.2
+    h1=$(xd1 hash)
+    [ "$h1" != "$h0" ] && { settle_fast; return 0; }
+  done
+  return 1
+}
+
+# drawer_is_open: the drawer's scrim darkens the strip to its right (x 360-392); the dark theme's list background is
+# 131314 and the scrim makes it 0C0C0D, so a near-black pixel there means the drawer is open. Calibrated for the dark theme.
+drawer_is_open() {
+  local p
+  p=$(xd1 pixel 385 300) || return 1
+  [ $((16#${p:0:2} + 16#${p:2:2} + 16#${p:4:2})) -lt 48 ]
+}
+# require_list: fail with a message naming the cause when the navigation drawer is still open.
+require_list() {
+  if drawer_is_open; then fail_with "the navigation drawer is still open (an earlier tap was swallowed)"; return 1; fi
+}
+
+# open_drawer: tap the hamburger and wait for the drawer to finish sliding in (a tap during the slide is ignored).
+# Retries once, since the first tap can also be lost when it arrives while the previous screen is still loading.
+open_drawer() {
+  tap_change 28 32 || { sleep 1; tap_change 28 32; }
+}
+
 tap() { xd "click $1 $2" "sleep ${3:-900}"; }
 # fld X Y TEXT: focus a field, replace its content, type TEXT.
 fld() { xd "click $1 $2" "sleep 400" "key ctrl+a" "type $3" "sleep 300"; }

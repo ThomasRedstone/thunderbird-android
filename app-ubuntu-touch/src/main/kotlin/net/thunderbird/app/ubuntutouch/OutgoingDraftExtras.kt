@@ -33,6 +33,12 @@ internal class OutgoingDraftExtras(private val database: MailDatabase) {
                 quoted_text_mode TEXT NOT NULL)""",
         )
         database.execute(
+            """CREATE TABLE IF NOT EXISTS outgoing_quoted_html(
+                outgoing TEXT PRIMARY KEY NOT NULL REFERENCES outgoing(id) ON DELETE CASCADE,
+                content TEXT NOT NULL, header_point INTEGER NOT NULL, footer_point INTEGER NOT NULL,
+                reply_after_quote INTEGER NOT NULL, text_quote TEXT NOT NULL)""",
+        )
+        database.execute(
             """CREATE TABLE IF NOT EXISTS outgoing_read_receipt(
                 outgoing TEXT PRIMARY KEY NOT NULL REFERENCES outgoing(id) ON DELETE CASCADE)""",
         )
@@ -72,6 +78,26 @@ internal class OutgoingDraftExtras(private val database: MailDatabase) {
             quotedTextMode = QuotedTextMode.entries.firstOrNull { it.name == getText(5) } ?: QuotedTextMode.SHOW,
         )
     }.firstOrNull()
+
+    /** The original message's quoted HTML for a reply or forward draft, or null for a draft without one. */
+    fun quotedHtml(outgoing: String): QuotedHtml? = database.query(
+        "SELECT content,header_point,footer_point,reply_after_quote,text_quote FROM outgoing_quoted_html " +
+            "WHERE outgoing=?",
+        outgoing,
+    ) { QuotedHtml(getText(0), getLong(1).toInt(), getLong(2).toInt(), getLong(3) != 0L, getText(4)) }.firstOrNull()
+
+    fun putQuotedHtml(outgoing: String, quoted: QuotedHtml) {
+        database.execute(
+            "INSERT OR REPLACE INTO outgoing_quoted_html" +
+                "(outgoing,content,header_point,footer_point,reply_after_quote,text_quote) VALUES(?,?,?,?,?,?)",
+            outgoing,
+            quoted.content,
+            quoted.headerPoint.toLong(),
+            quoted.footerPoint.toLong(),
+            if (quoted.replyAfterQuote) 1L else 0L,
+            quoted.textQuote,
+        )
+    }
 
     /** Thunderbird's per-message "Read receipt" choice: whether sending adds `Disposition-Notification-To`. */
     fun readReceipt(outgoing: String): Boolean =

@@ -33,6 +33,21 @@ internal class MessageBodyHtml(
         engineMessageExtractor,
     ) { null }
 
+    /**
+     * The sanitized HTML Thunderbird quotes in a reply or forward (its `MessageViewInfo.text`), or null when the
+     * message has no HTML part, so a plain-text original is quoted as text only. Images stay as `cid:` references.
+     */
+    fun htmlForQuote(message: Message): String? {
+        val viewables = ArrayList<Viewable>()
+        engineMessageExtractor.findViewablesAndAttachments(message, viewables, ArrayList<Part>())
+        if (!hasHtmlViewable(viewables)) return null
+        return extractor(fixedWidthFont()).extractTextFromViewables(viewables).html
+    }
+
+    private fun hasHtmlViewable(viewables: List<Viewable>): Boolean = viewables.any {
+        it is Viewable.Html || (it is Viewable.Alternative && it.html.isNotEmpty())
+    }
+
     /** The display HTML, or null when the message has no text or HTML parts. */
     fun render(message: Message): String? {
         val viewables = ArrayList<Viewable>()

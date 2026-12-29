@@ -61,6 +61,8 @@ cleanup() {
   [ -n "$XVFB_PID" ] && kill "$XVFB_PID" 2>/dev/null
   # release the phone lock: closing the pipe ends the remote holder
   [ -n "$LOCK_PID" ] && kill "$LOCK_PID" 2>/dev/null
+  # keep the instance log when something failed: the data dir is deleted below
+  [ "$FAILED" != 0 ] && [ -f "$XROOT/app.log" ] && cp "$XROOT/app.log" "$RUN/app.log"
   rm -f "$RUN/why.txt" "$RUN"/*.p12 "$RUN"/*.crt "$RUN"/lock.*
   rm -rf "$RUN/db" "$RUN/rt-mail" "$SRV"
   exit "$rc"

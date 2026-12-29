@@ -41,6 +41,9 @@ import kotlinx.coroutines.launch
  */
 internal const val KEYBOARD_HIDE_GRACE_MILLIS = 80L
 
+/** How long after an edit the probe reads the field, so the edit has reached the field's state. */
+private const val PROBE_SETTLE_MILLIS = 150L
+
 /** The keyboard behind [KeyboardBridge], for a screen that reports on it; `null` without one. */
 @Suppress("CompositionLocalAllowlist") // Lets a screen report keyboard trouble without a parameter on every screen.
 internal val LocalOnScreenKeyboard = staticCompositionLocalOf<OnScreenKeyboard?> { null }
@@ -53,15 +56,19 @@ internal val LocalOnScreenKeyboard = staticCompositionLocalOf<OnScreenKeyboard?>
  */
 @Suppress("ContentSlotReused") // Only one branch runs for the life of the app: the keyboard never appears or goes.
 @Composable
-internal fun KeyboardBridge(keyboard: OnScreenKeyboard?, content: @Composable () -> Unit) {
+internal fun KeyboardBridge(
+    keyboard: OnScreenKeyboard?,
+    probe: KeyboardProbe? = null,
+    content: @Composable () -> Unit,
+) {
     if (keyboard == null) {
         content()
         return
     }
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
-    val interceptor = remember(keyboard, scope) {
-        KeyboardInterceptor(keyboard, scope, KEYBOARD_HIDE_GRACE_MILLIS)
+    val interceptor = remember(keyboard, scope, probe) {
+        KeyboardInterceptor(keyboard, scope, KEYBOARD_HIDE_GRACE_MILLIS, probe)
     }
     interceptor.focusManager = focusManager
     DisposableEffect(interceptor) { onDispose { interceptor.release() } }
@@ -79,6 +86,7 @@ internal class KeyboardInterceptor(
     private val keyboard: OnScreenKeyboard,
     private val scope: CoroutineScope,
     private val hideGraceMillis: Long,
+    private val probe: KeyboardProbe? = null,
 ) : PlatformTextInputInterceptor {
     var focusManager: FocusManager? = null
     private var sessions = 0
@@ -97,6 +105,7 @@ internal class KeyboardInterceptor(
     ): Nothing {
         sessions++
         current = request
+        probe?.report("start", request)
         pendingHide?.cancel()
         pendingHide = null
         val type = request.imeOptions.keyboardType
@@ -105,6 +114,7 @@ internal class KeyboardInterceptor(
             nextHandler.startInputMethod(request)
         } finally {
             sessions--
+            probe?.report("end", request)
             if (current === request) current = null
             if (sessions == 0) hideLater()
         }
@@ -143,6 +153,12 @@ internal class KeyboardInterceptor(
             }
         }
         request.onEditCommand(commands)
+        probe?.let {
+            scope.launch {
+                delay(PROBE_SETTLE_MILLIS)
+                it.report("edit", request)
+            }
+        }
     }
 
     /** Enter in a one-line field is its IME action; unless that moves on to another field, it ends the editing. */

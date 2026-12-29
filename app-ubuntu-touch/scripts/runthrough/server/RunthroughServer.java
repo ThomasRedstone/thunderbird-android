@@ -90,7 +90,19 @@ public class RunthroughServer {
         var received = gm.getReceivedMessages();
         b.append("smtpReceived ").append(received.length).append('\n');
         for (var m : received) {
-            b.append("  smtp | ").append(m.getSubject()).append(" | ").append(String.valueOf(GreenMailUtilBody.of(m)).replace('\n', ' ')).append('\n');
+            b.append("  smtp | ").append(m.getSubject()).append(" | ").append(String.valueOf(GreenMailUtilBody.of(m)).replace('\n', ' ')).append(" | to ").append(java.util.Arrays.toString(m.getAllRecipients())).append('\n');
+        }
+        // the SMTP envelope: who really got a copy (a Bcc is in no header, only in the delivery)
+        for (var addr : new String[] {"bob@greenmail.test", "carol@greenmail.test", "dave@greenmail.test"}) {
+            try {
+                var u = gm.getUserManager().getUserByEmail(addr);
+                if (u == null) continue;
+                for (var sm : hm.getInbox(u).getMessages()) {
+                    b.append("  delivered | ").append(addr).append(" | ").append(sm.getMimeMessage().getSubject()).append('\n');
+                }
+            } catch (Exception e) {
+                // mailbox changed under us; the next tick will be right
+            }
         }
         Path tmp = work.resolve("state.tmp");
         Files.writeString(tmp, b.toString());

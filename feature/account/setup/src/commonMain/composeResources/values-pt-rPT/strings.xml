@@ -33,7 +33,7 @@
     <string name="account_setup_options_show_notifications_label">Mostrar notificações</string>
     <string name="account_setup_options_section_display_options">Opções de visualização</string>
     <string name="account_setup_special_folders_form_description">Por favor indique as pastas especiais para a sua conta.</string>
-    <string name="account_setup_special_folders_form_description_automatic">A entrada \"Automático\" seguirá automaticamente as alterações efetuadas pelo servidor. O valor atual do servidor é apresentado entre parênteses.</string>
+    <string name="account_setup_special_folders_form_description_automatic">A entrada "Automático" seguirá automaticamente as alterações efetuadas pelo servidor. O valor atual do servidor é apresentado entre parênteses.</string>
     <string name="account_setup_special_folders_loading_message">A obter a lista de pastas…</string>
     <string name="account_setup_special_folders_error_message">Falha ao obter a lista de pastas do servidor</string>
     <string name="account_setup_special_folders_archive_folder_label">Pasta de arquivo</string>
@@ -42,22 +42,22 @@
     <string name="account_setup_special_folders_drafts_folder_label">Pasta de rascunhos</string>
     <string name="account_setup_special_folders_trash_folder_label">Pasta do lixo</string>
     <string name="account_setup_special_folders_folder_none">Nenhum</string>
-    <string name="account_setup_special_folders_folder_automatic">Automático (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Automático (%1$s)</string>
     <string name="account_setup_auto_discovery_validation_error_password_required">Password necessária.</string>
     <string name="account_setup_special_folders_spam_folder_label">Pasta de spam</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">A cada minuto</item>
-        <item quantity="many">A cada %d minutos</item>
-        <item quantity="other">A cada %d minutos</item>
+        <item quantity="many">A cada %1$d minutos</item>
+        <item quantity="other">A cada %1$d minutos</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">A cada hora</item>
-        <item quantity="many">A cada %d horas</item>
-        <item quantity="other">A cada %d horas</item>
+        <item quantity="many">A cada %1$d horas</item>
+        <item quantity="other">A cada %1$d horas</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 mensagem</item>
-        <item quantity="many">%d mensagens</item>
-        <item quantity="other">%d mensagens</item>
+        <item quantity="many">%1$d mensagens</item>
+        <item quantity="other">%1$d mensagens</item>
     </plurals>
 </resources>

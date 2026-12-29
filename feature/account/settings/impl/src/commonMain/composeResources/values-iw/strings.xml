@@ -34,7 +34,7 @@
     <string name="account_settings_okay_action">אישור</string>
     <string name="account_settings_cancel_action">ביטול</string>
     <string name="account_settings_account_delete_dlg_title">הסר חשבון</string>
-    <string name="account_settings_account_delete_dlg_instructions_fmt">החשבון \"%1$s\" יוסר מ %2$s.</string>
+    <string name="account_settings_account_delete_dlg_instructions_fmt">החשבון "%1$s" יוסר מ %2$s.</string>
     <string name="account_settings_search_action">חיפוש</string>
     <string name="account_settings_remote_search_num_results_entries_all">הכל</string>
     <string name="account_settings_remote_search_num_results_entries_10">10</string>

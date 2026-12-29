@@ -42,7 +42,7 @@
     <string name="account_settings_remove_account_action">Eliminar cuenta</string>
     <string name="account_settings_okay_action">Aceptar</string>
     <string name="account_settings_account_delete_dlg_title">Eliminar cuenta</string>
-    <string name="account_settings_account_delete_dlg_instructions_fmt">La cuenta \"%1$s\" se eliminará de %2$s.</string>
+    <string name="account_settings_account_delete_dlg_instructions_fmt">La cuenta "%1$s" se eliminará de %2$s.</string>
     <string name="account_settings_remote_search_num_label">Se ha llegado a límite de búsqueda del servidor</string>
     <string name="account_settings_reading_mail">Al leer el correo</string>
     <string name="account_settings_options_mail_display_count_10">10 mensajes</string>

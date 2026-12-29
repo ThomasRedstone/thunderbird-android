@@ -4,5 +4,5 @@
     <string name="account_server_validation_error_server">Server fejl</string>
     <string name="account_server_validation_error_unknown">Ukendt fejl</string>
     <string name="account_server_validation_error_client_certificate_expired">Klient certifikatet er ikke længere gyldigt</string>
-    <string name="account_server_validation_error_details">Detaljer:\n%s</string>
+    <string name="account_server_validation_error_details">Detaljer:\n%1$s</string>
 </resources>

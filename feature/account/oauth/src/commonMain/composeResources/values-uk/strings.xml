@@ -6,7 +6,7 @@
     <string name="account_oauth_loading_message">Вхід за допомогою OAuth</string>
     <string name="account_oauth_loading_error">Не вдалося увійти через OAuth</string>
     <string name="account_oauth_error_canceled">Авторизація скасована</string>
-    <string name="account_oauth_error_failed">Не вдалося авторизувати через цю помилку: <xliff:g id="error">%s</xliff:g></string>
+    <string name="account_oauth_error_failed">Не вдалося авторизувати через цю помилку: %1$s</string>
     <string name="account_oauth_error_not_supported">Цей постачальник наразі не підтримує OAuth 2.0.</string>
     <string name="account_oauth_error_browser_not_available">Застосунок не може знайти браузер для надання доступу до вашого облікового запису.</string>
     <string name="account_oauth_google_sign_in_support_text">Якщо у вас виникли проблеми під час входу з Google, будь-ласка зверніться до нашої {placeHolder}.</string>

@@ -2,8 +2,8 @@
 <resources>
     <string name="account_server_validation_error_client_certificate_expired">Níl teastas an chliaint bailí a thuilleadh</string>
     <string name="account_server_validation_error_missing_server_capability">Cumas freastalaí in easnamh</string>
-    <string name="account_server_validation_error_details">Sonraí:\n%s</string>
-    <string name="account_server_validation_error_missing_server_capability_details">Tá an cumas seo in easnamh ar an bhfreastalaí:\n%s</string>
+    <string name="account_server_validation_error_details">Sonraí:\n%1$s</string>
+    <string name="account_server_validation_error_missing_server_capability_details">Tá an cumas seo in easnamh ar an bhfreastalaí:\n%1$s</string>
     <string name="account_server_validation_outgoing_loading_message">Socruithe freastalaí amach á seiceáil…</string>
     <string name="account_server_validation_error_authentication">Earráid fhíordheimhnithe</string>
     <string name="account_server_validation_error_network">Earráid líonra</string>

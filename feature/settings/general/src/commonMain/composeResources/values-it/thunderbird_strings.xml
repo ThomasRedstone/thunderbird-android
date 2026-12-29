@@ -56,7 +56,7 @@
     <string name="global_settings_privacy_hide_timezone">Nascondi fuso orario</string>
     <string name="global_settings_privacy_hide_useragent">Nascondi client email</string>
     <string name="global_settings_registered_name_color_label">Colora i contatti</string>
-    <string name="global_settings_sender_above_subject_label">Corrispondenti sopra l\'oggetto</string>
+    <string name="global_settings_sender_above_subject_label">Corrispondenti sopra l'oggetto</string>
     <string name="global_settings_show_contact_name_label">Mostra nomi dei contatti</string>
     <string name="global_settings_show_contact_picture_label">Mostra foto contatti</string>
     <string name="global_settings_show_correspondent_names_label">Mostra nomi corrispondenti</string>

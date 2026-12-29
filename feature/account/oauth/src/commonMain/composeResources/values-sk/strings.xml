@@ -8,7 +8,7 @@
     <string name="account_oauth_loading_message">Prihlasovanie pomocou OAuth</string>
     <string name="account_oauth_loading_error">OAuth prihlásenie zlyhalo</string>
     <string name="account_oauth_error_canceled">Overenie zrušené</string>
-    <string name="account_oauth_error_failed">Overenie sa nepodarilo s nasledujúcou chybou: <xliff:g id="error">%s</xliff:g></string>
+    <string name="account_oauth_error_failed">Overenie sa nepodarilo s nasledujúcou chybou: %1$s</string>
     <string name="account_oauth_google_sign_in_support_text">Ak máte problémy s prihlásením cez Google, pozrite si náš {placeHolder}.</string>
     <string name="account_oauth_google_sign_in_support_text_link_text">článok podpory</string>
 </resources>

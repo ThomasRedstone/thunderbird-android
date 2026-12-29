@@ -11,6 +11,6 @@
     <string name="account_server_certificate_issuer">Düzenleyen</string>
     <string name="account_server_certificate_fingerprints_section">Parmak izleri</string>
     <string name="account_server_certificate_warning_title">Uyarı</string>
-    <string name="account_server_certificate_unknown_error_description_format">Uygulama olası bir güvenlik tehdidi algıladı ve <xliff:g id="serverName">%s</xliff:g> sunucusuna bağlanmaya devam etmedi.\nDevam ederseniz saldırganlar parolanız veya e-postalarınız gibi bilgileri çalmaya çalışabilir.</string>
+    <string name="account_server_certificate_unknown_error_description_format">Uygulama olası bir güvenlik tehdidi algıladı ve %1$s sunucusuna bağlanmaya devam etmedi.\nDevam ederseniz saldırganlar parolanız veya e-postalarınız gibi bilgileri çalmaya çalışabilir.</string>
     <string name="account_server_certificate_button_back">Geri dön (önerilir)</string>
 </resources>

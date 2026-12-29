@@ -34,7 +34,7 @@
     <string name="account_settings_okay_action">OK</string>
     <string name="account_settings_cancel_action">Peruuta</string>
     <string name="account_settings_account_delete_dlg_title">Poista tili</string>
-    <string name="account_settings_account_delete_dlg_instructions_fmt">Tili \"%1$s\" poistetaan %2$ssta.</string>
+    <string name="account_settings_account_delete_dlg_instructions_fmt">Tili "%1$s" poistetaan %2$ssta.</string>
     <string name="account_settings_search_action">Hae</string>
     <string name="account_settings_remote_search_num_results_entries_all">Kaikki</string>
     <string name="account_settings_remote_search_num_results_entries_10">10</string>

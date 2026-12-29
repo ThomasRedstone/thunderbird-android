@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="account_oauth_sign_in_with_google_button">Mit Google anmelden</string>
     <string name="account_oauth_loading_error">OAuth-Anmeldung fehlgeschlagen</string>
-    <string name="account_oauth_error_failed">Autorisierung mit folgendem Fehler fehlgeschlagen: <xliff:g id="error">%s</xliff:g></string>
+    <string name="account_oauth_error_failed">Autorisierung mit folgendem Fehler fehlgeschlagen: %1$s</string>
     <string name="account_oauth_error_browser_not_available">Die App konnte keinen Browser finden, der für den Zugriff auf dein Konto verwendet werden kann.</string>
     <string name="account_oauth_error_not_supported">OAuth 2.0 wird von diesem Anbieter derzeit nicht unterstützt.</string>
     <string name="account_oauth_error_canceled">Autorisierung aufgehoben</string>

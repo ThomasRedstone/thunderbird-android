@@ -33,10 +33,10 @@
     <string name="account_setup_create_account_creating">Konto wird erstellt…</string>
     <string name="account_setup_create_account_error">Beim Versuch, das Konto zu erstellen, ist ein Fehler aufgetreten</string>
     <string name="account_setup_special_folders_success_message">Alle besonderen Ordner wurden vom Server automatisch konfiguriert.</string>
-    <string name="account_setup_special_folders_folder_automatic">Automatisch (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Automatisch (%1$s)</string>
     <string name="account_setup_special_folders_form_description">Bitte wähle die besonderen Ordner für dein Konto aus.</string>
     <string name="account_setup_special_folders_archive_folder_label">Archiv</string>
-    <string name="account_setup_special_folders_form_description_automatic">Der Eintrag \"Automatisch\" übernimmt die vom Server vorgenommenen Änderungen. Der aktuelle Serverwert wird in Klammern angezeigt.</string>
+    <string name="account_setup_special_folders_form_description_automatic">Der Eintrag "Automatisch" übernimmt die vom Server vorgenommenen Änderungen. Der aktuelle Serverwert wird in Klammern angezeigt.</string>
     <string name="account_setup_special_folders_loading_message">Liste der Ordner wird abgerufen…</string>
     <string name="account_setup_special_folders_error_message">Liste der Ordner konnte nicht vom Server abgerufen werden</string>
     <string name="account_setup_special_folders_sent_folder_label">Gesendet</string>
@@ -47,15 +47,15 @@
     <string name="account_setup_auto_discovery_validation_error_password_required">Passwort ist erforderlich.</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Jede Minute</item>
-        <item quantity="other">Alle %d Minuten</item>
+        <item quantity="other">Alle %1$d Minuten</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Jede Stunde</item>
-        <item quantity="other">Alle %d Stunden</item>
+        <item quantity="other">Alle %1$d Stunden</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 Nachricht</item>
-        <item quantity="other">%d Nachrichten</item>
+        <item quantity="other">%1$d Nachrichten</item>
     </plurals>
     <string name="account_setup_options_your_name_label">Dein Name</string>
     <string name="account_setup_options_your_name_error_required">Dein Name ist erforderlich.</string>

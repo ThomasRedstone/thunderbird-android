@@ -33,7 +33,7 @@
     <string name="account_setup_create_account_creating">Kasutajakonto on loomisel…</string>
     <string name="account_setup_create_account_error">Kasutajakonto loomisel tekkis viga</string>
     <string name="account_setup_special_folders_success_message">Kõik määratud kaustad on nimetatud serveri poolt.</string>
-    <string name="account_setup_special_folders_folder_automatic">Määratud automaatselt (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Määratud automaatselt (%1$s)</string>
     <string name="account_setup_special_folders_drafts_folder_label">Mustandite kaust</string>
     <string name="account_setup_special_folders_error_message">Kaustade loendi laadimine ei õnnestunud</string>
     <string name="account_setup_special_folders_loading_message">Laadime kaustade loendit…</string>
@@ -47,15 +47,15 @@
     <string name="account_setup_auto_discovery_validation_error_password_required">Salasõna on vajalik.</string>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Kord tunnis</item>
-        <item quantity="other">Iga %d tunni järel</item>
+        <item quantity="other">Iga %1$d tunni järel</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 sõnum</item>
-        <item quantity="other">%d sõnumit</item>
+        <item quantity="other">%1$d sõnumit</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Kord minutis</item>
-        <item quantity="other">Iga %d minuti järel</item>
+        <item quantity="other">Iga %1$d minuti järel</item>
     </plurals>
     <string name="account_setup_options_your_name_label">Sinu nimi</string>
     <string name="account_setup_options_your_name_error_required">Sinu nimi peab olema sisestatud.</string>

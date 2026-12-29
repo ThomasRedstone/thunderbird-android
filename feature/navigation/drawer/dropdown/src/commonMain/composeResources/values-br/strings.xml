@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="navigation_drawer_dropdown_action_settings">Arventennoù</string>
     <string name="navigation_drawer_dropdown_unified_inbox_title">Boest degemer</string>
-    <string name="navigation_drawer_dropdown_avount_view_selection_title">Roll ar c\'hontoù</string>
+    <string name="navigation_drawer_dropdown_avount_view_selection_title">Roll ar c'hontoù</string>
     <string name="navigation_drawer_dropdown_unified_account_title">Kont unanet</string>
     <string name="navigation_drawer_dropdown_action_sync_all_accounts">Sinkronaat an holl gontoù</string>
     <string name="navigation_drawer_dropdown_action_add_account">Ouzhpennañ ur gont</string>

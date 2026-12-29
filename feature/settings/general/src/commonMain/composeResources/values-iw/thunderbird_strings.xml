@@ -57,7 +57,7 @@
     <string name="global_settings_messageview_visible_refile_actions_title">פעולות להודעות גלויות</string>
     <string name="global_settings_preview_lines_label">קווי תצוגה מקדימה</string>
     <string name="global_settings_privacy_hide_timezone">הסתר איזור זמן</string>
-    <string name="global_settings_privacy_hide_useragent">הסתר לקוח דוא\"ל</string>
+    <string name="global_settings_privacy_hide_useragent">הסתר לקוח דוא"ל</string>
     <string name="global_settings_registered_name_color_label">צבע אנשי קשר</string>
     <string name="global_settings_sender_above_subject_label">שם השולח מעל הנושא</string>
     <string name="global_settings_show_contact_name_label">הצג שמות אנשי קשר</string>

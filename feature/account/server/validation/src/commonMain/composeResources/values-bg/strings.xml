@@ -14,6 +14,6 @@
     <string name="account_server_validation_error_client_certificate_expired">Клиентският сертификат вече не е валиден</string>
     <string name="account_server_validation_error_client_certificate_retrieval_failure">Клиентският сертификат не може да бъде достъпен</string>
     <string name="account_server_validation_error_missing_server_capability">Липсващи възможности на сървъра</string>
-    <string name="account_server_validation_error_details">Подробности:\n%s</string>
-    <string name="account_server_validation_error_missing_server_capability_details">Сървърът не поддържа тази операция:\n%s</string>
+    <string name="account_server_validation_error_details">Подробности:\n%1$s</string>
+    <string name="account_server_validation_error_missing_server_capability_details">Сървърът не поддържа тази операция:\n%1$s</string>
 </resources>

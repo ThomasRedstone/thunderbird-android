@@ -17,7 +17,7 @@
     <string name="account_setup_special_folders_archive_folder_label">Cartulare di l’archivii</string>
     <string name="account_setup_special_folders_sent_folder_label">Cartulare di i messaghji mandati</string>
     <string name="account_setup_special_folders_folder_none">Nisunu</string>
-    <string name="account_setup_special_folders_folder_automatic">Autumaticu (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Autumaticu (%1$s)</string>
     <string name="account_setup_options_section_display_options">Ozzioni d’affissera</string>
     <string name="account_setup_options_account_name_error_blank">U nome di u contu ùn pò micca esse viotu.</string>
     <string name="account_setup_options_email_signature_label">Segnatura di u messaghju elettronicu</string>
@@ -25,11 +25,11 @@
     <string name="account_setup_options_email_check_frequency_never">Mai</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Ogni minutu</item>
-        <item quantity="other">Tutti i %d minuti</item>
+        <item quantity="other">Tutti i %1$d minuti</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Ogni ora</item>
-        <item quantity="other">Tutte e %d ore</item>
+        <item quantity="other">Tutte e %1$d ore</item>
     </plurals>
     <string name="account_setup_options_email_display_count_label">Numeru di messaghji à affissà</string>
     <string name="account_setup_options_show_notifications_label">Affissà e nutificazioni</string>
@@ -55,7 +55,7 @@
     <string name="account_setup_options_email_signature_error_blank">A segnatura di u messaghju elettronicu ùn pò micca esse viota.</string>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 messaghju</item>
-        <item quantity="other">%d messaghji</item>
+        <item quantity="other">%1$d messaghji</item>
     </plurals>
     <string name="account_setup_options_your_name_label">A vostra casata</string>
     <string name="account_setup_options_your_name_error_required">A vostra casata hè richiesta.</string>

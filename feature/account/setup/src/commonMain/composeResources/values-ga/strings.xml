@@ -8,14 +8,14 @@
     <string name="account_setup_special_folders_drafts_folder_label">Dréachtaí fillteán</string>
     <string name="account_setup_special_folders_trash_folder_label">Fillteán bruscar</string>
     <string name="account_setup_special_folders_folder_none">Dada</string>
-    <string name="account_setup_special_folders_folder_automatic">Uathoibríoch (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Uathoibríoch (%1$s)</string>
     <string name="account_setup_options_section_display_options">Roghanna taispeána</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Gach nóiméad</item>
-        <item quantity="two">Gach %d nóiméad</item>
-        <item quantity="few">Gach %d nóiméad</item>
-        <item quantity="many">Gach %d nóiméad</item>
-        <item quantity="other">Gach %d nóiméad</item>
+        <item quantity="two">Gach %1$d nóiméad</item>
+        <item quantity="few">Gach %1$d nóiméad</item>
+        <item quantity="many">Gach %1$d nóiméad</item>
+        <item quantity="other">Gach %1$d nóiméad</item>
     </plurals>
     <string name="account_setup_options_email_display_count_label">Líon na dteachtaireachtaí le taispeáint</string>
     <string name="account_setup_auto_discovery_loading_message">Cumraíocht á lorg…</string>
@@ -37,7 +37,7 @@
     <string name="account_setup_auto_discovery_result_approval_error_approval_required">Tá sé riachtanach an chumraíocht a cheadú.</string>
     <string name="account_setup_special_folders_spam_folder_label">Fillteán spam</string>
     <string name="account_setup_auto_discovery_result_disclaimer_untrusted_configuration">Fuaireamar cumraíocht do fhreastalaí ríomhphoist thar nasc nach bhfuil chomh slán agus ba mhaith linn. Ciallaíonn sé seo go bhfuil seans beag ann go bhféadfadh duine éigin é a athrú. An bhféadfá seiceáil faoi dhó ar an gcumraíocht a cuireadh ar fáil le cinntiú go bhfuil sé mar ba chóir?</string>
-    <string name="account_setup_special_folders_form_description_automatic">Leanfaidh an iontráil \"Uathoibríoch\" athruithe a rinne an freastalaí go huathoibríoch. Taispeántar luach reatha an fhreastalaí i lúibíní.</string>
+    <string name="account_setup_special_folders_form_description_automatic">Leanfaidh an iontráil "Uathoibríoch" athruithe a rinne an freastalaí go huathoibríoch. Taispeántar luach reatha an fhreastalaí i lúibíní.</string>
     <string name="account_setup_special_folders_error_message">Theip ar liosta na bhfillteán a fháil ón bhfreastalaí</string>
     <string name="account_setup_special_folders_success_message">Tá gach fillteán speisialta cumraithe go huathoibríoch ag an bhfreastalaí.</string>
     <string name="account_setup_special_folders_archive_folder_label">Fillteán cartlainne</string>
@@ -48,24 +48,24 @@
     <string name="account_setup_options_section_sync_options">Roghanna sioncronaithe</string>
     <string name="account_setup_options_account_check_frequency_label">Seiceáil minicíocht</string>
     <string name="account_setup_options_show_notifications_label">Taispeáin fógraí</string>
-    <string name="account_setup_create_account_created">D\'éirigh leis an gcuntas a chruthú</string>
+    <string name="account_setup_create_account_created">D'éirigh leis an gcuntas a chruthú</string>
     <string name="account_setup_options_email_check_frequency_never">Riamh</string>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Gach uair an chloig</item>
-        <item quantity="two">Gach %d uair an chloig</item>
-        <item quantity="few">Gach %d uair an chloig</item>
-        <item quantity="many">Gach %d uair an chloig</item>
-        <item quantity="other">Gach %d uair an chloig</item>
+        <item quantity="two">Gach %1$d uair an chloig</item>
+        <item quantity="few">Gach %1$d uair an chloig</item>
+        <item quantity="many">Gach %1$d uair an chloig</item>
+        <item quantity="other">Gach %1$d uair an chloig</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 teachtaireacht</item>
-        <item quantity="two">%d teachtaireacht</item>
-        <item quantity="few">%d teachtaireacht</item>
-        <item quantity="many">%d teachtaireacht</item>
-        <item quantity="other">%d teachtaireacht</item>
+        <item quantity="two">%1$d teachtaireacht</item>
+        <item quantity="few">%1$d teachtaireacht</item>
+        <item quantity="many">%1$d teachtaireacht</item>
+        <item quantity="other">%1$d teachtaireacht</item>
     </plurals>
     <string name="account_setup_create_account_creating">Cuntas á chruthú…</string>
     <string name="account_setup_create_account_error">Tharla earráid agus an cuntas a chruthú</string>
-    <string name="account_setup_options_your_name_label">D\'ainm</string>
-    <string name="account_setup_options_your_name_error_required">Tá d\'ainm riachtanach.</string>
+    <string name="account_setup_options_your_name_label">D'ainm</string>
+    <string name="account_setup_options_your_name_error_required">Tá d'ainm riachtanach.</string>
 </resources>

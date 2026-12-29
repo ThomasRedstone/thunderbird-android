@@ -33,7 +33,7 @@
     <string name="account_setup_create_account_creating">Creando la cuenta…</string>
     <string name="account_setup_create_account_error">Se ha producido un error al intentar crear la cuenta</string>
     <string name="account_setup_special_folders_success_message">Todas las carpetas especiales han sido configuradas automáticamente por el servidor.</string>
-    <string name="account_setup_special_folders_folder_automatic">Automático (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Automático (%1$s)</string>
     <string name="account_setup_special_folders_drafts_folder_label">Carpeta de borradores</string>
     <string name="account_setup_special_folders_error_message">Error al recuperar la lista de carpetas del servidor</string>
     <string name="account_setup_special_folders_loading_message">Obtención de la lista de carpetas…</string>
@@ -43,22 +43,22 @@
     <string name="account_setup_special_folders_trash_folder_label">Papelera</string>
     <string name="account_setup_special_folders_archive_folder_label">Carpeta de archivo</string>
     <string name="account_setup_special_folders_spam_folder_label">Carpeta de spam</string>
-    <string name="account_setup_special_folders_form_description_automatic">La entrada \"Automática\" seguirá automáticamente los cambios realizados por el servidor. El valor actual del servidor se muestra entre paréntesis.</string>
+    <string name="account_setup_special_folders_form_description_automatic">La entrada "Automática" seguirá automáticamente los cambios realizados por el servidor. El valor actual del servidor se muestra entre paréntesis.</string>
     <string name="account_setup_auto_discovery_validation_error_password_required">La contraseña es obligatoria.</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Cada minuto</item>
-        <item quantity="many">Cada %d minutos</item>
-        <item quantity="other">Cada %d minutos</item>
+        <item quantity="many">Cada %1$d minutos</item>
+        <item quantity="other">Cada %1$d minutos</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Cada hora</item>
-        <item quantity="many">Cada %d horas</item>
-        <item quantity="other">Cada %d horas</item>
+        <item quantity="many">Cada %1$d horas</item>
+        <item quantity="other">Cada %1$d horas</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 mensaje</item>
-        <item quantity="many">%d mensajes</item>
-        <item quantity="other">%d mensajes</item>
+        <item quantity="many">%1$d mensajes</item>
+        <item quantity="other">%1$d mensajes</item>
     </plurals>
     <string name="account_setup_options_your_name_error_required">Tienes que poner tu nombre.</string>
     <string name="account_setup_options_your_name_label">Tu nombre</string>

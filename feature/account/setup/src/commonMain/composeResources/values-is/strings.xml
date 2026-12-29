@@ -32,7 +32,7 @@
     <string name="account_setup_auto_discovery_validation_error_email_address_not_supported">Þetta tölvupóstfang er ekki stutt.</string>
     <string name="account_setup_create_account_creating">Útbý aðgang…</string>
     <string name="account_setup_create_account_error">Villa kom upp við að útbúa aðganginn</string>
-    <string name="account_setup_special_folders_folder_automatic">Sjálfvirkt (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Sjálfvirkt (%1$s)</string>
     <string name="account_setup_special_folders_drafts_folder_label">Drög-mappa</string>
     <string name="account_setup_special_folders_error_message">Mistókst að sækja lista yfir möppur af póstþjóninum</string>
     <string name="account_setup_special_folders_loading_message">Sæki lista yfir möppur…</string>
@@ -42,20 +42,20 @@
     <string name="account_setup_special_folders_trash_folder_label">Rusl-mappa</string>
     <string name="account_setup_special_folders_archive_folder_label">Safnmappa</string>
     <string name="account_setup_special_folders_spam_folder_label">Ruslpóstmappa</string>
-    <string name="account_setup_special_folders_form_description_automatic">\"Sjálfvirkt\" færslan mun fylgja sjálfkrafa þeim breytingum sem póstþjónninn gerir. Fyrirliggjandi gildi þjónsins eru birt innan sviga.</string>
+    <string name="account_setup_special_folders_form_description_automatic">"Sjálfvirkt" færslan mun fylgja sjálfkrafa þeim breytingum sem póstþjónninn gerir. Fyrirliggjandi gildi þjónsins eru birt innan sviga.</string>
     <string name="account_setup_auto_discovery_validation_error_password_required">Lykilorð er nauðsynlegt.</string>
     <string name="account_setup_special_folders_success_message">Allar sérmöppur hafa verið stilltar sjálfkrafa af póstþjóninum.</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Á mínútu fresti</item>
-        <item quantity="other">Á %d mínútna fresti</item>
+        <item quantity="other">Á %1$d mínútna fresti</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
-        <item quantity="one">Á %d klukkustundar fresti</item>
-        <item quantity="other">Á %d klukkustunda fresti</item>
+        <item quantity="one">Á %1$d klukkustundar fresti</item>
+        <item quantity="other">Á %1$d klukkustunda fresti</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
-        <item quantity="one">%d skilaboð</item>
-        <item quantity="other">%d skilaboð</item>
+        <item quantity="one">%1$d skilaboð</item>
+        <item quantity="other">%1$d skilaboð</item>
     </plurals>
     <string name="account_setup_options_your_name_label">Nafnið þitt</string>
     <string name="account_setup_options_your_name_error_required">Nafn þitt er nauðsynlegt.</string>

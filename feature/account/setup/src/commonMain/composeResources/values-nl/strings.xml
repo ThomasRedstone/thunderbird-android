@@ -33,7 +33,7 @@
     <string name="account_setup_create_account_creating">Account aanmaken…</string>
     <string name="account_setup_create_account_error">Er is een fout opgetreden tijdens het aanmaken van deze account</string>
     <string name="account_setup_special_folders_success_message">Alle speciale mappen zijn automatisch door de server geconfigureerd.</string>
-    <string name="account_setup_special_folders_folder_automatic">Automatisch (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Automatisch (%1$s)</string>
     <string name="account_setup_special_folders_drafts_folder_label">Concepten</string>
     <string name="account_setup_special_folders_error_message">Ophalen mappenlijst van de server is mislukt</string>
     <string name="account_setup_special_folders_loading_message">Mappenlijst ophalen…</string>
@@ -47,15 +47,15 @@
     <string name="account_setup_auto_discovery_validation_error_password_required">Wachtwoord is vereist.</string>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Elk uur</item>
-        <item quantity="other">Elke %d uur</item>
+        <item quantity="other">Elke %1$d uur</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 bericht</item>
-        <item quantity="other">%d berichten</item>
+        <item quantity="other">%1$d berichten</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Elke minuut</item>
-        <item quantity="other">Elke %d minuten</item>
+        <item quantity="other">Elke %1$d minuten</item>
     </plurals>
     <string name="account_setup_options_your_name_label">Uw naam</string>
     <string name="account_setup_options_your_name_error_required">Uw naam is vereist.</string>

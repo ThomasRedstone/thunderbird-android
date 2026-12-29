@@ -34,7 +34,7 @@
     <string name="account_settings_okay_action">OK</string>
     <string name="account_settings_cancel_action">Abbrechen</string>
     <string name="account_settings_account_delete_dlg_title">Konto entfernen</string>
-    <string name="account_settings_account_delete_dlg_instructions_fmt">Das Konto \"%1$s\" wird aus %2$s entfernt.</string>
+    <string name="account_settings_account_delete_dlg_instructions_fmt">Das Konto "%1$s" wird aus %2$s entfernt.</string>
     <string name="account_settings_search_action">Suchen</string>
     <string name="account_settings_remote_search_num_results_entries_all">Alle</string>
     <string name="account_settings_remote_search_num_results_entries_50">50</string>

@@ -6,7 +6,7 @@
     <string name="account_oauth_error_not_supported">OAuth 2.0 stöds för närvarande inte av denna leverantör.</string>
     <string name="account_oauth_sign_in_button">Logga in</string>
     <string name="account_oauth_loading_error">OAuth-inloggning misslyckades</string>
-    <string name="account_oauth_error_failed">Auktoriseringen misslyckades med följande fel: <xliff:g id="error">%s</xliff:g></string>
+    <string name="account_oauth_error_failed">Auktoriseringen misslyckades med följande fel: %1$s</string>
     <string name="account_oauth_error_canceled">Auktoriseringen avbröts</string>
     <string name="account_oauth_loading_message">Inloggning med OAuth</string>
     <string name="account_oauth_google_sign_in_support_text">Om du upplever problem när du loggar in med Google, vänligen uppsök vår {placeHolder}.</string>

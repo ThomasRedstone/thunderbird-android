@@ -8,6 +8,6 @@
     <string name="composer_identity_make_default">Пересунути на початок / зробити стандартною</string>
     <string name="composer_identity_move_down">Пересунути нижче</string>
     <string name="composer_identity_move_up">Пересунути вище</string>
-    <string name="composer_identity_name">Ваше ім\'я</string>
+    <string name="composer_identity_name">Ваше ім'я</string>
     <string name="composer_remove">Вилучити</string>
 </resources>

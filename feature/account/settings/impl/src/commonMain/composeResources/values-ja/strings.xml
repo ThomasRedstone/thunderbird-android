@@ -33,7 +33,7 @@
     <string name="account_settings_okay_action">OK</string>
     <string name="account_settings_cancel_action">キャンセル</string>
     <string name="account_settings_account_delete_dlg_title">アカウント削除</string>
-    <string name="account_settings_account_delete_dlg_instructions_fmt">アカウント \"%1$s\" が %2$s から削除されます。</string>
+    <string name="account_settings_account_delete_dlg_instructions_fmt">アカウント "%1$s" が %2$s から削除されます。</string>
     <string name="account_settings_reading_mail">メール閲覧</string>
     <string name="account_settings_search_action">検索</string>
     <string name="account_settings_remote_search_num_results_entries_all">すべて</string>

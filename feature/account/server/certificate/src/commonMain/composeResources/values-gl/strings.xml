@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="account_server_certificate_warning_title">Advertencia</string>
     <string name="account_server_certificate_unknown_error_subtitle">Erro do certificado</string>
-    <string name="account_server_certificate_unknown_error_description_format">A aplicación atopou unha posible ameaza de seguridade e xa non conectou con <xliff:g id="serverName">%s</xliff:g>.\nDe seguires, os atacantes poderían tentar roubar información como o teu contrasinal ou correos.</string>
+    <string name="account_server_certificate_unknown_error_description_format">A aplicación atopou unha posible ameaza de seguridade e xa non conectou con %1$s.\nDe seguires, os atacantes poderían tentar roubar información como o teu contrasinal ou correos.</string>
     <string name="account_server_certificate_button_back">Recuar (recomendado)</string>
     <string name="account_server_certificate_button_advanced">Avanzado</string>
     <string name="account_server_certificate_button_continue">Aceptar o risco e seguir</string>

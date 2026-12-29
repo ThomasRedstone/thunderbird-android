@@ -18,21 +18,21 @@
     <string name="account_setup_options_section_sync_options">Možnosti synchronizácie</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Každú minútu</item>
-        <item quantity="few">Každé %d minúty</item>
-        <item quantity="many">Každých %d minút</item>
-        <item quantity="other">Každých %d minút</item>
+        <item quantity="few">Každé %1$d minúty</item>
+        <item quantity="many">Každých %1$d minút</item>
+        <item quantity="other">Každých %1$d minút</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Každú hodinu</item>
-        <item quantity="few">Každé %d hodiny</item>
-        <item quantity="many">Každých %d hodín</item>
-        <item quantity="other">Každých %d hodín</item>
+        <item quantity="few">Každé %1$d hodiny</item>
+        <item quantity="many">Každých %1$d hodín</item>
+        <item quantity="other">Každých %1$d hodín</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 správa</item>
-        <item quantity="few">%d správy</item>
-        <item quantity="many">%d správ</item>
-        <item quantity="other">%d správ</item>
+        <item quantity="few">%1$d správy</item>
+        <item quantity="many">%1$d správ</item>
+        <item quantity="other">%1$d správ</item>
     </plurals>
     <string name="account_setup_special_folders_error_message">Zlyhalo načítanie zoznamu zložiek zo servera</string>
     <string name="account_setup_special_folders_spam_folder_label">Zložka SPAMu</string>
@@ -45,7 +45,7 @@
     <string name="account_setup_special_folders_archive_folder_label">Archívna zložka</string>
     <string name="account_setup_special_folders_trash_folder_label">Zložka koša</string>
     <string name="account_setup_special_folders_folder_none">Žiadna</string>
-    <string name="account_setup_special_folders_folder_automatic">Automaticky (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Automaticky (%1$s)</string>
     <string name="account_setup_error_unknown">Neznáma chyba</string>
     <string name="account_setup_auto_discovery_validation_error_email_address_required">E-mailová adresa je povinná.</string>
     <string name="account_setup_auto_discovery_validation_error_email_address_not_allowed">Táto e-mailová adresa nie je povolená.</string>

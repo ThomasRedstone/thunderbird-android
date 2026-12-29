@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="account_setup_auto_discovery_status_header_title_configuration_found">Конфигурација пронађена</string>
-    <string name="account_setup_special_folders_folder_automatic">Аутоматски (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Аутоматски (%1$s)</string>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 порука</item>
-        <item quantity="few">%d поруке</item>
-        <item quantity="other">%d порука</item>
+        <item quantity="few">%1$d поруке</item>
+        <item quantity="other">%1$d порука</item>
     </plurals>
     <string name="account_setup_options_email_display_count_label">Број порука за приказ</string>
     <string name="account_setup_special_folders_form_description">Наведите посебне фолдере за ваш налог.</string>
@@ -50,13 +50,13 @@
     <string name="account_setup_auto_discovery_validation_error_email_address_not_supported">Ова имејл адреса није подржана.</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Сваког минута</item>
-        <item quantity="few">Свака %d минута</item>
-        <item quantity="other">Сваких %d минута</item>
+        <item quantity="few">Свака %1$d минута</item>
+        <item quantity="other">Сваких %1$d минута</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Сваког сата</item>
-        <item quantity="few">Свака %d сата</item>
-        <item quantity="other">Сваких %d сати</item>
+        <item quantity="few">Свака %1$d сата</item>
+        <item quantity="other">Сваких %1$d сати</item>
     </plurals>
     <string name="account_setup_options_email_signature_error_blank">Име потписа имејла не може бити празно.</string>
     <string name="account_setup_options_section_sync_options">Опције синхронизације</string>

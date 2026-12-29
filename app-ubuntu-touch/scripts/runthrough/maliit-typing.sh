@@ -33,6 +33,13 @@ mt_comp() { awk -F'\t' '$3!="end"{c=$6} END{print c}' "$MALIIT_PROBE" 2>/dev/nul
 mt_sessions() { awk -F'\t' '$3=="start"' "$MALIIT_PROBE" 2>/dev/null | wc -l; }
 mt_is() { [ "$(mt_text)" = "$1" ] && [ "$(mt_comp)" = "$2" ]; }
 mt_folders_known() { pull_db && [ "$(db_q "select count(*) from folders where name='INBOX'")" -ge 1 ]; }
+# the folder list arrives in pieces and the hub's rows move as it does: wait until the count has stopped growing
+mt_folders_stable() {
+  local a b
+  mt_folders_known || return 1
+  a=$(db_q "select count(*) from folders"); sleep 8; pull_db; b=$(db_q "select count(*) from folders")
+  [ "$a" = "$b" ]
+}
 mt_gt_sessions() { [ "$(mt_sessions)" -gt "$1" ]; }
 mt_gt() { [ "$(mt_calls "$1")" -gt "$2" ]; }
 
@@ -189,7 +196,7 @@ s_maliit_typing() {
   mdb_is "select group_concat(kind||':'||host||':'||port||':'||username, ',') from (select * from servers order by kind)" \
     "imap:127.0.0.1:$IMAPS_PORT:test,smtp:127.0.0.1:$SMTPS_PORT:test" || { fail_with "typed server settings not stored exactly: $(mdb_q "select kind||':'||host||':'||port||':'||username from servers")"; return 1; }
   # the hub says "Working..." while it discovers folders (long on a loaded machine); the inbox click must wait for the folder list
-  wait_for 120 mt_folders_known || { fail_with "the account never got its folder list"; return 1; }
+  wait_for 180 mt_folders_stable || { fail_with "the account never got its folder list"; return 1; }
   settle_screen; sleep 2; HUB_HASH=$(xd1 hash)
   # ---- inbox: the search field ----
   s_open_inbox || return 1

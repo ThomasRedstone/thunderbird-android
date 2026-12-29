@@ -205,6 +205,7 @@ internal class PersistentLiveMailRepository(
             stores,
             attachmentRoot?.let { CachedAttachmentStore(stores, it) },
             privacy,
+            bodyHtml,
         )
         if (mode == ResponseMode.EDIT_AS_NEW) return factory.editAsNew(account, folder, uid)
         if (mode != ResponseMode.EDIT_DRAFT) return factory.create(account, folder, uid, mode)

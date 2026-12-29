@@ -44,12 +44,14 @@ import net.thunderbird.app.ubuntutouch.eventHandlerFor
 import net.thunderbird.app.ubuntutouch.rememberCanonicalMessageListController
 import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
 import net.thunderbird.app.ubuntutouch.toAction
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
+import org.koin.mp.KoinPlatform
 
 private enum class MailDestination { ONBOARDING, SETUP, MAILBOX, COMPOSE, SETTINGS }
 
@@ -376,6 +378,7 @@ private fun NavigationButtons(busy: Boolean, navigate: (MailDestination) -> Unit
     }
 }
 
+@Suppress("TooGenericExceptionCaught")
 @Composable
 private fun <T : AutoCloseable> loadOwnedMailModel(create: () -> T): T? {
     var loaded by remember { mutableStateOf<T?>(null) }
@@ -385,7 +388,15 @@ private fun <T : AutoCloseable> loadOwnedMailModel(create: () -> T): T? {
             loaded = withContext(Dispatchers.IO) { create() }
         } catch (exception: CancellationException) {
             throw exception
-        } catch (_: Exception) {
+        } catch (exception: Exception) {
+            // Storage set-up can fail in many ways (SQLite, file system, migrations);
+            // all of them end in the same retry banner.
+            KoinPlatform.getKoinOrNull()?.getOrNull<Logger>()?.error(
+                tag = "MailApplicationScreen",
+                throwable = exception,
+            ) {
+                "Opening mail storage failed"
+            }
             failed = true
         }
     }

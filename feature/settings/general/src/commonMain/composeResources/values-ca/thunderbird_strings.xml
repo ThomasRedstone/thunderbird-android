@@ -8,7 +8,7 @@
     <string name="delete_action">Suprimeix</string>
     <string name="display_preferences">Visualització</string>
     <string name="expand_folders">Expandeix les carpetes</string>
-    <string name="general_settings_left_swipe_title">Llisca a l\'esquerra</string>
+    <string name="general_settings_left_swipe_title">Llisca a l'esquerra</string>
     <string name="general_settings_message_list_date_time_format_contextual">Contextual</string>
     <string name="general_settings_message_list_date_time_format_full">Sencer</string>
     <string name="general_settings_message_list_date_time_format_iso">ISO</string>
@@ -33,7 +33,7 @@
     <string name="general_settings_ui_density_default">Per defecte</string>
     <string name="general_settings_ui_density_relaxed">Relaxada</string>
     <string name="global_preferences">Global</string>
-    <string name="global_settings_background_as_unread_indicator_label">Canvia el color quan s\'hagi llegit</string>
+    <string name="global_settings_background_as_unread_indicator_label">Canvia el color quan s'hagi llegit</string>
     <string name="global_settings_colorize_missing_contact_pictures_label">Acoloreix les imatges del contacte</string>
     <string name="global_settings_confirm_action_delete">Suprimeix</string>
     <string name="global_settings_confirm_action_delete_notif">Suprimeix (des de notificacions)</string>
@@ -43,20 +43,20 @@
     <string name="global_settings_confirm_menu_discard">Descarta el missatge</string>
     <string name="global_settings_confirm_menu_mark_all_read">Marca tots els missatges com a llegits</string>
     <string name="global_settings_flag_label">Mostra els estels</string>
-    <string name="global_settings_lock_screen_notification_visibility_app_name">Nom de l\'aplicació</string>
+    <string name="global_settings_lock_screen_notification_visibility_app_name">Nom de l'aplicació</string>
     <string name="global_settings_lock_screen_notification_visibility_everything">El mateix que amb la pantalla desblocada</string>
     <string name="global_settings_lock_screen_notification_visibility_message_count">Compte de missatges nou</string>
     <string name="global_settings_lock_screen_notification_visibility_nothing">No bloquis les notificacions de pantalla</string>
     <string name="global_settings_lock_screen_notification_visibility_senders">Compte de missatges i remitents</string>
     <string name="global_settings_lock_screen_notification_visibility_title">Bloca les notificacions de pantalla</string>
-    <string name="global_settings_messageview_autofit_width_label">Ajusta l\'amplada dels missatges automàticament</string>
-    <string name="global_settings_messageview_fixedwidth_label">Tipus de lletra d\'amplada fixa</string>
+    <string name="global_settings_messageview_autofit_width_label">Ajusta l'amplada dels missatges automàticament</string>
+    <string name="global_settings_messageview_fixedwidth_label">Tipus de lletra d'amplada fixa</string>
     <string name="global_settings_messageview_visible_refile_actions_title">Accions de missatge visibles</string>
     <string name="global_settings_preview_lines_label">Previsualització de línies</string>
     <string name="global_settings_privacy_hide_timezone">Amaga el fus horari</string>
     <string name="global_settings_privacy_hide_useragent">Amaga el client de correu</string>
     <string name="global_settings_registered_name_color_label">Acoloreix els contactes</string>
-    <string name="global_settings_sender_above_subject_label">Remitent damunt de l\'assumpte</string>
+    <string name="global_settings_sender_above_subject_label">Remitent damunt de l'assumpte</string>
     <string name="global_settings_show_contact_name_label">Mostra els noms dels contactes</string>
     <string name="global_settings_show_contact_picture_label">Mostra les imatges dels contactes</string>
     <string name="global_settings_show_correspondent_names_label">Mostra noms dels contactes</string>
@@ -73,7 +73,7 @@
     <string name="setting_theme_light">Clar</string>
     <string name="settings_theme_label">Tema</string>
     <string name="show_starred_count_title">Mostra el recompte de destacats</string>
-    <string name="show_unified_inbox_title">Mostra la safata d\'entrada unificada</string>
+    <string name="show_unified_inbox_title">Mostra la safata d'entrada unificada</string>
     <string name="spam_action">Brossa</string>
     <string name="volume_navigation_title_short">Navegació amb els botons de volum</string>
 </resources>

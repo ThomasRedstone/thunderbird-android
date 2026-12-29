@@ -44,7 +44,7 @@
     <string name="account_settings_show_pictures_label">Πάντα εμφάνιση των εικόνων</string>
     <string name="account_settings_mark_message_as_read_on_view_label">Σήμανση ως αναγνωσμένο κατά το άνοιγμα</string>
     <string name="account_settings_mark_message_as_read_on_view_summary">Επισήμανση μηνύματος ως αναγνωσμένο όταν είναι ανοιχτό για προβολή</string>
-    <string name="account_settings_account_delete_dlg_instructions_fmt">Ο λογαριασμός \"%1$s\" θα αφαιρεθεί από την %2$s.</string>
+    <string name="account_settings_account_delete_dlg_instructions_fmt">Ο λογαριασμός "%1$s" θα αφαιρεθεί από την %2$s.</string>
     <string name="account_settings_fetching_mail">Άντληση μηνυμάτων</string>
     <string name="account_settings_mail_display_count_label">Μέγεθος τοπικού φακέλου</string>
     <string name="account_settings_options_mail_display_count_10">10 μηνύματα</string>

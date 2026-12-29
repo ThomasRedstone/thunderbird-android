@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="account_oauth_sign_in_with_google_button">Přihlášení přes Google</string>
     <string name="account_oauth_loading_error">Přihlášení přes OAuth se nezdařilo</string>
-    <string name="account_oauth_error_failed">Ověření se nezdařilo s následující chybou: <xliff:g id="error">%s</xliff:g></string>
+    <string name="account_oauth_error_failed">Ověření se nezdařilo s následující chybou: %1$s</string>
     <string name="account_oauth_error_browser_not_available">Nepodařilo se najít webový prohlížeč pro udělení přístupu k vašemu účtu.</string>
     <string name="account_oauth_error_not_supported">OAuth 2.0 není v současnosti tímto poskytovatelem podporováno.</string>
     <string name="account_oauth_error_canceled">Ověření zrušeno</string>

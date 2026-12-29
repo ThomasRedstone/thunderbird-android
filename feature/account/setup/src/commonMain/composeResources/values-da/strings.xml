@@ -19,6 +19,6 @@
     <string name="account_setup_options_section_display_options">Visningsindstillinger</string>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Hver time</item>
-        <item quantity="other">Hver %d. time</item>
+        <item quantity="other">Hver %1$d. time</item>
     </plurals>
 </resources>

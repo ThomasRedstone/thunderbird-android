@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="account_server_certificate_button_advanced">Adhartach</string>
-    <string name="account_server_certificate_unknown_error_description_format">Mhothaich an aplacaid do rud a dh’fhaodadh a bhith na cunnart tèarainteachd is cha do choilean e an ceangal ri <xliff:g id="serverName">%s</xliff:g>.\nMa leanas tu air adhart, dh’fhaoidte gum b’ urrainn do luchd-ionnsaigh fiosrachadh a ghoid ort, mar fhaclan-faire no post-d.</string>
+    <string name="account_server_certificate_unknown_error_description_format">Mhothaich an aplacaid do rud a dh’fhaodadh a bhith na cunnart tèarainteachd is cha do choilean e an ceangal ri %1$s.\nMa leanas tu air adhart, dh’fhaoidte gum b’ urrainn do luchd-ionnsaigh fiosrachadh a ghoid ort, mar fhaclan-faire no post-d.</string>
     <string name="account_server_certificate_warning_title">Rabhadh</string>
     <string name="account_server_certificate_unknown_error_subtitle">Mearachd an teisteanais</string>
     <string name="account_server_certificate_button_back">Air ais (mholamaid seo)</string>

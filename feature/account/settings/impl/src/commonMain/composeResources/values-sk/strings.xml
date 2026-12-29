@@ -34,5 +34,5 @@
     <string name="account_settings_okay_action">OK</string>
     <string name="account_settings_cancel_action">Zrušiť</string>
     <string name="account_settings_account_delete_dlg_title">Odstrániť účet</string>
-    <string name="account_settings_account_delete_dlg_instructions_fmt">Účet \"%1$s\" bude odstránený z %2$s.</string>
+    <string name="account_settings_account_delete_dlg_instructions_fmt">Účet "%1$s" bude odstránený z %2$s.</string>
 </resources>

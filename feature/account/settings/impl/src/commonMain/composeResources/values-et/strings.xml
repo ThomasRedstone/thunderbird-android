@@ -34,7 +34,7 @@
     <string name="account_settings_okay_action">Sobib</string>
     <string name="account_settings_cancel_action">Katkesta</string>
     <string name="account_settings_account_delete_dlg_title">Eemalda kasutajakonto</string>
-    <string name="account_settings_account_delete_dlg_instructions_fmt">Kasutajakonto \"%1$s\" eemaldatakse rakendusest %2$s.</string>
+    <string name="account_settings_account_delete_dlg_instructions_fmt">Kasutajakonto "%1$s" eemaldatakse rakendusest %2$s.</string>
     <string name="account_settings_search_action">Otsi</string>
     <string name="account_settings_remote_search_num_results_entries_all">Kõik</string>
     <string name="account_settings_remote_search_num_results_entries_10">10</string>

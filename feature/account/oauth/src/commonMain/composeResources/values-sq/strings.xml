@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="account_oauth_sign_in_with_google_button">Hyni me Google</string>
     <string name="account_oauth_loading_error">Hyrja me OAuth dështoi</string>
-    <string name="account_oauth_error_failed">Autorizimi dështoi me gabimin vijues: <xliff:g id="error">%s</xliff:g></string>
+    <string name="account_oauth_error_failed">Autorizimi dështoi me gabimin vijues: %1$s</string>
     <string name="account_oauth_error_browser_not_available">Aplikacioni s’gjeti dot një shfletues për ta përdorur për akordim hyrjeje te llogaria juaj.</string>
     <string name="account_oauth_error_not_supported">OAuth 2.0 aktualisht s’mbulohet me këtë shërbim.</string>
     <string name="account_oauth_error_canceled">Autorizimi u anulua</string>

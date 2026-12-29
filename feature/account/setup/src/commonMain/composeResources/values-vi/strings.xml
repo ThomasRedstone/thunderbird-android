@@ -43,15 +43,15 @@
     <string name="account_setup_special_folders_spam_folder_label">Thư mục spam</string>
     <string name="account_setup_special_folders_trash_folder_label">Thư mục rác</string>
     <string name="account_setup_special_folders_folder_none">Không thiết đặt</string>
-    <string name="account_setup_special_folders_folder_automatic">Tự động (%s)</string>
-    <string name="account_setup_special_folders_form_description_automatic">Mục \"Tự động\" sẽ tuân theo thay đổi của máy chủ. Giá trị hiện tại của máy chủ đang hiển thị trong ngoặc kép.</string>
+    <string name="account_setup_special_folders_folder_automatic">Tự động (%1$s)</string>
+    <string name="account_setup_special_folders_form_description_automatic">Mục "Tự động" sẽ tuân theo thay đổi của máy chủ. Giá trị hiện tại của máy chủ đang hiển thị trong ngoặc kép.</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
-        <item quantity="other">Mỗi %d phút</item>
+        <item quantity="other">Mỗi %1$d phút</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
-        <item quantity="other">Mỗi %d giờ</item>
+        <item quantity="other">Mỗi %1$d giờ</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
-        <item quantity="other">%d tin nhắn</item>
+        <item quantity="other">%1$d tin nhắn</item>
     </plurals>
 </resources>

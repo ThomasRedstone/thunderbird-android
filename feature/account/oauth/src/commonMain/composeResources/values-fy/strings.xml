@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="account_oauth_sign_in_with_google_button">Oanmelde mei Google</string>
     <string name="account_oauth_loading_error">Oanmelde mei OAuth mislearre</string>
-    <string name="account_oauth_error_failed">Autorisaasje is mislearre mei de folgjende flatermelding: <xliff:g id="error">%s</xliff:g></string>
+    <string name="account_oauth_error_failed">Autorisaasje is mislearre mei de folgjende flatermelding: %1$s</string>
     <string name="account_oauth_error_browser_not_available">De app kin gjin browser fine. In browser is nedich om tagong te krijen ta jo account.</string>
     <string name="account_oauth_error_not_supported">OAuth 2.0 wurdt op dit stuit net stipe troch dizze provider.</string>
     <string name="account_oauth_error_canceled">Autorisaasje is annulearre</string>

@@ -30,16 +30,16 @@
     <string name="account_setup_special_folders_success_message">Chaidh gach pasgan sònraichte a rèiteachadh gu fèin-obrachail leis an fhrithealaiche.</string>
     <string name="account_setup_special_folders_trash_folder_label">Pasgan an sgudail</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
-        <item quantity="one">Gach %d mhionaid</item>
-        <item quantity="two">Gach %d mhionaid</item>
-        <item quantity="few">Gach %d mionaidean</item>
-        <item quantity="other">Gach %d mionaid</item>
+        <item quantity="one">Gach %1$d mhionaid</item>
+        <item quantity="two">Gach %1$d mhionaid</item>
+        <item quantity="few">Gach %1$d mionaidean</item>
+        <item quantity="other">Gach %1$d mionaid</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
-        <item quantity="one">%d teachdaireachd</item>
-        <item quantity="two">%d theachdaireachd</item>
-        <item quantity="few">%d teachdaireachdan</item>
-        <item quantity="other">%d teachdaireachd</item>
+        <item quantity="one">%1$d teachdaireachd</item>
+        <item quantity="two">%1$d theachdaireachd</item>
+        <item quantity="few">%1$d teachdaireachdan</item>
+        <item quantity="other">%1$d teachdaireachd</item>
     </plurals>
     <string name="account_setup_create_account_error">Dh’èirich mearachd fhad ’s a bha sinn a’ cruthachadh a’ chunntais</string>
     <string name="account_setup_special_folders_archive_folder_label">Pasgan na tasg-lainn</string>
@@ -48,7 +48,7 @@
     <string name="account_setup_options_email_check_frequency_never">Chan ann idir</string>
     <string name="account_setup_special_folders_spam_folder_label">Pasgan an spama</string>
     <string name="account_setup_options_section_display_options">Roghainnean taisbeanaidh</string>
-    <string name="account_setup_special_folders_folder_automatic">Fèin-obrachail (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Fèin-obrachail (%1$s)</string>
     <string name="account_setup_options_email_signature_error_blank">Chan fhaod eàrr-sgrìobhadh a’ phuist-d a bhith bàn.</string>
     <string name="account_setup_options_account_check_frequency_label">Dè cho tric ’s a bheirear sùil</string>
     <string name="account_setup_options_show_notifications_label">Seall na brathan</string>
@@ -56,10 +56,10 @@
     <string name="account_setup_auto_discovery_result_edit_configuration_button_label">Deasaich an rèiteachadh</string>
     <string name="account_setup_special_folders_error_message">Cha b’ urrainn dhuinn liosta nam pasganan fhaighinn on fhrithealaiche</string>
     <plurals name="account_setup_options_email_check_frequency_hours">
-        <item quantity="one">Gach %d uair a thìde</item>
-        <item quantity="two">Gach %d uair a thìde</item>
-        <item quantity="few">Gach %d uairean a thìde</item>
-        <item quantity="other">Gach %d uair a thìde</item>
+        <item quantity="one">Gach %1$d uair a thìde</item>
+        <item quantity="two">Gach %1$d uair a thìde</item>
+        <item quantity="few">Gach %1$d uairean a thìde</item>
+        <item quantity="other">Gach %1$d uair a thìde</item>
     </plurals>
     <string name="account_setup_special_folders_form_description_automatic">Gabhaidh an t-inneart “Fèin-obrachail” ri atharraichean a rinn am frithealaiche gu fèin-obrachail. Tha luach làithreach an fhrithealaiche ann an eadar-ràdhan.</string>
     <string name="account_setup_auto_discovery_result_disclaimer_untrusted_configuration">Fhuair sinn rèiteachadh frithealaiche a’ phuist-d agad air ceangal nach eil buileach tèarainte. ’S ciall dha sin gu bheil cunnart beag ann gu bheil cuideigin air beantainn ris. Thoir sùil eile air an rèiteachadh is dèan cinnteach gu bheil gach rud mar bu chòir.</string>

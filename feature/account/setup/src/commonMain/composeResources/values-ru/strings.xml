@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="account_setup_auto_discovery_validation_error_email_address_required">Адрес электронной почты обязателен.</string>
-    <string name="account_setup_special_folders_form_description_automatic">Запись \"Автоматически\" будет автоматически следовать за изменениями, вносимыми сервером. Текущее значение сервера отображается в круглых скобках.</string>
+    <string name="account_setup_special_folders_form_description_automatic">Запись "Автоматически" будет автоматически следовать за изменениями, вносимыми сервером. Текущее значение сервера отображается в круглых скобках.</string>
     <string name="account_setup_special_folders_form_description">Укажите специальные папки для вашей учётной записи.</string>
-    <string name="account_setup_special_folders_archive_folder_label">Папка \"Архивные\"</string>
+    <string name="account_setup_special_folders_archive_folder_label">Папка "Архивные"</string>
     <string name="account_setup_options_email_signature_label">Подпись электронной почты</string>
     <string name="account_setup_options_email_signature_error_blank">Имя подписи электронной почты не может быть пустым.</string>
     <string name="account_setup_options_show_notifications_label">Показывать уведомления</string>
@@ -20,13 +20,13 @@
     <string name="account_setup_special_folders_loading_message">Получение списка папок…</string>
     <string name="account_setup_special_folders_error_message">Не удалось получить список папок с сервера</string>
     <string name="account_setup_special_folders_success_message">Все специальные папки были настроены сервером автоматически.</string>
-    <string name="account_setup_special_folders_drafts_folder_label">Папка \"Черновики\"</string>
+    <string name="account_setup_special_folders_drafts_folder_label">Папка "Черновики"</string>
     <string name="account_setup_options_account_name_label">Название учётной записи</string>
-    <string name="account_setup_special_folders_sent_folder_label">Папка \"Отправленные\"</string>
-    <string name="account_setup_special_folders_spam_folder_label">Папка \"Спам\"</string>
-    <string name="account_setup_special_folders_trash_folder_label">Папка \"Корзина\"</string>
+    <string name="account_setup_special_folders_sent_folder_label">Папка "Отправленные"</string>
+    <string name="account_setup_special_folders_spam_folder_label">Папка "Спам"</string>
+    <string name="account_setup_special_folders_trash_folder_label">Папка "Корзина"</string>
     <string name="account_setup_special_folders_folder_none">Ничего</string>
-    <string name="account_setup_special_folders_folder_automatic">Автоматически (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Автоматически (%1$s)</string>
     <string name="account_setup_options_section_display_options">Отобразить параметры</string>
     <string name="account_setup_options_section_sync_options">Параметры синхронизации</string>
     <string name="account_setup_options_account_name_error_blank">Имя учётной записи не может быть пустым.</string>
@@ -45,22 +45,22 @@
     <string name="account_setup_auto_discovery_connection_security_start_tls">StartTLS</string>
     <string name="account_setup_auto_discovery_result_header_subtitle_configuration_trusted">Настроить автоматически</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
-        <item quantity="one">Каждую %d минуту</item>
-        <item quantity="few">Каждые %d минуты</item>
-        <item quantity="many">Каждые %d минут</item>
-        <item quantity="other">Каждые %d минут</item>
+        <item quantity="one">Каждую %1$d минуту</item>
+        <item quantity="few">Каждые %1$d минуты</item>
+        <item quantity="many">Каждые %1$d минут</item>
+        <item quantity="other">Каждые %1$d минут</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
-        <item quantity="one">Каждый %d час</item>
-        <item quantity="few">Каждые %d часа</item>
-        <item quantity="many">Каждые %d часов</item>
-        <item quantity="other">Каждые %d часов</item>
+        <item quantity="one">Каждый %1$d час</item>
+        <item quantity="few">Каждые %1$d часа</item>
+        <item quantity="many">Каждые %1$d часов</item>
+        <item quantity="other">Каждые %1$d часов</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
-        <item quantity="one">%d сообщение</item>
-        <item quantity="few">%d сообщения</item>
-        <item quantity="many">%d сообщений</item>
-        <item quantity="other">%d сообщений</item>
+        <item quantity="one">%1$d сообщение</item>
+        <item quantity="few">%1$d сообщения</item>
+        <item quantity="many">%1$d сообщений</item>
+        <item quantity="other">%1$d сообщений</item>
     </plurals>
     <string name="account_setup_auto_discovery_result_disclaimer_untrusted_configuration">Полученные настройки для вашего сервера электронной почты содержат недостаточно надёжные параметры соединения. Это означает, что есть риск того, что кто-то мог изменить настройки. Не могли бы вы ещё раз проверить полученные настройки и убедиться, что всё в порядке?</string>
     <string name="account_setup_options_your_name_label">Ваше имя</string>

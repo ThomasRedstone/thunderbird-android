@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="account_oauth_sign_in_with_google_button">Kirjaudu Googlea käyttäen</string>
     <string name="account_oauth_loading_error">OAuth-kirjautuminen epäonnistui</string>
-    <string name="account_oauth_error_failed">Valtuutus epäonnistui seuraavalla virheellä: <xliff:g id="error">%s</xliff:g></string>
+    <string name="account_oauth_error_failed">Valtuutus epäonnistui seuraavalla virheellä: %1$s</string>
     <string name="account_oauth_error_browser_not_available">Sovellus ei löytänyt selainta käytettäväksi pääsyn antamiseksi tilille.</string>
     <string name="account_oauth_error_not_supported">OAuth 2.0 ei ole tällä hetkellä tuettu tämän palveluntarjoajan kanssa.</string>
     <string name="account_oauth_error_canceled">Valtuutus peruttiin</string>

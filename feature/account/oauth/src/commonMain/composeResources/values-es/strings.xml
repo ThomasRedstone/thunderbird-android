@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="account_oauth_sign_in_with_google_button">Iniciar sesión con Google</string>
     <string name="account_oauth_loading_error">No se pudo iniciar sesión con OAuth</string>
-    <string name="account_oauth_error_failed">La autorización ha fallado con el siguiente error: <xliff:g id="error">%s</xliff:g></string>
+    <string name="account_oauth_error_failed">La autorización ha fallado con el siguiente error: %1$s</string>
     <string name="account_oauth_error_browser_not_available">La aplicación no ha encontrado ningún navegador con el que abrir una interfaz para dar acceso a tu cuenta.</string>
     <string name="account_oauth_error_not_supported">Este servicio no parece que sea compatible con OAuth 2.0 para el inicio de sesión.</string>
     <string name="account_oauth_error_canceled">Se ha abandonado la autorización</string>

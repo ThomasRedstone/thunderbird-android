@@ -67,7 +67,7 @@
     <string name="setting_theme_light">Vaalea</string>
     <string name="settings_theme_label">Teema</string>
     <string name="show_starred_count_title">Näytä tähdellä merkittyjen viestien määrä</string>
-    <string name="show_unified_inbox_title">Näytä \"Yhdistetty saapuneet\"</string>
+    <string name="show_unified_inbox_title">Näytä "Yhdistetty saapuneet"</string>
     <string name="spam_action">Roskaposti</string>
     <string name="volume_navigation_title_short">Äänenvoimakkuusnäppäimen navigointi</string>
 </resources>

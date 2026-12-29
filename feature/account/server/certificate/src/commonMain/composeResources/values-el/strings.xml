@@ -8,7 +8,7 @@
     <string name="account_server_certificate_section_title">Πιστοποιητικό διακομιστή</string>
     <string name="account_server_certificate_issuer">Εκδότης</string>
     <string name="account_server_certificate_fingerprints_section">Αποτυπώματα</string>
-    <string name="account_server_certificate_unknown_error_description_format">Η εφαρμογή εντόπισε μια πιθανή απειλή ασφαλείας και δεν προχώρησε στη σύνδεση με το <xliff:g id="serverName">%s</xliff:g>.\nΕάν συνεχίσετε, οι επιτιθέμενοι ενδέχεται να αποπειραθούν να υποκλέψουν πληροφορίες, όπως τον κωδικό πρόσβασης ή τα email σας.</string>
+    <string name="account_server_certificate_unknown_error_description_format">Η εφαρμογή εντόπισε μια πιθανή απειλή ασφαλείας και δεν προχώρησε στη σύνδεση με το %1$s.\nΕάν συνεχίσετε, οι επιτιθέμενοι ενδέχεται να αποπειραθούν να υποκλέψουν πληροφορίες, όπως τον κωδικό πρόσβασης ή τα email σας.</string>
     <string name="account_server_certificate_not_valid_before">Μη έγκυρο πριν από</string>
     <string name="account_server_certificate_not_valid_after">Μη έγκυρο μετά από</string>
     <string name="account_server_certificate_subject">Θέμα</string>

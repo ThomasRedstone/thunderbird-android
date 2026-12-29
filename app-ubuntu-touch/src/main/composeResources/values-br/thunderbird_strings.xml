@@ -11,7 +11,7 @@
     <string name="ut_about_license">Lañvaz</string>
     <string name="ut_about_project_title">Raktres digor e god tarzh</string>
     <string name="ut_about_version">Handelv</string>
-    <string name="ut_about_website_title">Lec\'hienn Web</string>
+    <string name="ut_about_website_title">Lec'hienn Web</string>
     <string name="ut_action_add_account">Ouzhpennañ ur gont</string>
     <string name="ut_action_back">Kent</string>
     <string name="ut_action_cancel">Nullañ</string>
@@ -31,10 +31,10 @@
     <string name="ut_confirm_delete_one">Fellout a ra deoc’h dilemel ar gemennadenn-mañ?</string>
     <string name="ut_confirm_delete_title">Kadarnat an dilamadur</string>
     <string name="ut_confirm_delete_yes">Ya</string>
-    <string name="ut_confirm_empty_spam_message">Ha fellout a ra deoc\'h goullonderiñ teuliad al lastez ?</string>
+    <string name="ut_confirm_empty_spam_message">Ha fellout a ra deoc'h goullonderiñ teuliad al lastez ?</string>
     <string name="ut_confirm_empty_spam_title">Kadarnaat goullonderiñ al lastez</string>
-    <string name="ut_confirm_empty_trash_message">Ha fellout a ra deoc\'h goullonderiñ teuliad ar c\'hest?</string>
-    <string name="ut_confirm_empty_trash_title">Kadarnaat goullonderiñ ar c\'hest</string>
+    <string name="ut_confirm_empty_trash_message">Ha fellout a ra deoc'h goullonderiñ teuliad ar c'hest?</string>
+    <string name="ut_confirm_empty_trash_title">Kadarnaat goullonderiñ ar c'hest</string>
     <string name="ut_confirm_mark_all_read_message">Fellout a ra deoc’h merkañ an holl gemennadennoù evel lennet ?</string>
     <string name="ut_confirm_mark_all_read_title">Merkañ an holl evel lennet</string>
     <string name="ut_confirm_spam_title">Dilec’hiañ an holl e teuliad al lastez</string>
@@ -57,7 +57,7 @@
     <string name="ut_read_receipt_enabled">Azgoulenn a raio an testeni lenn</string>
     <string name="ut_remote_search_error">C’hwitadenn war ar c’hlask</string>
     <string name="ut_remote_search_no_network">Ret eo deoc’h bezañ kennasket evit klask war an dafariad</string>
-    <string name="ut_search_everywhere">Klask e pep lec\'h</string>
+    <string name="ut_search_everywhere">Klask e pep lec'h</string>
     <string name="ut_search_results">Disoc’hoù ar c’hlask</string>
     <string name="ut_search_scope_account">Kont</string>
     <string name="ut_search_scope_folder">Teuliad</string>
@@ -88,6 +88,6 @@
     <string name="ut_title_accounts">Kontoù</string>
     <string name="ut_title_copy_to">Eilañ etrezek…</string>
     <string name="ut_title_folders">Teuliadoù</string>
-    <string name="ut_title_move_to">Dilec\'hiañ etrezek…</string>
+    <string name="ut_title_move_to">Dilec'hiañ etrezek…</string>
     <string name="ut_unified_inbox">Boest degemer unanet</string>
 </resources>

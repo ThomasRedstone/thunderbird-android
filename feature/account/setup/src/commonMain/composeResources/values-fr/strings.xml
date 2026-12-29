@@ -34,7 +34,7 @@
     <string name="account_setup_create_account_error">Une erreur est survenue lors de la création du compte</string>
     <string name="account_setup_special_folders_form_description">Sélectionnez les dossiers spéciaux de votre compte.</string>
     <string name="account_setup_special_folders_success_message">Tous les dossiers spéciaux ont été configurés automatiquement par le serveur.</string>
-    <string name="account_setup_special_folders_folder_automatic">Automatique (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Automatique (%1$s)</string>
     <string name="account_setup_special_folders_drafts_folder_label">Dossier des brouillons</string>
     <string name="account_setup_special_folders_error_message">Échec d’obtention de la liste des dossiers du serveur</string>
     <string name="account_setup_special_folders_loading_message">Obtention de la liste des dossiers…</string>
@@ -46,19 +46,19 @@
     <string name="account_setup_special_folders_form_description_automatic">L’option « Automatique » suivra automatiquement les changements effectués par le serveur. La valeur actuelle du serveur est affichée entre parenthèses.</string>
     <string name="account_setup_auto_discovery_validation_error_password_required">Le mot de passe est requis.</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
-        <item quantity="one">Toutes les %d minutes</item>
-        <item quantity="many">Toutes les %d de minutes</item>
-        <item quantity="other">Toutes les %d minutes</item>
+        <item quantity="one">Toutes les %1$d minutes</item>
+        <item quantity="many">Toutes les %1$d de minutes</item>
+        <item quantity="other">Toutes les %1$d minutes</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
-        <item quantity="one">Toutes les %d heure</item>
-        <item quantity="many">Toutes les %d d’heures</item>
-        <item quantity="other">Toutes les %d heures</item>
+        <item quantity="one">Toutes les %1$d heure</item>
+        <item quantity="many">Toutes les %1$d d’heures</item>
+        <item quantity="other">Toutes les %1$d heures</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
-        <item quantity="one">%d courriel</item>
-        <item quantity="many">%d de courriels</item>
-        <item quantity="other">%d courriels</item>
+        <item quantity="one">%1$d courriel</item>
+        <item quantity="many">%1$d de courriels</item>
+        <item quantity="other">%1$d courriels</item>
     </plurals>
     <string name="account_setup_options_your_name_label">Votre nom</string>
     <string name="account_setup_options_your_name_error_required">Vous devez saisir votre nom.</string>

@@ -5,13 +5,13 @@
     <string name="account_settings_general_avatar_option_image">Зображення</string>
     <string name="account_settings_general_avatar_option_icon">Іконка</string>
     <string name="account_settings_general_name_title">Назва облікового запису</string>
-    <string name="account_settings_general_name_description">Ім\'я, пов\'язане з вашим обліковим записом.</string>
+    <string name="account_settings_general_name_description">Ім'я, пов'язане з вашим обліковим записом.</string>
     <string name="account_settings_general_color_title">Колір облікового запису</string>
     <string name="account_settings_general_color_description">Акцентний колір цього облікового запису, що використовується в теках і списках облікових записів.</string>
     <string name="account_settings_general_avatar_title">Аватар</string>
     <string name="account_settings_general_avatar_description">Виберіть, як буде відображатись аватар вашого облікового запису.</string>
-    <string name="account_settings_general_name_error_empty">Ім\'я не може бути порожнім</string>
-    <string name="account_settings_general_name_error_too_long">Ім\'я занадто довге</string>
+    <string name="account_settings_general_name_error_empty">Ім'я не може бути порожнім</string>
+    <string name="account_settings_general_name_error_too_long">Ім'я занадто довге</string>
     <string name="account_settings_general_avatar_monogram_title">Монограма аватара</string>
     <string name="account_settings_general_avatar_monogram_description">Монограма, яка використовується як ваш аватар.</string>
     <string name="account_settings_general_avatar_monogram_error_empty">Монограма не може бути порожньою</string>
@@ -34,7 +34,7 @@
     <string name="account_settings_okay_action">ОК</string>
     <string name="account_settings_cancel_action">Скасувати</string>
     <string name="account_settings_account_delete_dlg_title">Вилучити Обліковий Запис</string>
-    <string name="account_settings_account_delete_dlg_instructions_fmt">Обліковий запис \"%1$s\" буде вилучений з %2$s.</string>
+    <string name="account_settings_account_delete_dlg_instructions_fmt">Обліковий запис "%1$s" буде вилучений з %2$s.</string>
     <string name="account_settings_search_action">Пошук</string>
     <string name="account_settings_remote_search_num_results_entries_all">Всі</string>
     <string name="account_settings_remote_search_num_results_entries_10">10</string>
@@ -121,7 +121,7 @@
     <string name="account_settings_push_limit_250">250 тек</string>
     <string name="account_settings_push_limit_500">500 тек</string>
     <string name="account_settings_push_limit_1000">1000 тек</string>
-    <string name="account_settings_idle_refresh_period_label">Оновити з\'єднання ПРОСТОЮВАННЯ</string>
+    <string name="account_settings_idle_refresh_period_label">Оновити з'єднання ПРОСТОЮВАННЯ</string>
     <string name="account_settings_idle_refresh_period_2min">Кожні 2 хвилини</string>
     <string name="account_settings_idle_refresh_period_3min">Кожні 3 хвилини</string>
     <string name="account_settings_idle_refresh_period_6min">Кожних 6 хвилин</string>

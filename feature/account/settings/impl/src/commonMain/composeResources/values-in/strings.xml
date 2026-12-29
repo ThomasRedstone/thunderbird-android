@@ -34,7 +34,7 @@
     <string name="account_settings_okay_action">OK</string>
     <string name="account_settings_cancel_action">Batal</string>
     <string name="account_settings_account_delete_dlg_title">Hapus Akun</string>
-    <string name="account_settings_account_delete_dlg_instructions_fmt">Akun \"%1$s\" akan dihapus dari %2$s.</string>
+    <string name="account_settings_account_delete_dlg_instructions_fmt">Akun "%1$s" akan dihapus dari %2$s.</string>
     <string name="account_settings_search_action">Cari</string>
     <string name="account_settings_remote_search_num_results_entries_all">Semua</string>
     <string name="account_settings_remote_search_num_results_entries_10">10</string>

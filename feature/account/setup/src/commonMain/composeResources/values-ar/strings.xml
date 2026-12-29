@@ -34,28 +34,28 @@
         <item quantity="zero">كل 0 دقيقة</item>
         <item quantity="one">كل دقيقة</item>
         <item quantity="two">كل دقيقتين</item>
-        <item quantity="few">كل %d دقائق</item>
-        <item quantity="many">كل %d دقيقة</item>
-        <item quantity="other">كل %d دقيقة</item>
+        <item quantity="few">كل %1$d دقائق</item>
+        <item quantity="many">كل %1$d دقيقة</item>
+        <item quantity="other">كل %1$d دقيقة</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="zero">كل 0 ساعة</item>
         <item quantity="one">كل ساعة</item>
         <item quantity="two">كل ساعتين</item>
-        <item quantity="few">كل %d ساعات</item>
-        <item quantity="many">كل %d ساعة</item>
-        <item quantity="other">كل %d ساعة</item>
+        <item quantity="few">كل %1$d ساعات</item>
+        <item quantity="many">كل %1$d ساعة</item>
+        <item quantity="other">كل %1$d ساعة</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="zero">0 رسالة</item>
         <item quantity="one">رسالة واحدة</item>
         <item quantity="two">رسالتين</item>
-        <item quantity="few">%d رسائل</item>
-        <item quantity="many">%d رسالة</item>
-        <item quantity="other">%d رسالة</item>
+        <item quantity="few">%1$d رسائل</item>
+        <item quantity="many">%1$d رسالة</item>
+        <item quantity="other">%1$d رسالة</item>
     </plurals>
     <string name="account_setup_auto_discovery_result_disclaimer_untrusted_configuration">لقد تلقينا الإعدادات الخاصة بخادم البريد الإلكتروني الخاص بك عبر اتصال ليس بمستوى الأمان الذي نريده. هذا يعني أن هناك فرصة ضئيلة أن يكون شخص ما قد قام بتعديلها. هل يمكنك إعادة فحص الإعدادات المزودة للتأكد من أنها كما ينبغي أن تكون؟</string>
-    <string name="account_setup_special_folders_form_description_automatic">عند اختيار \"تلقائي\" سوف يتم اتباع التغييرات التي يجريها الخادم تلقائيًا بشكل مستمر. يتم عرض قيمة الخادم الحالية بين قوسين.</string>
+    <string name="account_setup_special_folders_form_description_automatic">عند اختيار "تلقائي" سوف يتم اتباع التغييرات التي يجريها الخادم تلقائيًا بشكل مستمر. يتم عرض قيمة الخادم الحالية بين قوسين.</string>
     <string name="account_setup_auto_discovery_result_header_subtitle_configuration_trusted">الإعداد تلقائيًا</string>
     <string name="account_setup_auto_discovery_result_header_subtitle_configuration_not_found">الإعداد يدويًا</string>
     <string name="account_setup_auto_discovery_result_approval_checkbox_label">أثق في هذه الإعدادات</string>
@@ -65,7 +65,7 @@
     <string name="account_setup_special_folders_success_message">لقد تم إعداد جميع المجلدات الخاصة تلقائيًا بواسطة الخادم.</string>
     <string name="account_setup_special_folders_sent_folder_label">مجلد البريد المرسَل</string>
     <string name="account_setup_special_folders_folder_none">بدون</string>
-    <string name="account_setup_special_folders_folder_automatic">تلقائي (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">تلقائي (%1$s)</string>
     <string name="account_setup_options_email_signature_label">توقيع البريد الإلكتروني</string>
     <string name="account_setup_options_show_notifications_label">عرض الإشعارات</string>
     <string name="account_setup_auto_discovery_validation_error_email_address_required">يُرجى إدخال عنوان البريد الإلكتروني.</string>

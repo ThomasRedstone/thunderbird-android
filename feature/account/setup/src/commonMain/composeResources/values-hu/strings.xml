@@ -42,20 +42,20 @@
     <string name="account_setup_special_folders_success_message">Az összes speciális mappát automatikusan állította be a kiszolgáló.</string>
     <string name="account_setup_special_folders_folder_none">Nincs</string>
     <string name="account_setup_special_folders_sent_folder_label">Elküldöttek mappa</string>
-    <string name="account_setup_special_folders_folder_automatic">Automatikus (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Automatikus (%1$s)</string>
     <string name="account_setup_special_folders_form_description">Adja meg a fiókja speciális mappáit.</string>
     <string name="account_setup_create_account_creating">Fiók létrehozása…</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Percenként</item>
-        <item quantity="other">%d percenként</item>
+        <item quantity="other">%1$d percenként</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Óránként</item>
-        <item quantity="other">%d óránként</item>
+        <item quantity="other">%1$d óránként</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 üzenet</item>
-        <item quantity="other">%d üzenet</item>
+        <item quantity="other">%1$d üzenet</item>
     </plurals>
     <string name="account_setup_options_your_name_label">Saját név</string>
     <string name="account_setup_options_your_name_error_required">A neve kötelező.</string>

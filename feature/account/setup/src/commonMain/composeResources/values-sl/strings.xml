@@ -8,15 +8,15 @@
     <string name="account_setup_special_folders_loading_message">Pridobivanje seznama map …</string>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Vsako uro</item>
-        <item quantity="two">Vsaki %d uri</item>
-        <item quantity="few">Vsake %d ure</item>
-        <item quantity="other">Vsakih %d ur</item>
+        <item quantity="two">Vsaki %1$d uri</item>
+        <item quantity="few">Vsake %1$d ure</item>
+        <item quantity="other">Vsakih %1$d ur</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
-        <item quantity="one">%d sporočilo</item>
-        <item quantity="two">%d sporočili</item>
-        <item quantity="few">%d sporočila</item>
-        <item quantity="other">%d sporočil</item>
+        <item quantity="one">%1$d sporočilo</item>
+        <item quantity="two">%1$d sporočili</item>
+        <item quantity="few">%1$d sporočila</item>
+        <item quantity="other">%1$d sporočil</item>
     </plurals>
     <string name="account_setup_error_unknown">Neznana napaka</string>
     <string name="account_setup_auto_discovery_validation_error_email_address_not_allowed">Ta e-poštni naslov ni dovoljen.</string>
@@ -34,7 +34,7 @@
     <string name="account_setup_auto_discovery_result_approval_checkbox_label">Tem nastavitvam zaupam</string>
     <string name="account_setup_auto_discovery_result_approval_error_approval_required">Odobritev teh nastavitev je zahtevana.</string>
     <string name="account_setup_special_folders_form_description">Navedite posebne mape za vaš račun.</string>
-    <string name="account_setup_special_folders_form_description_automatic">Vnos \"Samodejno\" bo samodejno sledil spremembam na strežniku. Trenutna vrednost strežnika je prikazana v oklepajih.</string>
+    <string name="account_setup_special_folders_form_description_automatic">Vnos "Samodejno" bo samodejno sledil spremembam na strežniku. Trenutna vrednost strežnika je prikazana v oklepajih.</string>
     <string name="account_setup_special_folders_error_message">Pridobivanje seznama map s strežnika je spodletelo.</string>
     <string name="account_setup_special_folders_success_message">Vse posebne mape je strežnik samodejno nastavil.</string>
     <string name="account_setup_special_folders_archive_folder_label">Mapa za arhivirano pošto</string>
@@ -43,7 +43,7 @@
     <string name="account_setup_special_folders_spam_folder_label">Mapa za neželeno pošto</string>
     <string name="account_setup_special_folders_trash_folder_label">Mapa za smeti</string>
     <string name="account_setup_special_folders_folder_none">Brez</string>
-    <string name="account_setup_special_folders_folder_automatic">Samodejno (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Samodejno (%1$s)</string>
     <string name="account_setup_options_section_display_options">Možnosti prikaza</string>
     <string name="account_setup_options_account_name_label">Ime računa</string>
     <string name="account_setup_options_account_name_error_blank">Ime računa ne sme biti prazno.</string>
@@ -59,9 +59,9 @@
     <string name="account_setup_create_account_created">Račun je bil uspešno ustvarjen.</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Vsako minuto</item>
-        <item quantity="two">Vsaki %d minuti</item>
-        <item quantity="few">Vsake %d minute</item>
-        <item quantity="other">Vsakih %d minut</item>
+        <item quantity="two">Vsaki %1$d minuti</item>
+        <item quantity="few">Vsake %1$d minute</item>
+        <item quantity="other">Vsakih %1$d minut</item>
     </plurals>
     <string name="account_setup_options_your_name_label">Vaše ime</string>
     <string name="account_setup_options_your_name_error_required">Vaše ime je zahtevan podatek.</string>

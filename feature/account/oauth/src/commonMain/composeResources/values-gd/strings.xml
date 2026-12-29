@@ -10,5 +10,5 @@
     <string name="account_oauth_loading_message">Gad chlàradh a-steach le OAuth</string>
     <string name="account_oauth_loading_error">Dh’fhàillig an clàradh a-steach le OAuth</string>
     <string name="account_oauth_error_canceled">Sguireadh dhen ùghdarrachadh</string>
-    <string name="account_oauth_error_failed">Dh’fhàillig an t-ùghdarrachadh leis a’ mhearachd a leanas: <xliff:g id="error">%s</xliff:g></string>
+    <string name="account_oauth_error_failed">Dh’fhàillig an t-ùghdarrachadh leis a’ mhearachd a leanas: %1$s</string>
 </resources>

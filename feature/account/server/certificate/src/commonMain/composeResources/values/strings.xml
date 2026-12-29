@@ -7,7 +7,7 @@
     <string name="account_server_certificate_unknown_error_subtitle">Certificate error</string>
 
     <!-- Description text in the server certificate error screen when we're not sure what the exact error is -->
-    <string name="account_server_certificate_unknown_error_description_format">The app detected a potential security threat and did not continue to connect to <xliff:g id="serverName">%s</xliff:g>.\nIf you continue, attackers could try to steal information like your password or emails.</string>
+    <string name="account_server_certificate_unknown_error_description_format">The app detected a potential security threat and did not continue to connect to %1$s.\nIf you continue, attackers could try to steal information like your password or emails.</string>
 
     <!-- Text of the back button in the server certificate error screen. Going back and not accepting the invalid certificate is the recommended action. -->
     <string name="account_server_certificate_button_back">Go back (recommended)</string>

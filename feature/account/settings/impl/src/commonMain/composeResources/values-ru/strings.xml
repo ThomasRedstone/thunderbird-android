@@ -34,7 +34,7 @@
     <string name="account_settings_okay_action">ОК</string>
     <string name="account_settings_cancel_action">Отмена</string>
     <string name="account_settings_account_delete_dlg_title">Удаление учётной записи</string>
-    <string name="account_settings_account_delete_dlg_instructions_fmt">Учётная запись \"%1$s\" будет удалена из приложения %2$s.</string>
+    <string name="account_settings_account_delete_dlg_instructions_fmt">Учётная запись "%1$s" будет удалена из приложения %2$s.</string>
     <string name="account_settings_search_action">Поиск</string>
     <string name="account_settings_remote_search_num_results_entries_all">Все</string>
     <string name="account_settings_remote_search_num_results_entries_10">10</string>
@@ -152,7 +152,7 @@
     <string name="account_settings_strip_signature_summary">Удалять подписи из цитируемого текста</string>
     <string name="account_settings_quote_prefix_label">Префикс цитаты</string>
     <string name="account_settings_upload_sent_messages_label">Выгрузить отправленные</string>
-    <string name="account_settings_upload_sent_messages_summary">Помещать сообщения в папку \"Отправленные\" после отправки</string>
+    <string name="account_settings_upload_sent_messages_summary">Помещать сообщения в папку "Отправленные" после отправки</string>
     <string name="account_settings_outgoing_label">Сервер исходящих</string>
     <string name="account_settings_outgoing_summary">Настройки сервера исходящей почты</string>
     <string name="account_settings_composition">Отправка</string>

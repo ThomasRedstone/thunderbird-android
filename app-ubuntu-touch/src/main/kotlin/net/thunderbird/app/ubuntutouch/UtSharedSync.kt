@@ -457,6 +457,7 @@ internal class UtSharedSync(
     private val backends: BackendManager,
     private val connections: UtEngineConnections,
     val outbox: UtOutbox,
+    private val diagnostics: SyncDiagnosticLog = SyncDiagnosticLog.None,
 ) : AutoCloseable {
     private val failures = ConcurrentHashMap<AccountId, String>()
     private val listener = messagingListener("UtSharedSync listener") { method, args ->
@@ -472,6 +473,7 @@ internal class UtSharedSync(
      * [operation]. Waits for any other operation on the same account. Close the result when done.
      */
     fun begin(id: AccountId, operation: MailOperation = MailOperation()): Operation {
+        val startedAt = System.currentTimeMillis()
         val lock = connections.lock(id)
         lock.lock()
         val sockets = CancellableSocketFactory(connections.sockets)
@@ -489,6 +491,7 @@ internal class UtSharedSync(
             connections.active[id] = active
             return Operation(id, account, active, operation, lock)
         } catch (@Suppress("TooGenericExceptionCaught") failure: Throwable) {
+            diagnostics.stepFailed("begin", startedAt, failure)
             try {
                 resources.close()
             } finally {
@@ -511,7 +514,7 @@ internal class UtSharedSync(
             operation.ensureActive()
         }
 
-        fun refreshFolders() {
+        fun refreshFolders() = recorded("folders", folder = null) {
             ensureActive()
             var failure: Exception? = null
             controller.refreshFolderListSynchronous(id) { failure = it }
@@ -520,13 +523,34 @@ internal class UtSharedSync(
             failure?.let { throw it }
         }
 
-        fun sync(folder: String) = syncFolder(folder) { controller.synchronizeMailboxBlocking(id, folder) }
+        /** Runs [step], recording its start, end or failure class and the folder's local message count. */
+        private fun <T> recorded(step: String, folder: String?, run: () -> T): T {
+            val startedAt = System.currentTimeMillis()
+            diagnostics.stepStarted(step, folder, folder?.let(::localCount))
+            val result = try {
+                run()
+            } catch (@Suppress("TooGenericExceptionCaught") failure: Throwable) {
+                diagnostics.stepFailed(step, startedAt, failure, folder, folder?.let(::localCount))
+                throw failure
+            }
+            diagnostics.stepFinished(step, startedAt, folder, folder?.let(::localCount))
+            return result
+        }
+
+        private fun localCount(folder: String): Int? =
+            runCatching { stores.backendStorage(id).getFolder(folder).getMessageServerIds().size }.getOrNull()
+
+        fun sync(folder: String) = recorded("sync", folder) {
+            syncFolder(folder) { controller.synchronizeMailboxBlocking(id, folder) }
+        }
 
         /**
          * Thunderbird's "Load more messages": [MessagingController.loadMoreMessagesSynchronous] raises the folder's
          * visible limit by the account's display count and syncs the folder again over this operation's connections.
          */
-        fun loadMore(folder: String) = syncFolder(folder) {
+        fun loadMore(folder: String) = recorded("load-more", folder) { loadMoreNow(folder) }
+
+        private fun loadMoreNow(folder: String) = syncFolder(folder) {
             val folderId = checkNotNull(stores.get(id).getFolderId(folder)) { "Folder absent from cache" }
             // ImapSync only recomputes moreMessages while it is UNKNOWN, so without this the footer would stay on
             // after the last page has been loaded.
@@ -844,6 +868,7 @@ internal fun buildUtSharedSync(
     notifications: UtAccountNotificationSettings? = null,
     identities: UtIdentityStore? = null,
     privacy: () -> UtPrivacySettings = { UtPrivacySettings() },
+    diagnostics: SyncDiagnosticLog = SyncDiagnosticLog.None,
 ): UtSharedSync {
     // The sync commands module reads this process-wide hook when it builds pending commands.
     val uidPrefix = UtLocalMessageUidPrefixProvider()
@@ -977,9 +1002,12 @@ internal fun buildUtSharedSync(
         OutgoingMailStore(database, privacy),
     )
     return UtSharedSync(
-        controller, accounts, ut, stores, localStores, notifier, newMail, backends, connections, outbox,
+        controller, accounts, ut, stores, localStores, notifier, newMail, backends, connections, outbox, diagnostics,
     )
 }
+
+/** The diagnostic log beside the mail database; see [SyncDiagnosticLog]. */
+private const val SYNC_DIAGNOSTICS_FILE = "sync-diagnostics.log"
 
 /** The engine and the Outbox, built once for the app. */
 internal fun utSharedSyncDiModule() = module {
@@ -998,6 +1026,9 @@ internal fun utSharedSyncDiModule() = module {
             notifications = get(),
             identities = get(),
             privacy = { getOrNull<UtGeneralPreferences>()?.privacy?.value ?: UtPrivacySettings() },
+            diagnostics = SyncDiagnosticLog(mailDatabasePath().resolveSibling(SYNC_DIAGNOSTICS_FILE)).apply {
+                engineStarted(UtAboutInfo.load().version)
+            },
         )
     } onClose { it?.close() }
 }

@@ -135,6 +135,31 @@ class SharedSyncCutoverTest {
     }
 
     @Test
+    fun `a sync that stops while downloading a moved window keeps the messages it already had`() {
+        repeat(UT_FOLDER_VISIBLE_LIMIT) { deliver("Old $it", "Body") }
+        val testSubject = repository(engine())
+        testSubject.refresh(account.id, "INBOX")
+        assertThat(testSubject.messages(account.id, "INBOX").size).isEqualTo(UT_FOLDER_VISIBLE_LIMIT)
+        // More new mail than the visible limit: none of the cached messages is in the server's newest window now.
+        repeat(UT_FOLDER_VISIBLE_LIMIT) { deliver("New $it", "Body") }
+
+        // Message bodies cannot be written, so the sync stops part way through downloading the new window.
+        BinaryTempFileBody.setTempDirectory(directory.newFile("not-a-directory"))
+        runCatching { testSubject.refresh(account.id, "INBOX") }
+        BinaryTempFileBody.setTempDirectory(directory.newFolder("mime-again"))
+
+        val kept = testSubject.messages(account.id, "INBOX").map { it.subject }
+        assertThat(kept.size).isEqualTo(UT_FOLDER_VISIBLE_LIMIT)
+        assertThat(kept.all { it.startsWith("Old ") }).isTrue()
+
+        // The next completed sync moves the cache to the new window.
+        testSubject.refresh(account.id, "INBOX")
+        val synced = testSubject.messages(account.id, "INBOX").map { it.subject }
+        assertThat(synced.size).isEqualTo(UT_FOLDER_VISIBLE_LIMIT)
+        assertThat(synced.all { it.startsWith("New ") }).isTrue()
+    }
+
+    @Test
     fun `switch on startup refresh fetches the inbox and announces new mail once`() {
         deliver("Startup", "Body")
         val testSubject = repository(engine())

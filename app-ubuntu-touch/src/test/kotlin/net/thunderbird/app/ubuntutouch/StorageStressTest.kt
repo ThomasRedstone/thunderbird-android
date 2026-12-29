@@ -9,12 +9,14 @@ import com.fsck.k9.mail.MessageDownloadState
 import com.fsck.k9.mail.internet.BinaryTempFileBody
 import com.fsck.k9.mail.internet.MimeMessage
 import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.message.MessageId
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -50,6 +52,9 @@ class StorageStressTest {
             val archive = checkNotNull(store.getFolderId("Archive"))
             val written = AtomicInteger()
             val moved = AtomicInteger()
+            // Moving a row id that another mover already moved copies its placeholder (upstream moveMessage
+            // semantics); the app moves through MessagingController instead, so each id is claimed once here.
+            val claimed = ConcurrentHashMap.newKeySet<MessageId>()
             val tasks = buildList {
                 repeat(WRITERS) { writer ->
                     add { repeat(MESSAGES) { saveInbox(stores, "w$writer-$it").also { written.incrementAndGet() } } }
@@ -59,6 +64,7 @@ class StorageStressTest {
                         repeat(MESSAGES * 2) {
                             val serverId = store.getMessageServerIds(inbox).firstOrNull() ?: return@repeat
                             val id = store.getMessageId(inbox, serverId) ?: return@repeat
+                            if (!claimed.add(id)) return@repeat
                             store.moveMessage(id, archive)
                             moved.incrementAndGet()
                         }

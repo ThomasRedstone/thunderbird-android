@@ -51,6 +51,13 @@ private const val FP4_UI_DENSITY = 2.75f
 // The desktop entry point composes the platform window and app-specific Koin services.
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 fun main(args: Array<String>) {
+    // Before anything touches disk, the network or a credential store.
+    val testMode = try {
+        startTestMode()
+    } catch (refused: TestModeException) {
+        System.err.println("Refusing to start: ${refused.message}")
+        kotlin.system.exitProcess(TEST_MODE_REFUSED_EXIT_CODE)
+    }
     applyEnvironmentLocale()
     prepareCache()
     val isUbuntuTouch = System.getenv("APP_ID")?.startsWith("mail-demo.thomasredstone_") == true
@@ -61,9 +68,9 @@ fun main(args: Array<String>) {
     // D-Bus. Listen first, so a link that arrives while the app is starting is kept.
     val links = AppLinkInbox().apply { offer(args.toList()) }
     if (isUbuntuTouch) startLinkService(links)
-    val koin = startApplicationKoin(isUbuntuTouch)
+    val koin = startApplicationKoin(isUbuntuTouch, testMode)
     initializeMailRuntime(koin.get())
-    if (isUbuntuTouch) registerPushRelayInBackground(koin.get(), koin.get())
+    if (isUbuntuTouch && testMode == null) registerPushRelayInBackground(koin.get(), koin.get())
     runBlocking { initializeBundledFeatureFlags(koin) }
     val keyboard = if (isUbuntuTouch) koin.get<MaliitKeyboard>() else null
     // The hub calls our share handler only once it is registered, so connect at launch, off the UI thread.
@@ -118,7 +125,11 @@ fun main(args: Array<String>) {
                                         identityStore = koin.get(),
                                         folderSettings = FolderSettingsSources(koin.get(), koin.get(), koin.get()),
                                         onPushContentChange = {
-                                            if (isUbuntuTouch) registerPushRelayInBackground(koin.get(), koin.get())
+                                            if (isUbuntuTouch &&
+                                                testMode == null
+                                            ) {
+                                                registerPushRelayInBackground(koin.get(), koin.get())
+                                            }
                                         },
                                         fixPasswordOf = fixPasswordOf,
                                         fixOutgoing = fixOutgoing,
@@ -150,23 +161,19 @@ private fun AppTheme.isDark(systemDark: Boolean) = when (this) {
 }
 
 @Suppress("LongMethod") // One flat list of Koin definitions.
-private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
+private fun startApplicationKoin(isUbuntuTouch: Boolean, testMode: TestMode?) = startKoin {
     modules(
         appCompositionDiModule,
         messageHtmlDiModule,
         module {
             single { MailDatabase(mailDatabasePath()) }
-            single { AccountSettingsStorage(get()) }
+            // In test mode the real stores (SignOn, SecretService) are never constructed.
             single<CredentialStore> {
-                if (isUbuntuTouch) {
-                    ChunkedCredentialStore(
-                        SignonCredentialStore(SignonIdentityIndex(get())),
-                        ProtectedPayloadJournal(get()),
-                    )
-                } else {
-                    SecretServiceCredentialStore()
+                credentialStoreFor(testMode, mailDatabasePath().parent) {
+                    realCredentialStore(isUbuntuTouch, get<MailDatabase>())
                 }
             }
+            single { AccountSettingsStorage(get()) }
             single { OAuthProviderRegistry() }
             single { UtAccountManager(get(), get(), get(), onDeleted = { get<UtMessageStoreProvider>().delete(it) }) }
             single { ManagedOAuthCredentialStore(get()) }
@@ -233,6 +240,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean) = startKoin {
         featureNavigationDrawerDropdownDiModule,
     )
     modules(utSharedSyncDiModule())
+    if (testMode != null) modules(testModeModule(testMode))
 }.koin
 
 internal fun currentAppId(): String = System.getenv("APP_ID") ?: "mail-demo.thomasredstone_mail-demo_0.1.32"
@@ -272,3 +280,10 @@ private fun ContactBookEffect(source: DbusContactSource, preferences: UtGeneralP
     LaunchedEffect(Unit) { source.refresh() }
     LaunchedEffect(lookup) { preferences.attachContacts(lookup) }
 }
+
+private fun realCredentialStore(isUbuntuTouch: Boolean, database: MailDatabase): CredentialStore =
+    if (isUbuntuTouch) {
+        ChunkedCredentialStore(SignonCredentialStore(SignonIdentityIndex(database)), ProtectedPayloadJournal(database))
+    } else {
+        SecretServiceCredentialStore()
+    }

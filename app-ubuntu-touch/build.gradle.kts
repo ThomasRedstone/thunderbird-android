@@ -19,6 +19,7 @@ application {
 
 dependencies {
     implementation(libs.apache.httpclient5)
+    implementation(libs.okhttp)
     implementation(libs.androidx.sqlite.bundled)
     implementation(libs.dbus.java.core)
     implementation(libs.kotlinx.coroutines.swing)

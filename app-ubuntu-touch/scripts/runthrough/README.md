@@ -26,7 +26,8 @@ remove-account (through the app's own flow; reports signon identities left behin
 - The server cert is generated at run time (keytool) and trusted only by the test instance; nothing secret is
   committed. GreenMail ports are 3994 (IMAPS) and 3466 (SMTPS), over the tailnet address.
 - Test mode: `test-mode.env` is the single place to set the app's test-mode variables (`@HOST@` becomes the
-  GreenMail address). It is read by both the phone and Xvfb launches. It is empty until the app's test mode lands.
+  GreenMail address). It is read by both the phone and Xvfb launches, and turns on the app's test mode
+  (`MAIL_TEST_MODE=1`, `MAIL_TEST_ALLOWED_HOSTS`): no real credential stores, no host but GreenMail.
 
 ## Gating a phone build
 

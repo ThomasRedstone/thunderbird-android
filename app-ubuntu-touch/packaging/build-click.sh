@@ -45,7 +45,7 @@ cp "$STAGE/viewer/mail-html-viewer" "$STAGE/payload/viewer/"
 (cd "$HERE/push-helper" && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o "$STAGE/payload/mail-demo-push-helper" .)
 docker run --rm --network none "$UT_VIEWER_BUILDER_IMAGE" cat /BUILD-PACKAGES.txt > "$STAGE/payload/viewer/BUILDER-PACKAGES.txt"
 cp -a "$STAGE/image/mail-demo" "$STAGE/payload/"
-for name in manifest.json push-apparmor.json push-helper.json mail-demo.apparmor mail-demo.desktop mail-demo.content-hub.json mail-demo.svg launch.sh clickable.yaml; do
+for name in manifest.json push-apparmor.json push-helper.json mail-demo.apparmor mail-demo.desktop mail-demo.content-hub.json mail-demo.url-dispatcher mail-demo.svg launch.sh clickable.yaml; do
     cp "$HERE/$name" "$STAGE/payload/"
 done
 cp "$ROOT/LICENSE" "$STAGE/payload/mail-demo/UPSTREAM-LICENSE"

@@ -85,6 +85,7 @@ internal fun postalPayload(card: PostalCard): String {
     }
     val body = if (card.body.isEmpty()) "" else ""","body":${q(card.body)}"""
     val emblem = card.counter?.let { ""","emblem-counter":{"count":$it,"visible":true}""" }.orEmpty()
+    val actions = if (card.actions.isEmpty()) "" else ""","actions":[${card.actions.joinToString(",") { q(it) }}]"""
     return """{"notification":{"tag":${q(card.tag)},""" +
-        """"card":{"summary":${q(card.summary)}$body,"popup":true,"persist":true}$emblem}}"""
+        """"card":{"summary":${q(card.summary)}$body,"popup":true,"persist":true$actions}$emblem}}"""
 }

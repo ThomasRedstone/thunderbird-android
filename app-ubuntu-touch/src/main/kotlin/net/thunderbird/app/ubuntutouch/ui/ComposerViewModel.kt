@@ -23,6 +23,7 @@ import net.thunderbird.app.ubuntutouch.MailOperation
 import net.thunderbird.app.ubuntutouch.OutgoingMail
 import net.thunderbird.app.ubuntutouch.OutgoingMailStore
 import net.thunderbird.app.ubuntutouch.OutgoingState
+import net.thunderbird.app.ubuntutouch.ResponseSeed
 import net.thunderbird.app.ubuntutouch.SentCopyStore
 import net.thunderbird.app.ubuntutouch.UtAccountManager
 import net.thunderbird.app.ubuntutouch.UtIdentityStore
@@ -128,7 +129,8 @@ internal class ComposerViewModel(
     }
 
     private fun handleSideEvents(event: ComposerEvent, current: ComposerState): Boolean =
-        handleFiling(event, current) || handleHeader(event, current) || handleAttachment(event)
+        handleFiling(event, current) || handleHeader(event, current) || handleAttachment(event) ||
+            handleLink(event)
 
     private fun handleHeader(event: ComposerEvent, current: ComposerState): Boolean {
         when (event) {
@@ -276,6 +278,30 @@ internal class ComposerViewModel(
             else -> return false
         }
         return true
+    }
+
+    /** Links into the app: a `mailto:` draft, or the Outbox of the account whose send failed. */
+    private fun handleLink(event: ComposerEvent): Boolean {
+        when (event) {
+            is ComposerEvent.Mailto -> operate { mailto(it, event.seed) }
+            is ComposerEvent.ShowOutbox -> operate { showOutbox(it, event.account) }
+            else -> return false
+        }
+        return true
+    }
+
+    /** A `mailto:` link starts a new draft (never touching the open one, which is saved first) with its fields. */
+    private fun mailto(current: ComposerState, seed: ResponseSeed): ComposerState {
+        val saved = saveDraft(current)
+        val account = saved.account ?: manager.findAll().firstOrNull()?.id ?: return saved
+        val draft = store.create(account, seed)
+        return reload(ComposerState(manager.findAll(), account = account), draft.id)
+    }
+
+    private fun showOutbox(current: ComposerState, account: AccountId): ComposerState {
+        val saved = saveDraft(current)
+        if (manager.findById(account) == null) return saved
+        return reload(ComposerState(manager.findAll(), account = account), null)
     }
 
     private fun attach(current: ComposerState, files: List<ImportedFile>): ComposerState {

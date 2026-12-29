@@ -77,6 +77,14 @@ internal sealed interface ComposerEvent {
     data class Share(val files: List<ImportedFile>) : ComposerEvent {
         override fun toString(): String = "ComposerEvent.Share(redacted)"
     }
+
+    /** A `mailto:` link: a new draft with the link's fields; the user reviews it and taps Send. */
+    data class Mailto(val seed: ResponseSeed) : ComposerEvent {
+        override fun toString(): String = "ComposerEvent.Mailto(redacted)"
+    }
+
+    /** A send-failure notification: the account's Outbox. */
+    data class ShowOutbox(val account: AccountId) : ComposerEvent
     data class Identity(val index: Int) : ComposerEvent
     data object ExpandCcBcc : ComposerEvent
     data class QuotedText(val mode: QuotedTextMode) : ComposerEvent

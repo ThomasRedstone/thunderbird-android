@@ -50,13 +50,17 @@ private const val FP4_UI_DENSITY = 2.75f
 
 // The desktop entry point composes the platform window and app-specific Koin services.
 @Suppress("LongMethod", "CyclomaticComplexMethod")
-fun main() {
+fun main(args: Array<String>) {
     applyEnvironmentLocale()
     prepareCache()
     val isUbuntuTouch = System.getenv("APP_ID")?.startsWith("mail-demo.thomasredstone_") == true
     // Xwayland/Mir maximises the outer frame without resizing Compose's initial
     // canvas. Match the actual screen explicitly, as in the mobileapp port.
     val screenSize = if (isUbuntuTouch) Toolkit.getDefaultToolkit().screenSize else null
+    // Lomiri hands mailto: and notification links to the app as launch arguments, or to the running instance over
+    // D-Bus. Listen first, so a link that arrives while the app is starting is kept.
+    val links = AppLinkInbox().apply { offer(args.toList()) }
+    if (isUbuntuTouch) startLinkService(links)
     val koin = startApplicationKoin(isUbuntuTouch)
     initializeMailRuntime(koin.get())
     if (isUbuntuTouch) registerPushRelayInBackground(koin.get(), koin.get())
@@ -103,7 +107,8 @@ fun main() {
                                 messageListOptions = preferences.messageList,
                                 importRuntime = importRuntime,
                                 hasAccounts = { koin.get<UtAccountManager>().findAll().isNotEmpty() },
-                                settings = { onClose, fixPasswordOf ->
+                                links = links,
+                                settings = { onClose, fixPasswordOf, fixOutgoing ->
                                     UtSettingsScreen(
                                         accounts = koin.get(),
                                         preferences = preferences,
@@ -116,6 +121,7 @@ fun main() {
                                             if (isUbuntuTouch) registerPushRelayInBackground(koin.get(), koin.get())
                                         },
                                         fixPasswordOf = fixPasswordOf,
+                                        fixOutgoing = fixOutgoing,
                                     )
                                 },
                             )
@@ -124,6 +130,16 @@ fun main() {
                 }
             }
         }
+    }
+}
+
+/** Best effort: without the service the app still opens, and a link then only works as a launch argument. */
+@Suppress("TooGenericExceptionCaught")
+private fun startLinkService(links: AppLinkInbox) {
+    try {
+        DbusApplicationService(currentAppId(), links)
+    } catch (_: Exception) {
+        // No session bus: nothing to receive links from.
     }
 }
 

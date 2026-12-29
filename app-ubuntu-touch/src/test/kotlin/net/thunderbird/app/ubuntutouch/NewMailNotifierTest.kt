@@ -378,4 +378,23 @@ class NewMailNotifierTest {
         assertThat(quiet.copy(enabled = false).suppressesAt(clockAt(23, 30))).isFalse()
         assertThat(UtQuietTime().suppressesAt(clockAt(23, 30))).isFalse()
     }
+
+    @Test
+    fun tappingTheCardOpensThatAccountsInbox() {
+        PostalNewMailNotifier(fake).newMail(first, "Work", 2)
+        assertThat(posted[0].actions).isEqualTo(listOf("mail-demo://inbox/$first"))
+    }
+
+    @Test
+    fun appNameCardAlsoOpensTheInboxWithoutNamingTheAccountInText() {
+        PostalNewMailNotifier(fake, { LockscreenNotificationAppearance.AppName }).newMail(first, "Work", 4)
+        assertThat(posted[0].actions).isEqualTo(listOf("mail-demo://inbox/$first"))
+    }
+
+    @Test
+    fun payloadCarriesTheTapActions() {
+        val payload = postalPayload(PostalCard("t", "s", "b", actions = listOf("mail-demo://inbox/x")))
+        assertThat(payload).contains("\"actions\":[\"mail-demo://inbox/x\"]")
+        assertThat(postalPayload(PostalCard("t", "s", "b"))).doesNotContain("actions")
+    }
 }

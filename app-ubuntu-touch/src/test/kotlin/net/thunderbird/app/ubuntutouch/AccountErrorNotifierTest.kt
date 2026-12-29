@@ -139,4 +139,27 @@ class AccountErrorNotifierTest {
         assertThat(cleared).hasSize(3)
         assertThat(posted.joinToString { it.summary + it.body }).doesNotContain("someone@example.org")
     }
+
+    @Test
+    fun sendFailureOpensTheOutbox() {
+        notifier().sendFailed(account)
+        assertThat(posted.single().actions).isEqualTo(listOf("mail-demo://outbox/$account"))
+    }
+
+    @Test
+    fun authenticationAndCertificateFailuresOpenTheServerSettingsOfTheSideThatFailed() {
+        val notifier = notifier()
+        notifier.authenticationError(account, incoming = true)
+        notifier.authenticationError(account, incoming = false)
+        notifier.certificateError(account, incoming = true)
+        notifier.certificateError(account, incoming = false)
+        assertThat(posted.map { it.actions }).isEqualTo(
+            listOf(
+                listOf("mail-demo://settings/$account/incoming"),
+                listOf("mail-demo://settings/$account/outgoing"),
+                listOf("mail-demo://settings/$account/incoming"),
+                listOf("mail-demo://settings/$account/outgoing"),
+            ),
+        )
+    }
 }

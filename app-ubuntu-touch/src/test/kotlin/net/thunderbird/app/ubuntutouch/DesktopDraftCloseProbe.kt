@@ -61,6 +61,6 @@ object DesktopDraftCloseProbe {
                 frame.dispatchEvent(WindowEvent(frame, WindowEvent.WINDOW_CLOSING))
             }
         }
-        net.thunderbird.app.ubuntutouch.main()
+        net.thunderbird.app.ubuntutouch.main(emptyArray())
     }
 }

@@ -72,7 +72,7 @@ class PasswordRejectedRoutingTest : ComposeUiTestHarness() {
                     createMailbox = { LiveMailViewModel(manager, repository) },
                     createComposer = { error("Composer should not open") },
                     lifecycle = lifecycle,
-                    settings = { _, fixPasswordOf -> TextBodyLarge("incoming server of $fixPasswordOf") },
+                    settings = { _, fixPasswordOf, _ -> TextBodyLarge("incoming server of $fixPasswordOf") },
                 )
             }
         }

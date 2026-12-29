@@ -1027,6 +1027,7 @@ internal fun utSharedSyncDiModule() = module {
             identities = get(),
             privacy = { getOrNull<UtGeneralPreferences>()?.privacy?.value ?: UtPrivacySettings() },
             diagnostics = SyncDiagnosticLog(mailDatabasePath().resolveSibling(SYNC_DIAGNOSTICS_FILE)).apply {
+                StartupTrace.mark("engine-built")
                 engineStarted(UtAboutInfo.load().version)
             },
         )

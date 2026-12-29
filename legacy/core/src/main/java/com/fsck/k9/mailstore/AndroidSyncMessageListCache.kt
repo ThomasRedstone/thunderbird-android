@@ -2,6 +2,8 @@ package com.fsck.k9.mailstore
 
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.message.MessageId
 
 /** Gives the sync engine the per-account [MessageListCache]. */
 class AndroidSyncMessageListCacheProvider : SyncMessageListCacheProvider {
@@ -12,7 +14,7 @@ class AndroidSyncMessageListCacheProvider : SyncMessageListCacheProvider {
 
 /** Delegates to [MessageListCache] unchanged. Messages are always [LocalMessage]s, so the casts cannot fail. */
 class AndroidSyncMessageListCache(private val cache: MessageListCache) : SyncMessageListCache {
-    override fun setFlagForMessages(messageIds: List<Long>, flag: Flag, value: Boolean) {
+    override fun setFlagForMessages(messageIds: List<MessageId>, flag: Flag, value: Boolean) {
         cache.setFlagForMessages(messageIds, flag, value)
     }
 
@@ -20,7 +22,7 @@ class AndroidSyncMessageListCache(private val cache: MessageListCache) : SyncMes
         cache.setValueForThreads(threadRootIds, flag, value)
     }
 
-    override fun removeFlagForMessages(messageIds: List<Long>, flag: Flag) {
+    override fun removeFlagForMessages(messageIds: List<MessageId>, flag: Flag) {
         cache.removeFlagForMessages(messageIds, flag)
     }
 
@@ -36,7 +38,7 @@ class AndroidSyncMessageListCache(private val cache: MessageListCache) : SyncMes
         cache.unhideMessages(messages.map { it as LocalMessage })
     }
 
-    override fun isMessageHidden(messageId: Long, folderId: Long): Boolean {
+    override fun isMessageHidden(messageId: MessageId, folderId: FolderId): Boolean {
         return cache.isMessageHidden(messageId, folderId)
     }
 }

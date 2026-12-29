@@ -12,7 +12,6 @@ import assertk.assertions.isTrue
 import kotlin.reflect.KClass
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
@@ -296,7 +295,6 @@ class StateMachineTest {
         val stateMachine = stateMachine(scope = this) {
             withLogger(TestLogger(), TAG)
             enableDebug {
-                @OptIn(ExperimentalTime::class)
                 withClock(TestClock())
             }
             initialState(State.Init) {
@@ -354,7 +352,6 @@ class StateMachineTest {
             val stateMachine = stateMachine<State, Event>(scope = this) {
                 withLogger(TestLogger(), TAG)
                 enableDebug {
-                    @OptIn(ExperimentalTime::class)
                     withClock(TestClock())
                 }
                 initialState(State.Init) {

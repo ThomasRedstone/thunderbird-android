@@ -1,5 +1,6 @@
 package net.thunderbird.app.ubuntutouch
 
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.contains
@@ -209,7 +210,7 @@ class SharedSendPathTest {
         // What a crash during SMTP leaves behind: the attempt marker, no outcome.
         val folder = checkNotNull(shared.outbox.let { UtOutboxFolders(stores).find(account.id) })
         val uid = stores.database(account.id).execute(false) { db ->
-            db.rawQuery("SELECT uid FROM messages WHERE folder_id = ?", arrayOf(folder.toString()))
+            db.rawQuery("SELECT uid FROM messages WHERE folder_id = ?", arrayOf(LegacyFolderIdFactory.toLegacyId(folder).toString()))
                 .use {
                     it.moveToFirst()
                     it.getString(0).orEmpty()

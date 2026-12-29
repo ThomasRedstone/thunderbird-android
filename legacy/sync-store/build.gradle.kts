@@ -5,6 +5,7 @@ plugins {
 dependencies {
     api(projects.core.common)
     api(projects.feature.account.api)
+    api(projects.feature.mail.message.api)
     api(projects.legacy.message)
     api(projects.legacy.syncCommands)
     api(projects.mail.common)

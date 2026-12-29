@@ -10,7 +10,9 @@ import kotlinx.coroutines.CancellationException
 import net.thunderbird.app.ubuntutouch.settings.UtPrivacySettings
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
 import net.thunderbird.feature.mail.folder.FolderRole
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
 import net.thunderbird.feature.search.legacy.api.MessageSearchField
@@ -415,7 +417,7 @@ internal class PersistentLiveMailRepository(
     private fun storedSearch(
         account: AccountId,
         folder: String,
-        folderId: Long,
+        folderId: FolderId,
         query: String,
         checkActive: () -> Unit,
     ): List<MailSummary> {
@@ -430,12 +432,12 @@ internal class PersistentLiveMailRepository(
         }
     }
 
-    private fun storedSummaries(account: AccountId, folder: String, folderId: Long, uid: String?): List<MailSummary> =
+    private fun storedSummaries(account: AccountId, folder: String, folderId: FolderId, uid: String?): List<MailSummary> =
         summaries(
             account,
             folder,
             if (uid == null) "folder_id = ?" else "folder_id = ? AND messages.uid = ?",
-            listOfNotNull(folderId.toString(), uid).toTypedArray(),
+            listOfNotNull(LegacyFolderIdFactory.toLegacyId(folderId).toString(), uid).toTypedArray(),
         )
 
     private fun summaries(

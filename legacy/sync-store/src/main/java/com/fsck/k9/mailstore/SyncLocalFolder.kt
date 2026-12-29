@@ -6,6 +6,8 @@ import com.fsck.k9.mail.Part
 import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.message.MessageId
 
 /**
  * The folder operations the sync engine needs from the local store.
@@ -15,6 +17,7 @@ import net.thunderbird.feature.account.AccountId
 @Suppress("TooManyFunctions")
 interface SyncLocalFolder {
     val databaseId: Long
+    val folderId: FolderId
     val serverId: String
     val name: String
     val accountId: AccountId
@@ -37,7 +40,7 @@ interface SyncLocalFolder {
     fun getMessage(uid: String?): SyncLocalMessage?
 
     @Throws(MessagingException::class)
-    fun getMessage(messageId: Long): SyncLocalMessage?
+    fun getMessage(messageId: MessageId): SyncLocalMessage?
 
     @Throws(MessagingException::class)
     fun getMessagesByUids(uids: List<String>): List<SyncLocalMessage>
@@ -52,7 +55,7 @@ interface SyncLocalFolder {
     fun getMessages(): List<SyncLocalMessage>
 
     @Throws(MessagingException::class)
-    fun getMessageUidById(id: Long): String?
+    fun getMessageUidById(messageId: MessageId): String?
 
     @Throws(MessagingException::class)
     fun fetch(messages: List<SyncLocalMessage>, fetchProfile: FetchProfile)

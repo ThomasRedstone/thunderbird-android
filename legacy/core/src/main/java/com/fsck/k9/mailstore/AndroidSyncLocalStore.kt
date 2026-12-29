@@ -6,6 +6,8 @@ import com.fsck.k9.mail.FetchProfile
 import com.fsck.k9.mail.Part
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.message.MessageId
 
 /** Gives the sync engine the [LocalStore] of an account. */
 class AndroidSyncLocalStoreProvider(
@@ -26,7 +28,7 @@ class AndroidSyncLocalStore(private val localStore: LocalStore) : SyncLocalStore
 
     override fun getFolder(serverId: String?): SyncLocalFolder = AndroidSyncLocalFolder(localStore.getFolder(serverId))
 
-    override fun getFolder(folderId: Long): SyncLocalFolder = AndroidSyncLocalFolder(localStore.getFolder(folderId))
+    override fun getFolder(folderId: FolderId): SyncLocalFolder = AndroidSyncLocalFolder(localStore.getFolder(folderId))
 
     override fun getPersonalNamespaces(forceListAll: Boolean): List<SyncLocalFolder> {
         return localStore.getPersonalNamespaces(forceListAll).map { AndroidSyncLocalFolder(it) }
@@ -38,7 +40,7 @@ class AndroidSyncLocalStore(private val localStore: LocalStore) : SyncLocalStore
 
     override fun getMessagesInThread(rootId: Long): List<SyncLocalMessage> = localStore.getMessagesInThread(rootId)
 
-    override fun setFlag(messageIds: List<Long>, flag: Flag, newState: Boolean) {
+    override fun setFlag(messageIds: List<MessageId>, flag: Flag, newState: Boolean) {
         localStore.setFlag(messageIds, flag, newState)
     }
 
@@ -46,8 +48,12 @@ class AndroidSyncLocalStore(private val localStore: LocalStore) : SyncLocalStore
         localStore.setFlagForThreads(threadRootIds, flag, newState)
     }
 
-    override fun getFolderIdsAndUids(messageIds: List<Long>, threadedList: Boolean): Map<Long, List<String>> {
-        return localStore.getFolderIdsAndUids(messageIds, threadedList)
+    override fun getFolderIdsAndUids(messageIds: List<MessageId>): Map<FolderId, List<String>> {
+        return localStore.getFolderIdsAndUids(messageIds)
+    }
+
+    override fun getFolderIdsAndUidsForThreads(threadRootIds: List<Long>): Map<FolderId, List<String>> {
+        return localStore.getFolderIdsAndUidsForThreads(threadRootIds)
     }
 }
 
@@ -55,6 +61,7 @@ class AndroidSyncLocalStore(private val localStore: LocalStore) : SyncLocalStore
 @Suppress("TooManyFunctions")
 class AndroidSyncLocalFolder(val localFolder: LocalFolder) : SyncLocalFolder {
     override val databaseId: Long get() = localFolder.databaseId
+    override val folderId: FolderId get() = localFolder.folderId
     override val serverId: String get() = localFolder.serverId
     override val name: String get() = localFolder.name
     override val accountId: AccountId get() = localFolder.accountId
@@ -74,7 +81,7 @@ class AndroidSyncLocalFolder(val localFolder: LocalFolder) : SyncLocalFolder {
 
     override fun getMessage(uid: String?): SyncLocalMessage? = localFolder.getMessage(uid)
 
-    override fun getMessage(messageId: Long): SyncLocalMessage? = localFolder.getMessage(messageId)
+    override fun getMessage(messageId: MessageId): SyncLocalMessage? = localFolder.getMessage(messageId)
 
     override fun getMessagesByUids(uids: List<String>): List<SyncLocalMessage> = localFolder.getMessagesByUids(uids)
 
@@ -86,7 +93,7 @@ class AndroidSyncLocalFolder(val localFolder: LocalFolder) : SyncLocalFolder {
 
     override fun getMessages(): List<SyncLocalMessage> = localFolder.messages
 
-    override fun getMessageUidById(id: Long): String? = localFolder.getMessageUidById(id)
+    override fun getMessageUidById(messageId: MessageId): String? = localFolder.getMessageUidById(messageId)
 
     override fun fetch(messages: List<SyncLocalMessage>, fetchProfile: FetchProfile) {
         localFolder.fetch(messages.asLocal(), fetchProfile, null)

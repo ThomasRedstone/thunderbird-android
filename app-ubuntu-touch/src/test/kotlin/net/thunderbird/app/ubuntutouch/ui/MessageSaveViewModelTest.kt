@@ -1,5 +1,6 @@
 package net.thunderbird.app.ubuntutouch.ui
 
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
@@ -159,7 +160,7 @@ class MessageSaveViewModelTest {
             val sent = testSubject.state.first { !it.busy }
             assertThat(sent.pending?.state).isEqualTo(ExportBrokerState.CHARGED)
             assertThat(broker.charges).isEqualTo(1)
-            assertThat(stores.get(accounts.findAll().single().id).isMessagePresent(1L, "1")).isTrue()
+            assertThat(stores.get(accounts.findAll().single().id).isMessagePresent(LegacyFolderIdFactory.of(accounts.findAll().single().id.value, 1L), "1")).isTrue()
         }
     }
 

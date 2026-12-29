@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     api(libs.jetbrains.annotations)
+    api(projects.feature.mail.folder.api)
 
     implementation(projects.feature.account.api)
     implementation(projects.feature.search.implLegacy)

@@ -14,6 +14,9 @@ import com.fsck.k9.controller.MessagingControllerCommands.PendingMoveOrCopy
 import com.fsck.k9.controller.MessagingControllerCommands.PendingReplace
 import com.fsck.k9.controller.MessagingControllerCommands.PendingSetFlag
 import net.thunderbird.core.common.mail.Flag
+import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
+import net.thunderbird.feature.mail.message.LegacyMessageIdFactory
 import org.junit.Before
 import org.junit.Test
 
@@ -22,7 +25,12 @@ import org.junit.Test
  * stored in exactly this form, so these strings must never change.
  */
 class PendingCommandGoldenJsonTest {
-    private val serializer = PendingCommandSerializer.getInstance()
+    private val accountId = AccountIdFactory.create()
+    private val serializer = PendingCommandSerializer(accountId)
+
+    private fun folder(id: Long) = LegacyFolderIdFactory.of(accountId.value, id)
+
+    private fun message(id: Long) = LegacyMessageIdFactory.of(accountId.value, id)
 
     @Before
     fun setUp() {
@@ -50,8 +58,8 @@ class PendingCommandGoldenJsonTest {
     @Test
     fun `deserialized fields match`() {
         val moveOrCopy = serializer.unserialize(DATABASE_ID, "move_or_copy", MOVE_OR_COPY) as PendingMoveOrCopy
-        assertThat(moveOrCopy.srcFolderId).isEqualTo(42)
-        assertThat(moveOrCopy.destFolderId).isEqualTo(23)
+        assertThat(moveOrCopy.srcFolderId).isEqualTo(folder(42))
+        assertThat(moveOrCopy.destFolderId).isEqualTo(folder(23))
         assertThat(moveOrCopy.isCopy).isEqualTo(true)
         assertThat(moveOrCopy.newUidMap).isEqualTo(mapOf("uid_1" to "uid_other_1"))
 
@@ -61,8 +69,8 @@ class PendingCommandGoldenJsonTest {
         assertThat(setFlag.uids).isEqualTo(listOf("uid_1", "uid_2"))
 
         val replace = serializer.unserialize(DATABASE_ID, "replace", REPLACE) as PendingReplace
-        assertThat(replace.uploadMessageId).isEqualTo(7)
-        assertThat(replace.deleteMessageId).isEqualTo(8)
+        assertThat(replace.uploadMessageId).isEqualTo(message(7))
+        assertThat(replace.deleteMessageId).isEqualTo(message(8))
     }
 
     private data class Golden(val name: String, val command: PendingCommand, val json: String)
@@ -70,26 +78,26 @@ class PendingCommandGoldenJsonTest {
     private fun golden() = listOf(
         Golden(
             "move_or_copy",
-            PendingMoveOrCopy.create(42, 23, true, mapOf("uid_1" to "uid_other_1")),
+            PendingMoveOrCopy.create(folder(42), folder(23), true, mapOf("uid_1" to "uid_other_1")),
             MOVE_OR_COPY,
         ),
         Golden(
             "move_and_mark_as_read",
-            PendingMoveAndMarkAsRead.create(42, 23, mapOf("uid_1" to "uid_other_1")),
+            PendingMoveAndMarkAsRead.create(folder(42), folder(23), mapOf("uid_1" to "uid_other_1")),
             """{"databaseId":0,"destFolderId":23,"newUidMap":{"uid_1":"uid_other_1"},"srcFolderId":42}""",
         ),
         Golden("empty_spam", PendingEmptySpam.create(), """{"databaseId":0}"""),
         Golden("empty_trash", PendingEmptyTrash.create(), """{"databaseId":0}"""),
-        Golden("set_flag", PendingSetFlag.create(42, true, Flag.SEEN, listOf("uid_1", "uid_2")), SET_FLAG),
-        Golden("append", PendingAppend.create(42, "uid_1"), """{"databaseId":0,"folderId":42,"uid":"uid_1"}"""),
-        Golden("replace", PendingReplace.create(42, 7, 8), REPLACE),
-        Golden("mark_all_as_read", PendingMarkAllAsRead.create(42), """{"databaseId":0,"folderId":42}"""),
+        Golden("set_flag", PendingSetFlag.create(folder(42), true, Flag.SEEN, listOf("uid_1", "uid_2")), SET_FLAG),
+        Golden("append", PendingAppend.create(folder(42), "uid_1"), """{"databaseId":0,"folderId":42,"uid":"uid_1"}"""),
+        Golden("replace", PendingReplace.create(folder(42), message(7), message(8)), REPLACE),
+        Golden("mark_all_as_read", PendingMarkAllAsRead.create(folder(42)), """{"databaseId":0,"folderId":42}"""),
         Golden(
             "delete",
-            PendingDelete.create(42, listOf("uid_1", "uid_2")),
+            PendingDelete.create(folder(42), listOf("uid_1", "uid_2")),
             """{"databaseId":0,"folderId":42,"uids":["uid_1","uid_2"]}""",
         ),
-        Golden("expunge", PendingExpunge.create(42), """{"databaseId":0,"folderId":42}"""),
+        Golden("expunge", PendingExpunge.create(folder(42)), """{"databaseId":0,"folderId":42}"""),
     )
 
     private companion object {

@@ -5,8 +5,8 @@ import app.k9mail.feature.account.server.certificate.resources.account_server_ce
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.doesNotContain
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlinx.coroutines.test.runTest
 import org.jetbrains.compose.resources.getString
 
 class ServerCertificateStringsTest {

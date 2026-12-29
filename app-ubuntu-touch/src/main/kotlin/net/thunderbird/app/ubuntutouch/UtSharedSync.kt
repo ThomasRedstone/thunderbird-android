@@ -61,6 +61,8 @@ import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.message.MessageId
 import net.thunderbird.feature.mail.message.list.LocalDeleteOperationDecider
 import net.thunderbird.feature.notification.api.NotificationId
 import net.thunderbird.feature.notification.api.NotificationManager
@@ -116,7 +118,7 @@ internal class UtLegacyAccounts(
     private val stored: UtAccountLegacySettings? = null,
     /** The server id of each special folder the account has, as the UT folder roles stand now. */
     private val specialFolders: (UtMailAccount) -> Map<MailFolderRole, String> = { emptyMap() },
-    private val folderId: (AccountId, String) -> Long? = { _, _ -> null },
+    private val folderId: (AccountId, String) -> FolderId? = { _, _ -> null },
     /** The server id of the folder that receives the Sent copy, or null for none. */
     private val sentFolder: (UtMailAccount) -> String? = { null },
 ) : LegacyAccountManager {
@@ -300,13 +302,13 @@ internal class UtNotificationStrategy(
 }
 
 private object NoMessageListCache : SyncMessageListCache {
-    override fun setFlagForMessages(messageIds: List<Long>, flag: Flag, value: Boolean) = Unit
+    override fun setFlagForMessages(messageIds: List<MessageId>, flag: Flag, value: Boolean) = Unit
     override fun setValueForThreads(threadRootIds: List<Long>, flag: Flag, value: Boolean) = Unit
-    override fun removeFlagForMessages(messageIds: List<Long>, flag: Flag) = Unit
+    override fun removeFlagForMessages(messageIds: List<MessageId>, flag: Flag) = Unit
     override fun removeFlagForThreads(threadRootIds: List<Long>, flag: Flag) = Unit
     override fun hideMessages(messages: List<SyncLocalMessage>) = Unit
     override fun unhideMessages(messages: List<SyncLocalMessage>) = Unit
-    override fun isMessageHidden(messageId: Long, folderId: Long): Boolean = false
+    override fun isMessageHidden(messageId: MessageId, folderId: FolderId): Boolean = false
 }
 
 private object QuietNotificationManager : NotificationManager {
@@ -316,7 +318,7 @@ private object QuietNotificationManager : NotificationManager {
 }
 
 private object NoLocalDeletes : LocalDeleteOperationDecider {
-    override fun isDeleteImmediately(accountId: AccountId, folderId: Long): Boolean = false
+    override fun isDeleteImmediately(accountId: AccountId, folderId: FolderId): Boolean = false
 }
 
 private object UtSyncPolicy : SyncPolicy {
@@ -626,7 +628,7 @@ internal class UtSharedSync(
             // Offline, the earlier save is still only queued: the controller replaces it locally and the queued
             // replace later uploads the new copy only, so a failed settle is not a failed save.
             if (existing != null) runCatching { settleDrafts() }.onFailure { ensureActive() }
-            val saved = controller.saveDraft(id, message, existing, message.subject)
+            val saved = controller.saveDraft(id, message, existing?.let { id.messageIdOf(it) }, message.subject)?.legacy()
             awaitLocalWork()
             flush()
             return saved
@@ -643,7 +645,7 @@ internal class UtSharedSync(
         fun deleteDraft(messageId: Long) {
             ensureActive()
             settleDrafts()
-            controller.deleteDraftSkippingTrashFolder(id, messageId)
+            controller.deleteDraftSkippingTrashFolder(id, id.messageIdOf(messageId))
             awaitLocalWork()
             flush()
         }
@@ -790,8 +792,8 @@ internal class UtSharedSync(
 
     private fun cachedReferences(
         id: AccountId,
-        folderId: Long,
-        targetId: Long,
+        folderId: FolderId,
+        targetId: FolderId,
         uids: List<String>,
     ): List<MessageReference> {
         check(folderId != targetId) { "Source and destination are the same folder" }
@@ -825,7 +827,7 @@ internal class UtSharedSync(
         awaitLocalWork()
     }
 
-    private fun folderId(id: AccountId, folder: String): Long =
+    private fun folderId(id: AccountId, folder: String): FolderId =
         checkNotNull(stores.get(id).getFolderId(folder)) { "Folder absent from cache" }
 
     /**
@@ -996,7 +998,7 @@ internal fun buildUtSharedSync(
     val outbox = UtOutbox(
         stores,
         outboxFolders,
-        { account -> UtOutboxStateRepository(stores.database(account)) },
+        { account -> UtOutboxStateRepository(stores.database(account), account) },
         saveData,
         ledger,
         OutgoingMailStore(database, privacy),

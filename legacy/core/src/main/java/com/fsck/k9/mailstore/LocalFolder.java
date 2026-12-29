@@ -34,6 +34,9 @@ import com.fsck.k9.message.extractors.AttachmentInfoExtractor;
 
 import net.thunderbird.core.preference.GeneralSettingsManager;
 import net.thunderbird.feature.account.AccountId;
+import net.thunderbird.feature.mail.folder.FolderId;
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory;
+import net.thunderbird.feature.mail.message.MessageId;
 import net.thunderbird.feature.mail.message.list.LocalMessageUidPrefixProvider;
 import org.apache.commons.io.IOUtils;
 import org.apache.james.mime4j.util.MimeUtil;
@@ -137,6 +140,10 @@ public class LocalFolder {
 
     public long getDatabaseId() {
         return databaseId;
+    }
+
+    public FolderId getFolderId() {
+        return LegacyFolderIdFactory.INSTANCE.of(localStore.getAccountId().getValue(), databaseId);
     }
 
     public AccountId getAccountId() {
@@ -394,7 +401,8 @@ public class LocalFolder {
         }
     }
 
-    public String getMessageUidById(final long id) throws MessagingException {
+    public String getMessageUidById(final MessageId messageId) throws MessagingException {
+        final long id = localStore.toLegacyMessageId(messageId);
         return this.localStore.getDatabase().execute(false, new DbCallback<String>() {
             @Override
             public String doDbWork(final SQLiteDatabase db) throws MessagingException {
@@ -452,11 +460,12 @@ public class LocalFolder {
     }
 
     @Nullable
-    public LocalMessage getMessage(long messageId) throws MessagingException {
+    public LocalMessage getMessage(MessageId messageId) throws MessagingException {
+        final long legacyMessageId = localStore.toLegacyMessageId(messageId);
         return localStore.getDatabase().execute(false, db -> {
             open();
             final LocalMessage message = new LocalMessage(localStore,
-                messageId,
+                legacyMessageId,
                 LocalFolder.this,
                 generalSettingsManager,
                 localMessageUidPrefixProvider,
@@ -469,7 +478,7 @@ public class LocalFolder {
                             "LEFT JOIN message_parts ON (message_parts.id = messages.message_part_id) " +
                             "LEFT JOIN threads ON (threads.message_id = messages.id) " +
                             "WHERE messages.id = ? AND folder_id = ?",
-                    new String[] { Long.toString(messageId), Long.toString(databaseId) });
+                    new String[] { Long.toString(legacyMessageId), Long.toString(databaseId) });
             try {
                 if (cursor.moveToNext()) {
                     message.populateFromGetMessageCursor(cursor);
@@ -523,14 +532,14 @@ public class LocalFolder {
         open();
 
         AccountId accountId = getAccountId();
-        long folderId = getDatabaseId();
+        FolderId folderId = getFolderId();
 
         List<LocalMessage> messages = new ArrayList<>();
         for (MessageReference messageReference : messageReferences) {
             if (!accountId.equals(messageReference.getAccountId())) {
                 throw new IllegalArgumentException("all message references must belong to this Account!");
             }
-            if (folderId != messageReference.getFolderId()) {
+            if (!folderId.equals(messageReference.getFolderId())) {
                 throw new IllegalArgumentException("all message references must belong to this LocalFolder!");
             }
 

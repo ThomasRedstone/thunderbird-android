@@ -35,11 +35,11 @@ kotlin {
         commonMain.dependencies {
             api(projects.feature.account.api)
             api(projects.feature.account.storage.api)
-            implementation(projects.feature.notification.api)
+            api(projects.feature.notification.api)
             implementation(projects.core.common)
             implementation(projects.core.preference.api)
             implementation(projects.feature.mail.account.api)
-            implementation(projects.feature.mail.folder.api)
+            api(projects.feature.mail.folder.api)
         }
         getByName("commonJvmMain").dependencies {
             api(projects.mail.common)

@@ -22,6 +22,8 @@ import java.io.ByteArrayOutputStream
 import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.message.MessageId
 import net.thunderbird.legacy.sqlite.ContentValues
 import net.thunderbird.legacy.sqlite.LockableDatabase
 
@@ -49,9 +51,9 @@ internal class UtSyncLocalStore(
     private val database: LockableDatabase,
     private val localUidPrefix: String = UtLocalMessageUidPrefixProvider().get(),
 ) : SyncLocalStore {
-    private val serializer = PendingCommandSerializer.getInstance()
+    private val serializer = PendingCommandSerializer(accountId)
 
-    override val outboxStateRepository: UtOutboxStateRepository = UtOutboxStateRepository(database)
+    override val outboxStateRepository: UtOutboxStateRepository = UtOutboxStateRepository(database, accountId)
 
     override val pendingCommands: List<PendingCommand>
         get() = database.execute(false) { db ->
@@ -75,14 +77,14 @@ internal class UtSyncLocalStore(
         )
 
     /** A folder with no server id (the Outbox) is addressed by its row id, under a synthetic server id. */
-    override fun getFolder(folderId: Long): SyncLocalFolder {
+    override fun getFolder(folderId: FolderId): SyncLocalFolder {
         val serverId = store.getFolderServerId(folderId)
         if (serverId != null) return UtSyncLocalFolder(accountId, store, serverId, database, localUidPrefix)
         if (store.getFolder(folderId) { it.id } == null) throw MessagingException("Folder $folderId does not exist")
         return UtSyncLocalFolder(
             accountId,
             store,
-            "$LOCAL_ONLY_SERVER_ID_PREFIX$folderId",
+            "$LOCAL_ONLY_SERVER_ID_PREFIX${folderId.legacy()}",
             database,
             localUidPrefix,
             folderId,
@@ -113,13 +115,16 @@ internal class UtSyncLocalStore(
 
     override fun getMessagesInThread(rootId: Long): List<SyncLocalMessage> = unsupported("Threads")
 
-    override fun setFlag(messageIds: List<Long>, flag: Flag, newState: Boolean) =
+    override fun setFlag(messageIds: List<MessageId>, flag: Flag, newState: Boolean) =
         store.setFlag(messageIds, flag, newState)
 
     override fun setFlagForThreads(threadRootIds: List<Long>, flag: Flag, newState: Boolean): Unit =
         unsupported("Threads")
 
-    override fun getFolderIdsAndUids(messageIds: List<Long>, threadedList: Boolean): Map<Long, List<String>> =
+    override fun getFolderIdsAndUids(messageIds: List<MessageId>): Map<FolderId, List<String>> =
+        unsupported("Message list actions")
+
+    override fun getFolderIdsAndUidsForThreads(threadRootIds: List<Long>): Map<FolderId, List<String>> =
         unsupported("Message list actions")
 }
 
@@ -131,15 +136,16 @@ internal class UtSyncLocalFolder(
     private val database: LockableDatabase,
     private val localUidPrefix: String,
     /** Set for a local-only folder, which has no server id to look it up by. */
-    private val fixedFolderId: Long? = null,
+    private val fixedFolderId: FolderId? = null,
 ) : SyncLocalFolder {
-    private val folderId: Long? get() = fixedFolderId ?: store.getFolderId(serverId)
+    private val storeFolderId: FolderId? get() = fixedFolderId ?: store.getFolderId(serverId)
 
     private fun <T> details(read: (app.k9mail.legacy.mailstore.FolderDetailsAccessor) -> T): T =
         (fixedFolderId?.let { id -> store.getFolder(id) { read(it) } } ?: store.getFolder(serverId) { read(it) })
             ?: throw MessagingException("Folder $serverId does not exist")
 
-    override val databaseId: Long get() = details { it.id }
+    override val folderId: FolderId get() = details { it.id }
+    override val databaseId: Long get() = folderId.legacy()
     override val name: String get() = details { it.name }
     override val isLocalOnly: Boolean get() = details { it.isLocalOnly }
     override val isVisible: Boolean get() = details { it.isVisible }
@@ -151,10 +157,10 @@ internal class UtSyncLocalFolder(
         details { }
     }
 
-    override fun exists(): Boolean = folderId != null
+    override fun exists(): Boolean = storeFolderId != null
 
     override fun extractNewMessages(messageServerIds: List<String>): List<String> {
-        val known = store.getMessageServerIds(databaseId)
+        val known = store.getMessageServerIds(folderId)
         return messageServerIds.filter { it !in known }
     }
 
@@ -162,8 +168,8 @@ internal class UtSyncLocalFolder(
         messages("messages.uid = ?", it).firstOrNull() ?: deletedMessage(it)
     }
 
-    override fun getMessage(messageId: Long): SyncLocalMessage? =
-        messages("messages.id = ?", messageId.toString()).firstOrNull()
+    override fun getMessage(messageId: MessageId): SyncLocalMessage? =
+        messages("messages.id = ?", messageId.legacy().toString()).firstOrNull()
 
     override fun getMessagesByUids(uids: List<String>): List<SyncLocalMessage> =
         uids.mapNotNull { messages("messages.uid = ?", it).firstOrNull() }
@@ -175,11 +181,11 @@ internal class UtSyncLocalFolder(
 
     override fun getMessages(): List<SyncLocalMessage> = messages(null, null)
 
-    override fun getMessageUidById(id: Long): String? = store.getMessageServerId(id)
+    override fun getMessageUidById(messageId: MessageId): String? = store.getMessageServerId(messageId)
 
     /** Loads each message's headers and body from the store, as Thunderbird's local folder does before sending. */
     override fun fetch(messages: List<SyncLocalMessage>, fetchProfile: FetchProfile) {
-        val id = folderId ?: throw MessagingException("Folder $serverId does not exist")
+        val id = storeFolderId ?: throw MessagingException("Folder $serverId does not exist")
         for (message in messages) {
             val stored =
                 store.loadMessage(id, message.uid) ?: throw MessagingException("Message ${message.uid} is gone")
@@ -213,7 +219,7 @@ internal class UtSyncLocalFolder(
     }
 
     override fun destroyMessages(messages: List<SyncLocalMessage>) {
-        val id = folderId ?: return
+        val id = storeFolderId ?: return
         store.destroyMessages(id, messages.map { it.uid })
     }
 
@@ -235,11 +241,11 @@ internal class UtSyncLocalFolder(
 
     /** The store writes the four list flags in bulk by row id; any other (Deleted) one message at a time by uid. */
     private fun writeFlags(targets: List<Pair<Long, String>>, flags: Set<Flag>, value: Boolean) {
-        val id = folderId ?: return
+        val id = storeFolderId ?: return
         if (targets.isEmpty()) return
         for (flag in flags) {
             if (flag in LIST_FLAGS) {
-                store.setFlag(targets.map { it.first }, flag, value)
+                store.setFlag(targets.map { accountId.messageIdOf(it.first) }, flag, value)
             } else {
                 targets.forEach { store.setMessageFlag(id, it.second, flag, value) }
             }
@@ -254,13 +260,13 @@ internal class UtSyncLocalFolder(
     override fun hashCode(): Int = 31 * accountId.hashCode() + serverId.hashCode()
 
     private fun rows(where: String, vararg args: String): List<Pair<Long, String>> {
-        val id = folderId ?: return emptyList()
+        val id = storeFolderId ?: return emptyList()
         return database.execute(false) { db ->
             db.query(
                 "messages",
                 arrayOf("id", "uid"),
                 "folder_id = ? AND $where",
-                arrayOf(id.toString(), *args),
+                arrayOf(id.legacy().toString(), *args),
                 null,
                 null,
                 "id ASC",
@@ -271,7 +277,7 @@ internal class UtSyncLocalFolder(
     }
 
     private fun destroyWhere(where: String, vararg args: String) {
-        val id = folderId ?: return
+        val id = storeFolderId ?: return
         val uids = rows(where, *args).map { it.second }
         if (uids.isNotEmpty()) store.destroyMessages(id, uids)
     }
@@ -279,11 +285,11 @@ internal class UtSyncLocalFolder(
     /** A message marked deleted (a move placeholder, or one awaiting the server): hidden, still ours to clean up. */
     private fun deletedMessage(uid: String): SyncLocalMessage? =
         rows("empty = 0 AND deleted = 1 AND uid = ?", uid).firstOrNull()?.let { (messageId, messageUid) ->
-            UtSyncLocalMessage(this, messageId, messageUid, 0L, setOf(Flag.DELETED))
+            UtSyncLocalMessage(this, accountId.messageIdOf(messageId), messageUid, 0L, setOf(Flag.DELETED))
         }
 
     private fun messages(where: String?, arg: String?): List<SyncLocalMessage> {
-        val id = folderId ?: return emptyList()
+        val id = storeFolderId ?: return emptyList()
         val selection = listOfNotNull("folder_id = ?", where).joinToString(" AND ")
         val mapper = MessageMapper<SyncLocalMessage> { m ->
             val flags = buildSet {
@@ -298,7 +304,7 @@ internal class UtSyncLocalFolder(
         }
         return store.getMessages(
             selection,
-            listOfNotNull(id.toString(), arg).toTypedArray(),
+            listOfNotNull(id.legacy().toString(), arg).toTypedArray(),
             "messages.id",
             mapper,
         )
@@ -307,7 +313,7 @@ internal class UtSyncLocalFolder(
 
 internal class UtSyncLocalMessage(
     override val syncFolder: SyncLocalFolder,
-    override val databaseId: Long,
+    override val id: MessageId,
     messageServerId: String,
     private val root: Long,
     flags: Set<Flag>,
@@ -317,11 +323,12 @@ internal class UtSyncLocalMessage(
         flags.forEach { super.setFlag(it, true) }
     }
 
+    override val databaseId: Long get() = id.legacy()
     override val threadId: Long get() = root
     override val rootId: Long get() = root
 
     override fun makeMessageReference(): MessageReference =
-        MessageReference(syncFolder.accountId, syncFolder.databaseId, uid)
+        MessageReference(syncFolder.accountId, syncFolder.folderId, uid)
 
     override fun setFlagInternal(flag: Flag, set: Boolean) = super.setFlag(flag, set)
 

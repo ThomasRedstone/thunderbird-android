@@ -1,5 +1,6 @@
 package net.thunderbird.app.ubuntutouch
 
+import net.thunderbird.feature.mail.folder.FolderIdFactory
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
@@ -74,7 +75,7 @@ class UtDrawerSourceTest {
 
         assertThat(source.folder(account.id, drawerFolder.folder.id)).isEqualTo(archive)
         assertThat(source.drawerFolderId(account.id, archive)).isEqualTo(drawerFolder.folderId)
-        assertThat(source.folder(account.id, -1)).isNull()
+        assertThat(source.folder(account.id, FolderIdFactory.create())).isNull()
     }
 
     @Test

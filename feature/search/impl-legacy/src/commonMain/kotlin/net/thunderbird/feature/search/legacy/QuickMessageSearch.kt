@@ -1,6 +1,7 @@
 package net.thunderbird.feature.search.legacy
 
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
 import net.thunderbird.feature.search.legacy.api.MessageSearchField
 import net.thunderbird.feature.search.legacy.api.SearchAttribute
 import net.thunderbird.feature.search.legacy.api.SearchCondition
@@ -22,7 +23,7 @@ val QUICK_SEARCH_FIELDS: List<MessageSearchField> = listOf(
  * Like Thunderbird's search dialog, [accountId] limits it to one account (none searches every account, which is
  * what "Search everywhere" runs) and [folderId], only with an account, to one of its folders.
  */
-fun quickMessageSearch(query: String, accountId: AccountId? = null, folderId: Long? = null): LocalMessageSearch =
+fun quickMessageSearch(query: String, accountId: AccountId? = null, folderId: FolderId? = null): LocalMessageSearch =
     LocalMessageSearch().apply {
         isManualSearch = true
         val text = query.trim()

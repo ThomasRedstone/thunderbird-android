@@ -17,6 +17,8 @@ import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.QuoteStyle
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
+import net.thunderbird.feature.mail.message.LegacyMessageIdFactory
 import net.thunderbird.feature.mail.message.composer.response.DraftContent
 import net.thunderbird.feature.mail.message.composer.response.DraftContentReader
 import net.thunderbird.feature.mail.message.composer.response.IdentityHelper
@@ -166,10 +168,10 @@ internal class ResponseDraftFactory(
         val folderId = checkNotNull(store.getFolderId(folder)) { "Folder absent from store" }
         return store.getMessages(
             "folder_id = ? AND messages.uid = ?",
-            arrayOf(folderId.toString(), uid),
+            arrayOf(LegacyFolderIdFactory.toLegacyId(folderId).toString(), uid),
             "messages.id",
         ) {
-            it.id
+            LegacyMessageIdFactory.toLegacyId(it.id)
         }.single()
     }
 

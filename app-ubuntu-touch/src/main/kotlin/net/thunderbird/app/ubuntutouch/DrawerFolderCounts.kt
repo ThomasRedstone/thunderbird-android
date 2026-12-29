@@ -3,6 +3,7 @@ package net.thunderbird.app.ubuntutouch
 import app.k9mail.legacy.mailstore.RemoteFolderTypeMapper
 import app.k9mail.legacy.mailstore.displayFolderOrder
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
 import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
 import com.fsck.k9.mail.FolderType as RemoteFolderType
@@ -48,7 +49,7 @@ internal fun UtMessageStoreProvider.foldersInDisplayOrder(
     account: AccountId,
     includeHidden: Boolean = true,
     markHidden: Boolean = false,
-): List<Pair<Long, MailFolder>> {
+): List<Pair<FolderId, MailFolder>> {
     val fromStore = get(account).getFolders(excludeLocalOnly = true) {
         DisplayOrderFolder(it.id, it.serverIdOrThrow(), it.name, it.type.toDisplayType(), it.isInTopGroup, it.isVisible)
     }.filter { includeHidden || it.visible }
@@ -60,7 +61,7 @@ internal fun UtMessageStoreProvider.foldersInDisplayOrder(
 }
 
 private class DisplayOrderFolder(
-    val id: Long,
+    val id: FolderId,
     val serverId: String,
     val name: String,
     val type: FolderType,

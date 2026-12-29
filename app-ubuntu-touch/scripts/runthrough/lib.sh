@@ -74,7 +74,7 @@ launch_app() {
     local R=$XROOT
     mkdir -p "$R/data" "$R/cache/tmp" "$R/home"
     sed "s/@HOST@/$SERVER_IP/g" "$HERE/test-mode.env" >"$R/test-mode.env"
-    ( set -a; . "$R/test-mode.env"; set +a
+    ( set -a; . "$R/test-mode.env"; [ -n "${MALIIT_ENV_FILE:-}" ] && . "$MALIIT_ENV_FILE"; set +a
       DISPLAY=$XDISPLAY HOME=$R/home XDG_DATA_HOME=$R/data XDG_CACHE_HOME=$R/cache \
       JAVA_OPTS="-Djava.io.tmpdir=$R/cache/tmp" \
       JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStore=$RUN/trust.p12 -Djavax.net.ssl.trustStorePassword=rtpass1 -Djavax.net.ssl.trustStoreType=PKCS12" \

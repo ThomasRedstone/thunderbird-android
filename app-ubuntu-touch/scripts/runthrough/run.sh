@@ -44,6 +44,8 @@ export PATH=$PATH:/usr/local/go/bin
 
 # shellcheck source=lib.sh
 . "$HERE/lib.sh"
+# shellcheck source=maliit/maliit.sh
+. "$HERE/maliit/maliit.sh"
 
 APP_PID=0
 SRV_PID=
@@ -59,6 +61,7 @@ cleanup() {
   [ "$APP_PID" != 0 ] && [ "$FINISHED" = 0 ] && stop_app KILL
   [ -n "$SRV_PID" ] && kill "$SRV_PID" 2>/dev/null
   [ -n "$XVFB_PID" ] && kill "$XVFB_PID" 2>/dev/null
+  maliit_stop
   # release the phone lock: closing the pipe ends the remote holder
   [ -n "$LOCK_PID" ] && kill "$LOCK_PID" 2>/dev/null
   rm -f "$RUN/why.txt" "$RUN"/*.p12 "$RUN"/*.crt "$RUN"/lock.*
@@ -184,6 +187,8 @@ build_tools
 [ "$TARGET" = xvfb ] && start_xvfb
 start_server
 if [ "$TARGET" = phone ]; then push_phone_files; else rm -rf "$XROOT"; fi
+# The xvfb target gets a fake Maliit on a private session bus (RT_MALIIT=0 leaves it out); the phone has the real one.
+[ "$TARGET" = xvfb ] && [ "${RT_MALIIT:-1}" != 0 ] && maliit_start
 
 say "run-through of $VERSION on $TARGET; server $SERVER_IP imaps:$IMAPS_PORT smtps:$SMTPS_PORT; log $LOG"
 launch_app

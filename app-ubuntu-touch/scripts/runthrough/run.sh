@@ -81,12 +81,16 @@ build_tools() {
     ( cd "$TOOLS" && go build -o "$BUILD/xdrive-amd64" . && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o "$BUILD/xdrive-arm64" . ) >>"$LOG" 2>&1 || die "cannot build xdrive (need go)"
   fi
   XDRIVE_BIN=$BUILD/xdrive-amd64
-  if [ ! -f "$BUILD/server/RunthroughServer.class" ] || [ "$HERE/server/RunthroughServer.java" -nt "$BUILD/server/RunthroughServer.class" ]; then
+  # Compile for the java that will run the server; a class left by a newer javac fails with UnsupportedClassVersionError.
+  JAVA_REL=$(java -XshowSettings:properties -version 2>&1 | awk '/java.specification.version/ {print $3}')
+  if [ ! -f "$BUILD/server/RunthroughServer.class" ] || [ "$HERE/server/RunthroughServer.java" -nt "$BUILD/server/RunthroughServer.class" ] \
+    || [ "$(cat "$BUILD/server/release" 2>/dev/null)" != "$JAVA_REL" ]; then
     SERVER_CP=${RT_SERVER_CP:-$(find "$HOME/.gradle/caches" -name 'greenmail-2*.jar' -o -name 'jakarta.mail-2*.jar' -o -name 'angus-activation-*.jar' \
       -o -name 'jakarta.activation-api-*.jar' -o -name 'slf4j-api-2*.jar' -o -name 'angus-mail-*.jar' 2>/dev/null | grep -v -e sources -e javadoc | sort -u | tr '\n' ':')}
     mkdir -p "$BUILD/server"
     echo "$SERVER_CP" >"$BUILD/server.cp"
-    javac -cp "$SERVER_CP" -d "$BUILD/server" "$HERE/server/RunthroughServer.java" >>"$LOG" 2>&1 || die "cannot compile the test mail server (set RT_SERVER_CP to greenmail + jakarta.mail jars)"
+    javac --release "$JAVA_REL" -cp "$SERVER_CP" -d "$BUILD/server" "$HERE/server/RunthroughServer.java" >>"$LOG" 2>&1 || die "cannot compile the test mail server (set RT_SERVER_CP to greenmail + jakarta.mail jars)"
+    echo "$JAVA_REL" >"$BUILD/server/release"
   fi
   SERVER_CP=$(cat "$BUILD/server.cp")
 }

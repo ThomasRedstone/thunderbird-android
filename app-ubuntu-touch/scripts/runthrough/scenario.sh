@@ -11,7 +11,22 @@ mdb_is() { pull_db && [ "$(mdb_q "$1")" = "$2" ]; }
 smtp_is() { [ "$(st_smtp)" = "$1" ]; }
 
 go_inbox_from_mailbox() { open_drawer && tap_change 60 117; }  # drawer -> Inbox, each tap checked against the picture
-go_inbox_from_compose() { xd "click 48 24" "sleep 1500" "click 196 268" "sleep 2500"; } # Mailboxes -> INBOX
+# Compose/Send ends on the "Drafts and outbox" page. Wait for it to stop moving, then Mailboxes -> INBOX. The hub does not
+# accept input for a moment after it appears (see s_open_inbox), so the INBOX tap is repeated until the picture, once settled,
+# differs from the hub's. A bare "the picture changed" is not enough: the hub itself re-renders as it loads.
+go_inbox_from_compose() {
+  local hubh try
+  settle_fast
+  tap_change 48 24 8 || return 1
+  for try in 1 2 3; do
+    settle_fast
+    hubh=$(xd1 hash)
+    xd "click 196 268" "sleep 3000" || return 1
+    settle_fast
+    [ "$(xd1 hash)" != "$hubh" ] && return 0
+  done
+  return 1
+}
 
 # advance: press Next, wait for the screen to change, then until it stops changing (the wizard checks the server in between).
 settle_screen() {
@@ -58,14 +73,15 @@ s_account_setup() {
 }
 
 # ---- 2. open the inbox ---------------------------------------------------------------------------------------------
-s_open_inbox() {
+s_open_inbox() {  # optional argument: the message count the server holds (8 on a fresh server; later steps have added more)
+  local want=${1:-8}
   # the first click can land before the hub accepts input; a screen identical to the hub means it did
   local try
   for try in 1 2 3; do
     xd "click 196 268" "sleep 4500" || return 1
     [ "$(xd1 hash)" != "$HUB_HASH" ] && break
   done
-  wait_for 40 loc_is INBOX 8 || { fail_with "inbox did not sync to 8 messages locally (have $(loc_count INBOX), server $(st_count INBOX))"; return 1; }
+  wait_for 90 loc_is INBOX "$want" || { fail_with "inbox did not sync to $want messages locally (have $(loc_count INBOX), server $(st_count INBOX))"; return 1; }
 }
 
 # ---- 3. read a message ---------------------------------------------------------------------------------------------
@@ -101,11 +117,40 @@ s_compose_send() {
 }
 
 # ---- 6. move to Archive (server counts) -----------------------------------------------------------------------------------
+# The reader's tool row (Formatted view, View source, Save message, Move message, Copy message ...) scrolls sideways and on
+# the PC a mouse cannot scroll it, so "Move message" is off screen. Since the app can save a message here (0.1.92) "Save message"
+# sits where Move used to be, and a tap on it leaves a pending transfer that shifts every later screen. So: focus the row with
+# the keyboard (Tab moves focus, which scrolls the focused button into view), check by pixel that the highlight is on the
+# Move pill and not on Save or Copy, and only then click it. Window layout at 392x851, light theme, plain-text message.
+reader_tool_move() {
+  local bg n found=0
+  settle_fast
+  xd "click 200 700" "sleep 500" || return 1
+  bg=$(xd1 pixel 200 720)
+  # Tab one press at a time until the highlight sits on the Move pill, which starts at x=247 (Save's, one Tab earlier,
+  # reaches 209; Copy's, one later, starts at 251). Never click before that has been seen.
+  for n in $(seq 1 16); do
+    xd "key Tab" "sleep 400" || return 1
+    if [ "$(xd1 pixel 244 264)" = "$bg" ] && [ "$(xd1 pixel 249 264)" != "$bg" ] && [ "$(xd1 pixel 300 254)" != "$bg" ]; then found=1; break; fi
+  done
+  if [ $found = 0 ]; then
+    fail_with "keyboard focus never reached Move message in 16 Tabs (pixels 244:$(xd1 pixel 244 264) 249:$(xd1 pixel 249 264) 300:$(xd1 pixel 300 254) bg $bg); not tapping, a tap on Save leaves a pending transfer"
+    return 1
+  fi
+  tap_change 311 264 || { fail_with "Move message did not respond"; return 1; }
+  # the Move panel has the outlined "Find folder" field at y 185; the Save panel does not
+  local p ok=1
+  for p in "196 185" "196 186" "16 212" "17 212"; do [ "$(xd1 pixel $p)" != "$bg" ] && ok=0; done
+  [ $ok = 0 ] || { fail_with "the Move panel did not open"; return 1; }
+}
+
 s_move_archive() {
   local i0 a0
   i0=$(st_count INBOX)
   a0=$(st_count Archive)
-  xd "click 150 785" "sleep 2500" "click 324 264" "sleep 1500" "click 55 270" "sleep 700" "click 47 474" "sleep 4000" || return 1
+  tap_change 150 785 || { fail_with "message 6 did not open"; return 1; }
+  reader_tool_move || return 1
+  xd "click 55 270" "sleep 700" "click 47 474" "sleep 4000" || return 1
   wait_for 30 st_has Archive "Run-through message 6" || { fail_with "message 6 not in Archive on the server"; return 1; }
   [ "$(st_count INBOX)" = "$((i0 - 1))" ] && [ "$(st_count Archive)" = "$((a0 + 1))" ] || { fail_with "server counts INBOX $(st_count INBOX) Archive $(st_count Archive)"; return 1; }
   xd "click 60 24" "sleep 2000"
@@ -192,10 +237,21 @@ s_kill_during_sync() {
 
 # ---- 12. remove the test account through the app --------------------------------------------------------------------------------
 s_remove_account() {
-  xd "click 28 32" "sleep 1800" "click 60 -35" "sleep 2200" "scroll 30" "sleep 1000" "click 60 -116" "sleep 1200" \
-     "click 66 225" "sleep 1200" "click 364 32" "sleep 800" "click 300 88" "sleep 1200" "click 303 481" "sleep 3000" || return 1
+  # Where the previous step left the app varies: on a message list the header bar is grey and Settings is in the drawer; on a hub
+  # page (e.g. "Drafts and outbox") the header is the page colour and carries Mailboxes / Write / Settings links.
+  settle_fast
+  if [ "$(xd1 pixel 200 24)" = "$(xd1 pixel 200 720)" ]; then
+    tap_change 200 24 3 || { fail_with "Settings link on the hub page did not respond"; return 1; }
+    xd "scroll 30" "sleep 1000" "click 60 -116" "sleep 1200" || return 1
+  else
+    xd "click 28 32" "sleep 1800" "click 60 -35" "sleep 2200" "scroll 30" "sleep 1000" "click 60 -116" "sleep 1200" || return 1
+  fi
+  xd "click 66 225" "sleep 1200" "click 364 32" "sleep 800" "click 300 88" "sleep 1200" "click 303 481" "sleep 3000" || return 1
   wait_for 20 mdb_is "select count(*) from accounts" 0 || { fail_with "account still present after Remove account"; return 1; }
   echo "signon identities left: $(mdb_q 'select count(*) from signon_identity_index')" >&2
+  # Remove account leaves Settings open; go back to the Mailboxes page, which now offers "Set up account" (maliit-typing starts there)
+  tap_change 28 32 || { fail_with "could not leave Settings after removing the account"; return 1; }
+  AFTER_REMOVE=1
 }
 
 . "$HERE/maliit-typing.sh"  # s_maliit_typing (on-screen keyboard path, fake Maliit)

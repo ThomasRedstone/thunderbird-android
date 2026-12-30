@@ -5,6 +5,8 @@ plugins {
 dependencies {
     api(projects.core.common)
     api(projects.feature.account.api)
+    api(projects.feature.mail.folder.api)
+    api(projects.feature.mail.message.api)
 
     implementation(libs.moshi)
 }

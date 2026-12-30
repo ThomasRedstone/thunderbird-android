@@ -11,6 +11,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,11 +29,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
+import net.thunderbird.app.ubuntutouch.AppLinkInbox
 import net.thunderbird.app.ubuntutouch.ComposerEvent
 import net.thunderbird.app.ubuntutouch.ComposerState
 import net.thunderbird.app.ubuntutouch.ContentImportRuntime
 import net.thunderbird.app.ubuntutouch.DefaultMessageListOptions
 import net.thunderbird.app.ubuntutouch.ImportedFile
+import net.thunderbird.app.ubuntutouch.LinkAction
 import net.thunderbird.app.ubuntutouch.MailNavigationDrawer
 import net.thunderbird.app.ubuntutouch.MailWindowLifecycle
 import net.thunderbird.app.ubuntutouch.MessageSaveControls
@@ -41,12 +44,15 @@ import net.thunderbird.app.ubuntutouch.StartupTrace
 import net.thunderbird.app.ubuntutouch.eventHandlerFor
 import net.thunderbird.app.ubuntutouch.rememberCanonicalMessageListController
 import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
+import net.thunderbird.app.ubuntutouch.toAction
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
+import org.koin.mp.KoinPlatform
 
 private enum class MailDestination { ONBOARDING, SETUP, MAILBOX, COMPOSE, SETTINGS }
 
@@ -61,8 +67,9 @@ internal fun MailApplicationScreen(
     messageListRenderer: MessageListContract.MessageListScreenRenderer? = null,
     messageListStateMachineFactory: MessageListContract.StateMachineFactory? = null,
     importRuntime: ContentImportRuntime? = null,
+    links: AppLinkInbox? = null,
     hasAccounts: () -> Boolean = { true },
-    settings: (@Composable (onClose: () -> Unit, fixPasswordOf: AccountId?) -> Unit)? = null,
+    settings: (@Composable (onClose: () -> Unit, fixPasswordOf: AccountId?, outgoing: Boolean) -> Unit)? = null,
     messageListOptions: StateFlow<UtMessageListSettings> = DefaultMessageListOptions,
 ) {
     val save = createSave?.let { loadOwnedMailModel(it)?.model }
@@ -76,6 +83,38 @@ internal fun MailApplicationScreen(
     var composeRequest by remember { mutableStateOf<ComposeRequest?>(null) }
     var passwordFix by remember { mutableStateOf<AccountId?>(null) }
     var shareRequest by remember { mutableStateOf(emptyList<ImportedFile>()) }
+    var mailboxRequest by remember { mutableStateOf<LiveMailEvent?>(null) }
+    var composerRequest by remember { mutableStateOf<ComposerEvent?>(null) }
+    var outgoingFix by remember { mutableStateOf(false) }
+    val arrived = links?.pending?.collectAsState()?.value.orEmpty()
+    LaunchedEffect(arrived) {
+        // A link (a mailto: or a tapped notification) opens its place; the newest wins. With no account yet it waits.
+        if (arrived.isEmpty() || !hasAccounts()) return@LaunchedEffect
+        when (val action = links?.take()?.lastOrNull()?.toAction()) {
+            is LinkAction.NewMessage -> {
+                composerRequest = ComposerEvent.Mailto(action.seed)
+                destination = MailDestination.COMPOSE
+            }
+
+            is LinkAction.ShowOutbox -> {
+                composerRequest = ComposerEvent.ShowOutbox(action.account)
+                destination = MailDestination.COMPOSE
+            }
+
+            is LinkAction.ShowInbox -> {
+                mailboxRequest = LiveMailEvent.OpenAccount(action.account)
+                destination = MailDestination.MAILBOX
+            }
+
+            is LinkAction.ShowServerSettings -> {
+                passwordFix = action.account
+                outgoingFix = action.outgoing
+                destination = MailDestination.SETTINGS
+            }
+
+            null -> Unit
+        }
+    }
     val shared = importRuntime?.inbox?.pending?.collectAsState()?.value.orEmpty()
     LaunchedEffect(shared) {
         if (shared.isNotEmpty() && hasAccounts()) {
@@ -98,11 +137,14 @@ internal fun MailApplicationScreen(
             onFinish = { if (it is AccountSetupRoute.AccountSetup) destination = MailDestination.MAILBOX },
         )
 
-        MailDestination.SETTINGS -> settings?.invoke({
-            passwordFix = null
-            destination = MailDestination.MAILBOX
-        }, passwordFix)
-            ?: run { destination = MailDestination.MAILBOX }
+        MailDestination.SETTINGS -> key(passwordFix, outgoingFix) {
+            settings?.invoke({
+                passwordFix = null
+                outgoingFix = false
+                destination = MailDestination.MAILBOX
+            }, passwordFix, outgoingFix)
+                ?: run { destination = MailDestination.MAILBOX }
+        }
 
         MailDestination.COMPOSE -> {
             val composer = loadOwnedMailModel(createComposer)
@@ -111,6 +153,10 @@ internal fun MailApplicationScreen(
                 LaunchedEffect(composer, composeRequest) {
                     composeRequest?.let { composer.event(ComposerEvent.Resume(it)) }
                     composeRequest = null
+                }
+                LaunchedEffect(composer, composerRequest) {
+                    composerRequest?.let { composer.event(it) }
+                    composerRequest = null
                 }
                 LaunchedEffect(composer, shareRequest) {
                     if (shareRequest.isNotEmpty()) composer.event(ComposerEvent.Share(shareRequest))
@@ -132,6 +178,10 @@ internal fun MailApplicationScreen(
                     messageListStateMachineFactory,
                     messageListOptions,
                 )
+                LaunchedEffect(mailbox, mailboxRequest) {
+                    mailboxRequest?.let { mailbox.event(it) }
+                    mailboxRequest = null
+                }
                 val state by mailbox.state.collectAsState()
                 val canonicalState = controller?.state?.collectAsState()?.value
                 MailboxDestination(
@@ -332,6 +382,7 @@ private fun NavigationButtons(busy: Boolean, navigate: (MailDestination) -> Unit
     }
 }
 
+@Suppress("TooGenericExceptionCaught")
 @Composable
 private fun <T : AutoCloseable> loadOwnedMailModel(create: () -> T): T? {
     var loaded by remember { mutableStateOf<T?>(null) }
@@ -341,7 +392,15 @@ private fun <T : AutoCloseable> loadOwnedMailModel(create: () -> T): T? {
             loaded = withContext(Dispatchers.IO) { create() }
         } catch (exception: CancellationException) {
             throw exception
-        } catch (_: Exception) {
+        } catch (exception: Exception) {
+            // Storage set-up can fail in many ways (SQLite, file system, migrations);
+            // all of them end in the same retry banner.
+            KoinPlatform.getKoinOrNull()?.getOrNull<Logger>()?.error(
+                tag = "MailApplicationScreen",
+                throwable = exception,
+            ) {
+                "Opening mail storage failed"
+            }
             failed = true
         }
     }

@@ -6,7 +6,7 @@
     <string name="account_oauth_loading_message">Iniciar sesión con OAuth</string>
     <string name="account_oauth_loading_error">Erro ao iniciar sesión en OAuth</string>
     <string name="account_oauth_error_canceled">Autorización cancelada</string>
-    <string name="account_oauth_error_failed">Fallou a autorización co erro que segue: <xliff:g id="error">%s</xliff:g></string>
+    <string name="account_oauth_error_failed">Fallou a autorización co erro que segue: %1$s</string>
     <string name="account_oauth_error_not_supported">OAuth 2.0 non é soportado polo de agora por este provedor.</string>
     <string name="account_oauth_error_browser_not_available">A aplicación non atopou un navegador co que poder acceder á túa conta.</string>
     <string name="account_oauth_google_sign_in_support_text">Se tes problemas ao iniciar sesión con Google, consulta o noso {placeHolder}.</string>

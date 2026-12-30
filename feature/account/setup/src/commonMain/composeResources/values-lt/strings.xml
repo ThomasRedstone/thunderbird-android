@@ -8,7 +8,7 @@
     <string name="account_setup_special_folders_spam_folder_label">Brukalo aplankas</string>
     <string name="account_setup_special_folders_trash_folder_label">Šiukšlinės aplankas</string>
     <string name="account_setup_special_folders_folder_none">Jokio</string>
-    <string name="account_setup_special_folders_folder_automatic">Automatinis (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Automatinis (%1$s)</string>
     <string name="account_setup_options_account_name_error_blank">Paskyros pavadinimas negali būti tuščias.</string>
     <string name="account_setup_options_email_signature_error_blank">Laiškų parašo pavadinimas negali būti tuščias.</string>
     <string name="account_setup_options_email_signature_label">Laiškų parašas</string>
@@ -17,10 +17,10 @@
     <string name="account_setup_options_email_display_count_label">Rodomų laiškų kiekis</string>
     <string name="account_setup_special_folders_sent_folder_label">Išsiųstųjų aplankas</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
-        <item quantity="one">Kas %d minutę</item>
-        <item quantity="few">Kas %d minutes</item>
-        <item quantity="many">Kas %d minučių</item>
-        <item quantity="other">Kas %d minučių</item>
+        <item quantity="one">Kas %1$d minutę</item>
+        <item quantity="few">Kas %1$d minutes</item>
+        <item quantity="many">Kas %1$d minučių</item>
+        <item quantity="other">Kas %1$d minučių</item>
     </plurals>
     <string name="account_setup_options_show_notifications_label">Rodyti pranešimus</string>
     <string name="account_setup_auto_discovery_result_disclaimer_untrusted_configuration">Jūsų el. pašto serverių konfigūraciją gavome ne tokiu saugiu ryšiu, kokiu norėtume. Tai reiškia, jog yra nedidelė galimybė, kad ji buvo pakeista. Prašom patikrinti, jog žemiau nurodyta konfigūracija yra teisinga.</string>
@@ -51,16 +51,16 @@
     <string name="account_setup_options_section_display_options">Rodymo nustatymai</string>
     <string name="account_setup_options_account_name_label">Paskyros pavadinimas</string>
     <plurals name="account_setup_options_email_check_frequency_hours">
-        <item quantity="one">Kas %d valandą</item>
-        <item quantity="few">Kas %d valandas</item>
-        <item quantity="many">Kas %d valandų</item>
-        <item quantity="other">Kas %d valandų</item>
+        <item quantity="one">Kas %1$d valandą</item>
+        <item quantity="few">Kas %1$d valandas</item>
+        <item quantity="many">Kas %1$d valandų</item>
+        <item quantity="other">Kas %1$d valandų</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
-        <item quantity="one">%d laiškas</item>
-        <item quantity="few">%d laiškai</item>
-        <item quantity="many">%d laiškų</item>
-        <item quantity="other">%d laiškų</item>
+        <item quantity="one">%1$d laiškas</item>
+        <item quantity="few">%1$d laiškai</item>
+        <item quantity="many">%1$d laiškų</item>
+        <item quantity="other">%1$d laiškų</item>
     </plurals>
     <string name="account_setup_create_account_error">Kuriant paskyrą, įvyko klaida</string>
     <string name="account_setup_options_your_name_label">Jūsų vardas</string>

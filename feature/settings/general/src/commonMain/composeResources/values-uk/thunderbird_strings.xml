@@ -76,7 +76,7 @@
     <string name="setting_theme_light">Світла</string>
     <string name="settings_theme_label">Тема</string>
     <string name="show_starred_count_title">Показати кількість помічених зірочкою</string>
-    <string name="show_unified_inbox_title">Показувати Об\'єднану Вхідну Скриньку</string>
+    <string name="show_unified_inbox_title">Показувати Об'єднану Вхідну Скриньку</string>
     <string name="spam_action">Спам</string>
     <string name="volume_navigation_title_short">Навігація кнопками гучності</string>
 </resources>

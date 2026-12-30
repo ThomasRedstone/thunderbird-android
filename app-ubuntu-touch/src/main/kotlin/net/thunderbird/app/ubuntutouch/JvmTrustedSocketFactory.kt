@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.mail.CertificateChainException
+import com.fsck.k9.mail.ssl.PlainSocketFactory
 import com.fsck.k9.mail.ssl.TrustedSocketFactory
 import java.net.Socket
 import java.security.KeyStore
@@ -18,8 +19,12 @@ import org.apache.hc.client5.http.ssl.DefaultHostnameVerifier
 /** Retains the backend's unconnected/direct-TLS and connected/STARTTLS socket contract. */
 internal class JvmTrustedSocketFactory(
     private val trustManager: X509TrustManager = systemTrustManager(),
-) : TrustedSocketFactory {
+    private val hosts: HostPolicy = ActiveHostPolicy.current,
+) : TrustedSocketFactory, PlainSocketFactory {
+    override fun createPlainSocket(): Socket = if (hosts === UnrestrictedHosts) Socket() else GuardedSocket(hosts)
+
     override fun createSocket(socket: Socket?, host: String, port: Int, clientCertificateAlias: String?): Socket {
+        hosts.require(host)
         require(clientCertificateAlias == null) { "Client certificate authentication is not available yet" }
         val context = SSLContext.getInstance("TLS").apply {
             init(null, arrayOf(HostTrustManager(trustManager, host)), null)

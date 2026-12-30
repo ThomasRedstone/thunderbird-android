@@ -30,7 +30,7 @@
     <string name="account_setup_auto_discovery_validation_error_email_address_not_allowed">Kjo adresë email s’lejohet.</string>
     <string name="account_setup_auto_discovery_validation_error_email_address_not_supported">Kjo adresë email s’ mbulohet.</string>
     <string name="account_setup_special_folders_success_message">Krejt dosjet speciale janë formësuar automatikisht nga shërbyesi.</string>
-    <string name="account_setup_special_folders_folder_automatic">Automatike (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Automatike (%1$s)</string>
     <string name="account_setup_special_folders_drafts_folder_label">Dosje skicash</string>
     <string name="account_setup_create_account_created">Llogaria u krijua me sukses</string>
     <string name="account_setup_special_folders_error_message">S’u arrit të sillej listë dosjesh nga shërbyesi</string>
@@ -47,15 +47,15 @@
     <string name="account_setup_auto_discovery_validation_error_password_required">Fjalëkalimi është i domosdoshëm.</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Çdo minutë</item>
-        <item quantity="other">Çdo %d minuta</item>
+        <item quantity="other">Çdo %1$d minuta</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Çdo orë</item>
-        <item quantity="other">Çdo %d orë</item>
+        <item quantity="other">Çdo %1$d orë</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 mesazh</item>
-        <item quantity="other">%d mesazhe</item>
+        <item quantity="other">%1$d mesazhe</item>
     </plurals>
     <string name="account_setup_options_your_name_label">Emri juaj</string>
     <string name="account_setup_options_your_name_error_required">Emri juaj është i domosdoshëm.</string>

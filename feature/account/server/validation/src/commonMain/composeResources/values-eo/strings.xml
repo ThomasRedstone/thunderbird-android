@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="account_server_validation_error_details">Detaloj: \n%s</string>
+    <string name="account_server_validation_error_details">Detaloj: \n%1$s</string>
     <string name="account_server_validation_sign_in">Bonvolu saluti</string>
     <string name="account_server_validation_error_server">Servila eraro</string>
     <string name="account_server_validation_error_network">Reta eraro</string>
@@ -9,7 +9,7 @@
     <string name="account_server_validation_error_missing_server_capability">Mankata servila kapablo</string>
     <string name="account_server_validation_error_client_certificate_expired">La klienta atestilo ne plu estas valida</string>
     <string name="account_server_validation_error_client_certificate_retrieval_failure">La klienta atestilo ne povis esti atingata</string>
-    <string name="account_server_validation_error_missing_server_capability_details">La servilo ne havas tiun kapablon:\n%s</string>
+    <string name="account_server_validation_error_missing_server_capability_details">La servilo ne havas tiun kapablon:\n%1$s</string>
     <string name="account_server_validation_incoming_loading_error">Kontrolo de la agordoj eniran servilon fiaskis</string>
     <string name="account_server_validation_incoming_loading_message">Kontrolas agordojn de la enira servilo…</string>
     <string name="account_server_validation_outgoing_loading_message">Kontrolas agordojn de la elira servilo…</string>

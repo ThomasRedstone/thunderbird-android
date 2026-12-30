@@ -101,9 +101,14 @@ internal fun UtSettingsScreen(
     onPushContentChange: () -> Unit,
     modifier: Modifier = Modifier,
     fixPasswordOf: AccountId? = null,
+    /** With [fixPasswordOf]: open the outgoing server page rather than the incoming one (a notification's target). */
+    fixOutgoing: Boolean = false,
 ) {
     var page by remember {
-        mutableStateOf<SettingsPage>(fixPasswordOf?.let { SettingsPage.IncomingServer(it) } ?: SettingsPage.Root)
+        mutableStateOf<SettingsPage>(
+            fixPasswordOf?.let { if (fixOutgoing) SettingsPage.OutgoingServer(it) else SettingsPage.IncomingServer(it) }
+                ?: SettingsPage.Root,
+        )
     }
     val theme by preferences.theme.collectAsState()
     val messageList by preferences.messageList.collectAsState()

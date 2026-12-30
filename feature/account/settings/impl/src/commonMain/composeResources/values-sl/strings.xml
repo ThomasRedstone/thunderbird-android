@@ -34,7 +34,7 @@
     <string name="account_settings_okay_action">V redu</string>
     <string name="account_settings_cancel_action">Prekliči</string>
     <string name="account_settings_account_delete_dlg_title">Odstrani račun</string>
-    <string name="account_settings_account_delete_dlg_instructions_fmt">Račun \"%1$s\" bo odstranjen iz %2$s.</string>
+    <string name="account_settings_account_delete_dlg_instructions_fmt">Račun "%1$s" bo odstranjen iz %2$s.</string>
     <string name="account_settings_search_action">Poišči</string>
     <string name="account_settings_remote_search_num_results_entries_all">Vsi</string>
     <string name="account_settings_remote_search_num_results_entries_10">10</string>

@@ -34,15 +34,15 @@
     <string name="account_setup_options_section_display_options">Настройки за визуализация</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Всяка минута</item>
-        <item quantity="other">Всяка %d минута</item>
+        <item quantity="other">Всяка %1$d минута</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Всеки час</item>
-        <item quantity="other">Всеки %d час</item>
+        <item quantity="other">Всеки %1$d час</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 съобшение</item>
-        <item quantity="other">%d съобщения</item>
+        <item quantity="other">%1$d съобщения</item>
     </plurals>
     <string name="account_setup_auto_discovery_validation_error_password_required">Паролата е задължителна.</string>
     <string name="account_setup_special_folders_form_description">Моля, посочете специалните папки за вашия профил.</string>
@@ -50,13 +50,13 @@
     <string name="account_setup_special_folders_loading_message">Извличане на списъка с папки…</string>
     <string name="account_setup_special_folders_error_message">Неуспешно извличане на списъка с папки от сървъра</string>
     <string name="account_setup_special_folders_success_message">Всички специални папки са конфигурирани автоматично от сървъра.</string>
-    <string name="account_setup_special_folders_archive_folder_label">папка \"Архив\"</string>
-    <string name="account_setup_special_folders_drafts_folder_label">Папка \"Чернови\"</string>
-    <string name="account_setup_special_folders_sent_folder_label">папка \"Изпратени\"</string>
-    <string name="account_setup_special_folders_spam_folder_label">Папка \"Нежелана поща\"</string>
-    <string name="account_setup_special_folders_trash_folder_label">Папка \"Кошче\"</string>
+    <string name="account_setup_special_folders_archive_folder_label">папка "Архив"</string>
+    <string name="account_setup_special_folders_drafts_folder_label">Папка "Чернови"</string>
+    <string name="account_setup_special_folders_sent_folder_label">папка "Изпратени"</string>
+    <string name="account_setup_special_folders_spam_folder_label">Папка "Нежелана поща"</string>
+    <string name="account_setup_special_folders_trash_folder_label">Папка "Кошче"</string>
     <string name="account_setup_special_folders_folder_none">Никаква</string>
-    <string name="account_setup_special_folders_folder_automatic">Автоматично (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Автоматично (%1$s)</string>
     <string name="account_setup_options_your_name_label">Име</string>
     <string name="account_setup_options_your_name_error_required">Име е задължително.</string>
 </resources>

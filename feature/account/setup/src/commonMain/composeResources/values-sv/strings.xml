@@ -33,7 +33,7 @@
     <string name="account_setup_create_account_creating">Skapar konto…</string>
     <string name="account_setup_create_account_error">Ett fel uppstod när kontot skulle skapas</string>
     <string name="account_setup_special_folders_success_message">Alla speciella mappar har konfigurerats automatiskt av servern.</string>
-    <string name="account_setup_special_folders_folder_automatic">Automatisk (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Automatisk (%1$s)</string>
     <string name="account_setup_special_folders_drafts_folder_label">Utkast mapp</string>
     <string name="account_setup_special_folders_error_message">Misslyckades att hämta lista av mappar från servern</string>
     <string name="account_setup_special_folders_loading_message">Hämtar lista av mappar…</string>
@@ -43,19 +43,19 @@
     <string name="account_setup_special_folders_trash_folder_label">Papperskorgen mapp</string>
     <string name="account_setup_special_folders_archive_folder_label">Arkiv mapp</string>
     <string name="account_setup_special_folders_spam_folder_label">Spam mapp</string>
-    <string name="account_setup_special_folders_form_description_automatic">Inmatningen \"Automatisk\" följer automatiskt ändringar som görs av servern. Det aktuella servervärdet visas inom parentes.</string>
+    <string name="account_setup_special_folders_form_description_automatic">Inmatningen "Automatisk" följer automatiskt ändringar som görs av servern. Det aktuella servervärdet visas inom parentes.</string>
     <string name="account_setup_auto_discovery_validation_error_password_required">Lösenord krävs.</string>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 meddelande</item>
-        <item quantity="other">%d meddelanden</item>
+        <item quantity="other">%1$d meddelanden</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Varje minut</item>
-        <item quantity="other">Var %d minut</item>
+        <item quantity="other">Var %1$d minut</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Varje timme</item>
-        <item quantity="other">Var %d timme</item>
+        <item quantity="other">Var %1$d timme</item>
     </plurals>
     <string name="account_setup_options_your_name_label">Ditt namn</string>
     <string name="account_setup_options_your_name_error_required">Ditt namn krävs.</string>

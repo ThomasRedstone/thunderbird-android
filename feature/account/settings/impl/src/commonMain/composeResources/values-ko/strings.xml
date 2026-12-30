@@ -43,7 +43,7 @@
     <string name="account_settings_show_pictures_never">안 함</string>
     <string name="account_settings_show_pictures_only_from_contacts">연락처 주소만</string>
     <string name="account_settings_show_pictures_always">누구의 메일이든</string>
-    <string name="account_settings_account_delete_dlg_instructions_fmt">\"%1$s\" 계정이 %2$s에서 제거됩니다.</string>
+    <string name="account_settings_account_delete_dlg_instructions_fmt">"%1$s" 계정이 %2$s에서 제거됩니다.</string>
     <string name="account_settings_remote_search_num_label">서버 검색 제한</string>
     <string name="account_settings_mail_display_count_label">로컬 폴더 크기</string>
     <string name="account_settings_options_mail_display_count_10">메시지 10개</string>
@@ -163,6 +163,6 @@
     <string name="account_settings_outgoing_summary">메일 발신 (SMTP) 서버 설정</string>
     <string name="account_settings_message_read_receipt_label">읽음 확인</string>
     <string name="account_settings_message_read_receipt_summary">항상 읽음 확인 요청</string>
-    <string name="account_settings_identities_summary">다른 \'발신자\' 주소와 서명 설정</string>
+    <string name="account_settings_identities_summary">다른 '발신자' 주소와 서명 설정</string>
     <string name="account_settings_composition_label">작성 기본값</string>
 </resources>

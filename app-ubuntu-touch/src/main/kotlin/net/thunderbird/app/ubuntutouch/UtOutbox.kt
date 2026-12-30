@@ -23,7 +23,11 @@ import net.thunderbird.components.core.outcome.Outcome
 import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
+import net.thunderbird.feature.mail.message.LegacyMessageIdFactory
+import net.thunderbird.feature.mail.message.MessageId
 import net.thunderbird.legacy.sqlite.ContentValues
 import net.thunderbird.legacy.sqlite.LockableDatabase
 import net.thunderbird.legacy.sqlite.getIntOrThrow
@@ -33,6 +37,14 @@ import net.thunderbird.legacy.sqlite.getStringOrThrow
 
 /** Opens the error text of an outbox message whose delivery cannot be ruled out; a resend may duplicate it. */
 internal const val UNCERTAIN_PREFIX = "Delivery unknown: "
+
+internal fun AccountId.folderIdOf(legacyId: Long): FolderId = LegacyFolderIdFactory.of(value, legacyId)
+
+internal fun AccountId.messageIdOf(legacyId: Long): MessageId = LegacyMessageIdFactory.of(value, legacyId)
+
+internal fun MessageId.legacy(): Long = LegacyMessageIdFactory.toLegacyId(this)
+
+internal fun FolderId.legacy(): Long = LegacyFolderIdFactory.toLegacyId(this)
 
 private const val OUTBOX_FOLDER_NAME = "Outbox"
 private const val OUTBOX_VISIBLE_LIMIT = 100
@@ -52,15 +64,15 @@ internal class UtOutboxFolders(
     private val stores: UtMessageStoreProvider,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : OutboxFolderManager {
-    private val cache = ConcurrentHashMap<AccountId, Long>()
+    private val cache = ConcurrentHashMap<AccountId, FolderId>()
 
-    override suspend fun getOutboxFolderId(accountId: AccountId, createIfMissing: Boolean): Long =
+    override suspend fun getOutboxFolderId(accountId: AccountId): FolderId =
         withContext(io) {
             cache[accountId] ?: find(accountId)?.also { cache[accountId] = it }
-                ?: if (createIfMissing) create(accountId).also { cache[accountId] = it } else -1L
+                ?: create(accountId).also { cache[accountId] = it }
         }
 
-    override suspend fun createOutboxFolder(accountId: AccountId): Outcome<Long, Exception> =
+    override suspend fun createOutboxFolder(accountId: AccountId): Outcome<FolderId, Exception> =
         withContext(io) {
             try {
                 Outcome.Success(find(accountId) ?: create(accountId)).also { cache[accountId] = it.data }
@@ -74,18 +86,18 @@ internal class UtOutboxFolders(
         stores.database(accountId).execute(false) { db ->
             db.rawQuery(
                 "SELECT COUNT(*) FROM messages WHERE folder_id = ? AND empty = 0 AND deleted = 0",
-                arrayOf(folder.toString()),
+                arrayOf(folder.legacy().toString()),
             ).use { it.moveToFirst() && it.getLong(0) > 0 }
         }
     }
 
     /** The Outbox folder id, or null when the account has none yet. */
-    fun find(accountId: AccountId): Long? = cache[accountId] ?: stores.database(accountId).execute(false) { db ->
+    fun find(accountId: AccountId): FolderId? = cache[accountId] ?: stores.database(accountId).execute(false) { db ->
         db.rawQuery("SELECT id FROM folders WHERE type = ?", arrayOf(FolderType.OUTBOX.toDatabaseFolderType()))
-            .use { if (it.moveToFirst()) it.getLong(0) else null }
+            .use { if (it.moveToFirst()) accountId.folderIdOf(it.getLong(0)) else null }
     }
 
-    private fun create(accountId: AccountId): Long = stores.database(accountId).execute(true) { db ->
+    private fun create(accountId: AccountId): FolderId = stores.database(accountId).execute(true) { db ->
         val values = ContentValues().apply {
             put("name", OUTBOX_FOLDER_NAME)
             putNull("server_id")
@@ -95,7 +107,7 @@ internal class UtOutboxFolders(
             put("more_messages", app.k9mail.legacy.mailstore.MoreMessages.UNKNOWN.databaseName)
             put("visible", true)
         }
-        db.insert("folders", null, values)
+        accountId.folderIdOf(db.insert("folders", null, values))
     }
 }
 
@@ -103,11 +115,20 @@ internal class UtOutboxFolders(
 @OptIn(ExperimentalTime::class)
 internal class UtOutboxStateRepository(
     private val database: LockableDatabase,
+    private val accountId: AccountId,
     private val clock: Clock = Clock.System,
 ) : SyncOutboxStateRepository {
-    override fun getOutboxState(messageId: Long): OutboxState = database.execute(false) { db ->
-        db.query(TABLE, COLUMNS, "message_id = ?", arrayOf(messageId.toString()), null, null, null).use { cursor ->
-            check(cursor.moveToFirst()) { "No outbox_state entry for message with id $messageId" }
+    override fun getOutboxState(messageId: MessageId): OutboxState = database.execute(false) { db ->
+        db.query(
+            TABLE,
+            COLUMNS,
+            "message_id = ?",
+            arrayOf(messageId.legacy().toString()),
+            null,
+            null,
+            null,
+        ).use { cursor ->
+            check(cursor.moveToFirst()) { "No outbox_state entry for message with id ${messageId.legacy()}" }
             OutboxState(
                 SendState.fromDatabaseName(cursor.getStringOrThrow("send_state")),
                 cursor.getIntOrThrow("number_of_send_attempts"),
@@ -117,52 +138,52 @@ internal class UtOutboxStateRepository(
         }
     }
 
-    override fun initializeOutboxState(messageId: Long) {
+    override fun initializeOutboxState(messageId: MessageId) {
         database.execute(false) { db ->
             val values = ContentValues().apply {
-                put("message_id", messageId)
+                put("message_id", messageId.legacy())
                 put("send_state", SendState.READY.databaseName)
             }
             db.insert(TABLE, null, values)
         }
     }
 
-    override fun removeOutboxState(messageId: Long) {
-        database.execute(false) { db -> db.delete(TABLE, "message_id = ?", arrayOf(messageId.toString())) }
+    override fun removeOutboxState(messageId: MessageId) {
+        database.execute(false) { db -> db.delete(TABLE, "message_id = ?", arrayOf(messageId.legacy().toString())) }
     }
 
-    override fun incrementSendAttempts(messageId: Long) = addAttempts(messageId, 1)
+    override fun incrementSendAttempts(messageId: MessageId) = addAttempts(messageId, 1)
 
-    override fun decrementSendAttempts(messageId: Long) = addAttempts(messageId, -1)
+    override fun decrementSendAttempts(messageId: MessageId) = addAttempts(messageId, -1)
 
-    private fun addAttempts(messageId: Long, delta: Int) {
+    private fun addAttempts(messageId: MessageId, delta: Int) {
         database.execute(false) { db ->
             db.execSQL(
                 "UPDATE $TABLE SET number_of_send_attempts = number_of_send_attempts + ? WHERE message_id = ?",
-                arrayOf<Any?>(delta, messageId.toString()),
+                arrayOf<Any?>(delta, messageId.legacy().toString()),
             )
         }
     }
 
-    override fun setSendAttemptError(messageId: Long, errorMessage: String) {
+    override fun setSendAttemptError(messageId: MessageId, errorMessage: String) {
         database.execute(false) { db ->
             val values = ContentValues().apply {
                 put("send_state", SendState.ERROR.databaseName)
                 put("error_timestamp", clock.now().toEpochMilliseconds())
                 put("error", errorMessage)
             }
-            db.update(TABLE, values, "message_id = ?", arrayOf(messageId.toString()))
+            db.update(TABLE, values, "message_id = ?", arrayOf(messageId.legacy().toString()))
         }
     }
 
-    override fun setSendAttemptsExceeded(messageId: Long) {
+    override fun setSendAttemptsExceeded(messageId: MessageId) {
         database.execute(false) { db ->
             val values = ContentValues().apply {
                 put("send_state", SendState.RETRIES_EXCEEDED.databaseName)
                 put("error_timestamp", clock.now().toEpochMilliseconds())
                 putNull("error")
             }
-            db.update(TABLE, values, "message_id = ?", arrayOf(messageId.toString()))
+            db.update(TABLE, values, "message_id = ?", arrayOf(messageId.legacy().toString()))
         }
     }
 
@@ -170,12 +191,12 @@ internal class UtOutboxStateRepository(
      * Makes the message sendable again at the user's request. Its attempt count restarts; an earlier uncertain
      * delivery stays on record in the error text, so a later plain failure is still treated as uncertain.
      */
-    fun release(messageId: Long) {
+    fun release(messageId: MessageId) {
         database.execute(false) { db ->
             db.execSQL(
                 "UPDATE $TABLE SET send_state = ?, number_of_send_attempts = 0, " +
                     "error = CASE WHEN error LIKE ? THEN error ELSE NULL END WHERE message_id = ?",
-                arrayOf<Any?>(SendState.READY.databaseName, "$UNCERTAIN_PREFIX%", messageId.toString()),
+                arrayOf<Any?>(SendState.READY.databaseName, "$UNCERTAIN_PREFIX%", messageId.legacy().toString()),
             )
         }
     }
@@ -257,7 +278,7 @@ internal class UtOutbox(
         val data = creator.createSaveMessageData(message, MessageDownloadState.FULL, null)
         val id = stores.get(account).saveLocalMessage(folder, data, null)
         states(account).initializeOutboxState(id)
-        return itemId(id)
+        return itemId(id.legacy())
     }
 
     fun list(account: AccountId): List<OutgoingMail> {
@@ -278,7 +299,7 @@ internal class UtOutbox(
         val store = stores.get(account)
         store.setMessageFlag(folder, row.uid, Flag.X_SEND_FAILED, false)
         store.setMessageFlag(folder, row.uid, Flag.X_SEND_IN_PROGRESS, false)
-        states(account).release(row.id)
+        states(account).release(account.messageIdOf(row.id))
     }
 
     /** Clears the ledger before a run and turns an attempt a crash interrupted into an uncertain error. */
@@ -302,7 +323,7 @@ internal class UtOutbox(
             val definite = ledger.isDefinite(account, row.messageId) == true
             val reason = ledger.text(account, row.messageId) ?: "The attempt was interrupted"
             val text = if (definite && !row.uncertain) reason else UNCERTAIN_PREFIX + reason
-            states(account).setSendAttemptError(row.id, text)
+            states(account).setSendAttemptError(account.messageIdOf(row.id), text)
             store.setMessageFlag(folder, row.uid, Flag.X_SEND_IN_PROGRESS, false)
         }
         ledger.clear(account)
@@ -330,7 +351,7 @@ internal class UtOutbox(
                 "SELECT m.id, m.uid, m.message_id, o.send_state, o.error, m.subject FROM messages m " +
                     "JOIN outbox_state o ON o.message_id = m.id " +
                     "WHERE m.folder_id = ? AND m.empty = 0 AND m.deleted = 0 ORDER BY m.id DESC",
-                arrayOf(folder.toString()),
+                arrayOf(folder.legacy().toString()),
             ).use { cursor ->
                 buildList {
                     while (cursor.moveToNext()) {
@@ -406,7 +427,7 @@ internal class UtOutbox(
                 if (entry.state != OutgoingState.QUEUED || entry.hasUncertainAttempt) {
                     val text = UNCERTAIN_PREFIX.takeIf { entry.risky }.orEmpty() +
                         "Left over from the previous version"
-                    states(account).setSendAttemptError(id, text)
+                    states(account).setSendAttemptError(account.messageIdOf(id), text)
                 }
             }
             old.handedOver(account, entry.id)

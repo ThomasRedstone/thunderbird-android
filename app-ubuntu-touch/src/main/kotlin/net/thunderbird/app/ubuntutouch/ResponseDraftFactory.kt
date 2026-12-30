@@ -5,6 +5,7 @@ import com.fsck.k9.mail.Message
 import com.fsck.k9.message.DraftIdentityHeader
 import com.fsck.k9.message.IdentityField
 import com.fsck.k9.message.IdentityHeaderParser
+import com.fsck.k9.message.html.HtmlConverter
 import java.nio.file.Files
 import net.thunderbird.app.ubuntutouch.settings.UtAccountLegacySettings
 import net.thunderbird.app.ubuntutouch.settings.UtAccountSyncSettings
@@ -17,6 +18,8 @@ import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.QuoteStyle
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
+import net.thunderbird.feature.mail.message.LegacyMessageIdFactory
 import net.thunderbird.feature.mail.message.composer.response.DraftContent
 import net.thunderbird.feature.mail.message.composer.response.DraftContentReader
 import net.thunderbird.feature.mail.message.composer.response.IdentityHelper
@@ -52,6 +55,8 @@ internal class ResponseDraftFactory(
     private val attachments: CachedAttachmentStore? = null,
     /** Thunderbird's privacy settings; hiding the time zone writes the reply header's date in UTC. */
     private val privacy: () -> UtPrivacySettings = { UtPrivacySettings() },
+    /** Thunderbird's sanitizer for the original's HTML; without it a reply quotes the text only. */
+    private val bodyHtml: MessageBodyHtml? = null,
 ) {
     /** The account's own quote style, prefix and reply-after-quote, as the settings screens saved them. */
     private val settings by lazy { UtAccountLegacySettings(database, UtAccountSyncSettings(database)) }
@@ -65,15 +70,27 @@ internal class ResponseDraftFactory(
         val owner = accounts.firstOrNull { it.id == account } ?: error("Account absent")
         val store = UtIdentityStore(database)
         val identities = store.list(owner)
-        val (seed, picked) = stores.withStoredMessage(account, folder, uid) { message ->
+        val (seed, picked, quotedHtml) = stores.withStoredMessage(account, folder, uid) { message ->
             check(isStoredMessageComplete(message)) { "Download the complete message first" }
-            val text = checkNotNull(plainTextBody(message)) { "A plain-text body is required" }
-            seed(message, text, accounts, account, mode, identities.map { it.identity }, settings::apply) to
-                identityFor(message, owner, accounts, identities)
+            val html = bodyHtml?.htmlForQuote(message)
+            // An HTML-only original is quoted as text the way Thunderbird converts it.
+            val text = plainTextBody(message) ?: html?.let { HtmlConverter.htmlToText(it) }
+            checkNotNull(text) { "A plain-text body is required" }
+            val ids = identities.map { it.identity }
+            Triple(
+                seed(message, text, accounts, account, mode, ids, settings::apply),
+                identityFor(message, owner, accounts, identities),
+                html?.let {
+                    val legacy = settings.apply(accounts.first { a -> a.id == account }.toLegacyAccount(accounts, ids))
+                    val formatter = QuoteDateFormatter(UtGeneralSettingsManager(privacy()))
+                    QuotedHtml.quote(message, it, text, legacy, mode == ResponseMode.FORWARD, formatter, silentLogger)
+                },
+            )
         }
         val outgoing = OutgoingMailStore(database)
         val draft = outgoing.create(account, seed)
         picked?.let { store.pick(draft.id, it) }
+        quotedHtml?.let { OutgoingDraftExtras(database).putQuotedHtml(draft.id, it) }
         if (mode ==
             ResponseMode.FORWARD
         ) {
@@ -166,10 +183,10 @@ internal class ResponseDraftFactory(
         val folderId = checkNotNull(store.getFolderId(folder)) { "Folder absent from store" }
         return store.getMessages(
             "folder_id = ? AND messages.uid = ?",
-            arrayOf(folderId.toString(), uid),
+            arrayOf(LegacyFolderIdFactory.toLegacyId(folderId).toString(), uid),
             "messages.id",
         ) {
-            it.id
+            LegacyMessageIdFactory.toLegacyId(it.id)
         }.single()
     }
 

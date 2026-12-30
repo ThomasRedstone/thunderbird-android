@@ -154,7 +154,7 @@ internal class OutgoingMailStore(
         }
         val extras = draftExtras.get(id)
         val files = attachmentData(account.id, id)
-        val html = extras?.htmlFor(draft.body)
+        val html = htmlPart(account.id, id, draft.body, identity, forDrafts, extras)
         val sentBody = if (forDrafts) {
             draft.body
         } else {
@@ -216,6 +216,25 @@ internal class OutgoingMailStore(
 
     private fun accountQuoteStyle(account: UtMailAccount): QuoteStyle =
         placement.apply(account.toLegacyAccount(listOf(account))).quoteStyle
+
+    /**
+     * The HTML part to send: a reopened draft's own, else the quoted HTML of an HTML original with the user's text
+     * inserted, as Thunderbird builds it. Null for anything else, which is sent as plain text.
+     */
+    private fun htmlPart(
+        account: AccountId,
+        id: String,
+        body: String,
+        identity: Identity?,
+        forDrafts: Boolean,
+        extras: DraftExtras?,
+    ): String? {
+        val quoted = draftExtras.quotedHtml(id)
+        val signature = identity?.withDraftSignature(extras)?.takeUnless { forDrafts }
+            ?.let { IdentitySignature.block(it) }?.takeUnless { body.contains(it) }
+        return extras?.htmlFor(body)
+            ?: quoted?.build(body, signature, placement.signatureBeforeQuote(account), sending = !forDrafts)
+    }
 
     /** A signature the draft was saved with replaces the identity's, as Thunderbird's composer keeps it. */
     private fun Identity.withDraftSignature(extras: DraftExtras?): Identity = extras?.signature?.let {

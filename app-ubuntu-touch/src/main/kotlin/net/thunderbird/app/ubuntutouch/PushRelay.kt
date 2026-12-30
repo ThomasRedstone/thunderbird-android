@@ -154,7 +154,7 @@ internal class PushRelayRegistrar(
             null
         } ?: return PushRelayResult.DISABLED
         val secret = secretFor(config) ?: return PushRelayResult.DISABLED
-        writeHints(config.accounts)
+        writeHints(config.accounts, config.appAccounts)
         atomicWrite(keyPath, pushKeyHex(secret))
         val token = tokens.token() ?: return PushRelayResult.NO_TOKEN
         val content = contentFor(config)
@@ -214,11 +214,18 @@ internal class PushRelayRegistrar(
         return config.accounts.keys.sorted().associateWith { chosen[config.appAccounts[it] ?: it] == true }
     }
 
-    private fun writeHints(accounts: Map<String, String>) {
+    private fun writeHints(accounts: Map<String, String>, appAccounts: Map<String, String>) {
         atomicWrite(
             hintsPath,
             buildJsonObject {
                 put("accounts", buildJsonObject { accounts.forEach { (id, name) -> put(id, JsonPrimitive(name)) } })
+                // So a tapped card can open the right account: relay id to app account id (default: the same id).
+                put(
+                    "app_accounts",
+                    buildJsonObject {
+                        appAccounts.forEach { (id, app) -> put(id, JsonPrimitive(app)) }
+                    },
+                )
             }.toString(),
         )
     }

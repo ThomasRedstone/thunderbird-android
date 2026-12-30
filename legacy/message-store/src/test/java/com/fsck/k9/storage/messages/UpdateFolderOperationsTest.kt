@@ -3,17 +3,23 @@ package com.fsck.k9.storage.messages
 import net.thunderbird.legacy.sqlite.ConnectionLockableDatabase
 import net.thunderbird.legacy.sqlite.ConnectionSQLiteDatabase
 import app.k9mail.legacy.mailstore.MoreMessages
+import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isInstanceOf
 import assertk.assertions.none
 import assertk.assertions.prop
+import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.FolderType
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.mail.folder.api.Folder
 import net.thunderbird.feature.mail.folder.api.FolderDetails
-import net.thunderbird.feature.mail.folder.FolderType
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import com.fsck.k9.mail.FolderType as RemoteFolderType
+
+private val ACCOUNT_ID = AccountIdFactory.create()
 
 class UpdateFolderOperationsTest {
     private lateinit var sqliteDatabase: ConnectionSQLiteDatabase
@@ -23,7 +29,7 @@ class UpdateFolderOperationsTest {
     fun setUp() {
         sqliteDatabase = createDatabase()
         val lockableDatabase = ConnectionLockableDatabase(sqliteDatabase)
-        updateFolderOperations = UpdateFolderOperations(lockableDatabase)
+        updateFolderOperations = UpdateFolderOperations(lockableDatabase, ACCOUNT_ID)
     }
 
     @After
@@ -56,7 +62,7 @@ class UpdateFolderOperationsTest {
         updateFolderOperations.updateFolderSettings(
             FolderDetails(
                 folder = Folder(
-                    id = folderId,
+                    id = LegacyFolderIdFactory.of(ACCOUNT_ID.value, folderId),
                     name = "irrelevant",
                     type = FolderType.REGULAR,
                     isLocalOnly = false,
@@ -76,6 +82,29 @@ class UpdateFolderOperationsTest {
         assertThat(folder.syncEnabled).isEqualTo(1)
         assertThat(folder.notificationsEnabled).isEqualTo(1)
         assertThat(folder.pushEnabled).isEqualTo(1)
+    }
+
+    @Test
+    fun `update folder settings of a folder of another account should throw`() {
+        val folderId = sqliteDatabase.createFolder()
+        val otherAccountId = AccountIdFactory.create()
+        val folderDetails = FolderDetails(
+            folder = Folder(
+                id = LegacyFolderIdFactory.of(otherAccountId.value, folderId),
+                name = "irrelevant",
+                type = FolderType.REGULAR,
+                isLocalOnly = false,
+            ),
+            isInTopGroup = true,
+            isVisible = true,
+            isSyncEnabled = true,
+            isNotificationsEnabled = true,
+            isPushEnabled = true,
+        )
+
+        assertFailure {
+            updateFolderOperations.updateFolderSettings(folderDetails)
+        }.isInstanceOf<IllegalArgumentException>()
     }
 
     @Test

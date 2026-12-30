@@ -1,6 +1,7 @@
 package net.thunderbird.feature.mail.message.list
 
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
 
 // TODO move to sync or message use case
 /**
@@ -17,5 +18,5 @@ interface LocalDeleteOperationDecider {
      * @param accountId The [AccountId] the message belongs to.
      * @param folderId The ID of the folder the message is being deleted from.
      */
-    fun isDeleteImmediately(accountId: AccountId, folderId: Long): Boolean
+    fun isDeleteImmediately(accountId: AccountId, folderId: FolderId): Boolean
 }

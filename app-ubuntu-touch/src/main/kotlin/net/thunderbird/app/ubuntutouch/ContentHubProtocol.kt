@@ -53,7 +53,10 @@ internal fun contentHubExportPrefix(appId: String, label: String): String =
 /** Transfer object-path prefix for [kind] (export, import or share); the hub escapes every non-alphanumeric byte. */
 internal fun contentHubTransferPrefix(appId: String, label: String, kind: String): String {
     require(Regex("mail-demo\\.thomasredstone_mail-demo_[A-Za-z0-9.+~:-]{1,64}").matches(appId))
-    check(label == "unconfined" || label == "$appId (enforce)") { "Application identity mismatch" }
+    // "unconfined" and "<profile> (unconfined)" both mean no confinement (e.g. a desktop session);
+    // a confined label must be ours.
+    val unconfined = label == "unconfined" || label.endsWith(" (unconfined)")
+    check(unconfined || label == "$appId (enforce)") { "Application identity mismatch" }
     val component = appId.map { char ->
         if (char in 'a'..'z' || char in 'A'..'Z' || char in '0'..'9') {
             char.toString()

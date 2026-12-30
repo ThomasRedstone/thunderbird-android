@@ -10,7 +10,7 @@
     <string name="account_setup_options_email_signature_error_blank">Il nome della firma email non può essere vuoto</string>
     <string name="account_setup_auto_discovery_result_approval_error_approval_required">È necessario approvare la configurazione</string>
     <string name="account_setup_auto_discovery_connection_security_start_tls">StartTLS</string>
-    <string name="account_setup_auto_discovery_result_disclaimer_untrusted_configuration">Abbiamo ricevuto la configurazione del server di posta elettronica tramite una connessione non sicura come vorremmo. C\'è dunque una possibilità che qualcuno possa averla modificata. Potresti ricontrollare la configurazione per assicurarti che sia affidabile?</string>
+    <string name="account_setup_auto_discovery_result_disclaimer_untrusted_configuration">Abbiamo ricevuto la configurazione del server di posta elettronica tramite una connessione non sicura come vorremmo. C'è dunque una possibilità che qualcuno possa averla modificata. Potresti ricontrollare la configurazione per assicurarti che sia affidabile?</string>
     <string name="account_setup_auto_discovery_result_edit_configuration_button_label">Modifica configurazione</string>
     <string name="account_setup_error_unknown">Errore sconosciuto</string>
     <string name="account_setup_auto_discovery_connection_security_ssl">SSL/TLS</string>
@@ -33,7 +33,7 @@
     <string name="account_setup_create_account_creating">Creazione account…</string>
     <string name="account_setup_create_account_error">Errore nel tentativo di creazione account</string>
     <string name="account_setup_special_folders_success_message">Tutte le cartelle speciali sono state configurate automaticamente dal server</string>
-    <string name="account_setup_special_folders_folder_automatic">Automatico (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Automatico (%1$s)</string>
     <string name="account_setup_special_folders_drafts_folder_label">Cartella bozze</string>
     <string name="account_setup_special_folders_error_message">Impossibile recuperare la lista delle cartelle dal server</string>
     <string name="account_setup_special_folders_loading_message">Recupero lista cartelle…</string>
@@ -43,22 +43,22 @@
     <string name="account_setup_special_folders_trash_folder_label">Cartella cestino</string>
     <string name="account_setup_special_folders_archive_folder_label">Cartella archivio</string>
     <string name="account_setup_special_folders_spam_folder_label">Cartella spam</string>
-    <string name="account_setup_special_folders_form_description_automatic">L\'opzione \"Automatico\" seguirà le modifiche apportate dal server. Il valore corrente del server viene visualizzato tra parentesi.</string>
+    <string name="account_setup_special_folders_form_description_automatic">L'opzione "Automatico" seguirà le modifiche apportate dal server. Il valore corrente del server viene visualizzato tra parentesi.</string>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 messaggio</item>
-        <item quantity="many">%d messaggi</item>
-        <item quantity="other">%d messaggi</item>
+        <item quantity="many">%1$d messaggi</item>
+        <item quantity="other">%1$d messaggi</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Ogni ora</item>
-        <item quantity="many">Ogni %d ore</item>
-        <item quantity="other">Ogni %d ore</item>
+        <item quantity="many">Ogni %1$d ore</item>
+        <item quantity="other">Ogni %1$d ore</item>
     </plurals>
     <string name="account_setup_auto_discovery_validation_error_password_required">La password è richiesta.</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Ogni minuto</item>
-        <item quantity="many">Ogni %d minuti</item>
-        <item quantity="other">Ogni %d minuti</item>
+        <item quantity="many">Ogni %1$d minuti</item>
+        <item quantity="other">Ogni %1$d minuti</item>
     </plurals>
     <string name="account_setup_options_your_name_label">Il tuo nome</string>
     <string name="account_setup_options_your_name_error_required">È richiesto il tuo nome.</string>

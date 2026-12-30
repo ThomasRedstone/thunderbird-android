@@ -48,13 +48,10 @@ class StringResourceMover {
 
             val targetFile = getOrCreateTargetFile(targetPath, sourceFile, isTargetComposeResources)
             val originalKeyDeclaration = extractKeyDeclaration(sourceFile, key)
-            val keyDeclaration = originalKeyDeclaration.let { keyDeclaration ->
-                if (isTargetComposeResources && keyDeclaration.contains("<xliff:g id")) {
-                    val regex = """(<xliff:g\s+id="[^"]+">)(.*?)(</xliff:g>)""".toRegex()
-                    keyDeclaration.replace(regex, "$2")
-                } else {
-                    keyDeclaration
-                }
+            val keyDeclaration = if (isTargetComposeResources) {
+                ComposeStringNormalizer.normalize(originalKeyDeclaration)
+            } else {
+                originalKeyDeclaration
             }
 
             println("    Key declaration: $keyDeclaration")

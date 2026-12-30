@@ -21,7 +21,7 @@
     <string name="account_setup_auto_discovery_result_approval_checkbox_label">ฉันเชื่อมั่นในกำหนดค่านี้</string>
     <string name="account_setup_auto_discovery_result_approval_error_approval_required">จำเป็นต้องอนุมัติการกำหนดค่า</string>
     <string name="account_setup_special_folders_form_description">กรุณาระบุโฟลเดอร์พิเศษสำหรับบัญชีของคุณ</string>
-    <string name="account_setup_special_folders_form_description_automatic">รายการ \"อัตโนมัติ\" จะติดตามการเปลี่ยนแปลงที่ทำโดยเซิร์ฟเวอร์โดยอัตโนมัติ ค่าเซิร์ฟเวอร์ปัจจุบันจะแสดงในวงเล็บ</string>
+    <string name="account_setup_special_folders_form_description_automatic">รายการ "อัตโนมัติ" จะติดตามการเปลี่ยนแปลงที่ทำโดยเซิร์ฟเวอร์โดยอัตโนมัติ ค่าเซิร์ฟเวอร์ปัจจุบันจะแสดงในวงเล็บ</string>
     <string name="account_setup_special_folders_loading_message">กำลังดึงรายการโฟลเดอร์…</string>
     <string name="account_setup_special_folders_error_message">ไม่สามารถดึงรายการโฟลเดอร์จากเซิร์ฟเวอร์ได้</string>
     <string name="account_setup_special_folders_success_message">โฟลเดอร์พิเศษทั้งหมดได้รับการกำหนดค่าโดยอัตโนมัติโดยเซิร์ฟเวอร์</string>
@@ -30,7 +30,7 @@
     <string name="account_setup_special_folders_sent_folder_label">โฟลเดอร์ที่ส่งแล้ว</string>
     <string name="account_setup_special_folders_spam_folder_label">โฟลเดอร์สแปม</string>
     <string name="account_setup_special_folders_trash_folder_label">โฟลเดอร์ถังขยะ</string>
-    <string name="account_setup_special_folders_folder_automatic">อัตโนมัติ (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">อัตโนมัติ (%1$s)</string>
     <string name="account_setup_options_section_display_options">ตัวเลือกการแสดงผล</string>
     <string name="account_setup_options_account_name_label">ชื่อบัญชี</string>
     <string name="account_setup_options_account_name_error_blank">ชื่อบัญชีไม่สามารถเว้นว่างได้</string>

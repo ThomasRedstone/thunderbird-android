@@ -16,6 +16,7 @@ import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.UnifiedAccountId
+import net.thunderbird.feature.mail.folder.FolderIdFactory
 import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.navigation.drawer.api.NavigationDrawerExternalContract.DrawerConfig
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisplayAccount
@@ -74,7 +75,7 @@ class UtDrawerSourceTest {
 
         assertThat(source.folder(account.id, drawerFolder.folder.id)).isEqualTo(archive)
         assertThat(source.drawerFolderId(account.id, archive)).isEqualTo(drawerFolder.folderId)
-        assertThat(source.folder(account.id, -1)).isNull()
+        assertThat(source.folder(account.id, FolderIdFactory.create())).isNull()
     }
 
     @Test

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="account_server_validation_error_client_certificate_expired">கிளையன்ட் சான்றிதழ் இனி செல்லுபடியாகாது</string>
-    <string name="account_server_validation_error_details">விவரங்கள்:\n %s</string>
-    <string name="account_server_validation_error_missing_server_capability_details">சேவையகம் இந்த திறனைக் காணவில்லை:\n %s</string>
+    <string name="account_server_validation_error_details">விவரங்கள்:\n %1$s</string>
+    <string name="account_server_validation_error_missing_server_capability_details">சேவையகம் இந்த திறனைக் காணவில்லை:\n %1$s</string>
     <string name="account_server_validation_incoming_loading_message">உள்வரும் சேவையக அமைப்புகளை சரிபார்க்கிறது…</string>
     <string name="account_server_validation_incoming_loading_error">உள்வரும் சேவையக அமைப்புகளை சரிபார்க்கிறது</string>
     <string name="account_server_validation_incoming_success">உள்வரும் சேவையக அமைப்புகள் சரிபார்க்கப்பட்டன</string>

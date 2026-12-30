@@ -6,7 +6,7 @@
     <string name="account_oauth_loading_message">Masuk menggunakan OAuth</string>
     <string name="account_oauth_loading_error">Masuk OAuth gagal</string>
     <string name="account_oauth_error_canceled">Otorisasi dibatalkan</string>
-    <string name="account_oauth_error_failed">Otorisasi gagal akibat galat berikut: <xliff:g id="error">%s</xliff:g></string>
+    <string name="account_oauth_error_failed">Otorisasi gagal akibat galat berikut: %1$s</string>
     <string name="account_oauth_error_not_supported">OAuth 2.0 saat ini tidak didukung oleh penyedia ini.</string>
     <string name="account_oauth_error_browser_not_available">Aplikasi ini tidak menemukan peramban yang bisa digunakan untuk memberikan akses ke akun Anda.</string>
     <string name="account_oauth_google_sign_in_support_text_link_text">bantuan</string>

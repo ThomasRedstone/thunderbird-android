@@ -41,21 +41,21 @@
     <string name="account_setup_create_account_creating">Oppretter konto …</string>
     <string name="account_setup_special_folders_sent_folder_label">«Sendt»-mappe</string>
     <string name="account_setup_special_folders_spam_folder_label">Søppelpostmappe</string>
-    <string name="account_setup_special_folders_folder_automatic">Automatisk (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Automatisk (%1$s)</string>
     <string name="account_setup_special_folders_archive_folder_label">Arkivmappe</string>
     <string name="account_setup_special_folders_form_description_automatic">«Automatisk»-oppføringen følger endringer gjort av tjeneren automatisk. Nåværende tjenerverdi vises i parenteser.</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Hvert minutt</item>
-        <item quantity="other">Hvert %d. minutt</item>
+        <item quantity="other">Hvert %1$d. minutt</item>
     </plurals>
     <string name="account_setup_auto_discovery_validation_error_password_required">Passord kreves.</string>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Hver time</item>
-        <item quantity="other">Hver %d. time</item>
+        <item quantity="other">Hver %1$d. time</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 melding</item>
-        <item quantity="other">%d meldinger</item>
+        <item quantity="other">%1$d meldinger</item>
     </plurals>
     <string name="account_setup_options_your_name_label">Navnet ditt</string>
     <string name="account_setup_options_your_name_error_required">Du må skrive inn navnet ditt.</string>

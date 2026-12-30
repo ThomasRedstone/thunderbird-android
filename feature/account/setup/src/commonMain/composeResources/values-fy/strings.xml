@@ -33,7 +33,7 @@
     <string name="account_setup_create_account_creating">Account oanmeitsje…</string>
     <string name="account_setup_create_account_error">Der is in flater bard wylst it oanmeitsjen fan in account</string>
     <string name="account_setup_special_folders_success_message">Alle spesjale mappen binne automatysk troch de server konfigurearre.</string>
-    <string name="account_setup_special_folders_folder_automatic">Automatysk (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Automatysk (%1$s)</string>
     <string name="account_setup_special_folders_drafts_folder_label">Konsepten</string>
     <string name="account_setup_special_folders_error_message">Opheljen mappelist fan de server is mislearre</string>
     <string name="account_setup_special_folders_loading_message">Mappelist ophelje…</string>
@@ -47,15 +47,15 @@
     <string name="account_setup_auto_discovery_validation_error_password_required">Wachtwurd is fereaske.</string>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Elke oere</item>
-        <item quantity="other">Elke %d oeren</item>
+        <item quantity="other">Elke %1$d oeren</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 berjocht</item>
-        <item quantity="other">%d berjochten</item>
+        <item quantity="other">%1$d berjochten</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Elke minút</item>
-        <item quantity="other">Elke %d minuten</item>
+        <item quantity="other">Elke %1$d minuten</item>
     </plurals>
     <string name="account_setup_options_your_name_label">Jo namme</string>
     <string name="account_setup_options_your_name_error_required">Jo namme is fereaske.</string>

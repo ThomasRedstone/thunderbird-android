@@ -29,6 +29,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -59,6 +60,8 @@ type payload struct {
 type hints struct {
 	// Accounts maps the relay's account id to the name shown to the user.
 	Accounts map[string]string `json:"accounts"`
+	// AppAccounts maps a relay account id to the app's account id (the same id when absent), for the tap target.
+	AppAccounts map[string]string `json:"app_accounts"`
 }
 
 var errOpen = errors.New("cannot open envelope")
@@ -130,6 +133,21 @@ func plural(n int) string {
 
 var launch = []string{"appid://mail-demo.thomasredstone/mail-demo/current-user-version"}
 
+var appAccountID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+
+// tapTarget opens that account's inbox through the url-dispatcher scheme the app registers; an account the app
+// cannot name (or an id that is not a plain UUID) just launches the app.
+func tapTarget(h hints, relayAccount string) []string {
+	id := relayAccount
+	if app := h.AppAccounts[relayAccount]; app != "" {
+		id = app
+	}
+	if !appAccountID.MatchString(id) {
+		return launch
+	}
+	return []string{"mail-demo://inbox/" + id}
+}
+
 // plainCard is what shows when the payload cannot be opened. It says nothing
 // from the payload, only that mail arrived, and sets no count.
 func plainCard() map[string]any {
@@ -189,7 +207,7 @@ func build(in map[string]json.RawMessage, h hints, key []byte) map[string]any {
 			"body":    body,
 			"popup":   true,
 			"persist": true,
-			"actions": launch,
+			"actions": tapTarget(h, m.Account),
 		},
 		"emblem-counter": map[string]any{"count": m.Count, "visible": true},
 	}}

@@ -36,7 +36,7 @@
     <string name="account_setup_special_folders_sent_folder_label">Φάκελος «Απεσταλμένα»</string>
     <string name="account_setup_special_folders_spam_folder_label">Φάκελος «Ανεπιθύμητα»</string>
     <string name="account_setup_special_folders_success_message">Όλοι οι ειδικοί φάκελοι έχουν ρυθμιστεί αυτόματα από τον διακομιστή.</string>
-    <string name="account_setup_special_folders_folder_automatic">Αυτόματα (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Αυτόματα (%1$s)</string>
     <string name="account_setup_special_folders_trash_folder_label">Φάκελος «Απορρίμματα»</string>
     <string name="account_setup_special_folders_folder_none">Κανένας</string>
     <string name="account_setup_special_folders_drafts_folder_label">Φάκελος «Προσχέδια»</string>
@@ -46,16 +46,16 @@
     <string name="account_setup_options_email_signature_error_blank">Το όνομα της υπογραφής email δεν μπορεί να είναι κενό.</string>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Κάθε ώρα</item>
-        <item quantity="other">Κάθε %d ώρες</item>
+        <item quantity="other">Κάθε %1$d ώρες</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 μήνυμα</item>
-        <item quantity="other">%d μηνύματα</item>
+        <item quantity="other">%1$d μηνύματα</item>
     </plurals>
     <string name="account_setup_special_folders_form_description_automatic">Η καταχώριση «Αυτόματη» θα ακολουθεί αυτόματα τις αλλαγές που πραγματοποιούνται από το διακομιστή. Η τρέχουσα τιμή του διακομιστή εμφανίζεται σε παρένθεση.</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Κάθε λεπτό</item>
-        <item quantity="other">Κάθε %d λεπτά</item>
+        <item quantity="other">Κάθε %1$d λεπτά</item>
     </plurals>
     <string name="account_setup_options_your_name_error_required">Το όνομά σας είναι υποχρεωτικό.</string>
     <string name="account_setup_options_your_name_label">Όνομα</string>

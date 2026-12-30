@@ -3,7 +3,7 @@
     <string name="account_server_certificate_warning_title">Rabhadh</string>
     <string name="account_server_certificate_button_back">Téigh ar ais (molta)</string>
     <string name="account_server_certificate_unknown_error_subtitle">Earráid deimhnithe</string>
-    <string name="account_server_certificate_unknown_error_description_format">Bhraith an aip go bhféadfadh bagairt shlándála a bheith ann agus níor leanadh de nascadh le <xliff:g id="serverName">%s</xliff:g>.\nMá leanann tú ar aghaidh, d’fhéadfadh ionsaitheoirí iarracht faisnéis a ghoid amhail do phasfhocal nó ríomhphoist.</string>
+    <string name="account_server_certificate_unknown_error_description_format">Bhraith an aip go bhféadfadh bagairt shlándála a bheith ann agus níor leanadh de nascadh le %1$s.\nMá leanann tú ar aghaidh, d’fhéadfadh ionsaitheoirí iarracht faisnéis a ghoid amhail do phasfhocal nó ríomhphoist.</string>
     <string name="account_server_certificate_button_advanced">Roghanna Ard</string>
     <string name="account_server_certificate_button_continue">Glac le riosca agus lean ar aghaidh</string>
     <string name="account_server_certificate_fingerprints_section">Méarloirg</string>

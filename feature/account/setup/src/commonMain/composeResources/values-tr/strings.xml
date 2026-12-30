@@ -33,7 +33,7 @@
     <string name="account_setup_create_account_creating">Hesap oluşturuluyor…</string>
     <string name="account_setup_create_account_error">Hesap oluşturulurken bir hata oluştu</string>
     <string name="account_setup_special_folders_success_message">Tüm özel klasörler sunucu tarafından otomatik olarak yapılandırıldı.</string>
-    <string name="account_setup_special_folders_folder_automatic">Otomatik (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Otomatik (%1$s)</string>
     <string name="account_setup_special_folders_drafts_folder_label">Taslaklar klasörü</string>
     <string name="account_setup_special_folders_error_message">Klasör listesi sunucudan alınamadı</string>
     <string name="account_setup_special_folders_loading_message">Klasör listesi alınıyor…</string>
@@ -43,19 +43,19 @@
     <string name="account_setup_special_folders_trash_folder_label">Çöp kutusu klasörü</string>
     <string name="account_setup_special_folders_archive_folder_label">Arşiv klasörü</string>
     <string name="account_setup_special_folders_spam_folder_label">Spam klasörü</string>
-    <string name="account_setup_special_folders_form_description_automatic">\"Otomatik\" seçeneği sunucu tarafından yapılan değişiklikleri otomatik olarak takip edecektir. Geçerli sunucu değeri parantez içinde gösterilir.</string>
+    <string name="account_setup_special_folders_form_description_automatic">"Otomatik" seçeneği sunucu tarafından yapılan değişiklikleri otomatik olarak takip edecektir. Geçerli sunucu değeri parantez içinde gösterilir.</string>
     <string name="account_setup_auto_discovery_validation_error_password_required">Parola zorunludur.</string>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Saatte bir</item>
-        <item quantity="other">%d saatte bir</item>
+        <item quantity="other">%1$d saatte bir</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 ileti</item>
-        <item quantity="other">%d ileti</item>
+        <item quantity="other">%1$d ileti</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Dakikada bir</item>
-        <item quantity="other">%d dakikada bir</item>
+        <item quantity="other">%1$d dakikada bir</item>
     </plurals>
     <string name="account_setup_options_your_name_label">Adınız</string>
     <string name="account_setup_options_your_name_error_required">Adınız gereklidir.</string>

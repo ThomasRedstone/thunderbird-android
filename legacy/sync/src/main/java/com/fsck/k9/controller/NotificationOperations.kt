@@ -2,11 +2,12 @@ package com.fsck.k9.controller
 
 import com.fsck.k9.search.isNewMessages
 import com.fsck.k9.search.isSingleFolder
-import com.fsck.k9.search.folderIdsFor
+import com.fsck.k9.search.unifiedFolderIdsFor
 import com.fsck.k9.search.unifiedFolderRole
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
 import net.thunderbird.feature.mail.folder.FolderRole
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
@@ -33,7 +34,7 @@ class NotificationOperations(
     }
 
     private fun clearUnifiedFolderNotifications(role: FolderRole) {
-        for ((accountId, folderId) in accountManager.folderIdsFor(role, outboxFolderManager)) {
+        for ((accountId, folderId) in accountManager.unifiedFolderIdsFor(role, outboxFolderManager)) {
             clearNotifications(accountId, folderId)
         }
     }
@@ -45,9 +46,11 @@ class NotificationOperations(
         }
     }
 
-    private fun clearNotifications(accountId: AccountId, folderId: Long) {
+    private fun clearNotifications(accountId: AccountId, folderId: FolderId) {
         syncNotifier.clearNewMailNotifications(accountId) { messageReferences ->
-            messageReferences.filter { messageReference -> messageReference.folderId == folderId }
+            messageReferences.filter { messageReference ->
+                messageReference.folderId == folderId
+            }
         }
     }
 

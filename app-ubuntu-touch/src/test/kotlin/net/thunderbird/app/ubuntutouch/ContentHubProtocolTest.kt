@@ -15,6 +15,9 @@ class ContentHubProtocolTest {
         val expected = "/transfers/mail_2ddemo_2ethomasredstone_5fmail_2ddemo_5f0_2e1_2e30/export/"
         assertThat(contentHubExportPrefix(app, "$app (enforce)")).isEqualTo(expected)
         assertThat(contentHubExportPrefix(app, "unconfined")).isEqualTo(expected)
+        assertThat(contentHubExportPrefix(app, "claude-desktop (unconfined)")).isEqualTo(expected)
+        assertThat(runCatching { contentHubExportPrefix(app, "claude-desktop (enforce)") }.isFailure).isTrue()
+        assertThat(runCatching { contentHubExportPrefix(app, "$app (complain)") }.isFailure).isTrue()
         assertThat(runCatching { contentHubExportPrefix(app, "another.app (enforce)") }.isFailure).isTrue()
         assertThat(runCatching { contentHubExportPrefix("foreign_app_1", "unconfined") }.isFailure).isTrue()
     }

@@ -7,6 +7,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -135,7 +136,9 @@ class ContentExportControllerTest {
         assertThat(journal.records()).isEqualTo(emptyList())
         assertThat(broker.charges).isEqualTo(1)
         assertThat(broker.aborts).isEqualTo(0)
-        assertThat(stores.get(account).isMessagePresent(1L, "1")).isEqualTo(true)
+        assertThat(
+            stores.get(account).isMessagePresent(LegacyFolderIdFactory.of(account.value, 1L), "1"),
+        ).isEqualTo(true)
         assertThat(
             testSubject.observed(uncertain.id, broker.reference, ExportBrokerState.FINALIZED).record,
         ).isEqualTo(null)

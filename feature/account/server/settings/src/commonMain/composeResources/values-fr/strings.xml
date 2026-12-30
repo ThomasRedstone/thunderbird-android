@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="account_server_settings_validation_error_server_required">Le nom du serveur est requis.</string>
-    <string name="account_server_settings_validation_error_username_required">Le nom d\'utilisateur est requis.</string>
+    <string name="account_server_settings_validation_error_username_required">Le nom d'utilisateur est requis.</string>
     <string name="account_server_settings_outgoing_top_bar_title">Paramètres du serveur sortant</string>
     <string name="account_server_settings_validation_error_password_required">Le mot de passe est requis.</string>
     <string name="account_server_settings_authentication_client_oauth">OAuth 2.0</string>
     <string name="account_server_settings_authentication_none">Aucun</string>
     <string name="account_server_settings_authentication_password_encrypted">Mot de passe chiffré</string>
-    <string name="account_server_settings_incoming_imap_namespace_label">Détection automatique de l\'espace de nommage IMAP</string>
+    <string name="account_server_settings_incoming_imap_namespace_label">Détection automatique de l'espace de nommage IMAP</string>
     <string name="account_server_settings_incoming_top_bar_title">Paramètres du serveur entrant</string>
     <string name="account_server_settings_authentication_password_cleartext">Mot de passe normal</string>
     <string name="account_server_settings_password_authentication_title">Confirmer votre identité</string>
@@ -27,7 +27,7 @@
     <string name="account_server_settings_client_certificate_label">Certificat client</string>
     <string name="account_server_settings_validation_error_imap_prefix_blank">Le préfixe IMAP ne peut pas être vide.</string>
     <string name="account_server_settings_client_certificate_none_selected">Aucun</string>
-    <string name="account_server_settings_password_authentication_screen_lock_required">Pour afficher votre mot de passe ici, activez le verrouillage de l\'écran de votre appareil.</string>
+    <string name="account_server_settings_password_authentication_screen_lock_required">Pour afficher votre mot de passe ici, activez le verrouillage de l'écran de votre appareil.</string>
     <string name="account_server_settings_server_label">Serveur</string>
     <string name="account_server_settings_security_label">Sécurité</string>
     <string name="account_server_settings_validation_error_server_invalid_ip_or_hostname">Adresse IP ou nom d’hôte invalide</string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="account_setup_special_folders_form_description_automatic">Entri \"Otomatis\" akan mengikuti perubahan yang dilakukan oleh peladen secara otomatis. Nilai peladen saat ini ditampilkan dalam tanda kurung.</string>
+    <string name="account_setup_special_folders_form_description_automatic">Entri "Otomatis" akan mengikuti perubahan yang dilakukan oleh peladen secara otomatis. Nilai peladen saat ini ditampilkan dalam tanda kurung.</string>
     <string name="account_setup_special_folders_loading_message">Mengambil daftar folder…</string>
     <string name="account_setup_special_folders_form_description">Silakan tentukan folder khusus untuk akun Anda.</string>
     <string name="account_setup_special_folders_error_message">Gagal mengambil daftar folder dari peladen</string>
@@ -20,7 +20,7 @@
     <string name="account_setup_auto_discovery_result_approval_error_approval_required">Persetujuan Anda akan konfigurasi ini diperlukan.</string>
     <string name="account_setup_special_folders_drafts_folder_label">Folder draf</string>
     <string name="account_setup_special_folders_folder_none">Tidak ada</string>
-    <string name="account_setup_special_folders_folder_automatic">Otomatis (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Otomatis (%1$s)</string>
     <string name="account_setup_options_account_name_label">Nama akun</string>
     <string name="account_setup_options_section_display_options">Pilihan tampilan</string>
     <string name="account_setup_options_account_name_error_blank">Nama akun tidak boleh kosong.</string>
@@ -39,7 +39,7 @@
     <string name="account_setup_auto_discovery_connection_security_start_tls">StartTLS</string>
     <string name="account_setup_auto_discovery_result_header_subtitle_configuration_not_found">Konfigurasikan secara manual</string>
     <plurals name="account_setup_options_email_display_count_messages">
-        <item quantity="other">%d pesan</item>
+        <item quantity="other">%1$d pesan</item>
     </plurals>
     <string name="account_setup_auto_discovery_connection_security_ssl">SSL/TLS</string>
     <string name="account_setup_auto_discovery_loading_message">Mencari konfigurasi…</string>
@@ -49,10 +49,10 @@
     <string name="account_setup_auto_discovery_result_header_subtitle_configuration_trusted">Konfigurasikan secara otomatis</string>
     <string name="account_setup_auto_discovery_result_header_subtitle_configuration_untrusted">Konfigurasi ini tidak dipercaya</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
-        <item quantity="other">Setiap %d menit</item>
+        <item quantity="other">Setiap %1$d menit</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
-        <item quantity="other">Setiap %d jam</item>
+        <item quantity="other">Setiap %1$d jam</item>
     </plurals>
     <string name="account_setup_options_your_name_label">Nama Anda</string>
     <string name="account_setup_options_your_name_error_required">Nama Anda wajib diisi.</string>

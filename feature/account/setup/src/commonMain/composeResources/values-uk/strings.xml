@@ -12,7 +12,7 @@
     <string name="account_setup_special_folders_sent_folder_label">Папка «Надіслані»</string>
     <string name="account_setup_special_folders_trash_folder_label">Папка «Смітник»</string>
     <string name="account_setup_special_folders_spam_folder_label">Папка «Спам»</string>
-    <string name="account_setup_special_folders_folder_automatic">Автоматично (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Автоматично (%1$s)</string>
     <string name="account_setup_options_email_check_frequency_never">Ніколи</string>
     <string name="account_setup_options_email_display_count_label">Кількість повідомлень для відображення</string>
     <string name="account_setup_options_show_notifications_label">Показувати сповіщення</string>
@@ -20,16 +20,16 @@
     <string name="account_setup_create_account_created">Обліковий запис успішно створено</string>
     <string name="account_setup_auto_discovery_validation_error_password_required">Потрібен пароль.</string>
     <string name="account_setup_auto_discovery_result_header_subtitle_configuration_untrusted">Це не довірена конфігурація</string>
-    <string name="account_setup_auto_discovery_result_disclaimer_untrusted_configuration">Ми отримали конфігурацію вашого поштового сервера через з\'єднання, яке недостатньо захищене. Це означає, що існує незначна ймовірність, що хтось міг його видозмінити. Чи могли б ви повторно перевірити надану конфігурацію, щоб переконатися, що вона правильна?</string>
+    <string name="account_setup_auto_discovery_result_disclaimer_untrusted_configuration">Ми отримали конфігурацію вашого поштового сервера через з'єднання, яке недостатньо захищене. Це означає, що існує незначна ймовірність, що хтось міг його видозмінити. Чи могли б ви повторно перевірити надану конфігурацію, щоб переконатися, що вона правильна?</string>
     <string name="account_setup_auto_discovery_result_header_subtitle_configuration_not_found">Налаштувати вручну</string>
     <string name="account_setup_options_section_display_options">Варіанти Відображення</string>
-    <string name="account_setup_options_account_name_label">Ім\'я облікового запису</string>
+    <string name="account_setup_options_account_name_label">Ім'я облікового запису</string>
     <string name="account_setup_options_email_signature_label">Підпис електронного листа</string>
     <string name="account_setup_create_account_creating">Створення облікового запису…</string>
-    <string name="account_setup_options_account_name_error_blank">Ім\'я облікового запису не може бути порожнім.</string>
-    <string name="account_setup_error_network">Помилка в мережі. Перевірте стан вашого з\'єднання та повторіть спробу.</string>
+    <string name="account_setup_options_account_name_error_blank">Ім'я облікового запису не може бути порожнім.</string>
+    <string name="account_setup_error_network">Помилка в мережі. Перевірте стан вашого з'єднання та повторіть спробу.</string>
     <string name="account_setup_error_unknown">Невідома помилка</string>
-    <string name="account_setup_auto_discovery_validation_error_email_address_required">Адреса е-пошти обов\'язкова.</string>
+    <string name="account_setup_auto_discovery_validation_error_email_address_required">Адреса е-пошти обов'язкова.</string>
     <string name="account_setup_auto_discovery_status_header_title_configuration_found">Конфігурація знайдена</string>
     <string name="account_setup_auto_discovery_result_header_subtitle_configuration_trusted">Налаштувати автоматично</string>
     <string name="account_setup_auto_discovery_validation_error_email_address_not_supported">Ця адреса е-пошти не підтримується.</string>
@@ -44,25 +44,25 @@
     <string name="account_setup_special_folders_folder_none">Немає</string>
     <string name="account_setup_options_email_signature_error_blank">Назва підпису електронного листа не може бути порожньою.</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
-        <item quantity="one">Кожну %d хвилину</item>
-        <item quantity="few">Кожні %d хвилини</item>
-        <item quantity="many">Кожних %d хвилин</item>
-        <item quantity="other">Кожних %d хвилин</item>
+        <item quantity="one">Кожну %1$d хвилину</item>
+        <item quantity="few">Кожні %1$d хвилини</item>
+        <item quantity="many">Кожних %1$d хвилин</item>
+        <item quantity="other">Кожних %1$d хвилин</item>
     </plurals>
     <string name="account_setup_options_section_sync_options">Опції синхронізації</string>
     <string name="account_setup_options_account_check_frequency_label">Частота перевірки</string>
     <plurals name="account_setup_options_email_check_frequency_hours">
-        <item quantity="one">Кожну %d годину</item>
-        <item quantity="few">Кожні %d години</item>
-        <item quantity="many">Кожні %d годин</item>
-        <item quantity="other">Кожні %d годин</item>
+        <item quantity="one">Кожну %1$d годину</item>
+        <item quantity="few">Кожні %1$d години</item>
+        <item quantity="many">Кожні %1$d годин</item>
+        <item quantity="other">Кожні %1$d годин</item>
     </plurals>
     <plurals name="account_setup_options_email_display_count_messages">
-        <item quantity="one">%d повідомлення</item>
-        <item quantity="few">%d повідомлення</item>
-        <item quantity="many">%d повідомлень</item>
-        <item quantity="other">%d повідомлень</item>
+        <item quantity="one">%1$d повідомлення</item>
+        <item quantity="few">%1$d повідомлення</item>
+        <item quantity="many">%1$d повідомлень</item>
+        <item quantity="other">%1$d повідомлень</item>
     </plurals>
-    <string name="account_setup_options_your_name_label">Ваше ім\'я</string>
-    <string name="account_setup_options_your_name_error_required">Ваше ім\'я обов\'язкове.</string>
+    <string name="account_setup_options_your_name_label">Ваше ім'я</string>
+    <string name="account_setup_options_your_name_error_required">Ваше ім'я обов'язкове.</string>
 </resources>

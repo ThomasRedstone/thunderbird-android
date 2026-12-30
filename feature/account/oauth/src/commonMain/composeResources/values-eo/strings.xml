@@ -4,7 +4,7 @@
     <string name="account_oauth_sign_in_with_google_button">Saluti per Google</string>
     <string name="account_oauth_loading_message">Saluti per OAuth</string>
     <string name="account_oauth_loading_error">Malsukcesis saluti per OAuth</string>
-    <string name="account_oauth_error_failed">Saluto malsukcesis pro la jena eraro: <xliff:g id="error">%s</xliff:g></string>
+    <string name="account_oauth_error_failed">Saluto malsukcesis pro la jena eraro: %1$s</string>
     <string name="account_oauth_error_not_supported">OAuth 2.0 estas nun ne subtenata kun tiu provizanto.</string>
     <string name="account_oauth_error_canceled">Saluto nuligita</string>
     <string name="account_oauth_google_sign_in_support_text">Se vi spertas problemoj dum ensalutado per Google, bonvolu konsulti nia {placeHolder}.</string>

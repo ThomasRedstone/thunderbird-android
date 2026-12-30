@@ -7,7 +7,6 @@ import com.fsck.k9.mail.Message
 import com.fsck.k9.mailstore.SyncLocalFolder
 import com.fsck.k9.mailstore.SyncLocalMessage
 import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.core.common.mail.Flag
@@ -26,7 +25,6 @@ class K9NotificationStrategy(
 
     private val rules = NewMailNotificationRules(logger)
 
-    @OptIn(ExperimentalTime::class)
     @Suppress("ReturnCount")
     override fun shouldNotifyForMessage(
         accountId: AccountId,

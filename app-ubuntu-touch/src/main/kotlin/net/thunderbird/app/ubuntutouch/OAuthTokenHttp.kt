@@ -30,6 +30,7 @@ internal class OAuthHttpReply(val status: Int, val contentType: String, val body
 internal class JdkOAuthTokenHttp(
     context: SSLContext = SSLContext.getDefault(),
     private val timeoutMillis: Long = DEFAULT_TOKEN_TIMEOUT,
+    private val hosts: HostPolicy = ActiveHostPolicy.current,
 ) : OAuthTokenHttp, OAuthIdentityHttp, AutoCloseable {
     private val client = HttpClient.newBuilder()
         .sslContext(context)
@@ -44,6 +45,7 @@ internal class JdkOAuthTokenHttp(
 
     override suspend fun post(endpoint: URI, parameters: Map<String, String>): OAuthHttpReply {
         requireTokenEndpoint(endpoint)
+        hosts.require(endpoint.host)
         val form = parameters.entries.joinToString("&") { (name, value) ->
             "${URLEncoder.encode(name, Charsets.UTF_8)}=${URLEncoder.encode(value, Charsets.UTF_8)}"
         }
@@ -58,6 +60,7 @@ internal class JdkOAuthTokenHttp(
 
     override suspend fun get(endpoint: URI, accessToken: String): OAuthHttpReply {
         requireTokenEndpoint(endpoint)
+        hosts.require(endpoint.host)
         require(accessToken.length in 1..MAX_IDENTITY_ACCESS_TOKEN && accessToken.all { it in '!'..'~' })
         val request = HttpRequest.newBuilder(endpoint)
             .timeout(Duration.ofMillis(timeoutMillis))

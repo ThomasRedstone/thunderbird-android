@@ -7,7 +7,7 @@
     <string name="account_setup_options_account_name_label">கணக்கு பெயர்</string>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">ஒவ்வொரு மணி நேரமும்</item>
-        <item quantity="other">ஒவ்வொரு %d மணிநேரமும்</item>
+        <item quantity="other">ஒவ்வொரு %1$d மணிநேரமும்</item>
     </plurals>
     <string name="account_setup_special_folders_form_description">உங்கள் கணக்கிற்கான சிறப்பு கோப்புறைகளைக் குறிப்பிடவும்.</string>
     <string name="account_setup_special_folders_loading_message">கோப்புறைகளின் பட்டியலைப் பெறுதல்…</string>
@@ -24,7 +24,7 @@
     <string name="account_setup_auto_discovery_validation_error_password_required">கடவுச்சொல் தேவை.</string>
     <string name="account_setup_auto_discovery_result_header_title_configuration_not_found">உள்ளமைவு காணப்படவில்லை</string>
     <string name="account_setup_auto_discovery_result_header_subtitle_configuration_not_found">கைமுறையாக உள்ளமைக்கவும்</string>
-    <string name="account_setup_special_folders_form_description_automatic">\"தானியங்கி\" நுழைவு சேவையகத்தால் செய்யப்பட்ட மாற்றங்களை தானாகவே பின்பற்றும். தற்போதைய சேவையக மதிப்பு அடைப்புக்குறிக்குள் காட்டப்படும்.</string>
+    <string name="account_setup_special_folders_form_description_automatic">"தானியங்கி" நுழைவு சேவையகத்தால் செய்யப்பட்ட மாற்றங்களை தானாகவே பின்பற்றும். தற்போதைய சேவையக மதிப்பு அடைப்புக்குறிக்குள் காட்டப்படும்.</string>
     <string name="account_setup_options_section_sync_options">விருப்பங்களை ஒத்திசைக்கவும்</string>
     <string name="account_setup_create_account_creating">கணக்கை உருவாக்குதல்…</string>
     <string name="account_setup_error_unknown">தெரியாத பிழை</string>
@@ -40,13 +40,13 @@
     <string name="account_setup_auto_discovery_result_header_subtitle_configuration_untrusted">இந்த உள்ளமைவு நம்பப்படவில்லை</string>
     <string name="account_setup_auto_discovery_result_disclaimer_untrusted_configuration">நாங்கள் விரும்பும் அளவுக்கு பாதுகாப்பாக இல்லாத இணைப்பின் மூலம் உங்கள் மின்னஞ்சல் சேவையகத்திற்கான உள்ளமைவைப் பெற்றோம். இதன் பொருள் யாராவது அதை மாற்றியிருக்க ஒரு சிறிய வாய்ப்பு உள்ளது. வழங்கப்பட்ட உள்ளமைவை இருமுறை சரிபார்க்க முடியுமா?</string>
     <string name="account_setup_auto_discovery_result_approval_error_approval_required">உள்ளமைவுக்கு ஒப்புதல் அளிக்க வேண்டும்.</string>
-    <string name="account_setup_special_folders_folder_automatic">தானியங்கி (%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">தானியங்கி (%1$s)</string>
     <string name="account_setup_options_account_name_error_blank">கணக்கு பெயர் காலியாக இருக்க முடியாது.</string>
     <string name="account_setup_options_account_check_frequency_label">சோதனை அதிர்வெண்</string>
     <string name="account_setup_options_email_check_frequency_never">ஒருபோதும்</string>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 செய்தி</item>
-        <item quantity="other">%d செய்திகள்</item>
+        <item quantity="other">%1$d செய்திகள்</item>
     </plurals>
     <string name="account_setup_create_account_error">கணக்கை உருவாக்க முயற்சிக்கும்போது பிழை ஏற்பட்டது</string>
     <string name="account_setup_create_account_created">கணக்கு வெற்றிகரமாக உருவாக்கப்பட்டது</string>
@@ -55,6 +55,6 @@
     <string name="account_setup_error_network">பிணைய பிழை. உங்கள் இணைப்பு நிலையை சரிபார்த்து மீண்டும் முயற்சிக்கவும்.</string>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">ஒவ்வொரு நிமிடமும்</item>
-        <item quantity="other">ஒவ்வொரு %d நிமிடங்களும்</item>
+        <item quantity="other">ஒவ்வொரு %1$d நிமிடங்களும்</item>
     </plurals>
 </resources>

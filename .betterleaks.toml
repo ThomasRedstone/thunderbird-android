@@ -1,0 +1,9 @@
+# Secret-scan config for the Ubuntu Touch port. Extends the default rules.
+# Each allowlist is scoped to one path and one literal, so the file stays scanned.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "upstream Thunderbird test fixture: placeholder server login in FolderTypeMapperTest"
+paths = ['''legacy/mailstore/src/test/java/app/k9mail/legacy/mailstore/FolderTypeMapperTest\.kt$''']
+regexes = ['''username = "user"''', '''password = "password"''']

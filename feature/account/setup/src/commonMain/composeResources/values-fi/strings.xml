@@ -32,7 +32,7 @@
     <string name="account_setup_create_account_creating">Luodaan tiliä…</string>
     <string name="account_setup_create_account_error">Tiliä luotaessa tapahtui virhe</string>
     <string name="account_setup_special_folders_success_message">Palvelin määritti kaikki erityiset kansiot automaattisesti.</string>
-    <string name="account_setup_special_folders_folder_automatic">Automaattinen(%s)</string>
+    <string name="account_setup_special_folders_folder_automatic">Automaattinen(%1$s)</string>
     <string name="account_setup_special_folders_drafts_folder_label">Luonnoskansio</string>
     <string name="account_setup_special_folders_error_message">Listan kansoista hakeminen palvelimelta epäonnistui</string>
     <string name="account_setup_special_folders_loading_message">Haetaan listaa kansioista…</string>
@@ -46,17 +46,17 @@
     <string name="account_setup_auto_discovery_validation_error_password_required">Salasana on pakollinen.</string>
     <plurals name="account_setup_options_email_display_count_messages">
         <item quantity="one">1 message</item>
-        <item quantity="other">%d messages</item>
+        <item quantity="other">%1$d messages</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_minutes">
         <item quantity="one">Minuutin välein</item>
-        <item quantity="other">%d minuutin välein</item>
+        <item quantity="other">%1$d minuutin välein</item>
     </plurals>
     <plurals name="account_setup_options_email_check_frequency_hours">
         <item quantity="one">Tunnin välein</item>
-        <item quantity="other">%d tunnin välein</item>
+        <item quantity="other">%1$d tunnin välein</item>
     </plurals>
     <string name="account_setup_options_your_name_label">Nimesi</string>
     <string name="account_setup_options_your_name_error_required">Nimi on pakollinen tieto.</string>
-    <string name="account_setup_special_folders_form_description_automatic">\"Automaattinen\" seuraa palvelimella tehtyjä muutoksia automaattisesti. Nykyisen palvelimen arvo näytetään suluissa.</string>
+    <string name="account_setup_special_folders_form_description_automatic">"Automaattinen" seuraa palvelimella tehtyjä muutoksia automaattisesti. Nykyisen palvelimen arvo näytetään suluissa.</string>
 </resources>

@@ -13,11 +13,11 @@
     <string name="account_settings_general_name_error_empty">Ní féidir an t-ainm a fhágáil folamh</string>
     <string name="account_settings_general_name_error_too_long">Tá an t-ainm rófhada</string>
     <string name="account_settings_general_avatar_monogram_title">Monagram Abhatár</string>
-    <string name="account_settings_general_avatar_monogram_description">An monagram a úsáidtear mar d\'abhatár.</string>
+    <string name="account_settings_general_avatar_monogram_description">An monagram a úsáidtear mar d'abhatár.</string>
     <string name="account_settings_general_avatar_monogram_error_empty">Ní féidir monagram a fhágáil folamh</string>
     <string name="account_settings_general_avatar_monogram_error_too_long">Tá an monagram rófhada</string>
     <string name="account_settings_general_avatar_icon_title">Deilbhín Abhatár</string>
-    <string name="account_settings_general_avatar_icon_description">Roghnaigh ceann de na deilbhíní le húsáid mar d\'abhatár.</string>
+    <string name="account_settings_general_avatar_icon_description">Roghnaigh ceann de na deilbhíní le húsáid mar d'abhatár.</string>
     <string name="account_settings_general_avatar_image_title">Íomhá Avatáir</string>
     <string name="account_settings_general_avatar_image_description">Roghnaigh íomhá chun do chuntas a léiriú.</string>
     <string name="account_settings_general_avatar_image_select">Roghnaigh Íomhá</string>
@@ -34,7 +34,7 @@
     <string name="account_settings_okay_action">Ceart go leor</string>
     <string name="account_settings_cancel_action">Cealaigh</string>
     <string name="account_settings_account_delete_dlg_title">Bain Cuntas</string>
-    <string name="account_settings_account_delete_dlg_instructions_fmt">Bainfear an cuntas \"%1$s\" as %2$s.</string>
+    <string name="account_settings_account_delete_dlg_instructions_fmt">Bainfear an cuntas "%1$s" as %2$s.</string>
     <string name="account_settings_search_action">Cuardaigh</string>
     <string name="account_settings_remote_search_num_results_entries_all">Gach</string>
     <string name="account_settings_remote_search_num_results_entries_10">10</string>
@@ -130,10 +130,10 @@
     <string name="account_settings_idle_refresh_period_36min">Gach 36 nóiméad</string>
     <string name="account_settings_idle_refresh_period_48min">Gach 48 nóiméad</string>
     <string name="account_settings_idle_refresh_period_60min">Gach 60 nóiméad</string>
-    <string name="account_settings_composition_summary">Socraigh do shocruithe réamhshocraithe le haghaidh \'Ó\', \'Bcc\' agus an síniú</string>
+    <string name="account_settings_composition_summary">Socraigh do shocruithe réamhshocraithe le haghaidh 'Ó', 'Bcc' agus an síniú</string>
     <string name="account_settings_composition_label">Réamhshocruithe comhdhéanaimh</string>
     <string name="account_settings_identities_label">Bainistigh céannachtaí</string>
-    <string name="account_settings_identities_summary">Socraigh seoltaí \'Ó\' agus sínithe malartacha</string>
+    <string name="account_settings_identities_summary">Socraigh seoltaí 'Ó' agus sínithe malartacha</string>
     <string name="account_settings_message_format_label">Formáid Teachtaireachta</string>
     <string name="account_settings_message_format_text">Gnáth-théacs (bain íomhánna agus formáidiú amach)</string>
     <string name="account_settings_message_format_html">HTML (coinnigh íomhánna agus formáidiú)</string>

@@ -13,6 +13,8 @@ import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.UnifiedAccountId
 import net.thunderbird.feature.account.avatar.Avatar
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.FolderIdFactory
 import net.thunderbird.feature.mail.folder.FolderRole
 import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.mail.folder.api.Folder
@@ -55,7 +57,7 @@ internal class UtDrawerSource(
     private val config = MutableStateFlow(
         DrawerConfig(showUnifiedFolders = true, showStarredCount = false, expandAllFolder = true),
     )
-    private val numericIds = mutableMapOf<Pair<AccountId, String>, Long>()
+    private val numericIds = mutableMapOf<Pair<AccountId, String>, FolderId>()
     private val syncRequests = MutableSharedFlow<AccountId?>(extraBufferCapacity = 1)
 
     /** Account to refresh, or null for every account. */
@@ -79,7 +81,7 @@ internal class UtDrawerSource(
         accounts.value = state.accounts
     }
 
-    fun folder(accountId: AccountId, folderId: Long): MailFolder? = folders.value[accountId]
+    fun folder(accountId: AccountId, folderId: FolderId): MailFolder? = folders.value[accountId]
         ?.map { it.folder }?.firstOrNull { numericId(accountId, it.id) == folderId }
 
     fun drawerFolderId(accountId: AccountId, folder: MailFolder?): String? = folder?.let {
@@ -173,8 +175,8 @@ internal class UtDrawerSource(
     }
 
     @Synchronized
-    private fun numericId(accountId: AccountId, folderId: String): Long =
-        numericIds.getOrPut(accountId to folderId) { numericIds.size + 1L }
+    private fun numericId(accountId: AccountId, folderId: String): FolderId =
+        numericIds.getOrPut(accountId to folderId) { FolderIdFactory.create() }
 
     private fun UtDrawerSettings.toConfig() = DrawerConfig(
         showUnifiedFolders = showUnifiedInbox,

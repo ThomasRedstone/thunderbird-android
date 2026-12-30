@@ -1,5 +1,9 @@
 package net.thunderbird.app.ubuntutouch.settings
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import net.thunderbird.app.ubuntutouch.MailDatabase
 import net.thunderbird.feature.account.AccountId
 
@@ -23,6 +27,11 @@ internal class UtAccountSyncSettings(private val database: MailDatabase) {
         read = { getLong(0).toInt() },
     ).firstOrNull() ?: NEVER
 
+    private val revision = MutableStateFlow(0)
+
+    /** Emits whenever an interval is stored, so the foreground timers can follow the setting. */
+    val changes: StateFlow<Int> = revision.asStateFlow()
+
     fun setIntervalMinutes(id: AccountId, minutes: Int) {
         database.execute(
             """INSERT INTO account_sync(account,interval_minutes) VALUES(?,?)
@@ -30,6 +39,7 @@ internal class UtAccountSyncSettings(private val database: MailDatabase) {
             id.toString(),
             minutes,
         )
+        revision.update { it + 1 }
     }
 
     companion object {

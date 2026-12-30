@@ -1,0 +1,106 @@
+package net.thunderbird.app.ubuntutouch
+
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import net.thunderbird.core.android.account.LegacyAccount
+import net.thunderbird.feature.account.AccountId
+
+/**
+ * On return to the foreground an account is checked at once when its last successful check is at least this old.
+ * Two minutes: a glance at another app, a file picker or a notification does not cause a new login each time, while
+ * anyone coming back after reading or doing something else sees current mail without waiting out the interval, whose
+ * shortest choice is fifteen minutes.
+ */
+internal val FOREGROUND_STALE_AFTER = 2.minutes
+
+/**
+ * Checks each account's Inbox on Thunderbird's `automaticCheckIntervalMinutes` while the window is in the foreground,
+ * and not at all while it is not: no wake lock, no suspension exemption. New mail while the app is closed is push's
+ * job.
+ *
+ * [accounts] lists the accounts and [settingsChanged] emits when a stored interval may have changed; either one
+ * reschedules. [check] is the engine's blocking Inbox sync, run on [io] with an operation that going to the
+ * background cancels, so that a suspended app holds no half-open connection and no account lock.
+ */
+@Suppress("LongParameterList") // The app's one wiring point; tests replace the clock, dispatcher and period.
+internal class UtForegroundSync(
+    private val scope: CoroutineScope,
+    private val accounts: Flow<List<AccountId>>,
+    settingsChanged: Flow<Any>,
+    private val account: (AccountId) -> LegacyAccount?,
+    private val checks: UtInboxChecks,
+    private val check: (AccountId, MailOperation) -> Unit,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+    now: () -> Long = System::currentTimeMillis,
+    period: (LegacyAccount) -> Duration = { it.automaticCheckIntervalMinutes.minutes },
+) : AutoCloseable {
+    // A freshly started app is in the foreground; the window reports only the changes after that.
+    private val foreground = MutableStateFlow(true)
+    private val operations = ConcurrentHashMap.newKeySet<MailOperation>()
+    private val scheduler = UtSyncScheduler(
+        scope,
+        lastSyncTime = { checks.lastSuccess(it.id) },
+        now = now,
+        period = period,
+        staleAfter = FOREGROUND_STALE_AFTER,
+        sync = { run(it.id) },
+    )
+
+    init {
+        scope.launch {
+            combine(foreground, accounts, settingsChanged) { visible, ids, _ ->
+                if (visible) ids.mapNotNull(account) else emptyList()
+            }
+                // Only what a timer depends on: an unrelated account edit must not restart the timers.
+                .distinctUntilChanged { old, new -> old.map { it.timerKey(period) } == new.map { it.timerKey(period) } }
+                .collect { visible ->
+                    scheduler.cancelAllMailSync()
+                    visible.forEach(scheduler::scheduleMailSync)
+                }
+        }
+    }
+
+    fun foreground() {
+        foreground.value = true
+    }
+
+    fun background() {
+        foreground.value = false
+        operations.forEach { it.cancelIn(scope) }
+    }
+
+    override fun close() {
+        operations.forEach { it.close() }
+        scope.cancel()
+    }
+
+    private suspend fun run(id: AccountId) = checks.automatic(id) {
+        val operation = MailOperation()
+        operations += operation
+        try {
+            withContext(io) {
+                check(id, operation)
+                operation.ensureActive()
+            }
+        } catch (@Suppress("TooGenericExceptionCaught") exception: Exception) {
+            // However the closed connection surfaced, this was our own cancel and not the server's failure.
+            if (operation.cancellationRequested) throw MailOperationCancelledException()
+            throw exception
+        } finally {
+            operations -= operation
+        }
+    }
+
+    private fun LegacyAccount.timerKey(period: (LegacyAccount) -> Duration) = id to period(this)
+}

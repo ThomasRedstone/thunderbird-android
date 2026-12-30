@@ -12,9 +12,13 @@ import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import net.thunderbird.app.ubuntutouch.AccountPasswords
 import net.thunderbird.app.ubuntutouch.AccountSettingsStorage
 import net.thunderbird.app.ubuntutouch.CachedSearchScope
@@ -38,6 +42,8 @@ import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+
+private const val RELOAD_CHANCE_MILLIS = 300L
 
 class LiveMailViewModelTest {
     @get:Rule val directory = TemporaryFolder()
@@ -596,6 +602,53 @@ class LiveMailViewModelTest {
         }
     }
 
+    @Test
+    fun `an automatic check shows new mail and leaves the open message alone`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            val manager = manager(database)
+            val repository = FakeLiveMailRepository()
+            val checked = MutableSharedFlow<AccountId>(replay = 1)
+            val testSubject = LiveMailViewModel(manager, repository, backgroundScope, mailChecked = checked)
+            testSubject.event(LiveMailEvent.OpenAccount(manager.findAll().single().id))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenFolder(repository.folder))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenMessage("1"))
+            val reading = testSubject.state.first { !it.busy && it.content != null }
+            repository.summary = repository.summary.copy(subject = "Arrived while reading")
+
+            checked.emit(manager.findAll().single().id)
+            val shown = testSubject.state.first { it.messages.single().subject == "Arrived while reading" }
+
+            assertThat(shown.content).isEqualTo(reading.content)
+            assertThat(shown.notice).isEqualTo(reading.notice)
+            assertThat(repository.refreshes).isEqualTo(0)
+        }
+    }
+
+    @Test
+    fun `an automatic check does not move search results`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            val manager = manager(database)
+            val repository = FakeLiveMailRepository()
+            val checked = MutableSharedFlow<AccountId>(replay = 1)
+            val testSubject = LiveMailViewModel(manager, repository, backgroundScope, mailChecked = checked)
+            testSubject.event(LiveMailEvent.OpenAccount(manager.findAll().single().id))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.OpenFolder(repository.folder))
+            testSubject.state.first { !it.busy }
+            testSubject.event(LiveMailEvent.Search("Fixture"))
+            val searching = testSubject.state.first { !it.busy && it.query == "Fixture" }
+            repository.summary = repository.summary.copy(subject = "Fixture changed")
+
+            checked.emit(manager.findAll().single().id)
+            // A reload would read the cache on a real thread, so give one the chance to happen.
+            withContext(Dispatchers.Default) { delay(RELOAD_CHANCE_MILLIS) }
+
+            assertThat(testSubject.state.value.messages).isEqualTo(searching.messages)
+        }
+    }
+
     private fun manager(database: MailDatabase): UtAccountManager {
         val settings = ServerSettings(
             "imap",
@@ -623,7 +676,7 @@ class LiveMailViewModelTest {
     }
 }
 
-private class FakeLiveMailRepository : LiveMailRepository {
+internal class FakeLiveMailRepository : LiveMailRepository {
     val folder = MailFolder("INBOX", "Inbox")
     var summary = MailSummary("1", "Fixture", "Sender", true)
     var lastResponseAccount: AccountId? = null

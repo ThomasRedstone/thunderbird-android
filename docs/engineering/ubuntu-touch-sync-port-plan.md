@@ -208,7 +208,8 @@ re-exports or typealiases.
     `syncQueuedFlags` through it; migrate and then delete `PendingFlagStore`/`MailMoveStore` sync logic only once the
     safety behaviours are covered by tests in the shared engine.
 11. **UT push and scheduling.** `UtPushRunner`, `UtSyncScheduler`, `UtConnectivity`; real wake-lock and notification
-    adapters. Needs on-device work and confinement review; separate from 1-10.
+    adapters. Needs on-device work and confinement review; separate from 1-10. Foreground checking (`UtForegroundSync`
+    over `UtSyncScheduler`) is done; background scheduling and wake locks remain.
 
 Steps 1, 2 and 9 can run in parallel. Step 3 gates 4-7. Step 6 gates 7 and 10.
 

@@ -12,6 +12,9 @@ Failure screenshots are `FAIL-*.png` in the run dir; look, then delete them. Pas
 account-setup (manual settings, every field typed), open-inbox, read-message, reply-send and compose-send
 (checked at the server's SMTP), move-archive and delete (server folder counts), search, settings-text,
 restart-persists, kill-during-sync (killed mid-sync, relaunched, local and server converge, no duplicates),
+new-mail-while-open (relaunched with a 5 s test-mode check interval, `MAIL_TEST_CHECK_INTERVAL_SECONDS`; a message
+delivered while the app sits on the Inbox must be on screen within 30 s with nothing tapped; the app is then
+relaunched without the override),
 remove-account (through the app's own flow; reports signon identities left behind), and maliit-typing (below).
 
 ## Safety

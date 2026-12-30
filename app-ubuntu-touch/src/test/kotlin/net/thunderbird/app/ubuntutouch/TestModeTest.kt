@@ -14,7 +14,11 @@ import java.net.ServerSocket
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
+import net.thunderbird.feature.account.AccountIdFactory
 import okhttp3.Request
 import org.junit.Rule
 import org.junit.Test
@@ -27,6 +31,18 @@ class TestModeTest {
 
     private fun environment(data: Path, vararg more: Pair<String, String>) =
         mapOf("XDG_DATA_HOME" to data.toString(), TEST_MODE_VARIABLE to "1") + more
+
+    @Test
+    fun `the check interval override applies in test mode only and never turns checking on`() {
+        val short = mapOf(TEST_CHECK_INTERVAL_VARIABLE to "5")
+        val account = { minutes: Int ->
+            folderDefaultsAccount(AccountIdFactory.create()).copy(automaticCheckIntervalMinutes = minutes)
+        }
+        assertThat(checkPeriod(mode, short)(account(15))).isEqualTo(5.seconds)
+        assertThat(checkPeriod(mode, short)(account(0))).isEqualTo(Duration.ZERO)
+        assertThat(checkPeriod(null, short)(account(15))).isEqualTo(15.minutes)
+        assertThat(checkPeriod(mode, emptyMap())(account(15))).isEqualTo(15.minutes)
+    }
 
     @Test
     fun `non allowed host is refused for IMAP direct TLS and the STARTTLS upgrade`() {

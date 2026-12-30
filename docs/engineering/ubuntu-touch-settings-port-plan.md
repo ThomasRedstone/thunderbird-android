@@ -106,10 +106,14 @@ Shown on UT: Quiet Time, Disable notifications, start and end times (validated a
 visibility, per account New mail notifications and Include outgoing mail. Hidden: delete from notification (no
 action), contacts only and chat filtering (no UT contact source or chat headers; the rules take them as off).
 
-Stored but with no effect on UT yet: the check interval (`UtSyncScheduler` is not started in Main), expunge and
-delete policy, push folder count and idle refresh, message format, quote style and prefix, reply after quote,
-signature stripping, read receipts, upload of sent messages, remote search result limit, display count, and mark as
-read on view or delete. Show pictures, polled age and auto-download size are stored but the reader and engine do
+The check interval applies while the app is open only: `UtForegroundSync` checks each account's Inbox on it while the
+window has focus, and again on return to the app if the last check is two minutes old. Ubuntu Touch suspends
+background apps, so new mail while the app is closed is left to push notifications; the settings and setup screens say
+the check runs only while the app is open.
+
+Stored but with no effect on UT yet: expunge and delete policy, push folder count and idle refresh, message format,
+quote style and prefix, reply after quote, signature stripping, read receipts, upload of sent messages, remote search
+result limit, display count, and mark as read on view or delete. Show pictures, polled age and auto-download size are stored but the reader and engine do
 not read them from here yet.
 
 ## General settings (shared screen)

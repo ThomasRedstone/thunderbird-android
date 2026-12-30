@@ -91,6 +91,7 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
     val lifecycle = MailWindowLifecycle(CoroutineScope(SupervisorJob() + Dispatchers.Main))
     AppShutdown(lifecycle, closeStores = koin::close, lock = lock).install()
     initializeMailRuntime(koin.get())
+    startForegroundChecks(koin.get(), lifecycle)
     if (isUbuntuTouch && testMode == null) registerPushRelayInBackground(koin.get(), koin.get())
     val featureFlags = StartupWarmup.featureFlags(koin)
     val keyboard = if (isUbuntuTouch || testMaliitRequested(testMode)) koin.get<MaliitKeyboard>() else null
@@ -178,6 +179,11 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
     }
 }
 
+/** Mail is checked while the window has focus; see [UtForegroundSync]. */
+private fun startForegroundChecks(checks: UtForegroundSync, lifecycle: MailWindowLifecycle) {
+    lifecycle.watchForeground { if (it) checks.foreground() else checks.background() }
+}
+
 /** Best effort: without the service the app still opens, and a link then only works as a launch argument. */
 @Suppress("TooGenericExceptionCaught")
 private fun startLinkService(links: AppLinkInbox, lock: InstanceLock) {
@@ -225,7 +231,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean, testMode: TestMode?) = 
             single { OAuthAccountAuthorization(get(), get(), get(), get(), identity = get()) }
             single<NewMailNotifier> { newMailNotifier(isUbuntuTouch, get(), get()) }
             single<AccountErrorNotifier> { accountErrorNotifier(isUbuntuTouch, get(), get()) }
-            single<LiveMailRepository> {
+            single {
                 PersistentLiveMailRepository(
                     get(),
                     get(),
@@ -246,6 +252,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean, testMode: TestMode?) = 
                     sortPreferences = get(),
                     htmlViewer = get(),
                     notifications = get(),
+                    mailChecked = get<UtInboxChecks>().automaticallyChecked,
                     linkOpener = if (isUbuntuTouch) LomiriLinkOpener() else DesktopLinkOpener(),
                     postRemoveNavigation = { get<UtGeneralPreferences>().messageList.value.postRemoveNavigation },
                 )
@@ -278,6 +285,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean, testMode: TestMode?) = 
         featureNavigationDrawerDropdownDiModule,
     )
     modules(utSharedSyncDiModule())
+    modules(utForegroundSyncDiModule(testMode))
     if (testMode != null) modules(testModeModule(testMode))
 }.koin
 
@@ -293,6 +301,7 @@ private fun KeyboardWindowFocus(window: java.awt.Window, keyboard: MaliitKeyboar
             }
             override fun windowGainedFocus(event: WindowEvent) {
                 keyboard?.windowFocusChanged(true)
+                lifecycle.foreground()
             }
         }
         window.addWindowFocusListener(listener)

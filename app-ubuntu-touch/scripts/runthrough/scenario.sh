@@ -357,7 +357,57 @@ s_kill_during_sync() {
   echo "killed with $partial/$want messages local" >&2
 }
 
-# ---- 12. remove the test account through the app --------------------------------------------------------------------------------
+# ---- 12. new mail appears on the open Inbox with no refresh tap ---------------------------------------------------------
+# The app is relaunched with the test-mode check interval override (MAIL_TEST_CHECK_INTERVAL_SECONDS, TestMode.kt); the
+# account keeps its stored setting. Nothing is tapped after the delivery: only the app's own timer can bring it in.
+# The delivered subject is longer than any other row, so "a row that long is on screen" means this message is showing.
+long_row_shown() {
+  sem_dump | awk -F'\t' '$6 > $4 && $7 > $5 && $11 ~ /^<text [0-9]+ chars>$/ { split($11, a, " "); if (a[2] + 0 >= 150) found = 1 }
+    END { exit !found }'
+}
+# arrives_unprompted BOUND: on the idle Inbox list, deliver one message and wait BOUND seconds for its row.
+arrives_unprompted() {
+  local bound=$1 n subject
+  subject=Unprompted$(printf 'x%.0s' $(seq 1 150))
+  app_ready 30 || return 1
+  goto_inbox_list || return 1
+  # the start-up sync must be over before the delivery, or it could bring the message in by itself
+  wait_label 180 "Sync folder" Button || return 1
+  sleep "${RT_SETTLE_SECONDS:-20}"
+  wait_label 60 "Sync folder" Button || return 1
+  long_row_shown && { fail_with "a row as long as the one to be delivered is already on screen"; return 1; }
+  n=$(st_count INBOX)
+  srv_cmd "deliver 1 $subject"
+  wait_for 10 eq "st_count INBOX" "$((n + 1))" || { fail_with "server did not take the extra message"; return 1; }
+  local t0=$SECONDS
+  while ! long_row_shown; do
+    [ $((SECONDS - t0)) -lt "$bound" ] || { fail_with "the delivered message did not appear on the open Inbox within ${bound}s without a refresh tap"; return 1; }
+    sleep 1
+  done
+  log "delivered message on screen after $((SECONDS - t0))s without a tap"
+  on_inbox_list || { fail_with "the INBOX list left the screen when the message arrived"; return 1; }
+}
+s_new_mail_while_open() {
+  local interval=5 rc=0
+  stop_app TERM
+  if [ "$TARGET" = phone ]; then ph "echo MAIL_TEST_CHECK_INTERVAL_SECONDS=$interval >>$PH_R/test-mode.env" || return 1
+  else export MAIL_TEST_CHECK_INTERVAL_SECONDS=$interval
+  fi
+  # six intervals: the check due, its sync and a repaint, with room for a loaded PC
+  if launch_app; then arrives_unprompted $((interval * 6)) || rc=1
+  else fail_with "app did not come back with a short check interval"; rc=1
+  fi
+  # the remaining steps run with the account's own interval again
+  if [ "$TARGET" = phone ]; then ph "sed -i '/^MAIL_TEST_CHECK_INTERVAL_SECONDS=/d' $PH_R/test-mode.env" || return 1
+  else unset MAIL_TEST_CHECK_INTERVAL_SECONDS
+  fi
+  [ $rc = 0 ] || return 1
+  stop_app TERM
+  launch_app || { fail_with "app did not come back"; return 1; }
+  app_ready 30
+}
+
+# ---- 13. remove the test account through the app --------------------------------------------------------------------------------
 s_remove_account() {
   # Where the previous step left the app varies (a list, or a hub page such as "Drafts and outbox"): open_settings handles both
   settle_fast
@@ -397,6 +447,7 @@ run_scenario() {
   step settings-text s_settings_text
   step restart-persists s_restart
   step kill-during-sync s_kill_during_sync
+  step new-mail-while-open s_new_mail_while_open
   step remove-account s_remove_account
   step maliit-typing s_maliit_typing
 }

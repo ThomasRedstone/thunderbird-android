@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch
 
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -12,6 +13,16 @@ internal class MailWindowLifecycle(private val scope: CoroutineScope) {
     // Registered from the UI thread, read by the shutdown hook's thread too.
     private val participants = ConcurrentHashMap<Any, Pair<suspend () -> Boolean, () -> Unit>>()
     private var closing = false
+    private val watchers = CopyOnWriteArrayList<(Boolean) -> Unit>()
+
+    /** [watcher] is told true when the window returns to the foreground and false when it leaves it. */
+    fun watchForeground(watcher: (Boolean) -> Unit) {
+        watchers += watcher
+    }
+
+    fun foreground() {
+        watchers.forEach { it(true) }
+    }
 
     fun register(save: suspend () -> Boolean, background: () -> Unit): AutoCloseable {
         val key = Any()
@@ -33,6 +44,7 @@ internal class MailWindowLifecycle(private val scope: CoroutineScope) {
     }
 
     fun background() {
+        watchers.forEach { it(false) }
         if (!closing) participants.values.toList().forEach { it.second() }
     }
 

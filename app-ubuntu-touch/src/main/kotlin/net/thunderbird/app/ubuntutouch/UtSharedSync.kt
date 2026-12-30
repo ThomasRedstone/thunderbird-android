@@ -76,6 +76,7 @@ import org.koin.dsl.onClose
 private const val AUTO_DOWNLOAD_BYTES = 1024 * 1024
 private const val BARRIER_TIMEOUT_SECONDS = 180L
 private const val MAX_SEND_ATTEMPTS = 5
+private const val LOCK_WAIT_STEP_MILLIS = 100L
 private const val WAKE_LOCK_TIMEOUT_MILLIS = 120_000L
 
 /**
@@ -500,6 +501,9 @@ internal class UtSharedSync(
         controller.listeners.add(listener)
     }
 
+    /** The account as Thunderbird's code sees it, with its stored settings. Blocking; IO callers only. */
+    fun legacyAccount(id: AccountId): LegacyAccount? = accounts.findById(id)
+
     /**
      * Start of one repository operation: re-reads the account's credentials and opens fresh connections owned by
      * [operation]. Waits for any other operation on the same account. Close the result when done.
@@ -507,7 +511,8 @@ internal class UtSharedSync(
     fun begin(id: AccountId, operation: MailOperation = MailOperation()): Operation {
         val startedAt = System.currentTimeMillis()
         val lock = connections.lock(id)
-        lock.lock()
+        // A wait behind another operation, such as an automatic check, can still be cancelled.
+        while (!lock.tryLock(LOCK_WAIT_STEP_MILLIS, TimeUnit.MILLISECONDS)) operation.ensureActive()
         val sockets = CancellableSocketFactory(connections.sockets)
         val resources = MailSessionResources(sockets)
         try {

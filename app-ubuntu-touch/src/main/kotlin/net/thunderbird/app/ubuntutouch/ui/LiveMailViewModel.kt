@@ -9,6 +9,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.thunderbird.app.ubuntutouch.CachedMailHit
@@ -203,6 +206,8 @@ internal class LiveMailViewModel(
     private val linkOpener: LinkOpener = LinkOpener { throw java.io.IOException("No browser in this build") },
     /** Thunderbird's post-remove navigation, read when the open message is filed. */
     private val postRemoveNavigation: () -> PostRemoveNavigation = { PostRemoveNavigation.ReturnToMessageList },
+    /** Accounts an automatic mail check has just finished for; see [UtInboxChecks.automaticallyChecked]. */
+    mailChecked: Flow<AccountId> = emptyFlow(),
 ) : BaseViewModel<LiveMailState, LiveMailEvent, Nothing>(initialState = LiveMailState(emptyList())),
     AutoCloseable {
     private val selectedSort = sortPreferences?.read() ?: MailSort.NEWEST
@@ -222,6 +227,11 @@ internal class LiveMailViewModel(
         if (state.value.content?.summary?.id == content.summary.id) {
             uiState = state.value.copy(notice = FORMATTED_VIEW_UNAVAILABLE)
         }
+    }
+    private var checkedReload: Job? = null
+
+    init {
+        scope.launch { mailChecked.collect(::showCheckedMail) }
     }
 
     override fun event(event: LiveMailEvent) {
@@ -801,6 +811,42 @@ internal class LiveMailViewModel(
         }
     }
 
+    /**
+     * Shows what an automatic check of [checked] stored, in place. Unlike a refresh it keeps the open message, its
+     * source, the selection and the notice. It waits for any operation the user started, and reads again if the
+     * screen changed while the cache was being read.
+     */
+    private fun showCheckedMail(checked: AccountId) {
+        if (!state.value.lists(checked)) return
+        checkedReload?.cancel()
+        checkedReload = scope.launch {
+            while (true) {
+                val before = state.first { !it.busy }
+                if (!before.lists(checked)) return@launch
+                val loaded = withContext(Dispatchers.IO) { readCacheQuietly(before) } ?: return@launch
+                if (state.value !== before) continue
+                val open = before.content != null
+                val shown = loaded.copy(
+                    content = before.content,
+                    source = before.source,
+                    serverSearchFailed = before.serverSearchFailed,
+                    moreMessages = if (open) before.moreMessages else loaded.moreMessages,
+                )
+                uiState = shown
+                if (!open) clearOpenedInboxNotifications(shown)
+                return@launch
+            }
+        }
+    }
+
+    /** A cache that cannot be read now leaves the screen as it is; the next refresh reports it. */
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    private fun readCacheQuietly(shown: LiveMailState): LiveMailState? = try {
+        readCache(shown, null)
+    } catch (exception: Exception) {
+        null
+    }
+
     suspend fun flushForClose(): Boolean {
         while (true) {
             val pending = localWrite
@@ -818,6 +864,10 @@ internal class LiveMailViewModel(
         scope.cancel()
     }
 }
+
+/** Whether the list on screen shows [checked]'s newly arrived mail; search results are left alone. */
+private fun LiveMailState.lists(checked: AccountId): Boolean = account != null && query.isBlank() &&
+    (searchScope == CachedSearchScope.UNIFIED_INBOX || (checked == account && searchScope == CachedSearchScope.FOLDER))
 
 /** Stands in for the folder of a unified list, which has no single folder; never read from a store. */
 private val UNIFIED_CARRIER_FOLDER = MailFolder("unified_inbox", "Unified Inbox")

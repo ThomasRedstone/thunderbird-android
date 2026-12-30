@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch
 
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,6 +27,16 @@ class MailWindowLifecycleTest {
         saved.complete(true)
         runCurrent()
         assertThat(exits).isEqualTo(1)
+    }
+
+    @Test
+    fun `watchers hear the window leave and return`() = runTest {
+        val heard = mutableListOf<Boolean>()
+        val testSubject = MailWindowLifecycle(backgroundScope)
+        testSubject.watchForeground { heard += it }
+        testSubject.background()
+        testSubject.foreground()
+        assertThat(heard).containsExactly(false, true)
     }
 
     @Test

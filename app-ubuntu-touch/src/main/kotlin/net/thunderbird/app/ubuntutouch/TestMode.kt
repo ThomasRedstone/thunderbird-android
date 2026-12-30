@@ -9,6 +9,10 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import net.thunderbird.core.android.account.LegacyAccount
 
 /*
  * Test mode: an instance that can be pointed at a test mail server without any chance of reaching the real accounts.
@@ -16,6 +20,7 @@ import java.security.MessageDigest
  *   MAIL_TEST_MODE=1                       switches it on (unset, empty or 0 is off; anything else is an error)
  *   MAIL_TEST_ALLOWED_HOSTS=host[,host]    the only hosts the app may connect to (names or IPv4 literals)
  *   XDG_DATA_HOME=<scratch directory>      required: test mode refuses to run on the real data directory
+ *   MAIL_TEST_CHECK_INTERVAL_SECONDS=n     optional: foreground mail checks every n seconds, not every interval
  *
  * In test mode the app never builds the SignOn or SecretService credential stores (passwords go to plain files under
  * the instance's own data directory), refuses IMAP/SMTP/POP3 sockets and OAuth token requests to any other host,
@@ -24,6 +29,7 @@ import java.security.MessageDigest
  */
 internal const val TEST_MODE_VARIABLE = "MAIL_TEST_MODE"
 internal const val TEST_ALLOWED_HOSTS_VARIABLE = "MAIL_TEST_ALLOWED_HOSTS"
+internal const val TEST_CHECK_INTERVAL_VARIABLE = "MAIL_TEST_CHECK_INTERVAL_SECONDS"
 internal const val TEST_MODE_REFUSED_EXIT_CODE = 2
 private const val TEST_CREDENTIALS_DIRECTORY = "test-credentials"
 
@@ -181,5 +187,20 @@ internal fun HostPolicy.requireAddress(endpoint: SocketAddress) {
     } catch (refused: HostNotAllowedException) {
         val address = endpoint.address?.hostAddress ?: throw refused
         require(address)
+    }
+}
+
+/**
+ * How long an account waits between foreground checks: its own interval. In test mode only, an account that checks at
+ * all does so every [TEST_CHECK_INTERVAL_VARIABLE] seconds instead, so a run-through need not wait fifteen minutes.
+ */
+internal fun checkPeriod(
+    testMode: TestMode?,
+    environment: Map<String, String> = System.getenv(),
+): (LegacyAccount) -> Duration {
+    val override = testMode?.let { environment[TEST_CHECK_INTERVAL_VARIABLE]?.toIntOrNull() }?.takeIf { it > 0 }
+    return { account ->
+        val minutes = account.automaticCheckIntervalMinutes
+        if (override != null && minutes > 0) override.seconds else minutes.minutes
     }
 }

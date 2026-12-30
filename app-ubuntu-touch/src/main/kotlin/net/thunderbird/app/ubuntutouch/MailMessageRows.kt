@@ -12,6 +12,7 @@ import net.thunderbird.app.ubuntutouch.ui.SearchResultButton
 import net.thunderbird.app.ubuntutouch.ui.canonicalFilings
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
+import net.thunderbird.feature.mail.message.list.ui.component.FollowNewMessagesAtTop
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
 
@@ -45,10 +46,9 @@ internal fun MailMessageRows(
             )
         }
     } else {
-        LazyColumn(
-            modifier = modifier.testTag("cached-message-list"),
-            state = rememberMailSortViewport(state.sort, state.busy),
-        ) {
+        val listState = rememberMailSortViewport(state.sort, state.busy)
+        FollowNewMessagesAtTop(listState, state.messages.firstOrNull()?.id)
+        LazyColumn(modifier = modifier.testTag("cached-message-list"), state = listState) {
             items(state.searchHits, key = { listOf(it.account.toString(), it.folder.id, it.message.id) }) { hit ->
                 SearchResultButton(state, hit, onEvent)
             }

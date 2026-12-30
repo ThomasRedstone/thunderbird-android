@@ -17,6 +17,7 @@ internal fun MessageListScope.MessageListPage(
     state: MessageListState,
     dispatchEvent: (MessageListEvent) -> Unit,
     modifier: Modifier = Modifier,
+    followNewMessagesAtTop: Boolean = false,
 ) {
     MessageListNotificationScaffold(
         eventFilter = inAppNotificationEventFilter,
@@ -29,7 +30,12 @@ internal fun MessageListScope.MessageListPage(
                 .fillMaxSize()
                 .padding(paddingValues),
         ) {
-            MessageList(state = state, dispatchEvent = dispatchEvent, modifier = Modifier.fillMaxSize())
+            MessageList(
+                state = state,
+                dispatchEvent = dispatchEvent,
+                modifier = Modifier.fillMaxSize(),
+                followNewMessagesAtTop = followNewMessagesAtTop,
+            )
         }
     }
 }

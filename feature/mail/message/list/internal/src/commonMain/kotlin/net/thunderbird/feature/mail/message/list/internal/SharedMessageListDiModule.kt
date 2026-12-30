@@ -9,6 +9,7 @@ import net.thunderbird.feature.mail.message.list.internal.ui.MessageListScreenRe
 import net.thunderbird.feature.mail.message.list.internal.ui.state.machine.MessageListStateMachineFactory
 import net.thunderbird.feature.mail.message.list.internal.ui.state.sideeffect.messageListSideEffectsDiModule
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
+import net.thunderbird.feature.mail.message.list.ui.component.MessageListScrollPolicy
 import org.koin.dsl.module
 
 /** Canonical message-list state and data orchestration; platform hosts supply the external contracts. */
@@ -24,6 +25,8 @@ val sharedMessageListDiModule = module {
     factory<MessageListContract.StateMachineFactory> {
         MessageListStateMachineFactory(logger = get(), clock = Clock.System, debuggingSettingsPreferenceManager = null)
     }
-    factory<MessageListContract.MessageListScreenRenderer> { MessageListScreenRenderer() }
+    factory<MessageListContract.MessageListScreenRenderer> {
+        MessageListScreenRenderer(scrollPolicy = getOrNull() ?: MessageListScrollPolicy())
+    }
     single<LocalMessageUidPrefixProvider> { DefaultLocalMessageUidPrefixProvider() }
 }

@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import net.thunderbird.components.ui.bolt.atom.icon.Icon
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 
@@ -27,6 +28,8 @@ fun SettingItemLayout(
         modifier = modifier
             .clickable(
                 enabled = onClick != null,
+                // A screen reader announces a row that opens or changes a setting as a button.
+                role = if (onClick != null) Role.Button else null,
                 onClick = { onClick?.invoke() },
             ),
     ) {

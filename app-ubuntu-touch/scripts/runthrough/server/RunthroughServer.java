@@ -44,7 +44,7 @@ public class RunthroughServer {
         // every connection the app opens gets it.
         gm.getImaps().setClientSocketTimeout(CLIENT_IDLE_MS);
         gm.getSmtps().setClientSocketTimeout(CLIENT_IDLE_MS);
-        user =gm.setUser("test@greenmail.test", "test", "rt-password-1");
+        user = gm.setUser("test@greenmail.test", "test", "rt-password-1");
         var hm = gm.getManagers().getImapHostManager();
         for (String f : new String[] {"Archive", "Sent", "Drafts", "Trash"}) hm.createMailbox(user, f);
         deliver(8, "Run-through message");

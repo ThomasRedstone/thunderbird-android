@@ -149,7 +149,7 @@ start_server() {
 push_phone_files() {
   ph "mkdir -p $PH_R && rm -rf $PH_R/data $PH_R/cache" || die "cannot prepare $PH_R"
   scp -q $RT_SCP "$BUILD/xdrive-arm64" "$RT_PHONE:$PH_R/xdrive" && scp -q $RT_SCP "$RUN/trust.p12" "$RT_PHONE:$PH_R/rt-trust.p12" \
-    && sed "s/@HOST@/$SERVER_IP/g" "$HERE/test-mode.env" >"$RUN/test-mode.env" && scp -q $RT_SCP "$RUN/test-mode.env" "$RT_PHONE:$PH_R/test-mode.env" && scp -q $RT_SCP "$HERE/phone/rt-launch.sh" "$RT_PHONE:$PH_R/rt-launch.sh" || die "scp to the phone failed"
+    && sed -e "s/@HOST@/$SERVER_IP/g" -e "s|@ROOT@|$PH_R|g" "$HERE/test-mode.env" >"$RUN/test-mode.env" && scp -q $RT_SCP "$RUN/test-mode.env" "$RT_PHONE:$PH_R/test-mode.env" && scp -q $RT_SCP "$HERE/phone/rt-launch.sh" "$RT_PHONE:$PH_R/rt-launch.sh" || die "scp to the phone failed"
   ph "chmod 700 $PH_R/xdrive"
 }
 

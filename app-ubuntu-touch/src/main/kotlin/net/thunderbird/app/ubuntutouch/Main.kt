@@ -24,7 +24,6 @@ import kotlin.concurrent.thread
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.runBlocking
 import net.thunderbird.app.composition.appCompositionDiModule
 import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
 import net.thunderbird.app.ubuntutouch.settings.utSettingsDiModule
@@ -112,7 +111,10 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
             ),
         ) {
             // Everything below may read feature flags; they have been loading since Koin started.
-            remember { featureFlags.join(); StartupTrace.mark("flags-ready") }
+            remember {
+                featureFlags.join()
+                StartupTrace.mark("flags-ready")
+            }
             StartupTrace.mark("window-composed")
             LaunchedEffect(Unit) {
                 withFrameNanos { }

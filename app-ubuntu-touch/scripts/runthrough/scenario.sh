@@ -181,7 +181,14 @@ s_move_archive() {
   wait_for 30 st_has Archive "Run-through message 6" || { fail_with "message 6 not in Archive on the server"; return 1; }
   [ "$(st_count INBOX)" = "$((i0 - 1))" ] && [ "$(st_count Archive)" = "$((a0 + 1))" ] || { fail_with "server counts INBOX $(st_count INBOX) Archive $(st_count Archive)"; return 1; }
   settle_fast
-  tap_change 60 24 8 || { fail_with "could not leave the Message operations page (Back to mailbox)"; return 1; }
+  # a changed picture is not proof the link worked (the page re-renders while the move finishes): repeat until the message list is back
+  local bt
+  for bt in 1 2 3 4; do
+    xd "click 60 24" "sleep 3000" || return 1
+    settle_fast
+    wait_for 8 on_message_list && return 0
+  done
+  fail_with "could not leave the Message operations page (Back to mailbox) in 4 taps"; return 1
 }
 
 # reader_busy_over: true when the "Working..." line (y 245-258, left aligned) is not on screen. Advisory only: other pages can have text there.

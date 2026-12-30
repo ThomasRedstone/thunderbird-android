@@ -34,30 +34,21 @@ export MAIL_HTML_VIEWER="${MAIL_HTML_VIEWER:-$PWD/viewer/mail-html-viewer}"
 # Class data sharing: the archive holds the app's pre-parsed classes, so a start that maps it takes about half as long and
 # a little less memory than one that does not (measured on the FP4). The JVM re-creates a stale or missing archive only on
 # a clean exit, and Lomiri ends the app with SIGKILL, so that never happened in practice. Instead the first run after an
-# install (or update) dumps the archive from the running JVM once it has settled, via a temporary file and a rename.
+# install (or update) has the app dump the archive once it has settled (ClassDataArchive.kt), to a temporary file that it
+# renames over the old one. jcmd cannot do it: attaching needs a file in the working directory or /tmp, and click
+# confinement denies both.
 CDS_ARCHIVE="$XDG_CACHE_HOME/$MAIL_DEMO_CACHE_ID/mail-demo.jsa"
 APP_JAR=./mail-demo/lib/app/mail-demo.jar
-cds_archive_is_current() {
-    [ -f "$CDS_ARCHIVE" ] && [ "$CDS_ARCHIVE" -nt "$APP_JAR" ]
-}
-refresh_cds_archive() {
-    pid=$1
-    [ "${MAIL_CDS_REFRESH_DELAY:-45}" = 0 ] || sleep "${MAIL_CDS_REFRESH_DELAY:-45}"
-    [ -d "/proc/$pid" ] || return 0
-    ! cds_archive_is_current || return 0
-    pending="$CDS_ARCHIVE.$pid.new"
-    rm -f "$pending"
-    if ./mail-demo/lib/runtime/bin/jcmd "$pid" VM.cds dynamic_dump "$pending" && mv -f "$pending" "$CDS_ARCHIVE"; then
-        return 0
-    fi
-    rm -f "$pending"
-}
-# The shell becomes the JVM below, so its pid is the JVM's. Recording what a dump needs costs memory, so it is
-# only switched on for the one run that will dump.
-RECORD_FOR_DUMP=-XX:-RecordDynamicDumpInfo
-if ! cds_archive_is_current; then
+# The dump run names no archive: HotSpot refuses to start with RecordDynamicDumpInfo while SharedArchiveFile names an
+# existing dynamic archive, which a stale one is, and the launcher cannot delete it (confinement runs no host commands).
+# Recording what a dump needs costs memory, so only that run records.
+if [ -f "$CDS_ARCHIVE" ] && [ "$CDS_ARCHIVE" -nt "$APP_JAR" ]; then
+    CDS_OPTION="-XX:SharedArchiveFile=$CDS_ARCHIVE"
+    RECORD_FOR_DUMP=-XX:-RecordDynamicDumpInfo
+else
+    CDS_OPTION=-Xshare:auto
     RECORD_FOR_DUMP=-XX:+RecordDynamicDumpInfo
-    (refresh_cds_archive "$$" >/dev/null 2>&1 </dev/null || true) &
+    export MAIL_CDS_DUMP_TO="$CDS_ARCHIVE"
 fi
 # Serial GC uses less memory than the default here: this is a four-thread-at-most interactive client on a phone, not a
 # server. C1-only (-XX:TieredStopAtLevel=1) is left out until it is timed on the phone: on the PC it made a large
@@ -65,5 +56,5 @@ fi
 exec ./mail-demo/lib/runtime/bin/java "-Djava.io.tmpdir=$TMPDIR" \
     "-Dskiko.data.path=$TMPDIR/skiko" \
     -XX:+UseSerialGC "$RECORD_FOR_DUMP" \
-    -XX:+AutoCreateSharedArchive "-XX:SharedArchiveFile=$CDS_ARCHIVE" \
+    "$CDS_OPTION" \
     -jar "$APP_JAR" "$@"

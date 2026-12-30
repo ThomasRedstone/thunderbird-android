@@ -69,8 +69,11 @@ internal class ChildJvm private constructor(val process: Process) : AutoCloseabl
             java: String = javaExecutable(),
             workingDirectory: File? = null,
             environment: Map<String, String> = emptyMap(),
+            jvmArgs: List<String> = emptyList(),
+            classpath: String = System.getProperty("java.class.path"),
         ): ChildJvm {
-            val command = listOf(java, "-Djava.awt.headless=true", "-cp", System.getProperty("java.class.path")) +
+            val command = listOf(java, "-Djava.awt.headless=true") + jvmArgs +
+                listOf("-cp", classpath) +
                 mainClass + args
             val builder = ProcessBuilder(command)
             workingDirectory?.let(builder::directory)

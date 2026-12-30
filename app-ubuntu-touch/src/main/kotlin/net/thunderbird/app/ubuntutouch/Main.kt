@@ -75,6 +75,7 @@ fun main(args: Array<String>) {
 private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock) {
     applyEnvironmentLocale()
     prepareCache()
+    ClassDataArchive.dumpLaterIfRequested()
     val isUbuntuTouch = System.getenv("APP_ID")?.startsWith("mail-demo.thomasredstone_") == true
     // Xwayland/Mir maximises the outer frame without resizing Compose's initial
     // canvas. Match the actual screen explicitly, as in the mobileapp port.

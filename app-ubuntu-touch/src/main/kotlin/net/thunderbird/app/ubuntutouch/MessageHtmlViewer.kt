@@ -34,6 +34,13 @@ internal interface MessageHtmlViewer {
     /** Starts the viewer and returns once it is running. Blocking: call on IO. */
     @Throws(IOException::class)
     fun open(document: MessageHtmlDocument)
+
+    /**
+     * Ends the viewer [open] started, if it is still running: the reader has left the message it shows. A web engine
+     * holds hundreds of megabytes, and a viewer the user switched away from without closing would otherwise keep them
+     * until the next [open].
+     */
+    fun close() = Unit
 }
 
 internal object UnavailableMessageHtmlViewer : MessageHtmlViewer {
@@ -93,6 +100,13 @@ internal class QtWebEngineMessageViewer(
         running = process
         process.outputStream.close()
         Thread({ forwardLinks(process, file) }, "mail-html-viewer").apply { isDaemon = true }.start()
+    }
+
+    /** As a newer [open] does; the link thread then removes the document. */
+    @Synchronized
+    override fun close() {
+        running?.destroy()
+        running = null
     }
 
     private fun writeDocument(html: String): Path {

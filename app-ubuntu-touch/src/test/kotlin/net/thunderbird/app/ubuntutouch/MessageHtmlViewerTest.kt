@@ -93,6 +93,25 @@ class MessageHtmlViewerTest {
     }
 
     @Test
+    fun `close ends a running helper and removes its document, and is harmless when none runs`() {
+        val helper = script("exec sleep 60")
+        val work = File(directory.root, "work")
+        var process: Process? = null
+        val viewer = QtWebEngineMessageViewer(helper, work, {}) {
+            ProcessBuilder(it).start().also { started -> process = started }
+        }
+        viewer.close()
+
+        viewer.open(MessageHtmlDocument("<p>Hi</p>", "Subject"))
+        assertThat(work.listFiles().orEmpty().size).isEqualTo(1)
+        viewer.close()
+
+        assertThat(process!!.waitFor(10, TimeUnit.SECONDS)).isTrue()
+        waitUntil { work.listFiles().orEmpty().isEmpty() }
+        viewer.close()
+    }
+
+    @Test
     fun `document without remote pictures does not offer Show pictures`() {
         assertThat(
             MessageHtmlDocument(

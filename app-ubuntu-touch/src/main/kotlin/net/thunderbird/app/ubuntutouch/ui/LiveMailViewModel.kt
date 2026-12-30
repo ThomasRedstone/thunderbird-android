@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import net.thunderbird.app.ubuntutouch.CachedMailHit
 import net.thunderbird.app.ubuntutouch.CachedSearchScope
 import net.thunderbird.app.ubuntutouch.FORMATTED_VIEW_UNAVAILABLE
+import net.thunderbird.app.ubuntutouch.FormattedViewSession
 import net.thunderbird.app.ubuntutouch.LinkOpener
 import net.thunderbird.app.ubuntutouch.LiveMailRepository
 import net.thunderbird.app.ubuntutouch.MAX_SEARCH_LENGTH
@@ -53,7 +54,6 @@ import net.thunderbird.app.ubuntutouch.refileTarget
 import net.thunderbird.app.ubuntutouch.retainListedSelection
 import net.thunderbird.app.ubuntutouch.searchAccount
 import net.thunderbird.app.ubuntutouch.searchAccounts
-import net.thunderbird.app.ubuntutouch.showFormattedView
 import net.thunderbird.app.ubuntutouch.sortContext
 import net.thunderbird.app.ubuntutouch.sortedForDisplay
 import net.thunderbird.app.ubuntutouch.spansAccounts
@@ -231,6 +231,8 @@ internal class LiveMailViewModel(
         }
     }
     private var checkedReload: Job? = null
+
+    private val formattedView = FormattedViewSession(htmlViewer, scope, state)
 
     init {
         scope.launch { mailChecked.collect(::showCheckedMail) }
@@ -410,8 +412,7 @@ internal class LiveMailViewModel(
                     load(current, uid = current.neighbourAfterRemove(postRemoveNavigation()), action = event)
                 }
 
-            is LiveMailEvent.ShowFormatted ->
-                showFormattedView(scope, htmlViewer, current.content, event.remoteImages, formattedViewFailed)
+            is LiveMailEvent.ShowFormatted -> formattedView.show(current, event.remoteImages, formattedViewFailed)
 
             LiveMailEvent.DiscardPending -> uiState = current.copy(confirmDiscard = true)
 
@@ -865,6 +866,7 @@ internal class LiveMailViewModel(
     override fun close() {
         activeOperation?.cancelIn(scope)
         scope.cancel()
+        formattedView.close()
     }
 }
 

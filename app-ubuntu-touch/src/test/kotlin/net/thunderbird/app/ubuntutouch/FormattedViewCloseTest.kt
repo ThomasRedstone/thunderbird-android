@@ -1,8 +1,10 @@
 package net.thunderbird.app.ubuntutouch
 
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
@@ -93,6 +95,63 @@ class FormattedViewCloseTest {
         }
     }
 
+    @Test
+    fun `a message with a lot of formatting is announced first, and opened when asked again`() = runTest {
+        withModel { model, _ ->
+            model.event(LiveMailEvent.OpenMessage("huge"))
+            idle(model)
+            model.event(LiveMailEvent.ShowFormatted())
+            val notice = awaitNotice(model)
+            assertThat(viewer.calls).containsExactly()
+            assertThat(notice).isEqualTo(formattedViewLarge(HUGE_MARKUP))
+            assertThat(notice).contains("about 3 MB")
+
+            model.event(LiveMailEvent.ShowFormatted())
+            awaitCalls(1)
+            assertThat(viewer.calls).containsExactly("open Huge")
+
+            // Back on the message later, it is announced again.
+            model.event(LiveMailEvent.Back)
+            awaitCalls(2)
+            model.event(LiveMailEvent.OpenMessage("huge"))
+            idle(model)
+            model.event(LiveMailEvent.ShowFormatted())
+            awaitNotice(model)
+            assertThat(viewer.calls).containsExactly("open Huge", "close")
+        }
+    }
+
+    @Test
+    fun `a message made large by its embedded pictures opens at once`() = runTest {
+        withModel { model, _ ->
+            model.event(LiveMailEvent.OpenMessage("pictures"))
+            idle(model)
+            model.event(LiveMailEvent.ShowFormatted())
+            awaitCalls(1)
+            assertThat(viewer.calls).containsExactly("open Pictures")
+            assertThat(model.state.value.notice).isNull()
+        }
+    }
+
+    @Test
+    fun `embedded pictures do not count as formatting`() {
+        val picture = "data:image/png;base64," + "A".repeat(1000)
+        val html = "<p>Hi</p><img src=\"$picture\"><div style=\"background:url($picture)\"></div>"
+
+        assertThat(formattingLength(html)).isEqualTo(html.length - 2 * picture.length)
+        assertThat(formattingLength("<p>no pictures</p>")).isEqualTo("<p>no pictures</p>".length)
+    }
+
+    @Test
+    fun `the notice gives the size to the nearest MB`() {
+        assertThat(formattedViewLarge(2 * 1024 * 1024 + 700 * 1024)).contains("about 3 MB")
+        assertThat(formattedViewLarge(2 * 1024 * 1024 + 300 * 1024)).contains("about 2 MB")
+    }
+
+    private suspend fun awaitNotice(model: LiveMailViewModel): String = withContext(Dispatchers.Default) {
+        withTimeout(TIMEOUT_MS) { model.state.first { it.notice != null }.notice!! }
+    }
+
     private suspend fun withModel(block: suspend (LiveMailViewModel, HtmlRepository) -> Unit) {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val manager = UtAccountManager(AccountSettingsStorage(database), FakeCredentialStore())
@@ -153,6 +212,14 @@ class FormattedViewCloseTest {
     }
 }
 
+/** Just over the limit: about 3 MB of text, which the notice rounds to. */
+private const val HUGE_MARKUP = FORMATTED_VIEW_MARKUP_LIMIT + 1024 * 1024
+private val hugeHtml = "<p>" + "x".repeat(HUGE_MARKUP - "<p></p>".length) + "</p>"
+
+/** Well over the limit in all, but nearly all of it one embedded picture. */
+private val picturesHtml = "<p>Pictures</p><img src=\"data:image/png;base64," +
+    "A".repeat(FORMATTED_VIEW_MARKUP_LIMIT * 2) + "\">"
+
 /** Two cached HTML messages; no network. */
 private class HtmlRepository : LiveMailRepository {
     val inbox = MailFolder("INBOX", "Inbox")
@@ -160,12 +227,18 @@ private class HtmlRepository : LiveMailRepository {
     override fun messages(account: AccountId, folder: String) = listOf(
         MailSummary("second", "Second", "Alice", false, false, 200),
         MailSummary("first", "First", "Bob", false, false, 100),
+        MailSummary("huge", "Huge", "Carol", false, false, 50),
+        MailSummary("pictures", "Pictures", "Dan", false, false, 40),
     )
     override fun content(account: AccountId, folder: String, uid: String) = MailContent(
         messages(account, folder).single { it.id == uid },
         "Body",
         complete = true,
-        html = "<p>Body of $uid</p>",
+        html = when (uid) {
+            "huge" -> hugeHtml
+            "pictures" -> picturesHtml
+            else -> "<p>Body of $uid</p>"
+        },
     )
     override fun refresh(account: AccountId, folder: String?) = error("No network here")
     override fun download(account: AccountId, folder: String, uid: String) = error("No downloads here")

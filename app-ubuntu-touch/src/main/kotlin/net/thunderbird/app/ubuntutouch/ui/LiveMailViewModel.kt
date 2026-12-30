@@ -16,7 +16,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.thunderbird.app.ubuntutouch.CachedMailHit
 import net.thunderbird.app.ubuntutouch.CachedSearchScope
-import net.thunderbird.app.ubuntutouch.FORMATTED_VIEW_UNAVAILABLE
 import net.thunderbird.app.ubuntutouch.FormattedViewSession
 import net.thunderbird.app.ubuntutouch.LinkOpener
 import net.thunderbird.app.ubuntutouch.LiveMailRepository
@@ -225,9 +224,9 @@ internal class LiveMailViewModel(
     private var activeOperation: MailOperation? = null
     private var localWrite: Job? = null
     private var localWriteFailed = false
-    private val formattedViewFailed: (MailContent) -> Unit = { content ->
+    private val formattedViewNotice: (MailContent, String) -> Unit = { content, notice ->
         if (state.value.content?.summary?.id == content.summary.id) {
-            uiState = state.value.copy(notice = FORMATTED_VIEW_UNAVAILABLE)
+            uiState = state.value.copy(notice = notice)
         }
     }
     private var checkedReload: Job? = null
@@ -412,7 +411,7 @@ internal class LiveMailViewModel(
                     load(current, uid = current.neighbourAfterRemove(postRemoveNavigation()), action = event)
                 }
 
-            is LiveMailEvent.ShowFormatted -> formattedView.show(current, event.remoteImages, formattedViewFailed)
+            is LiveMailEvent.ShowFormatted -> formattedView.show(current, event.remoteImages, formattedViewNotice)
 
             LiveMailEvent.DiscardPending -> uiState = current.copy(confirmDiscard = true)
 

@@ -37,7 +37,10 @@ export MAIL_HTML_VIEWER="${MAIL_HTML_VIEWER:-$PWD/viewer/mail-html-viewer}"
 # install (or update) has the app dump the archive once it has settled (ClassDataArchive.kt), to a temporary file that it
 # renames over the old one. jcmd cannot do it: attaching needs a file in the working directory or /tmp, and click
 # confinement denies both.
-CDS_ARCHIVE="$XDG_CACHE_HOME/$MAIL_DEMO_CACHE_ID/mail-demo.jsa"
+# One archive per version, named after the directory click installs it in: click keeps the packaged file times, so the
+# previous version's archive is usually newer than this jar, and the time test alone would take it as current (HotSpot then
+# rejects it and the app runs without one). The app deletes other versions' archives once it has written its own.
+CDS_ARCHIVE="$XDG_CACHE_HOME/$MAIL_DEMO_CACHE_ID/mail-demo-${PWD##*/}.jsa"
 APP_JAR=./mail-demo/lib/app/mail-demo.jar
 # The dump run names no archive: HotSpot refuses to start with RecordDynamicDumpInfo while SharedArchiveFile names an
 # existing dynamic archive, which a stale one is, and the launcher cannot delete it (confinement runs no host commands).

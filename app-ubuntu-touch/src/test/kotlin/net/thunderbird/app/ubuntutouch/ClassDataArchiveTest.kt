@@ -25,12 +25,20 @@ class ClassDataArchiveTest {
 
     private val main = ClassDataDumpMain::class.java.name
     private val cache get() = directory.root.toPath().resolve("cache").also(Files::createDirectories)
-    private val target get() = cache.resolve("mail-demo.jsa")
+    private val target get() = cache.resolve("mail-demo-0.1.94.jsa")
 
     @Test
-    fun `a recording JVM replaces a stale archive with one the next start maps`() {
+    fun `a recording JVM replaces a stale archive with one the next start maps, and removes other versions'`() {
         Files.writeString(target, "stale")
         target.toFile().setReadOnly()
+        // As on the phone: the archive the 0.1.93 launcher named, read-only as the JVM leaves it, and one from an
+        // earlier version; a dump a killed run left half-written; and the cache's other contents, which stay.
+        for (stale in listOf("mail-demo.jsa", "mail-demo-0.1.93.jsa", "mail-demo-0.1.94.jsa.4242.new")) {
+            Files.writeString(cache.resolve(stale), "stale").also { it.toFile().setReadOnly() }
+        }
+        Files.createDirectories(cache.resolve("tmp/skiko"))
+        Files.writeString(cache.resolve("mail-demo.lock"), "")
+        Files.writeString(cache.resolve("notes.jsa"), "")
 
         val dump = listOf("dump", target.toString())
         ChildJvm.start(main, dump, classpath = jarClasspath(), jvmArgs = listOf(RECORD)).use { child ->
@@ -38,7 +46,8 @@ class ClassDataArchiveTest {
         }
 
         assertThat(Files.size(target)).isGreaterThan(STALE_SIZE)
-        assertThat(cache.listDirectoryEntries().map { it.name }).containsExactly("mail-demo.jsa")
+        assertThat(cache.listDirectoryEntries().map { it.name }.sorted())
+            .containsExactly("mail-demo-0.1.94.jsa", "mail-demo.lock", "notes.jsa", "tmp")
         val mapping = listOf("-XX:SharedArchiveFile=$target", "-Xlog:cds=info:stdout:none")
         ChildJvm.start(main, listOf("run"), classpath = jarClasspath(), jvmArgs = mapping).use { child ->
             child.awaitLine("Mapped dynamic region")

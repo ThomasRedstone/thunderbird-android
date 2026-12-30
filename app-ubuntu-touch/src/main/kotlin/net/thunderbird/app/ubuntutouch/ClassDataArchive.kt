@@ -10,13 +10,16 @@ import kotlin.concurrent.thread
 /**
  * Writes the class data sharing archive from inside the running app, once it has settled.
  *
- * The launcher asks for this (by setting [DUMP_TO]) on the first run after an install, when the archive is missing
- * or older than the app. jcmd cannot do it on the phone: attaching needs a file in the app's working directory or in
- * /tmp, and click confinement denies both. The JVM's diagnostic-command bean runs the same command in-process.
+ * The launcher asks for this (by setting [DUMP_TO]) on the first run after an install, when the archive for the
+ * installed version is missing or older than the app. Once it is written, archives of other versions are deleted: each
+ * is tens of megabytes, and the launcher cannot delete them (confinement runs no host commands). jcmd cannot dump on
+ * the phone: attaching needs a file in the app's working directory or in /tmp, and click confinement denies both. The
+ * JVM's diagnostic-command bean runs the same command in-process.
  */
 internal object ClassDataArchive {
     const val DUMP_TO = "MAIL_CDS_DUMP_TO"
     private const val SETTLE_MILLIS = 45_000L
+    private const val ARCHIVE_PREFIX = "mail-demo"
 
     /** Starts the delayed dump when the launcher asked for one; otherwise does nothing. */
     fun dumpLaterIfRequested(
@@ -44,6 +47,8 @@ internal object ClassDataArchive {
             )
             check(Files.size(pending) > 0) { "the JVM wrote no archive" }
             Files.move(pending, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            // Best effort: the archive is in place whether or not the old ones go.
+            runCatching { removeOtherArchives(target) }
             true
         } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) {
             // The app runs on without the archive; the next start asks again.
@@ -52,4 +57,15 @@ internal object ClassDataArchive {
             false
         }
     }
+
+    /** Deletes older versions' archives and dumps a killed run left half-written; other files in the cache stay. */
+    private fun removeOtherArchives(target: Path) {
+        Files.newDirectoryStream(target.toAbsolutePath().parent).use { entries ->
+            entries.filter { it.fileName != target.fileName && isArchive(it.fileName.toString()) }
+                .forEach { stale -> runCatching { Files.delete(stale) } }
+        }
+    }
+
+    private fun isArchive(name: String) =
+        name.startsWith(ARCHIVE_PREFIX) && (name.endsWith(".jsa") || (name.contains(".jsa.") && name.endsWith(".new")))
 }

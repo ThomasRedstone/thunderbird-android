@@ -52,7 +52,8 @@ internal fun UtMessageStoreProvider.foldersInDisplayOrder(
 ): List<Pair<FolderId, MailFolder>> {
     val fromStore = get(account).getFolders(excludeLocalOnly = true) {
         DisplayOrderFolder(it.id, it.serverIdOrThrow(), it.name, it.type.toDisplayType(), it.isInTopGroup, it.isVisible)
-    }.filter { includeHidden || it.visible }
+    }.distinctBy { it.serverId } // a second row for a server id is never removed; the first is the synced one
+        .filter { includeHidden || it.visible }
     val order = displayFolderOrder<DisplayOrderFolder>({ it.type }, { it.topGroup }, { it.name })
     return fromStore.sortedWith(order).map {
         it.id to

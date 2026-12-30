@@ -101,6 +101,9 @@ s_open_inbox() {  # optional argument: the message count the server holds (8 on 
     settle_fast
     if [ "$(xd1 hash)" != "$HUB_HASH" ]; then
       wait_for 90 loc_is INBOX "$want" || { fail_with "inbox did not sync to $want messages locally (have $(loc_count INBOX), server $(st_count INBOX))"; return 1; }
+      # every picker lists the store's folder rows one for one, so a server folder stored twice shows twice
+      db_is "select count(*) from (select server_id from folders where server_id is not null group by server_id having count(*) > 1)" 0 ||
+        { fail_with "a server folder is stored more than once: $(db_q "select group_concat(server_id) from (select server_id from folders where server_id is not null group by server_id having count(*) > 1)")"; return 1; }
       sleep 2; settle_fast
       wait_for 25 on_message_list && return 0  # the list can take a while to draw on a loaded machine
       tap_change 28 152 8 || return 1  # Back: the Mailboxes page, then the account, which is the hub

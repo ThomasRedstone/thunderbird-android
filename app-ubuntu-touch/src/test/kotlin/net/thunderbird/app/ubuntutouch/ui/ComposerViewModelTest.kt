@@ -2,6 +2,7 @@ package net.thunderbird.app.ubuntutouch.ui
 
 import androidx.compose.ui.text.input.TextFieldValue
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
@@ -290,6 +291,35 @@ class ComposerViewModelTest {
             testSubject.event(ComposerEvent.SentFolder(null))
             assertThat(testSubject.flushForClose()).isTrue()
             assertThat(testSubject.state.value.sentTarget).isEqualTo(null)
+        }
+    }
+
+    @Test
+    fun `the Sent folder settings show the folders the store has now, not when the composer opened`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("sent-late.sqlite")).use { database ->
+            val manager = manager(database)
+            val account = manager.findAll().single().id
+            val seeds = StoreTestFixtures(database, directory.root)
+            val store = OutgoingMailStore(database)
+            val draft = store.create(account)
+            val testSubject = ComposerViewModel(
+                manager,
+                store,
+                FakeComposerOutbox(store),
+                backgroundScope,
+                SentCopyStore(database, seeds.stores),
+            )
+            testSubject.event(ComposerEvent.Resume(ComposeRequest(account, draft.id)))
+            testSubject.state.first { !it.busy }
+            assertThat(testSubject.state.value.sentTarget).isEqualTo(null)
+
+            // The folder list arrives from the server while the composer is open.
+            seeds.createFolders(account, FolderInfo("Sent", "Sent", FolderType.SENT))
+            testSubject.event(ComposerEvent.SentSettings)
+
+            val shown = testSubject.state.first { it.sentTarget != null }
+            assertThat(shown.sentTarget).isEqualTo("Sent")
+            assertThat(shown.sentFolders.map { it.id }).containsExactly("Sent")
         }
     }
 

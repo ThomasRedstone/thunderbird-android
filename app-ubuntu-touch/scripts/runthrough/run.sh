@@ -74,6 +74,8 @@ trap cleanup EXIT
 
 skip() { say "skipped: $1"; FINISHED=1; exit 2; }
 die() { say "error: $1"; exit 3; }
+# Every check reads the app database with sqlite3; without it each check would read nothing and fail for the wrong reason.
+for t in sqlite3 java javac go; do command -v "$t" >/dev/null 2>&1 || die "need $t on PATH"; done
 
 # ---- build the two helpers on demand ------------------------------------------------------------------------------
 build_tools() {

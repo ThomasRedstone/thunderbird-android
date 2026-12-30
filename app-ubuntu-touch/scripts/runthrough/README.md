@@ -50,6 +50,8 @@ remove-account (through the app's own flow; reports signon identities left behin
 
 `tools/xdrive` is a small Go XTEST driver (`go build` for amd64 and arm64, `CGO_ENABLED=0`). `run.sh` builds it
 and the server into `$RT_BUILD` (default `~/build/ut-runthrough`). `test/skip-paths.sh` checks the skip paths with a fake ssh.
+`test/server-idle.sh` checks that the server keeps an idle IMAP connection open past 30 s (GreenMail's default
+drops it, which failed loaded syncs).
 Env overrides are listed at the top of `run.sh`.
 
 ## Taps and screen state

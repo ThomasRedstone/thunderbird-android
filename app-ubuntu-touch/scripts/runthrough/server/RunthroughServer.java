@@ -25,6 +25,7 @@ public class RunthroughServer {
     static GreenMailUser user;
     static Session session = Session.getInstance(new Properties());
     static int serial = 0;
+    static final int CLIENT_IDLE_MS = 30 * 60 * 1000;
 
     public static void main(String[] a) throws Exception {
         String ip = a[0];
@@ -36,7 +37,14 @@ public class RunthroughServer {
             new ServerSetup(Integer.parseInt(a[3]), ip, "imaps"),
             new ServerSetup(Integer.parseInt(a[4]), ip, "smtps")});
         gm.start();
-        user = gm.setUser("test@greenmail.test", "test", "rt-password-1");
+        // GreenMail drops a client after 30 s without a command. On a loaded PC the app can take longer than that to
+        // store one FETCH's messages before it sends the next command on the same connection, and then reads
+        // end-of-stream. Real servers wait far longer (RFC 3501 5.4: an IMAP autologout timer is at least 30 minutes;
+        // RFC 5321 4.5.3.2 gives SMTP 5 minutes or more), so the test server waits as long. Set before "ready", so
+        // every connection the app opens gets it.
+        gm.getImaps().setClientSocketTimeout(CLIENT_IDLE_MS);
+        gm.getSmtps().setClientSocketTimeout(CLIENT_IDLE_MS);
+        user =gm.setUser("test@greenmail.test", "test", "rt-password-1");
         var hm = gm.getManagers().getImapHostManager();
         for (String f : new String[] {"Archive", "Sent", "Drafts", "Trash"}) hm.createMailbox(user, f);
         deliver(8, "Run-through message");

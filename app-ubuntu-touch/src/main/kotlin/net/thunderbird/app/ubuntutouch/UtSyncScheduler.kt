@@ -74,10 +74,16 @@ internal class UtSyncScheduler(
     } catch (_: MailOperationCancelledException) {
         // Abandoned because the app went to the background: nothing to back off from.
         minOf(firstRetry, interval)
-    } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
+    } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) {
         // A check cancelled with its timer is not a failure of the server or the network.
         currentCoroutineContext().ensureActive()
-        backOff(account.id, interval)
+        if (failure.isAuthenticationFailure()) {
+            // Waiting longer cannot help, and the owner stops this timer. Once re-armed it checks without delay.
+            backoffs.remove(account.id)
+            interval
+        } else {
+            backOff(account.id, interval)
+        }
     }
 
     private fun backOff(id: AccountId, interval: Duration): Duration {

@@ -4,11 +4,13 @@ import app.k9mail.feature.account.setup.ui.options.sync.CheckFrequencyNote
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_mail_check_only_while_open
 import net.thunderbird.app.ubuntutouch.settings.UtAccountSyncSettings
+import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.settings.impl.ui.fetchingMail.MailCheckScheduleNote
 import net.thunderbird.feature.mail.message.list.ui.component.MessageListScrollPolicy
 import org.jetbrains.compose.resources.getString
@@ -37,6 +39,15 @@ internal fun utForegroundSyncDiModule(testMode: TestMode?) = module {
             checks = get(),
             check = repository::refreshStartup,
             period = checkPeriod(testMode),
+            signIns = accounts.signIns(),
         )
     } onClose { it?.close() }
+}
+
+/**
+ * What each account logs in with. A saved password gets a new credential key, and so does a re-authorisation; a
+ * refreshed OAuth token does not.
+ */
+internal fun UtAccountManager.signIns(): Flow<Map<AccountId, Any>> = observeAll().map { all ->
+    all.associate { it.id to Triple(it.credentialKey, it.incoming, it.outgoing) }
 }

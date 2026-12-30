@@ -5,6 +5,7 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
+import com.fsck.k9.mail.AuthenticationFailedException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -102,6 +103,33 @@ class UtInboxChecksTest {
         assertThat(checks.lastSuccess(id)).isEqualTo(0L)
         testSubject.refresh(id, fake.folder.id)
         assertThat(checks.lastSuccess(id)).isEqualTo(42L)
+    }
+
+    @Test
+    fun `the start-up sync does not log in again after the timer was refused`() = runTest {
+        runCatching { checks.automatic(id) { throw AuthenticationFailedException("rejected") } }
+        var runs = 0
+        val failure = runCatching { checks.startUp(id, ensureActive = {}) { runs++ } }.exceptionOrNull()
+        assertThat(runs).isEqualTo(0)
+        assertThat(failure?.isAuthenticationFailure()).isEqualTo(true)
+    }
+
+    @Test
+    fun `a refresh of another folder that succeeds re-arms and a refused one stops`() {
+        var failure: Exception? = AuthenticationFailedException("rejected")
+        val delegate = object : LiveMailRepository by FakeLiveMailRepository() {
+            override fun refresh(account: AccountId, folder: String?) {
+                failure?.let { throw it }
+            }
+        }
+        val testSubject = CheckTrackingMailRepository(delegate, checks)
+        val thrown = runCatching { testSubject.refresh(id, null) }.exceptionOrNull()
+        assertThat(thrown).isEqualTo(failure)
+        assertThat(checks.stopped.value.keys).isEqualTo(setOf(id))
+        failure = null
+        testSubject.refresh(id, "Elsewhere")
+        assertThat(checks.stopped.value.keys).isEqualTo(emptySet())
+        assertThat(checks.lastSuccess(id)).isEqualTo(0L)
     }
 
     /** Runs a start-up sync behind a check held open on another thread; answers how often the start-up sync ran. */

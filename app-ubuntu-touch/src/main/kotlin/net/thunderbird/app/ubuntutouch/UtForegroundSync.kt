@@ -10,7 +10,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.thunderbird.core.android.account.LegacyAccount
@@ -32,6 +32,9 @@ internal val FOREGROUND_STALE_AFTER = 2.minutes
  * [accounts] lists the accounts and [settingsChanged] emits when a stored interval may have changed; either one
  * reschedules. [check] is the engine's blocking Inbox sync, run on [io] with an operation that going to the
  * background cancels, so that a suspended app holds no half-open connection and no account lock.
+ *
+ * An account in [UtInboxChecks.stopped] has no timer. [signIns] carries each account's credentials and server settings;
+ * a change to them re-arms a stopped account.
  */
 @Suppress("LongParameterList") // The app's one wiring point; tests replace the clock, dispatcher and period.
 internal class UtForegroundSync(
@@ -44,6 +47,7 @@ internal class UtForegroundSync(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     now: () -> Long = System::currentTimeMillis,
     period: (LegacyAccount) -> Duration = { it.automaticCheckIntervalMinutes.minutes },
+    signIns: Flow<Map<AccountId, Any>> = emptyFlow(),
 ) : AutoCloseable {
     // A freshly started app is in the foreground; the window reports only the changes after that.
     private val foreground = MutableStateFlow(true)
@@ -58,16 +62,30 @@ internal class UtForegroundSync(
     )
 
     init {
+        scope.launch { rearmOnChange(signIns) }
         scope.launch {
-            combine(foreground, accounts, settingsChanged) { visible, ids, _ ->
-                if (visible) ids.mapNotNull(account) else emptyList()
-            }
-                // Only what a timer depends on: an unrelated account edit must not restart the timers.
-                .distinctUntilChanged { old, new -> old.map { it.timerKey(period) } == new.map { it.timerKey(period) } }
-                .collect { visible ->
-                    scheduler.cancelAllMailSync()
-                    visible.forEach(scheduler::scheduleMailSync)
+            // Only what a timer depends on: an unrelated account edit, or another account stopping, restarts nothing.
+            val timers = mutableMapOf<AccountId, Pair<Duration, LegacyAccount>>()
+            combine(foreground, accounts, settingsChanged, checks.stopped) { visible, ids, _, stopped ->
+                if (visible) ids.filterNot(stopped::containsKey).mapNotNull(account) else emptyList()
+            }.collect { wanted ->
+                val ids = wanted.map { it.id }.toSet()
+                timers.keys.filterNot(ids::contains).forEach { id ->
+                    timers.remove(id)?.let { scheduler.cancelMailSync(it.second) }
                 }
+                wanted.filter { timers[it.id]?.first != period(it) }.forEach {
+                    timers[it.id] = period(it) to it
+                    scheduler.scheduleMailSync(it)
+                }
+            }
+        }
+    }
+
+    private suspend fun rearmOnChange(signIns: Flow<Map<AccountId, Any>>) {
+        var known = emptyMap<AccountId, Any>()
+        signIns.collect { current ->
+            current.forEach { (id, signIn) -> if (id in known && known[id] != signIn) checks.rearm(id) }
+            known = current
         }
     }
 
@@ -101,6 +119,4 @@ internal class UtForegroundSync(
             operations -= operation
         }
     }
-
-    private fun LegacyAccount.timerKey(period: (LegacyAccount) -> Duration) = id to period(this)
 }

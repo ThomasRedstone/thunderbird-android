@@ -208,6 +208,8 @@ internal class LiveMailViewModel(
     private val postRemoveNavigation: () -> PostRemoveNavigation = { PostRemoveNavigation.ReturnToMessageList },
     /** Accounts an automatic mail check has just finished for; see [UtInboxChecks.automaticallyChecked]. */
     mailChecked: Flow<AccountId> = emptyFlow(),
+    /** Accounts whose automatic checks have just stopped; see [UtInboxChecks.automaticRefusals]. */
+    mailRefused: Flow<AccountId> = emptyFlow(),
 ) : BaseViewModel<LiveMailState, LiveMailEvent, Nothing>(initialState = LiveMailState(emptyList())),
     AutoCloseable {
     private val selectedSort = sortPreferences?.read() ?: MailSort.NEWEST
@@ -232,6 +234,7 @@ internal class LiveMailViewModel(
 
     init {
         scope.launch { mailChecked.collect(::showCheckedMail) }
+        scope.launch { mailRefused.offerPasswordUpdates(state, manager) { uiState = it } }
     }
 
     override fun event(event: LiveMailEvent) {
@@ -866,7 +869,7 @@ internal class LiveMailViewModel(
 }
 
 /** Whether the list on screen shows [checked]'s newly arrived mail; search results are left alone. */
-private fun LiveMailState.lists(checked: AccountId): Boolean = account != null && query.isBlank() &&
+internal fun LiveMailState.lists(checked: AccountId): Boolean = account != null && query.isBlank() &&
     (searchScope == CachedSearchScope.UNIFIED_INBOX || (checked == account && searchScope == CachedSearchScope.FOLDER))
 
 /** Stands in for the folder of a unified list, which has no single folder; never read from a store. */
@@ -939,7 +942,7 @@ private fun LiveMailState.forCachedReload(): LiveMailState = copy(
 
 private const val UNSUBSCRIBE_UNAVAILABLE = "The unsubscribe link could not be opened."
 
-private const val PASSWORD_REJECTED_NOTICE =
+internal const val PASSWORD_REJECTED_NOTICE =
     "The server rejected the saved password. Update the password in the incoming server settings."
 
 /** A sync failed because the server refused the account's saved password; carries no server message. */

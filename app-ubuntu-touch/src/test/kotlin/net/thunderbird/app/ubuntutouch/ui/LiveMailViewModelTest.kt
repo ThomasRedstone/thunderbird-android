@@ -649,6 +649,25 @@ class LiveMailViewModelTest {
         }
     }
 
+    @Test
+    fun `a refusal of an automatic check offers to update the password`() = runTest {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            val manager = manager(database)
+            val repository = FakeLiveMailRepository()
+            val refused = MutableSharedFlow<AccountId>(replay = 1)
+            val testSubject = LiveMailViewModel(manager, repository, backgroundScope, mailRefused = refused)
+            val account = manager.findAll().single().id
+            testSubject.event(LiveMailEvent.OpenAccount(account))
+            testSubject.state.first { !it.busy }
+
+            refused.emit(account)
+            val prompted = testSubject.state.first { it.passwordRejected != null }
+
+            assertThat(prompted.passwordRejected).isEqualTo(account)
+            assertThat(repository.refreshes).isEqualTo(0)
+        }
+    }
+
     private fun manager(database: MailDatabase): UtAccountManager {
         val settings = ServerSettings(
             "imap",

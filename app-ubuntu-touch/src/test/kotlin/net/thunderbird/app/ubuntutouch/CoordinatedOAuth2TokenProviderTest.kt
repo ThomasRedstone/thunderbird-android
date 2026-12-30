@@ -2,9 +2,11 @@ package net.thunderbird.app.ubuntutouch
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.fsck.k9.mail.AuthenticationFailedException
+import java.io.IOException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -87,6 +89,7 @@ class CoordinatedOAuth2TokenProviderTest {
         CoordinatedOAuth2TokenProvider(account, configuration, manager).use { testSubject ->
             val failure = runCatching { testSubject.getToken(300) }.exceptionOrNull() as AuthenticationFailedException
             assertThat(failure.message).isEqualTo("OAuth request cancelled or timed out")
+            assertThat(failure.isAuthenticationFailure()).isFalse()
             check(entered.count == 0L)
         }
         val active = CountDownLatch(1)
@@ -133,6 +136,7 @@ class CoordinatedOAuth2TokenProviderTest {
                 worker.join(2000)
                 check(!worker.isAlive)
                 assertThat(result.get().first is AuthenticationFailedException).isTrue()
+                assertThat(result.get().first?.isAuthenticationFailure()).isEqualTo(false)
                 assertThat(result.get().second).isTrue()
             } finally {
                 testSubject.close()
@@ -158,6 +162,7 @@ class CoordinatedOAuth2TokenProviderTest {
             assertThat(missing.cause).isNull()
             assertThat(missing.messageFromServer).isNull()
             assertThat(missing.message).isEqualTo("OAuth token request: REAUTH_REQUIRED")
+            assertThat(missing.isAuthenticationFailure()).isTrue()
             testSubject.close()
             assertThat(
                 runCatching {
@@ -175,11 +180,30 @@ class CoordinatedOAuth2TokenProviderTest {
             credentials.locked = true
             val failure = runCatching { testSubject.getToken(1000) }.exceptionOrNull() as AuthenticationFailedException
             assertThat(failure.message).isEqualTo("Protected OAuth storage: LOCKED")
+            assertThat(failure.isAuthenticationFailure()).isFalse()
             assertThat(failure.cause).isNull()
             assertThat(failure.suppressed.size).isEqualTo(0)
             credentials.locked = false
             assertThat(testSubject.getToken(1000)).isEqualTo("private-access")
         }
+    }
+
+    @Test
+    fun `an unreachable token service is not refused credentials, unlike a rejected grant`() {
+        fun failureWhen(http: OAuthTokenHttp): Throwable? {
+            store.write(account, configuration, OAuthTokens("expired", "refresh", 0))
+            val manager = OAuthTokenCoordinator(store, OAuthTokenClient(http))
+            return CoordinatedOAuth2TokenProvider(account, configuration, manager).use {
+                runCatching { it.getToken(1000) }.exceptionOrNull()
+            }
+        }
+        val offline = failureWhen { _, _ -> throw IOException("offline") }
+        val rejected = failureWhen { _, _ ->
+            OAuthHttpReply(400, "application/json", """{"error":"invalid_grant"}""".toByteArray())
+        }
+        assertThat(offline is AuthenticationFailedException).isTrue()
+        assertThat(offline?.isAuthenticationFailure()).isEqualTo(false)
+        assertThat(rejected?.isAuthenticationFailure()).isEqualTo(true)
     }
 
     @Test

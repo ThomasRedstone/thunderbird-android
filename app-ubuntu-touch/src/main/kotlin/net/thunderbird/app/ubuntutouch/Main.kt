@@ -253,6 +253,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean, testMode: TestMode?) = 
                     htmlViewer = get(),
                     notifications = get(),
                     mailChecked = get<UtInboxChecks>().automaticallyChecked,
+                    mailRefused = get<UtInboxChecks>().automaticRefusals,
                     linkOpener = if (isUbuntuTouch) LomiriLinkOpener() else DesktopLinkOpener(),
                     postRemoveNavigation = { get<UtGeneralPreferences>().messageList.value.postRemoveNavigation },
                 )

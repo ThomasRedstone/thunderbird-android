@@ -102,6 +102,7 @@ private fun remainingMillis(deadline: Long): Long {
     return (TimeUnit.NANOSECONDS.toMillis(nanos) + 1).coerceAtMost(MAX_TIMEOUT_MILLIS)
 }
 
+private val TEMPORARY_REASONS = setOf(OAuthTokenFailure.UNAVAILABLE, OAuthTokenFailure.INVALID_RESPONSE)
 private const val MAX_TIMEOUT_MILLIS = 30_000L
 private const val LOCK_POLL_NANOS = 100_000_000L
 private const val MAX_ALTERNATIVES = 16
@@ -109,24 +110,28 @@ private const val MAX_USERNAME_LENGTH = 320
 
 private fun authenticationFailure(message: String): Nothing = throw AuthenticationFailedException(message)
 
+private fun unavailable(message: String): Nothing =
+    throw AuthenticationFailedException(message).markTemporary()
+
 private fun <T> checked(operation: () -> T): T {
     try {
         return operation()
     } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()
-        authenticationFailure("OAuth request interrupted")
+        unavailable("OAuth request interrupted")
     } catch (_: CancellationException) {
-        authenticationFailure("OAuth request cancelled or timed out")
+        unavailable("OAuth request cancelled or timed out")
     } catch (_: TimeoutException) {
-        authenticationFailure("OAuth request cancelled or timed out")
+        unavailable("OAuth request cancelled or timed out")
     } catch (failure: OAuthTokenException) {
-        authenticationFailure("OAuth token request: ${failure.reason.name}")
+        val message = "OAuth token request: ${failure.reason.name}"
+        if (failure.reason in TEMPORARY_REASONS) unavailable(message) else authenticationFailure(message)
     } catch (_: OAuthTokenStorageException) {
         authenticationFailure("Stored OAuth authorization requires sign-in")
     } catch (failure: SecretStoreException) {
-        authenticationFailure("Protected OAuth storage: ${failure.reason.name}")
+        unavailable("Protected OAuth storage: ${failure.reason.name}")
     } catch (_: IOException) {
-        authenticationFailure("OAuth service unavailable")
+        unavailable("OAuth service unavailable")
     } catch (_: URISyntaxException) {
         authenticationFailure("Invalid OAuth configuration")
     } catch (_: IllegalArgumentException) {

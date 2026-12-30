@@ -94,6 +94,8 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
     AppShutdown(lifecycle, closeStores = koin::close, lock = lock).install()
     initializeMailRuntime(koin.get())
     startForegroundChecks(koin.get(), lifecycle)
+    // Memory the app is not using goes back to the system when the window leaves the foreground.
+    lifecycle.watchForeground(BackgroundMemoryRelease()::onForeground)
     if (isUbuntuTouch && testMode == null) registerPushRelayInBackground(koin.get(), koin.get())
     val featureFlags = StartupWarmup.featureFlags(koin)
     val keyboard = if (isUbuntuTouch || testMaliitRequested(testMode)) koin.get<MaliitKeyboard>() else null

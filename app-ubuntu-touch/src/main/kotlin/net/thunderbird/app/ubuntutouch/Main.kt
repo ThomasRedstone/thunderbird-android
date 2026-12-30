@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import java.awt.AWTEvent
+import java.awt.Toolkit
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.nio.file.Path
@@ -298,15 +300,16 @@ private fun KeyboardWindowFocus(window: java.awt.Window, keyboard: MaliitKeyboar
         val listener = object : WindowAdapter() {
             override fun windowLostFocus(event: WindowEvent) {
                 keyboard?.windowFocusChanged(false)
-                lifecycle.background()
             }
             override fun windowGainedFocus(event: WindowEvent) {
                 keyboard?.windowFocusChanged(true)
-                lifecycle.foreground()
             }
         }
+        val appFocus = appFocusListener(lifecycle)
         window.addWindowFocusListener(listener)
+        Toolkit.getDefaultToolkit().addAWTEventListener(appFocus, AWTEvent.WINDOW_FOCUS_EVENT_MASK)
         onDispose {
+            Toolkit.getDefaultToolkit().removeAWTEventListener(appFocus)
             window.removeWindowFocusListener(listener)
             keyboard?.windowFocusChanged(false)
         }

@@ -9,6 +9,8 @@ ApplicationWindow {
     width: 540
     height: 1000
     title: messageTitle
+    // The mail app is another process: it learns from these that focus moved here, not to another app.
+    onActiveChanged: bridge.active(active)
     // The toolbar and link dialog follow the message into the dark theme.
     Component.onCompleted: {
         if (!darkMode) return
@@ -23,7 +25,13 @@ ApplicationWindow {
     header: ToolBar {
         RowLayout {
             anchors.fill: parent
-            ToolButton { text: "Close"; onClicked: Qt.quit() }
+            ToolButton {
+                text: "Close"
+                onClicked: {
+                    bridge.closing()
+                    Qt.quit()
+                }
+            }
             Label {
                 text: messageTitle
                 elide: Label.ElideRight

@@ -24,7 +24,7 @@ class AppFocusTest {
             val lifecycle = MailWindowLifecycle(backgroundScope)
             lifecycle.watchForeground { foreground += it }
             lifecycle.register(save = { true }, background = { saves++ })
-            val testSubject = appFocusListener(lifecycle)
+            val testSubject = AppFocus(lifecycle).listener
             fun focus(source: Window, id: Int, opposite: Window?) =
                 testSubject.eventDispatched(WindowEvent(source, id, opposite))
 

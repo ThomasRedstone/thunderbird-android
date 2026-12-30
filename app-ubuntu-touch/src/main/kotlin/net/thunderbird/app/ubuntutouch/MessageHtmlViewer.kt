@@ -57,13 +57,17 @@ internal fun interface LinkOpener {
 /**
  * Runs the bundled Qt WebEngine helper (app-ubuntu-touch/viewer) for one document at a time. The helper runs
  * no script and loads nothing beyond the document until the reader taps Show pictures; links it does not
- * follow are written to its stdout as `link <url>` and opened here through [linkOpener].
+ * follow are written to its stdout as `link <url>` and opened here through [linkOpener]. Its window reports
+ * `active 1` / `active 0` as it gains and loses activation, and `closing` before its Close button ends it; these go
+ * to [focus], together with the start and end of each helper, so that moving to the helper is not taken for leaving
+ * the app. Only the current helper is reported: one replaced by a newer [open] or ended by [close] goes quiet.
  */
 internal class QtWebEngineMessageViewer(
     private val helper: File,
     private val workDirectory: File,
     private val linkOpener: LinkOpener,
     private val darkMode: () -> Boolean = { false },
+    private val focus: HelperWindowFocus = HelperWindowFocus.None,
     private val start: (
         List<String>,
     ) -> Process = { ProcessBuilder(it).redirectError(ProcessBuilder.Redirect.DISCARD).start() },
@@ -98,6 +102,7 @@ internal class QtWebEngineMessageViewer(
             throw e
         }
         running = process
+        focus.started()
         process.outputStream.close()
         Thread({ forwardLinks(process, file) }, "mail-html-viewer").apply { isDaemon = true }.start()
     }
@@ -105,8 +110,16 @@ internal class QtWebEngineMessageViewer(
     /** As a newer [open] does; the link thread then removes the document. */
     @Synchronized
     override fun close() {
-        running?.destroy()
+        val process = running ?: return
+        process.destroy()
         running = null
+        focus.ended()
+    }
+
+    /** Runs [report] only while [process] is the current helper. */
+    @Synchronized
+    private fun ifCurrent(process: Process, report: () -> Unit) {
+        if (running === process) report()
     }
 
     private fun writeDocument(html: String): Path {
@@ -121,21 +134,36 @@ internal class QtWebEngineMessageViewer(
     private fun forwardLinks(process: Process, file: Path) {
         try {
             process.inputStream.bufferedReader().useLines { lines ->
-                lines.mapNotNull { it.removePrefix("link ").takeIf { url -> url != it } }
-                    .mapNotNull(::openableLink)
-                    .forEach { uri ->
-                        try {
-                            linkOpener.open(uri)
-                        } catch (_: IOException) {
-                            // The helper stays open; the reader can try the link again.
-                        }
+                lines.forEach { line ->
+                    when (line) {
+                        "active 1" -> ifCurrent(process) { focus.active(true) }
+                        "active 0" -> ifCurrent(process) { focus.active(false) }
+                        "closing" -> ifCurrent(process) { focus.closing() }
+                        else -> line.removePrefix("link ").takeIf { it != line }?.let(::openableLink)?.let(::openLink)
                     }
+                }
             }
         } catch (_: IOException) {
             // The helper closed its output; the document is removed below.
         } finally {
             process.waitFor()
             Files.deleteIfExists(file)
+            ended(process)
+        }
+    }
+
+    @Synchronized
+    private fun ended(process: Process) {
+        if (running !== process) return
+        running = null
+        focus.ended()
+    }
+
+    private fun openLink(uri: URI) {
+        try {
+            linkOpener.open(uri)
+        } catch (_: IOException) {
+            // The helper stays open; the reader can try the link again.
         }
     }
 
@@ -169,6 +197,7 @@ private fun refersToRemoteImages(html: String): Boolean {
 internal fun messageHtmlViewer(
     isUbuntuTouch: Boolean,
     environment: Map<String, String> = System.getenv(),
+    focus: HelperWindowFocus = HelperWindowFocus.None,
 ): MessageHtmlViewer {
     val helper = environment["MAIL_HTML_VIEWER"]?.takeIf { it.isNotBlank() }?.let(::File)
         ?: return UnavailableMessageHtmlViewer
@@ -177,6 +206,7 @@ internal fun messageHtmlViewer(
         File(System.getProperty("java.io.tmpdir"), "message-viewer"),
         if (isUbuntuTouch) LomiriLinkOpener() else DesktopLinkOpener(),
         darkMode = { systemPrefersDark(isUbuntuTouch, environment) == true },
+        focus = focus,
     )
 }
 

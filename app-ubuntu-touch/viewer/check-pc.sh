@@ -37,7 +37,18 @@ for theme in light dark; do
     /b/mail-html-viewer --document /src/fixtures/plain.html --subject Plain --quit-after-load $([ $theme = dark ] && echo --dark) \
         --screenshot /shots/$theme.png >/dev/null 2>&1
     echo "$theme page $(convert /shots/$theme.png -alpha off -crop 200x200+300+700 +repage -format "%[fx:mean]" info:)"
-done')
+done
+# Two viewers: focus moves to one, then the other, then Close on the second.
+/b/mail-html-viewer --document /src/fixtures/plain.html --subject One >/tmp/one 2>/dev/null & one=$!
+/b/mail-html-viewer --document /src/fixtures/plain.html --subject Two >/tmp/two 2>/dev/null & two=$!
+for _ in $(seq 60); do grep -q "^loaded" /tmp/one && grep -q "^loaded" /tmp/two && break; sleep 0.5; done; sleep 1
+w1=$(xdotool search --pid $one | tail -1); w2=$(xdotool search --pid $two | tail -1)
+xdotool windowfocus --sync "$w1"; sleep 1; xdotool windowfocus --sync "$w2"; sleep 1
+xdotool windowmove "$w2" 0 0 windowraise "$w2"; sleep 0.5; xdotool mousemove 30 13 click 1
+for _ in $(seq 20); do kill -0 $two 2>/dev/null || break; sleep 0.5; done
+kill $one $two 2>/dev/null || true; wait $one $two 2>/dev/null || true
+echo "focus-one $(grep -E "^(active|closing)" /tmp/one | tr "\n" " ")"
+echo "focus-two $(grep -E "^(active|closing)" /tmp/two | tr "\n" " ")"')
 echo "$out"
 fail() { echo "FAIL: $1" >&2; exit 1; }
 first=$(grep -m1 '^loaded' <<<"$out"); second=$(grep '^loaded' <<<"$out" | sed -n 2p)
@@ -49,4 +60,6 @@ grep -qx 'link https://example.invalid/page' <<<"$out" || fail "a confirmed link
 grep -qE '^wide zoom 0\.[45][0-9]$' <<<"$out" || fail "a page wider than the window was not zoomed out to fit"
 awk '/^light page/ { ok = $3 > 0.9 } END { exit !ok }' <<<"$out" || fail "a white message was not shown white in the light theme"
 awk '/^dark page/ { ok = $3 < 0.2 } END { exit !ok }' <<<"$out" || fail "a white message was not darkened in the dark theme"
+grep -qx "focus-one active 1 active 0 " <<<"$out" || fail "a window that lost activation to another did not report it"
+grep -qx "focus-two active 1 closing " <<<"$out" || fail "a window that took activation, or its Close, was not reported"
 echo "PASS (screenshots in $shots)"

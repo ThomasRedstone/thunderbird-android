@@ -73,15 +73,31 @@ s_account_setup() {
 }
 
 # ---- 2. open the inbox ---------------------------------------------------------------------------------------------
+# on_message_list: true when the page shows message rows around y=701 (the INBOX list does; an empty folder such as Drafts is blank there)
+on_message_list() {
+  local bg x y
+  bg=$(xd1 pixel 385 701)
+  for y in 690 696 701 706 712; do for x in 20 30 40 50 60 70 80 90 100 120; do [ "$(xd1 pixel $x $y)" != "$bg" ] && return 0; done; done
+  return 1
+}
+
 s_open_inbox() {  # optional argument: the message count the server holds (8 on a fresh server; later steps have added more)
   local want=${1:-8}
-  # the first click can land before the hub accepts input; a screen identical to the hub means it did
+  # the first click can land before the hub accepts input, or while its folder list is still re-ordering: a screen identical to the
+  # hub means the click was lost, a page without message rows means another folder opened. Go Back to the hub and click again.
   local try
   for try in 1 2 3; do
     xd "click 196 268" "sleep 4500" || return 1
-    [ "$(xd1 hash)" != "$HUB_HASH" ] && break
+    settle_fast
+    if [ "$(xd1 hash)" != "$HUB_HASH" ]; then
+      wait_for 90 loc_is INBOX "$want" || { fail_with "inbox did not sync to $want messages locally (have $(loc_count INBOX), server $(st_count INBOX))"; return 1; }
+      sleep 2; settle_fast
+      on_message_list && return 0
+      tap_change 28 152 8 || return 1  # Back to the hub
+      settle_fast
+    fi
   done
-  wait_for 90 loc_is INBOX "$want" || { fail_with "inbox did not sync to $want messages locally (have $(loc_count INBOX), server $(st_count INBOX))"; return 1; }
+  fail_with "could not open the INBOX message list from the hub in 3 tries"; return 1
 }
 
 # ---- 3. read a message ---------------------------------------------------------------------------------------------

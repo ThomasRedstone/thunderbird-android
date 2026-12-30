@@ -28,7 +28,6 @@ xd1() { # a single xdrive command with its output returned
   fi
 }
 
-
 # ---- state-checked taps -------------------------------------------------------------------------------------------------
 # A blind "click, sleep N" is the harness's weakest link: a tap that lands while a screen is still animating (the drawer
 # sliding in) is swallowed and the run carries on against the wrong screen. These helpers only move on once the picture
@@ -56,22 +55,24 @@ tap_change() {
   return 1
 }
 
-# drawer_is_open: the drawer's scrim darkens the strip to its right (x 360-392); the dark theme's list background is
-# 131314 and the scrim makes it 0C0C0D, so a near-black pixel there means the drawer is open. Calibrated for the dark theme.
-drawer_is_open() {
-  local p
-  p=$(xd1 pixel 385 300) || return 1
-  [ $((16#${p:0:2} + 16#${p:2:2} + 16#${p:4:2})) -lt 48 ]
-}
+# drawer_is_open: the navigation drawer is out: its Settings entry (a Tab) is on screen. Closed, its entries have no box.
+drawer_is_open() { sem_find Settings Tab; }
 # require_list: fail with a message naming the cause when the navigation drawer is still open.
 require_list() {
   if drawer_is_open; then fail_with "the navigation drawer is still open (an earlier tap was swallowed)"; return 1; fi
 }
 
-# open_drawer: tap the hamburger and wait for the drawer to finish sliding in (a tap during the slide is ignored).
-# Retries once, since the first tap can also be lost when it arrives while the previous screen is still loading.
+# open_drawer: tap the "Open navigation" button until the drawer is out, then let it finish sliding in (a tap during the
+# slide is ignored). The button does nothing while the app is busy ("Working..."), and a tap that arrives while the previous
+# screen is still loading is lost, so it is tapped again, for about 40 s in all.
 open_drawer() {
-  tap_change 28 32 || { sleep 1; tap_change 28 32; }
+  local try
+  for try in $(seq 1 8); do
+    if drawer_is_open; then settle_fast; return 0; fi
+    sem_find "Open navigation" Button && xd "click $SEM_X $SEM_Y" "sleep 300"
+    sem_wait 5 Settings Tab && { settle_fast; return 0; }
+  done
+  fail_with "the navigation drawer did not open (${SEM_WHY:-its Settings entry never showed})"; return 1
 }
 
 tap() { xd "click $1 $2" "sleep ${3:-900}"; }
@@ -180,19 +181,6 @@ mdb_q() { sqlite3 "$MDB" "$1" 2>/dev/null; }
 loc_count() { pull_db && db_q "select count(*) from messages m join folders f on f.id=m.folder_id where f.name='$1' and m.deleted=0 and m.empty=0"; }
 loc_has() { pull_db && [ "$(db_q "select count(*) from messages m join folders f on f.id=m.folder_id where f.name='$1' and m.deleted=0 and m.empty=0 and m.subject='$2'")" -ge 1 ]; }
 
-# dialog_field_focused: the single-line field of a settings dialog (outlined box x 60-331, y 404-458 at 392x851) has taken focus,
-# i.e. its left border is drawn in the blue focus colour instead of grey. Keys sent before this are lost or land elsewhere.
-dialog_field_focused() {
-  local x y p
-  for x in 60 61 62; do
-    for y in 420 431 445; do
-      p=$(xd1 pixel $x $y) || return 1
-      [ $((16#${p:4:2} - 16#${p:0:2})) -ge 64 ] && return 0
-    done
-  done
-  return 1
-}
-
 # ---- controls by label (the app's semantics dump) ------------------------------------------------------------------------
 # In test mode the app writes where its controls are when asked (MAIL_TEST_SEMANTICS in test-mode.env; SemanticsDump.kt):
 # the harness writes a fresh token to semantics.tsv.request, the app answers with semantics.tsv whose header carries that
@@ -231,9 +219,10 @@ sem_find() {
   ww=$(sed -n 's/.* w=\([0-9]*\) .*/\1/p' <<<"$st"); wh=$(sed -n 's/.* h=\([0-9]*\) .*/\1/p' <<<"$st")
   local out
   out=$(awk -F'\t' -v l="$label" -v r="$role" -v wx="$wx" -v wy="$wy" -v ww="$ww" -v wh="$wh" '
-    NR == 1 { for (i = 1; i <= NF; i++) if ($i ~ /^screen=/) { split(substr($i, 8), s, ","); sx = s[1]; sy = s[2] } next }
+    NR == 1 { pre = l ~ /\*$/; p = substr(l, 1, length(l) - 1)
+      for (i = 1; i <= NF; i++) if ($i ~ /^screen=/) { split(substr($i, 8), s, ","); sx = s[1]; sy = s[2] } next }
     { if ($1 > top) top = $1 }
-    $11 == l && (r == "" || $3 == r) { n++; line[n] = $0; lay[n] = $1; vis[n] = ($6 > $4 && $7 > $5); en[n] = $8
+    (pre ? index($11, p) == 1 : $11 == l) && (r == "" || $3 == r) { n++; line[n] = $0; lay[n] = $1; vis[n] = ($6 > $4 && $7 > $5); en[n] = $8
       cx[n] = (($4 + $6) / 2 + sx - wx) / ww; cy[n] = (($5 + $7) / 2 + sy - wy) / wh }
     END {
       if (n == 0) { print "WHY\tno control labelled \"" l "\"" (r == "" ? "" : " with role " r) " on screen"; exit }
@@ -266,5 +255,25 @@ wait_label() {
   fail_with "wait_label \"$1\" (${n}s): $SEM_WHY"; return 1
 }
 
+# sem_wait SECONDS LABEL [ROLE]: wait_label without the failure message, for a caller that tries again or reports itself.
+sem_wait() {
+  local n=$1 i
+  shift
+  for i in $(seq 1 "$n"); do sem_find "$@" && return 0; sleep 1; done
+  return 1
+}
+# sem_shown LABEL [ROLE]: the control is on screen in the topmost layer, enabled or not (a page that is busy disables it).
+sem_shown() { sem_find "$@" || [ "$SEM_WHY" = "\"$1\" is disabled" ]; }
+# app_ready SECONDS: the app's UI thread is serving: it answers a semantics dump (asked for from inside the composition, so
+# an answer means a frame was composed after the request) and the picture has settled. A relaunched app is waited on this,
+# not on a fixed sleep.
+app_ready() {
+  local n=$1 i
+  for i in $(seq 1 "$n"); do [ -n "$(sem_dump)" ] && { settle_fast; return 0; }; sleep 1; done
+  fail_with "the app did not answer a semantics dump within ${n}s of starting"; return 1
+}
 # label_focused LABEL [ROLE]: the control labelled LABEL has keyboard focus (dump column 9).
 label_focused() { sem_find "$@" && [ "$(cut -f9 <<<"$SEM_LINE")" = 1 ]; }
+# dialog_field_focused: the text field of a dialog (the account name dialog's has no label) has keyboard focus, by the
+# semantics dump. Keys sent before this are lost or land elsewhere.
+dialog_field_focused() { label_focused "" TextField && [ "$(cut -f2 <<<"$SEM_LINE")" = dialog ]; }

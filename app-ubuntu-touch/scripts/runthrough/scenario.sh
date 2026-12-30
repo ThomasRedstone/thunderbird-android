@@ -10,22 +10,75 @@ db_is() { pull_db && [ "$(db_q "$1")" = "$2" ]; }
 mdb_is() { pull_db && [ "$(mdb_q "$1")" = "$2" ]; }
 smtp_is() { [ "$(st_smtp)" = "$1" ]; }
 
-go_inbox_from_mailbox() { open_drawer && tap_change 60 117; }  # drawer -> Inbox, each tap checked against the picture
-# Compose/Send ends on the "Drafts and outbox" page. Wait for it to stop moving, then Mailboxes -> INBOX. The hub does not
-# accept input for a moment after it appears (see s_open_inbox), so the INBOX tap is repeated until the picture, once settled,
-# differs from the hub's. A bare "the picture changed" is not enough: the hub itself re-renders as it loads.
-go_inbox_from_compose() {
-  local hubh try
-  settle_fast
-  tap_change 48 24 8 || return 1
+# ---- navigation, every page checked by the app's semantics dump -------------------------------------------------------
+# "The picture changed" is not proof a navigation worked: a page re-renders as it loads, and a tap the app drops (it does
+# while busy) can still repaint. Each helper names the page it expects and waits for that page's own controls.
+
+# on_inbox_list: a message list is showing, not a reader over it (Delete), not under the drawer, with rows drawn.
+on_inbox_list() {
+  sem_find "Mark All Read" Button || return 1
+  ! sem_find Delete Button && ! drawer_is_open && on_message_list
+}
+# go_inbox_from_mailbox: from any mail page: the drawer's Inbox entry (labelled with its unread count, "Inbox 7"), then
+# wait for the list. Tried three times: the drawer's entries do nothing while the app is busy (the drawer just closes).
+go_inbox_from_mailbox() {
+  local try
   for try in 1 2 3; do
-    settle_fast
-    hubh=$(xd1 hash)
-    xd "click 196 268" "sleep 3000" || return 1
-    settle_fast
-    [ "$(xd1 hash)" != "$hubh" ] && wait_for 20 on_message_list && return 0  # a page other than the hub is not enough: Drafts is a different page too
+    open_drawer || continue
+    tap_label "Inbox*" Tab || continue
+    wait_for 20 on_inbox_list && return 0
   done
-  return 1
+  fail_with "the drawer's Inbox entry did not bring up the INBOX message list in 3 tries (${SEM_WHY:-no list rows})"; return 1
+}
+# goto_inbox_list: from whatever page the app shows (after a relaunch it reopens on the account's folder page or on the
+# list; Compose/Send ends on the "Drafts and outbox" hub), reach the INBOX message list. The folder page shows its INBOX
+# row only once the app is idle ("Working... / Cancel operation" stands in for it), so that row is waited for, not slept on.
+goto_inbox_list() {
+  local try
+  for try in 1 2 3 4; do
+    on_inbox_list && return 0
+    if sem_find Mailboxes Button; then
+      tap_label Mailboxes Button || continue
+      wait_for 20 sem_shown "Refresh folders" Button || continue
+    fi
+    if sem_shown "Refresh folders" Button; then
+      wait_label 180 INBOX Button || continue
+      tap_label INBOX Button || continue
+      wait_for 30 on_inbox_list && return 0
+      continue
+    fi
+    go_inbox_from_mailbox && return 0
+  done
+  fail_with "could not reach the INBOX message list in 4 tries (${SEM_WHY:-})"; return 1
+}
+go_inbox_from_compose() { settle_fast; goto_inbox_list; }
+# sync_inbox: on the INBOX list, its Sync folder button once the app is idle (it is disabled while an operation runs).
+sync_inbox() { wait_label 180 "Sync folder" Button && tap_label "Sync folder" Button; }
+
+# open_settings: from a hub page by its Settings link, otherwise from the drawer; Settings is up when its Theme row shows.
+open_settings() {
+  local try
+  for try in 1 2 3; do
+    if sem_find Settings Button; then tap_label Settings Button || continue
+    else open_drawer && tap_label Settings Tab || continue
+    fi
+    wait_label 20 "Theme*" Button && return 0
+  done
+  fail_with "Settings did not open in 3 tries (${SEM_WHY:-})"; return 1
+}
+# settings_open_account NAME: on the Settings page, scroll to the account row labelled NAME and open it; the account page is
+# up when its "Name, colour and avatar" row shows.
+settings_open_account() {
+  local more
+  for more in 1 2 3 4; do sem_find "$1" Button && break; xd "scroll 30" "sleep 1000" || return 1; done
+  tap_label "$1" Button || return 1
+  wait_label 15 "Name, colour and avatar" Button
+}
+# settings_leave: from the Settings page, its back button (the page's one unlabelled button) to the mail pages.
+settings_leave() {
+  wait_label 15 "Theme*" Button || return 1
+  tap_label "" Button || return 1
+  wait_for 15 sem_find "Open navigation" Button || { fail_with "Settings' back button did not return to the mail pages"; return 1; }
 }
 
 # advance: press Next, wait for the screen to change, then until it stops changing (the wizard checks the server in between).
@@ -68,7 +121,7 @@ s_account_setup() {
   sleep 4
   wait_for 30 mdb_is "select count(*) from accounts where display_name='RT Account' and address='$ACCOUNT'" 1 || { fail_with "account row missing"; return 1; }
   mdb_is "select name||'|'||signature from account_identities" "Test User|Sig-RT" || { fail_with "identity name/signature not stored"; return 1; }
-  sleep 3; HUB_HASH=$(xd1 hash)
+  sleep 3
   mdb_is "select count(*) from servers where host='127.0.0.1'" "$(mdb_q 'select count(*) from servers')" || { fail_with "server host not stored"; return 1; }
 }
 
@@ -81,53 +134,56 @@ on_message_list() {
   return 1
 }
 
-# hub_ready: the folder list shows its INBOX row (it is replaced by "Working... / Cancel operation" while the app is busy, and taps are lost then)
-hub_ready() {
-  local bg x y
-  bg=$(xd1 pixel 385 251)
-  for y in 264 268 272; do for x in 175 180 185 190 195 200 205 210; do [ "$(xd1 pixel $x $y)" != "$bg" ] && return 0; done; done
-  return 1
-}
-
 s_open_inbox() {  # optional argument: the message count the server holds (8 on a fresh server; later steps have added more)
   local want=${1:-8}
-  # the first click can land before the hub accepts input, or while its folder list is still re-ordering: a screen identical to the
-  # hub means the click was lost, a page without message rows means another folder opened. Go Back to the hub and click again.
-  local try
-  for try in 1 2 3; do
-    wait_for 120 hub_ready || { fail_with "the hub never showed its INBOX row (app busy: Working...)"; return 1; }
-    settle_fast; HUB_HASH=$(xd1 hash)
-    xd "click 196 268" "sleep 4500" || return 1
-    settle_fast
-    if [ "$(xd1 hash)" != "$HUB_HASH" ]; then
-      wait_for 90 loc_is INBOX "$want" || { fail_with "inbox did not sync to $want messages locally (have $(loc_count INBOX), server $(st_count INBOX))"; return 1; }
-      # every picker lists the store's folder rows one for one, so a server folder stored twice shows twice
-      db_is "select count(*) from (select server_id from folders where server_id is not null group by server_id having count(*) > 1)" 0 ||
-        { fail_with "a server folder is stored more than once: $(db_q "select group_concat(server_id) from (select server_id from folders where server_id is not null group by server_id having count(*) > 1)")"; return 1; }
-      sleep 2; settle_fast
-      wait_for 25 on_message_list && return 0  # the list can take a while to draw on a loaded machine
-      tap_change 28 152 8 || return 1  # Back: the Mailboxes page, then the account, which is the hub
-      tap_change 196 156 8 || return 1
-      settle_fast
-    fi
-  done
-  fail_with "could not open the INBOX message list from the hub in 3 tries"; return 1
+  # from the account's folder page: its INBOX row once the app is idle, then the list (goto_inbox_list checks each page)
+  goto_inbox_list || return 1
+  wait_for 90 loc_is INBOX "$want" || { fail_with "inbox did not sync to $want messages locally (have $(loc_count INBOX), server $(st_count INBOX))"; return 1; }
+  # every picker lists the store's folder rows one for one, so a server folder stored twice shows twice
+  db_is "select count(*) from (select server_id from folders where server_id is not null group by server_id having count(*) > 1)" 0 ||
+    { fail_with "a server folder is stored more than once: $(db_q "select group_concat(server_id) from (select server_id from folders where server_id is not null group by server_id having count(*) > 1)")"; return 1; }
+  settle_fast
+  wait_for 25 on_inbox_list || { fail_with "the INBOX list left the screen after its messages synced"; return 1; }
 }
 
 # ---- 3. read a message ---------------------------------------------------------------------------------------------
 s_read_message() {
   xd "click 150 701" "sleep 2500" "click 220 544" "sleep 1500" || return 1
   wait_for 15 db_is "select read from messages where subject='Run-through message 7'" 1 || { fail_with "message 7 not marked read locally"; return 1; }
-  xd "click 60 318" "sleep 3500" || return 1  # "Sync queued changes"
+  # push the read flag ("Sync queued changes" shows while it is queued; it can have gone out already)
+  if sem_wait 5 "Sync queued changes" Button; then tap_label "Sync queued changes" Button || return 1; fi
   go_inbox_from_mailbox
+}
+
+# compose_tap_field LABEL: tap the compose field labelled LABEL (To, Subject, Message) where the semantics dump puts it,
+# until the dump says it has focus. Status lines ("Draft saved") appear above the fields as they are filled and move them
+# down, so a tap at where a field was can land between fields and the next typing goes into the previous one.
+compose_tap_field() {
+  local try
+  for try in 1 2 3 4; do
+    settle_fast
+    wait_label 20 "$1" TextField || return 1
+    xd "click $SEM_X $SEM_Y" "sleep 600" || return 1
+    label_focused "$1" TextField && return 0
+  done
+  fail_with "the compose field \"$1\" did not take focus in 4 taps (${SEM_WHY:-$SEM_LINE})"; return 1
+}
+# compose_send: scroll until Send is in view (it is the last row), then tap it once it is enabled.
+compose_send() {
+  local more
+  for more in 1 2 3 4 5; do sem_wait 2 Send Button && break; xd "scroll 30" "sleep 1200" || return 1; done
+  tap_label Send Button
 }
 
 # ---- 4. reply and send (checks SMTP at the server) ---------------------------------------------------------------------
 s_reply_send() {
   local n0
   n0=$(st_smtp)
-  xd "click 150 617" "sleep 2500" "click 372 544" "sleep 1200" "click 50 -127" "sleep 2500" \
-     "click 196 540" "key ctrl+Home" "type RT reply body 123" "sleep 1200" "scroll 30" "sleep 800" "click 45 -40" "sleep 3000" || return 1
+  on_inbox_list || { fail_with "not on the INBOX message list"; return 1; }
+  xd "click 150 617" "sleep 2500" "click 372 544" "sleep 1200" "click 50 -127" "sleep 2500" || return 1
+  compose_tap_field Message || { fail_with "the reply did not open in the composer: $SEM_WHY"; return 1; }
+  xd "key ctrl+Home" "type RT reply body 123" "sleep 1200" || return 1
+  compose_send || return 1
   wait_for 40 st_smtp_has "Re: Run-through message 8" "RT reply body 123" || { fail_with "server never received the reply with the typed body"; return 1; }
   [ "$(st_smtp)" = "$((n0 + 1))" ] || { fail_with "smtpReceived went $n0 -> $(st_smtp), expected +1"; return 1; }
 }
@@ -136,10 +192,17 @@ s_reply_send() {
 s_compose_send() {
   local n0
   n0=$(st_smtp)
-  xd "click 77 212" "sleep 1800" "click 196 225" "type bob@greenmail.test" "click 196 355" "type New subject RT" \
-     "click 196 484" "type New body RT" "sleep 2500" || return 1
+  # Send leaves the "Drafts and outbox" hub open; its New message button is disabled while the reply goes out
+  wait_label 60 "New message" Button || return 1
+  tap_label "New message" Button || return 1
+  compose_tap_field To || return 1
+  xd "type bob@greenmail.test" || return 1
+  compose_tap_field Subject || return 1
+  xd "type New subject RT" || return 1
+  compose_tap_field Message || return 1
+  xd "type New body RT" "sleep 2500" || return 1
   # Send by its label: its row moves with the status lines above it (it was at y 734, or 708 without "Draft saved")
-  tap_label Send Button || return 1
+  compose_send || return 1
   wait_for 40 st_smtp_has "New subject RT" "New body RT" || { fail_with "server never received the new message"; return 1; }
   [ "$(st_smtp)" = "$((n0 + 1))" ] || { fail_with "smtpReceived went $n0 -> $(st_smtp), expected +1"; return 1; }
   go_inbox_from_compose
@@ -220,12 +283,16 @@ s_delete() {
 s_search() {
   local h0 h1 h2
   require_list || return 1
+  on_inbox_list || { fail_with "not on the INBOX message list"; return 1; }
   h0=$(xd1 hash)
-  # the first tap must change the picture (focus ring); if not, this is not the message list (drawer still open?)
-  tap_change 196 403 3 || { fail_with "search field did not respond: not on the message list (drawer still open?)"; return 1; }
-  xd "key ctrl+a" "type message 4" "click 52 455" "sleep 1800" || return 1
+  # the field, then its Search and Clear search buttons, by label (they move with the status lines above them)
+  tap_label Search TextField || return 1
+  xd "key ctrl+a" "type message 4" "sleep 300" || return 1
+  sem_find Search Button || { fail_with "no Search button: $SEM_WHY"; return 1; }
+  xd "click $SEM_X $SEM_Y" "sleep 1800" || return 1
   h1=$(xd1 hash)
-  xd "click 143 453" "sleep 1500" || return 1
+  sem_find "Clear search" Button || { fail_with "no Clear search button: $SEM_WHY"; return 1; }
+  xd "click $SEM_X $SEM_Y" "sleep 1500" || return 1
   h2=$(xd1 hash)
   [ "$h0" != "$h1" ] || { fail_with "typing a query and searching did not change the screen"; return 1; }
   [ "$h1" != "$h2" ] || { fail_with "clearing the search did not change the screen"; return 1; }
@@ -235,12 +302,13 @@ s_search() {
 # ---- 9. settings text field --------------------------------------------------------------------------------------------------
 s_settings_text() {
   require_list || return 1
-  open_drawer && tap_change 60 -35 || { fail_with "could not open Settings from the drawer"; return 1; }
-  xd "scroll 30" "sleep 1000" || return 1
-  tap_change 60 -116 || { fail_with "account entry in Settings did not respond"; return 1; }
-  tap_change 110 87 || { fail_with "profile page did not open"; return 1; }
-  tap_change 80 459 3 || { fail_with "account name field did not take focus"; return 1; }
-  wait_for 20 dialog_field_focused || { fail_with "the account name dialog opened but its field never took focus"; return 1; }
+  open_settings || return 1
+  settings_open_account "RT Account" || return 1
+  tap_label "Name, colour and avatar" Button || return 1
+  wait_label 15 "Account name*" Button || return 1
+  tap_label "Account name*" Button || return 1
+  # the name dialog's field (it has no label) takes focus as the dialog opens
+  wait_for 20 dialog_field_focused || { fail_with "the account name dialog's field never took focus (${SEM_WHY:-$SEM_LINE})"; return 1; }
   xd "key ctrl+a" "type RT Renamed" "key Tab Tab Return" "sleep 1500" || return 1
   wait_for 15 mdb_is "select display_name from accounts" "RT Renamed" || { fail_with "account name edit not stored"; return 1; }
 }
@@ -249,13 +317,14 @@ s_settings_text() {
 s_restart() {
   stop_app TERM
   launch_app || { fail_with "app did not come back"; return 1; }
-  sleep 4
+  app_ready 30 || return 1
   mdb_is "select display_name from accounts" "RT Renamed" || { fail_with "account lost or renamed back after restart"; return 1; }
   mdb_is "select count(*) from accounts" 1 || { fail_with "account count changed"; return 1; }
   srv_cmd "deliver 1 Post-restart"
   wait_for 10 st_has INBOX "Post-restart 9" || { fail_with "server did not take the extra message"; return 1; }
-  # the app reopens on the hub or the list; INBOX opens the list (harmless on the list), then Sync folder
-  xd "click 196 268" "sleep 4500" "click 67 208" "sleep 5000" || return 1
+  # the app reopens on the account's folder page or the list: to the INBOX list, then Sync folder once the app is idle
+  goto_inbox_list || return 1
+  sync_inbox || return 1
   wait_for 40 loc_has INBOX "Post-restart 9" || { fail_with "message delivered while stopped did not arrive after restart"; return 1; }
   loc_is INBOX "$(st_count INBOX)" || { fail_with "local INBOX $(loc_count INBOX) != server $(st_count INBOX)"; return 1; }
 }
@@ -267,7 +336,9 @@ s_kill_during_sync() {
   wait_for 20 eq "st_count INBOX" "$(( $(st_count INBOX) + 80 ))" || true
   want=$(st_count INBOX)
   # "Sync folder" on the inbox, then pull the plug after RT_KILL_DELAY_MS
-  xd "click 67 208" "sleep 100" || true
+  if sem_find "Sync folder" Button; then xd "click $SEM_X $SEM_Y" "sleep 100" || true
+  else echo "note: no enabled Sync folder button before the kill ($SEM_WHY); the app's own sync is what gets cut" >&2
+  fi
   sleep "$(awk "BEGIN{print ${RT_KILL_DELAY_MS:-700}/1000}")"
   stop_app KILL
   pull_db
@@ -275,8 +346,9 @@ s_kill_during_sync() {
   partial=$(loc_count INBOX)
   log "after kill: local INBOX $partial of server $want"
   launch_app || { fail_with "app did not come back after kill"; return 1; }
-  sleep 3
-  xd "click 196 268" "sleep 4500" "click 67 208" "sleep 5000" || return 1
+  app_ready 30 || return 1
+  goto_inbox_list || return 1
+  sync_inbox || return 1
   wait_for 60 loc_is INBOX "$want" || { fail_with "local INBOX $(loc_count INBOX) never converged to server $want after kill at $partial"; return 1; }
   pull_db
   [ "$(db_q "select count(*) - count(distinct uid) from messages m join folders f on f.id=m.folder_id where f.name='INBOX' and m.deleted=0")" = 0 ] \
@@ -287,27 +359,27 @@ s_kill_during_sync() {
 
 # ---- 12. remove the test account through the app --------------------------------------------------------------------------------
 s_remove_account() {
-  # Where the previous step left the app varies: on a message list the header bar is grey and Settings is in the drawer; on a hub
-  # page (e.g. "Drafts and outbox") the header is the page colour and carries Mailboxes / Write / Settings links.
+  # Where the previous step left the app varies (a list, or a hub page such as "Drafts and outbox"): open_settings handles both
   settle_fast
-  if [ "$(xd1 pixel 200 24)" = "$(xd1 pixel 200 720)" ]; then
-    # the link can be tapped while the app is still busy after a restart and be lost; Settings has the grey header bar, this page does not
-    local st
-    for st in 1 2 3 4; do
-      xd "click 200 24" "sleep 3000" || return 1
-      settle_fast
-      [ "$(xd1 pixel 200 24)" != "$(xd1 pixel 200 720)" ] && break
-    done
-    [ "$(xd1 pixel 200 24)" != "$(xd1 pixel 200 720)" ] || { fail_with "Settings link on the hub page did not open Settings in 4 taps"; return 1; }
-    xd "scroll 30" "sleep 1000" "click 60 -116" "sleep 1200" || return 1
-  else
-    xd "click 28 32" "sleep 1800" "click 60 -35" "sleep 2200" "scroll 30" "sleep 1000" "click 60 -116" "sleep 1200" || return 1
-  fi
-  xd "click 66 225" "sleep 1200" "click 364 32" "sleep 800" "click 300 88" "sleep 1200" "click 303 481" "sleep 3000" || return 1
+  open_settings || return 1
+  settings_open_account "RT Renamed" || return 1
+  # Remove account is in the overflow menu of the account's sub-pages; Reading mail is one
+  tap_label "Reading mail" Button || return 1
+  wait_label 15 "Navigate up" Button || return 1
+  # the overflow button has no content description: it is the sub-page's one unlabelled button
+  tap_label "" Button || return 1
+  # menu items have no role, so their text is withheld: Remove account is the popup's only item ("Remove account", 14 chars)
+  wait_label 10 "<text 14 chars>" || return 1
+  [ "$(cut -f2 <<<"$SEM_LINE")" = popup ] || { fail_with "the overflow menu did not open (found instead: $SEM_LINE)"; return 1; }
+  tap_label "<text 14 chars>" || return 1
+  wait_label 10 OK Button || return 1
+  [ "$(cut -f2 <<<"$SEM_LINE")" = dialog ] || { fail_with "no Remove account confirmation dialog (found instead: $SEM_LINE)"; return 1; }
+  tap_label OK Button || return 1
   wait_for 20 mdb_is "select count(*) from accounts" 0 || { fail_with "account still present after Remove account"; return 1; }
   echo "signon identities left: $(mdb_q 'select count(*) from signon_identity_index')" >&2
   # Remove account leaves Settings open; go back to the Mailboxes page, which now offers "Set up account" (maliit-typing starts there)
-  tap_change 28 32 || { fail_with "could not leave Settings after removing the account"; return 1; }
+  settings_leave || return 1
+  wait_label 15 "Set up account" Button || return 1
   AFTER_REMOVE=1
 }
 

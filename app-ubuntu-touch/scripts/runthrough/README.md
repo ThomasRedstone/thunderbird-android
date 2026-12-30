@@ -70,21 +70,36 @@ sender shows) are written as `<text N chars>`, a field's own text never, and add
 - `tap_label LABEL [ROLE]` taps the centre of the one visible, enabled control labelled exactly LABEL in the topmost
   layer (a dialog covers the window under it), checked like `tap_change`; it fails naming why when the control is absent,
   scrolled out of view, only under a dialog, disabled, or ambiguous (listing the matches).
-- `wait_label SECS LABEL [ROLE]` waits for such a control; `label_focused LABEL [ROLE]` checks it has keyboard focus.
+- `wait_label SECS LABEL [ROLE]` waits for such a control (`sem_wait` is the quiet form for a caller that reports
+  itself); `label_focused LABEL [ROLE]` checks it has keyboard focus. A LABEL ending in `*` matches by prefix, for
+  labels that carry a value ("Inbox 7", "Theme Use system default", "Account name RT Account").
+- `app_ready SECS` waits after a (re)launch until the app answers a dump, which it does only after composing a frame.
 - `sem_find` / `sem_dump` underneath. Taps go to xdrive as fractions of the window, so the same call works at scale 1
   (xvfb) and 2.75 (phone).
 
-By label: reader `Move message` (Tab until the dump says it has focus, then tap it; the Move panel is recognised by its
-`Find folder` field), the move panel's `Archive` and `Move`, the reader's `Delete`, compose `Send` in compose-send and in
-maliit-typing (which scrolls until the dump shows Send in view).
+Every navigation step checks that the page it asked for arrived, by a control only that page has:
+`open_drawer` (the drawer's `Settings` tab is in view), `goto_inbox_list` from whichever page the app is on (the
+account's folder page, waiting for its `INBOX` row to be enabled; the "Drafts and outbox" hub, by `Mailboxes`; or the
+drawer's `Inbox*` tab), `on_inbox_list` (`Mark All Read` and message rows, no reader `Delete`, drawer closed),
+`open_settings` (a `Theme*` row), `settings_open_account NAME` (scrolls to the account row, then waits for
+`Name, colour and avatar`), `settings_leave`, and `sync_inbox` (`Sync folder`, which is disabled while an operation
+runs). remove-account goes Settings, the account, `Reading mail`, its overflow button, the menu's one item (checked to
+be in a popup), and `OK` (checked to be in a dialog). Buttons that are disabled while the app is busy are waited for,
+not tapped: a tap on them is dropped. The drawer's folder entries still do nothing while the app is busy, so
+`go_inbox_from_mailbox` checks the list arrived and opens the drawer again if not.
+
+By label as well: reader `Move message` (Tab until the dump says it has focus, then tap it; the Move panel is recognised
+by its `Find folder` field), the move panel's `Archive` and `Move`, the reader's `Delete` and `Sync queued changes`,
+the list's search field and its `Search` and `Clear search` buttons, compose `Write message`, `New message` and `Send`,
+the profile's `Account name*` row, `dialog_field_focused` (the dialog's one text field has focus), and in maliit-typing
+`Set up account`, the search field, compose and the settings path.
 
 Still by coordinate or pixel, because the label is not there or not unique: message rows (a row is a role-less clickable,
-so its text is withheld; and it would merge sender, subject and date anyway); the navigation and drawer icons (icon
-buttons with no content description, listed with an empty label); the drawer folder entries (labelled, but with the
-unread count in the label, "Inbox 8", so not converted yet); `require_list` /
-`drawer_is_open` / `on_message_list` / `hub_ready` (one pixel next to the drawer, calibrated for the dark theme); the
-settings rows and `dialog_field_focused` in settings-text (rows are role-less, and the dialog field has no label);
-account setup and the field taps in maliit-typing (the keyboard path checks each field through the keyboard probe).
+so its text is withheld; and it would merge sender, subject and date anyway); `on_message_list` (rows drawn at y 701);
+the back arrows of Settings and the account page and the overflow button of the account sub-pages (shared icon buttons
+with no content description; each is the one unlabelled button on its page, found as label ""); the menu's items
+(role-less, so shown as `<text N chars>`); the reader's header taps; account setup, compose fields and the field taps in
+maliit-typing (the keyboard path checks each field through the keyboard probe).
 A failed run keeps the instance's `app.log` in the run directory.
 
 ## maliit-typing: the on-screen keyboard path

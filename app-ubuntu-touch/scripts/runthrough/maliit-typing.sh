@@ -171,7 +171,7 @@ s_maliit_typing() {
   fi
   # ---- account setup: every wizard field, then the database must hold what was typed ----
   if [ "${AFTER_REMOVE:-0}" = 1 ]; then  # a full run arrives from remove-account, on the Mailboxes page with no account
-    tap_change 80 182 || { fail_with "Set up account on the empty Mailboxes page did not respond"; return 1; }
+    tap_label "Set up account" Button || return 1
   else  # a fresh app opens on the welcome page
     xd "click 196 729" "sleep 2500" || return 1
   fi
@@ -203,13 +203,22 @@ s_maliit_typing() {
     "imap:127.0.0.1:$IMAPS_PORT:test,smtp:127.0.0.1:$SMTPS_PORT:test" || { fail_with "typed server settings not stored exactly: $(mdb_q "select kind||':'||host||':'||port||':'||username from servers")"; return 1; }
   # the hub says "Working..." while it discovers folders (long on a loaded machine); the inbox click must wait for the folder list
   wait_for 180 mt_folders_stable || { fail_with "the account never got its folder list"; return 1; }
-  settle_screen; sleep 2; HUB_HASH=$(xd1 hash)
+  settle_screen; sleep 2
   # ---- inbox: the search field ----
   s_open_inbox "$(st_count INBOX)" || return 1  # a full run reaches this step after the bulk delivery of kill-during-sync
   settle_screen; sleep 2
-  mt_field "inbox search" 196 403 "message 4" line $MT_NEUTRAL_LIST || return 1
+  # the field moves with the status lines above it: tap it where the semantics dump puts it
+  sem_find Search TextField || { fail_with "no Search field on the INBOX list: $SEM_WHY"; return 1; }
+  mt_field "inbox search" "$SEM_X" "$SEM_Y" "message 4" line $MT_NEUTRAL_LIST || return 1
   # ---- compose ----
-  xd "click 364 32" "sleep 2500" "click 68 126" "sleep 6000" "click 77 182" "sleep 2500" || return 1
+  tap_label "Write message" Button || return 1
+  # with no account picked yet the compose hub first lists the accounts to write from
+  if ! sem_wait 8 "New message" Button; then
+    if sem_find "RT Account" Button; then tap_label "RT Account" Button || return 1; fi
+    wait_label 30 "New message" Button || return 1
+  fi
+  tap_label "New message" Button || return 1
+  wait_label 20 Send Button || { fail_with "the compose page did not open: $SEM_WHY"; return 1; }
   settle_screen; sleep 1
   mt_field "compose To" 196 225 "bob@greenmail.test" chip $MT_NEUTRAL_COMPOSE || return 1
   xd "click 68 368" "sleep 1500" || return 1
@@ -237,10 +246,12 @@ s_maliit_typing() {
   # ---- settings: the account name ----
   go_inbox_from_compose
   settle_screen
-  xd "click 28 32" "sleep 1800" "click 60 -35" "sleep 2200" "scroll 30" "sleep 1000" "click 60 -116" "sleep 1200" "click 110 87" "sleep 1200" || return 1
+  open_settings && settings_open_account "RT Account" || return 1
+  tap_label "Name, colour and avatar" Button || return 1
+  wait_label 15 "Account name*" Button || return 1
   settle_screen
   sleep 3  # the dialog opens with its field already focused: let it finish before the select-all
-  MT_WAIT_DIALOG=1 mt_field "settings account name" 80 459 "RT Renamed" dialog 296 507 || return 1  # leaves by tapping Accept
+  MT_WAIT_DIALOG=1 mt_field "settings account name" "$SEM_X" "$SEM_Y" "RT Renamed" dialog 296 507 || return 1  # leaves by tapping Accept
   sleep 1.5
   wait_for 15 mdb_is "select display_name from accounts" "RT Renamed" || { fail_with "settings account name typed through the keyboard not stored exactly: $(mdb_q "select display_name from accounts")"; return 1; }
   return 0

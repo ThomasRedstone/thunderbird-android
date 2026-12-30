@@ -29,7 +29,7 @@ fun SettingItemLayout(
             .clickable(
                 enabled = onClick != null,
                 // A screen reader announces a row that opens or changes a setting as a button.
-                role = if (onClick != null) Role.Button else null,
+                role = onClick?.let { Role.Button },
                 onClick = { onClick?.invoke() },
             ),
     ) {

@@ -218,8 +218,14 @@ s_maliit_typing() {
   mt_field "compose Subject" 196 637 "Maliit subject" line $MT_NEUTRAL_COMPOSE || return 1
   mt_field "compose body" 196 766 "Maliit body" multi none || return 1
   # ---- send: what the server received must hold each typed value exactly once ----
-  # the page must be at its end for Send (the last row) to be on screen at the bottom; one scroll fell 29 px short once the body held text
-  xd "scroll 30" "sleep 1200" "scroll 30" "sleep 1500" "click 45 -40" "sleep 3000" || return 1
+  # Send is the last row, below the fold with three recipients: scroll to the end (one scroll fell 29 px short once the body
+  # held text, and two fell short once more), keep scrolling while the semantics dump says Send is not yet in view, then tap
+  # Send by its label
+  xd "scroll 30" "sleep 1200" "scroll 30" "sleep 1500" || return 1
+  local more
+  for more in 1 2 3 4; do sem_find Send Button && break; xd "scroll 30" "sleep 1200" || return 1; done
+  tap_label Send Button || return 1
+  sleep 3
   wait_for 30 st_smtp_has "Maliit subject" "Maliit body" || { fail_with "the server never received the message typed through the keyboard (Subject 'Maliit subject', body 'Maliit body')"; return 1; }
   sleep 4; cp "$(STATE)" "$RUN/maliit-state.txt"
   # To and Cc are headers; Bcc is only in the delivery, so check what each mailbox received, once each

@@ -54,13 +54,35 @@ Env overrides are listed at the top of `run.sh`.
 
 ## Taps and screen state
 
-Coordinates are fixed, but navigation taps are state-checked: `tap_change X Y` (lib.sh) clicks, waits for the picture to
-change, then for it to stop changing, and fails when nothing changed; `open_drawer` waits for the drawer to finish
-sliding in (a tap during the slide is swallowed, which once left the drawer open and failed the next three steps).
-`require_list` / `drawer_is_open` read one pixel next to the drawer (`xdrive pixel X Y`; calibrated for the dark theme)
-so a stuck drawer fails the step that finds it, naming the cause. Controls are not yet found by accessibility name or
-test tag: Compose Desktop on Linux publishes no accessibility tree, so that needs an app-side hook (in test mode, dump the
-semantics tree with bounds to a file or socket) and an `xdrive tap-tag NAME` that reads it.
+Navigation taps are state-checked: `tap_change X Y` (lib.sh) clicks, waits for the picture to change, then for it to
+stop changing, and fails when nothing changed; `open_drawer` waits for the drawer to finish sliding in (a tap during the
+slide is swallowed, which once left the drawer open and failed the next three steps).
+
+Controls are found by label where the label is there to find. Compose Desktop on Linux publishes no accessibility tree,
+so in test mode the app writes its own: `MAIL_TEST_SEMANTICS` in test-mode.env (SemanticsDump.kt) makes it answer a
+request file with a dump of the merged semantics tree, one line per control with its role, bounds in window pixels,
+enabled, focused and label (the format is in SemanticsDump.kt). Outside test mode the hook does not exist. Only the labels
+of controls (nodes with a role, or editable fields) are written; plain text and role-less rows (where a body, subject or
+sender shows) are written as `<text N chars>`, a field's own text never, and addresses become `<address>`. lib.sh:
+
+- `tap_label LABEL [ROLE]` taps the centre of the one visible, enabled control labelled exactly LABEL in the topmost
+  layer (a dialog covers the window under it), checked like `tap_change`; it fails naming why when the control is absent,
+  scrolled out of view, only under a dialog, disabled, or ambiguous (listing the matches).
+- `wait_label SECS LABEL [ROLE]` waits for such a control; `label_focused LABEL [ROLE]` checks it has keyboard focus.
+- `sem_find` / `sem_dump` underneath. Taps go to xdrive as fractions of the window, so the same call works at scale 1
+  (xvfb) and 2.75 (phone).
+
+By label: reader `Move message` (Tab until the dump says it has focus, then tap it; the Move panel is recognised by its
+`Find folder` field), the move panel's `Archive` and `Move`, the reader's `Delete`, compose `Send` in compose-send and in
+maliit-typing (which scrolls until the dump shows Send in view).
+
+Still by coordinate or pixel, because the label is not there or not unique: message rows (a row is a role-less clickable,
+so its text is withheld; and it would merge sender, subject and date anyway); the navigation and drawer icons (icon
+buttons with no content description, listed with an empty label); the drawer folder entries (labelled, but with the
+unread count in the label, "Inbox 8", so not converted yet); `require_list` /
+`drawer_is_open` / `on_message_list` / `hub_ready` (one pixel next to the drawer, calibrated for the dark theme); the
+settings rows and `dialog_field_focused` in settings-text (rows are role-less, and the dialog field has no label);
+account setup and the field taps in maliit-typing (the keyboard path checks each field through the keyboard probe).
 A failed run keeps the instance's `app.log` in the run directory.
 
 ## maliit-typing: the on-screen keyboard path

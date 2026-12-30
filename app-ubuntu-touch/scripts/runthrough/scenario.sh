@@ -134,41 +134,35 @@ s_compose_send() {
   local n0
   n0=$(st_smtp)
   xd "click 77 212" "sleep 1800" "click 196 225" "type bob@greenmail.test" "click 196 355" "type New subject RT" \
-     "click 196 484" "type New body RT" "sleep 2500" "click 45 734" "sleep 3000" || return 1
-  if ! wait_for 20 st_smtp_has "New subject RT" "New body RT"; then
-    xd "click 45 708" "sleep 3000"  # layout without the "Draft saved" line
-    wait_for 20 st_smtp_has "New subject RT" "New body RT" || { fail_with "server never received the new message"; return 1; }
-  fi
+     "click 196 484" "type New body RT" "sleep 2500" || return 1
+  # Send by its label: its row moves with the status lines above it (it was at y 734, or 708 without "Draft saved")
+  tap_label Send Button || return 1
+  wait_for 40 st_smtp_has "New subject RT" "New body RT" || { fail_with "server never received the new message"; return 1; }
   [ "$(st_smtp)" = "$((n0 + 1))" ] || { fail_with "smtpReceived went $n0 -> $(st_smtp), expected +1"; return 1; }
   go_inbox_from_compose
 }
 
 # ---- 6. move to Archive (server counts) -----------------------------------------------------------------------------------
 # The reader's tool row (Formatted view, View source, Save message, Move message, Copy message ...) scrolls sideways and on
-# the PC a mouse cannot scroll it, so "Move message" is off screen. Since the app can save a message here (0.1.92) "Save message"
-# sits where Move used to be, and a tap on it leaves a pending transfer that shifts every later screen. So: focus the row with
-# the keyboard (Tab moves focus, which scrolls the focused button into view), check by pixel that the highlight is on the
-# Move pill and not on Save or Copy, and only then click it. Window layout at 392x851, light theme, plain-text message.
+# the PC a mouse cannot scroll it, so "Move message" can be off screen, and since 0.1.92 "Save message" sits where Move used
+# to be (a tap on Save leaves a pending transfer that shifts every later screen). So: focus the row with the keyboard (Tab
+# moves focus, which scrolls the focused button into view) until the app's semantics dump says the button labelled exactly
+# "Move message" has focus, and only then tap that button by its label. No coordinates or pixel colours.
 reader_tool_move() {
-  local bg n found=0
+  local n found=0
   settle_fast
   xd "click 200 700" "sleep 500" || return 1
-  bg=$(xd1 pixel 200 720)
-  # Tab one press at a time until the highlight sits on the Move pill, which starts at x=247 (Save's, one Tab earlier,
-  # reaches 209; Copy's, one later, starts at 251). Never click before that has been seen.
   for n in $(seq 1 16); do
     xd "key Tab" "sleep 400" || return 1
-    if [ "$(xd1 pixel 244 264)" = "$bg" ] && [ "$(xd1 pixel 249 264)" != "$bg" ] && [ "$(xd1 pixel 300 254)" != "$bg" ]; then found=1; break; fi
+    if label_focused "Move message" Button; then found=1; break; fi
   done
   if [ $found = 0 ]; then
-    fail_with "keyboard focus never reached Move message in 16 Tabs (pixels 244:$(xd1 pixel 244 264) 249:$(xd1 pixel 249 264) 300:$(xd1 pixel 300 254) bg $bg); not tapping, a tap on Save leaves a pending transfer"
+    fail_with "keyboard focus never reached Move message in 16 Tabs (${SEM_WHY:-it is there but not focused: $SEM_LINE}); not tapping, a tap on Save leaves a pending transfer"
     return 1
   fi
-  tap_change 311 264 || { fail_with "Move message did not respond"; return 1; }
-  # the Move panel has the outlined "Find folder" field at y 185; the Save panel does not
-  local p ok=1
-  for p in "196 185" "196 186" "16 212" "17 212"; do [ "$(xd1 pixel $p)" != "$bg" ] && ok=0; done
-  [ $ok = 0 ] || { fail_with "the Move panel did not open"; return 1; }
+  tap_label "Move message" Button || return 1
+  # the Move panel has the "Find folder" field; the Save panel does not
+  wait_label 10 "Find folder" TextField || { fail_with "the Move panel did not open (no Find folder field): $SEM_WHY"; return 1; }
 }
 
 s_move_archive() {
@@ -177,7 +171,11 @@ s_move_archive() {
   a0=$(st_count Archive)
   tap_change 150 785 || { fail_with "message 6 did not open"; return 1; }
   reader_tool_move || return 1
-  xd "click 55 270" "sleep 700" "click 47 474" "sleep 4000" || return 1
+  # pick the Archive folder, then the Move button (disabled until a folder is picked; tap_label refuses a disabled control)
+  tap_label Archive Button || return 1
+  wait_label 10 "Selected: Archive" Button || return 1
+  tap_label Move Button || return 1
+  sleep 4
   wait_for 30 st_has Archive "Run-through message 6" || { fail_with "message 6 not in Archive on the server"; return 1; }
   [ "$(st_count INBOX)" = "$((i0 - 1))" ] && [ "$(st_count Archive)" = "$((a0 + 1))" ] || { fail_with "server counts INBOX $(st_count INBOX) Archive $(st_count Archive)"; return 1; }
   settle_fast
@@ -205,7 +203,10 @@ s_delete() {
   local i0 t0
   i0=$(st_count INBOX)
   t0=$(st_count Trash)
-  xd "click 150 785" "sleep 2500" "click 135 544" "sleep 4000" || return 1
+  xd "click 150 785" "sleep 2500" || return 1
+  wait_label 15 Delete Button || { fail_with "message 5 did not open (no Delete button)"; return 1; }
+  tap_label Delete Button || return 1
+  sleep 4
   wait_for 30 st_has Trash "Run-through message 5" || { fail_with "message 5 not in Trash on the server"; return 1; }
   [ "$(st_count INBOX)" = "$((i0 - 1))" ] && [ "$(st_count Trash)" = "$((t0 + 1))" ] || { fail_with "server counts INBOX $(st_count INBOX) Trash $(st_count Trash)"; return 1; }
   wait_for 40 reader_busy_over; settle_fast  # the app shows Working... while it finishes the delete

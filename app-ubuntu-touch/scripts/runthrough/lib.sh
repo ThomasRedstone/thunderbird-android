@@ -119,7 +119,7 @@ launch_app() {
   else
     local R=$XROOT
     mkdir -p "$R/data" "$R/cache/tmp" "$R/home"
-    sed "s/@HOST@/$SERVER_IP/g" "$HERE/test-mode.env" >"$R/test-mode.env"
+    sed -e "s/@HOST@/$SERVER_IP/g" -e "s|@ROOT@|$R|g" "$HERE/test-mode.env" >"$R/test-mode.env"
     ( set -a; . "$R/test-mode.env"; [ -n "${MALIIT_ENV_FILE:-}" ] && . "$MALIIT_ENV_FILE"; set +a
       DISPLAY=$XDISPLAY HOME=$R/home XDG_DATA_HOME=$R/data XDG_CACHE_HOME=$R/cache \
       JAVA_OPTS="-Djava.io.tmpdir=$R/cache/tmp" \
@@ -192,3 +192,79 @@ dialog_field_focused() {
   done
   return 1
 }
+
+# ---- controls by label (the app's semantics dump) ------------------------------------------------------------------------
+# In test mode the app writes where its controls are when asked (MAIL_TEST_SEMANTICS in test-mode.env; SemanticsDump.kt):
+# the harness writes a fresh token to semantics.tsv.request, the app answers with semantics.tsv whose header carries that
+# token. One line per control, tab separated:
+#   layer pane role left top right bottom enabled focused actions label
+# Bounds are window pixels, clipped to what is visible (a control scrolled out of view has an empty box); layer 0 is the
+# window, 1.. a dialog or popup over it. Only the labels of controls are written (a node with a role, or a field); plain
+# text and role-less rows, where message content shows, are `<text N chars>`; never a field's value or an address.
+SEM_N=0
+# sem_dump: ask for a fresh dump and print it. Fails when the app does not answer within ~10 s.
+sem_dump() {
+  SEM_N=$((SEM_N + 1))
+  local tok="rt-$$-$SEM_N-$RANDOM"
+  if [ "$TARGET" = phone ]; then
+    ph "F=$PH_R/semantics.tsv; printf '%s\n' $tok >\$F.request.new && mv -f \$F.request.new \$F.request; for i in \$(seq 1 50); do head -1 \$F 2>/dev/null | grep -q 'token=$tok	' && exec cat \$F; sleep 0.2; done; exit 1"
+  else
+    local f=$XROOT/semantics.tsv i
+    printf '%s\n' "$tok" >"$f.request.new" && mv -f "$f.request.new" "$f.request"
+    for i in $(seq 1 50); do
+      head -1 "$f" 2>/dev/null | grep -q "token=$tok	" && { cat "$f"; return 0; }
+      sleep 0.2
+    done
+    return 1
+  fi
+}
+
+# sem_find LABEL [ROLE]: find the one visible control labelled exactly LABEL (and of ROLE, e.g. Button, when given) in the
+# topmost layer (a dialog covers the window under it). Sets SEM_X SEM_Y (its centre, as fractions of the window, which xdrive
+# takes on both targets whatever its dp scale), SEM_LINE (its dump line) and, on failure, SEM_WHY.
+sem_find() {
+  local label=$1 role=${2:-} dump st wx wy ww wh
+  SEM_X= SEM_Y= SEM_LINE= SEM_WHY=
+  dump=$(sem_dump) || { SEM_WHY="the app did not answer a semantics dump request (is MAIL_TEST_SEMANTICS set?)"; return 1; }
+  st=$(xd1 status) || { SEM_WHY="no window"; return 1; }
+  wx=$(sed -n 's/.* x=\(-\{0,1\}[0-9]*\) .*/\1/p' <<<"$st"); wy=$(sed -n 's/.* y=\(-\{0,1\}[0-9]*\) .*/\1/p' <<<"$st")
+  ww=$(sed -n 's/.* w=\([0-9]*\) .*/\1/p' <<<"$st"); wh=$(sed -n 's/.* h=\([0-9]*\) .*/\1/p' <<<"$st")
+  local out
+  out=$(awk -F'\t' -v l="$label" -v r="$role" -v wx="$wx" -v wy="$wy" -v ww="$ww" -v wh="$wh" '
+    NR == 1 { for (i = 1; i <= NF; i++) if ($i ~ /^screen=/) { split(substr($i, 8), s, ","); sx = s[1]; sy = s[2] } next }
+    { if ($1 > top) top = $1 }
+    $11 == l && (r == "" || $3 == r) { n++; line[n] = $0; lay[n] = $1; vis[n] = ($6 > $4 && $7 > $5); en[n] = $8
+      cx[n] = (($4 + $6) / 2 + sx - wx) / ww; cy[n] = (($5 + $7) / 2 + sy - wy) / wh }
+    END {
+      if (n == 0) { print "WHY\tno control labelled \"" l "\"" (r == "" ? "" : " with role " r) " on screen"; exit }
+      m = 0; for (i = 1; i <= n; i++) if (lay[i] == top) { m++; k = i }
+      if (m == 0) { print "WHY\t\"" l "\" is only under the dialog or popup in layer " top; exit }
+      v = 0; for (i = 1; i <= n; i++) if (lay[i] == top && vis[i]) { v++; k = i }
+      if (v == 0) { print "WHY\t\"" l "\" is there but scrolled out of view"; exit }
+      if (v > 1) { msg = ""; for (i = 1; i <= n; i++) if (lay[i] == top && vis[i]) msg = msg " [" line[i] "]"; print "WHY\t" v " controls labelled \"" l "\":" msg; exit }
+      if (en[k] != 1) { print "WHY\t\"" l "\" is disabled"; exit }
+      printf "OK\t%.6f\t%.6f\t%s\n", cx[k], cy[k], line[k]
+    }' <<<"$dump")
+  case $out in
+    OK*) IFS=$'\t' read -r _ SEM_X SEM_Y SEM_LINE <<<"$out"; return 0 ;;
+    *) SEM_WHY=${out#WHY	}; SEM_WHY=${SEM_WHY:-no answer}; return 1 ;;
+  esac
+}
+
+# tap_label LABEL [ROLE]: tap the centre of the control labelled LABEL, checked like tap_change (the picture must change).
+# Fails, naming why, when the control is absent, hidden, disabled or ambiguous, or the tap changed nothing.
+tap_label() {
+  sem_find "$@" || { fail_with "tap_label \"$1\": $SEM_WHY"; return 1; }
+  tap_change "$SEM_X" "$SEM_Y" || { fail_with "tap_label \"$1\": the tap at its centre changed nothing ($SEM_LINE)"; return 1; }
+}
+
+# wait_label SECONDS LABEL [ROLE]: wait until the control labelled LABEL is visible and enabled in the topmost layer.
+wait_label() {
+  local n=$1 i
+  shift
+  for i in $(seq 1 "$n"); do sem_find "$@" && return 0; sleep 1; done
+  fail_with "wait_label \"$1\" (${n}s): $SEM_WHY"; return 1
+}
+
+# label_focused LABEL [ROLE]: the control labelled LABEL has keyboard focus (dump column 9).
+label_focused() { sem_find "$@" && [ "$(cut -f9 <<<"$SEM_LINE")" = 1 ]; }

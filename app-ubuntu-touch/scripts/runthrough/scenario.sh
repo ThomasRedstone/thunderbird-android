@@ -280,7 +280,14 @@ s_remove_account() {
   # page (e.g. "Drafts and outbox") the header is the page colour and carries Mailboxes / Write / Settings links.
   settle_fast
   if [ "$(xd1 pixel 200 24)" = "$(xd1 pixel 200 720)" ]; then
-    tap_change 200 24 3 || { fail_with "Settings link on the hub page did not respond"; return 1; }
+    # the link can be tapped while the app is still busy after a restart and be lost; Settings has the grey header bar, this page does not
+    local st
+    for st in 1 2 3 4; do
+      xd "click 200 24" "sleep 3000" || return 1
+      settle_fast
+      [ "$(xd1 pixel 200 24)" != "$(xd1 pixel 200 720)" ] && break
+    done
+    [ "$(xd1 pixel 200 24)" != "$(xd1 pixel 200 720)" ] || { fail_with "Settings link on the hub page did not open Settings in 4 taps"; return 1; }
     xd "scroll 30" "sleep 1000" "click 60 -116" "sleep 1200" || return 1
   else
     xd "click 28 32" "sleep 1800" "click 60 -35" "sleep 2200" "scroll 30" "sleep 1000" "click 60 -116" "sleep 1200" || return 1

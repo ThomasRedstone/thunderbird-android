@@ -64,7 +64,6 @@ import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
 import net.thunderbird.components.ui.bolt.organism.TopAppBar
-import net.thunderbird.components.ui.bolt.organism.TopAppBarWithMenuButton
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
@@ -480,12 +479,32 @@ private fun MailTopAppBar(
         ?: "Mailboxes"
     val actions: @Composable RowScope.() -> Unit = {
         if (state.account != null) {
-            ButtonIcon(onClick = { onEvent(LiveMailEvent.Refresh) }, imageVector = Icons.Outlined.Sync)
+            ButtonIcon(
+                onClick = { onEvent(LiveMailEvent.Refresh) },
+                imageVector = Icons.Outlined.Sync,
+                contentDescription = "Sync",
+            )
         }
-        if (onCompose != null) ButtonIcon(onClick = onCompose, imageVector = Icons.Outlined.Add)
+        if (onCompose != null) {
+            ButtonIcon(onClick = onCompose, imageVector = Icons.Outlined.Add, contentDescription = "Write message")
+        }
     }
     if (openNavigation != null) {
-        TopAppBarWithMenuButton(title = title, onMenuClick = { if (!state.busy) openNavigation() }, actions = actions)
+        // The shared menu-button bar has no description for its icon; a screen reader needs one to name the button.
+        TopAppBar(
+            title = title,
+            navigationIcon = {
+                ButtonIcon(
+                    onClick = openNavigation,
+                    imageVector = Icons.Outlined.Menu,
+                    // The drawer's entries do nothing while an operation runs: show that rather than drop the tap.
+                    enabled = !state.busy,
+                    contentDescription = "Open navigation",
+                    modifier = Modifier.testTag("TopAppBarMenuButton"),
+                )
+            },
+            actions = actions,
+        )
     } else {
         TopAppBar(title = title, actions = actions)
     }

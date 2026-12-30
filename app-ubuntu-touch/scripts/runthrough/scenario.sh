@@ -93,7 +93,8 @@ s_open_inbox() {  # optional argument: the message count the server holds (8 on 
       wait_for 90 loc_is INBOX "$want" || { fail_with "inbox did not sync to $want messages locally (have $(loc_count INBOX), server $(st_count INBOX))"; return 1; }
       sleep 2; settle_fast
       on_message_list && return 0
-      tap_change 28 152 8 || return 1  # Back to the hub
+      tap_change 28 152 8 || return 1  # Back: the Mailboxes page, then the account, which is the hub
+      tap_change 196 156 8 || return 1
       settle_fast
     fi
   done
@@ -169,7 +170,17 @@ s_move_archive() {
   xd "click 55 270" "sleep 700" "click 47 474" "sleep 4000" || return 1
   wait_for 30 st_has Archive "Run-through message 6" || { fail_with "message 6 not in Archive on the server"; return 1; }
   [ "$(st_count INBOX)" = "$((i0 - 1))" ] && [ "$(st_count Archive)" = "$((a0 + 1))" ] || { fail_with "server counts INBOX $(st_count INBOX) Archive $(st_count Archive)"; return 1; }
-  xd "click 60 24" "sleep 2000"
+  settle_fast
+  tap_change 60 24 8 || { fail_with "could not leave the Message operations page (Back to mailbox)"; return 1; }
+}
+
+# reader_busy_over: true when the "Working..." line (y 245-258, left aligned) is not on screen. Advisory only: other pages can have text there.
+# Tapping the header while the app is busy is not reliably accepted, so wait for it before leaving the reader.
+reader_busy_over() {
+  local bg x
+  bg=$(xd1 pixel 385 251)
+  for x in $(seq 18 2 90); do [ "$(xd1 pixel $x 249)" != "$bg" ] || [ "$(xd1 pixel $x 253)" != "$bg" ] && return 1; done
+  return 0
 }
 
 # ---- 7. delete (Trash on the server) -----------------------------------------------------------------------------------------
@@ -180,6 +191,7 @@ s_delete() {
   xd "click 150 785" "sleep 2500" "click 135 544" "sleep 4000" || return 1
   wait_for 30 st_has Trash "Run-through message 5" || { fail_with "message 5 not in Trash on the server"; return 1; }
   [ "$(st_count INBOX)" = "$((i0 - 1))" ] && [ "$(st_count Trash)" = "$((t0 + 1))" ] || { fail_with "server counts INBOX $(st_count INBOX) Trash $(st_count Trash)"; return 1; }
+  wait_for 40 reader_busy_over; settle_fast  # the app shows Working... while it finishes the delete
   go_inbox_from_mailbox
 }
 

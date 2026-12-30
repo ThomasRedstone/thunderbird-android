@@ -168,7 +168,11 @@ s_maliit_typing() {
     return 0
   fi
   # ---- account setup: every wizard field, then the database must hold what was typed ----
-  xd "click 196 729" "sleep 2500" || return 1
+  if [ "${AFTER_REMOVE:-0}" = 1 ]; then  # a full run arrives from remove-account, on the Mailboxes page with no account
+    tap_change 80 182 || { fail_with "Set up account on the empty Mailboxes page did not respond"; return 1; }
+  else  # a fresh app opens on the welcome page
+    xd "click 196 729" "sleep 2500" || return 1
+  fi
   mt_field "wizard email" 196 449 "$ACCOUNT" line $MT_NEUTRAL_WIZARD || return 1
   advance || return 1
   xd "click 196 405" "sleep 800" || return 1
@@ -199,7 +203,7 @@ s_maliit_typing() {
   wait_for 180 mt_folders_stable || { fail_with "the account never got its folder list"; return 1; }
   settle_screen; sleep 2; HUB_HASH=$(xd1 hash)
   # ---- inbox: the search field ----
-  s_open_inbox || return 1
+  s_open_inbox "$(st_count INBOX)" || return 1  # a full run reaches this step after the bulk delivery of kill-during-sync
   settle_screen; sleep 2
   mt_field "inbox search" 196 403 "message 4" line $MT_NEUTRAL_LIST || return 1
   # ---- compose ----
@@ -212,7 +216,8 @@ s_maliit_typing() {
   mt_field "compose Subject" 196 637 "Maliit subject" line $MT_NEUTRAL_COMPOSE || return 1
   mt_field "compose body" 196 766 "Maliit body" multi none || return 1
   # ---- send: what the server received must hold each typed value exactly once ----
-  xd "scroll 30" "sleep 1000" "click 45 811" "sleep 3000" || return 1
+  # the page must be at its end for Send (the last row) to be on screen at the bottom; one scroll fell 29 px short once the body held text
+  xd "scroll 30" "sleep 1200" "scroll 30" "sleep 1500" "click 45 -40" "sleep 3000" || return 1
   wait_for 30 st_smtp_has "Maliit subject" "Maliit body" || { fail_with "the server never received the message typed through the keyboard (Subject 'Maliit subject', body 'Maliit body')"; return 1; }
   sleep 4; cp "$(STATE)" "$RUN/maliit-state.txt"
   # To and Cc are headers; Bcc is only in the delivery, so check what each mailbox received, once each

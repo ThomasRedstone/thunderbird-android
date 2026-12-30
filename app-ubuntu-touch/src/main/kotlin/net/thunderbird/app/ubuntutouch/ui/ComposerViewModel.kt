@@ -152,9 +152,10 @@ internal class ComposerViewModel(
 
     private fun handleFiling(event: ComposerEvent, current: ComposerState): Boolean {
         when (event) {
-            ComposerEvent.SentSettings ->
-                uiState =
-                    current.copy(showSentSettings = !current.showSentSettings)
+            ComposerEvent.SentSettings -> {
+                uiState = current.copy(showSentSettings = !current.showSentSettings)
+                if (!current.showSentSettings) current.account?.let(::refreshSentFolders)
+            }
 
             is ComposerEvent.SentFolder -> if (!current.dirty) {
                 operate {
@@ -166,6 +167,20 @@ internal class ComposerViewModel(
             else -> return false
         }
         return true
+    }
+
+    /**
+     * The Sent folders and target are read when the draft loads, which can be before the first folder-list refresh
+     * of the account; opening the settings reads them again so they show the store as it is now.
+     */
+    private fun refreshSentFolders(account: AccountId) {
+        val sent = sentFolders ?: return
+        scope.launch {
+            val read = withContext(Dispatchers.IO) { runCatching { sent.folders(account) to sent.target(account) } }
+            val (folders, target) = read.getOrNull() ?: return@launch
+            val now = state.value
+            if (now.account == account) uiState = now.copy(sentFolders = folders, sentTarget = target)
+        }
     }
 
     private fun cancel(current: ComposerState) {

@@ -20,6 +20,7 @@ grep -Fx -- "-Djava.io.tmpdir=$EXPECTED" "$TEMP/home with spaces/launcher-result
 grep -Fx -- "-Dskiko.data.path=$EXPECTED/skiko" "$TEMP/home with spaces/launcher-result"
 grep -Fx 'argument with spaces' "$TEMP/home with spaces/launcher-result"
 grep -Fx -- '-XX:+UseSerialGC' "$TEMP/home with spaces/launcher-result"
+grep -Fx -- '-XX:-ShrinkHeapInSteps' "$TEMP/home with spaces/launcher-result"
 if grep -F -- 'TieredStopAtLevel' "$TEMP/home with spaces/launcher-result"; then echo 'C1-only must stay off until timed on the phone' >&2; exit 1; fi
 echo 'Launcher preserves DISPLAY, confined paths and argument boundaries'
 

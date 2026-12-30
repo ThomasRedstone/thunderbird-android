@@ -93,6 +93,136 @@ class MessageHtmlViewerTest {
     }
 
     @Test
+    fun `close ends a running helper and removes its document, and is harmless when none runs`() {
+        val helper = script("exec sleep 60")
+        val work = File(directory.root, "work")
+        var process: Process? = null
+        val viewer = QtWebEngineMessageViewer(helper, work, {}) {
+            ProcessBuilder(it).start().also { started -> process = started }
+        }
+        viewer.close()
+
+        viewer.open(MessageHtmlDocument("<p>Hi</p>", "Subject"))
+        assertThat(work.listFiles().orEmpty().size).isEqualTo(1)
+        viewer.close()
+
+        assertThat(process!!.waitFor(10, TimeUnit.SECONDS)).isTrue()
+        waitUntil { work.listFiles().orEmpty().isEmpty() }
+        viewer.close()
+    }
+
+    @Test
+    fun `the helper window's activation and Close reach the focus tracker, then its end`() {
+        val helper = script(
+            """
+            echo "zoom 1.0"
+            echo "active 1"
+            echo "link https://example.com/a"
+            echo "active 0"
+            echo "active 1"
+            echo "closing"
+            echo "active 0"
+            """,
+        )
+        val focus = RecordingFocus()
+        var process: Process? = null
+        val viewer = QtWebEngineMessageViewer(helper, File(directory.root, "work"), {}, focus = focus) {
+            ProcessBuilder(it).start().also { started -> process = started }
+        }
+
+        viewer.open(MessageHtmlDocument("<p>Hi</p>", "Subject"))
+        assertThat(process!!.waitFor(10, TimeUnit.SECONDS)).isTrue()
+        waitUntil { "ended" in focus.reports }
+
+        assertThat(focus.reports).containsExactly(
+            "started",
+            "active true",
+            "active false",
+            "active true",
+            "closing",
+            "active false",
+            "ended",
+        )
+    }
+
+    @Test
+    fun `a helper that was closed or replaced reports nothing more`() {
+        val helper = script(
+            """
+            trap 'echo "active 0"; exit 0' TERM
+            echo "active 1"
+            while :; do sleep 0.1; done
+            """,
+        )
+        val focus = RecordingFocus()
+        val processes = CopyOnWriteArrayList<Process>()
+        val viewer = QtWebEngineMessageViewer(helper, File(directory.root, "work"), {}, focus = focus) {
+            ProcessBuilder(it).start().also { started -> processes += started }
+        }
+
+        viewer.open(MessageHtmlDocument("<p>One</p>", "One"))
+        waitUntil { focus.reports.size == 2 }
+        viewer.open(MessageHtmlDocument("<p>Two</p>", "Two"))
+        waitUntil { focus.reports.size == 4 }
+        viewer.close()
+        processes.forEach { assertThat(it.waitFor(10, TimeUnit.SECONDS)).isTrue() }
+        Thread.sleep(300)
+
+        assertThat(focus.reports).containsExactly("started", "active true", "started", "active true", "ended")
+    }
+
+    @Test
+    fun `a report read while the helper is being closed is dropped`() {
+        val marker = File(directory.root, "marker")
+        val helper = script(
+            """
+            echo "active 1"
+            while [ ! -e "${marker.path}" ]; do sleep 0.05; done
+            echo "active 0"
+            exec sleep 60
+            """,
+        )
+        val focus = RecordingFocus()
+        var process: Process? = null
+        val viewer = QtWebEngineMessageViewer(helper, File(directory.root, "work"), {}, focus = focus) {
+            ProcessBuilder(it).start().also { started -> process = started }
+        }
+        viewer.open(MessageHtmlDocument("<p>Hi</p>", "Subject"))
+        waitUntil { focus.reports.size == 2 }
+
+        // The helper's last line reaches the reader thread while close() holds the viewer.
+        synchronized(viewer) {
+            marker.createNewFile()
+            Thread.sleep(500)
+            viewer.close()
+        }
+        assertThat(process!!.waitFor(10, TimeUnit.SECONDS)).isTrue()
+        Thread.sleep(300)
+
+        assertThat(focus.reports).containsExactly("started", "active true", "ended")
+    }
+
+    private class RecordingFocus : HelperWindowFocus {
+        val reports = CopyOnWriteArrayList<String>()
+
+        override fun started() {
+            reports += "started"
+        }
+
+        override fun active(active: Boolean) {
+            reports += "active $active"
+        }
+
+        override fun closing() {
+            reports += "closing"
+        }
+
+        override fun ended() {
+            reports += "ended"
+        }
+    }
+
+    @Test
     fun `document without remote pictures does not offer Show pictures`() {
         assertThat(
             MessageHtmlDocument(

@@ -6,7 +6,7 @@ find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick WebEngineCore WebEng
 qt_standard_project_setup()
 
 qt_add_executable(mail-html-viewer main.cpp)
-qt_add_resources(mail-html-viewer "viewer" PREFIX "/" FILES Viewer.qml)
+qt_add_resources(mail-html-viewer "viewer" PREFIX "/" FILES Viewer.qml fit.js)
 target_compile_features(mail-html-viewer PRIVATE cxx_std_17)
 target_link_libraries(mail-html-viewer PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::WebEngineCore Qt6::WebEngineQuick)

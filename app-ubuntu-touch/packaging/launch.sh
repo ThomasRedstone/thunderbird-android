@@ -56,8 +56,10 @@ fi
 # Serial GC uses less memory than the default here: this is a four-thread-at-most interactive client on a phone, not a
 # server. C1-only (-XX:TieredStopAtLevel=1) is left out until it is timed on the phone: on the PC it made a large
 # message download and parse about 45% slower and its start-up gain did not stand out from the noise.
+# -ShrinkHeapInSteps: on leaving the foreground the app collects once with the free ratios lowered
+# (BackgroundMemoryRelease.kt) and Lomiri then suspends it; in steps, that collection would give back none of the heap.
 exec ./mail-demo/lib/runtime/bin/java "-Djava.io.tmpdir=$TMPDIR" \
     "-Dskiko.data.path=$TMPDIR/skiko" \
-    -XX:+UseSerialGC "$RECORD_FOR_DUMP" \
+    -XX:+UseSerialGC -XX:-ShrinkHeapInSteps "$RECORD_FOR_DUMP" \
     "$CDS_OPTION" \
     -jar "$APP_JAR" "$@"

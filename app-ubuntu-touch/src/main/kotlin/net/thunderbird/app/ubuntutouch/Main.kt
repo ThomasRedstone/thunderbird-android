@@ -87,13 +87,17 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
     // D-Bus. Listen first, so a link that arrives while the app is starting is kept.
     val links = AppLinkInbox().apply { offer(args.toList()) }
     if (isUbuntuTouch) startLinkService(links, lock)
-    val koin = startApplicationKoin(isUbuntuTouch, testMode)
+    val lifecycle = MailWindowLifecycle(CoroutineScope(SupervisorJob() + Dispatchers.Main))
+    // The formatted-view helper reports its window, so that moving to it is not leaving the app.
+    val appFocus = AppFocus(lifecycle)
+    val koin = startApplicationKoin(isUbuntuTouch, testMode, appFocus.helper)
     StartupTrace.mark("koin-started")
     // SIGTERM (stop-running.sh before an install, the session ending) saves open editors, then closes the stores.
-    val lifecycle = MailWindowLifecycle(CoroutineScope(SupervisorJob() + Dispatchers.Main))
     AppShutdown(lifecycle, closeStores = koin::close, lock = lock).install()
     initializeMailRuntime(koin.get())
     startForegroundChecks(koin.get(), lifecycle)
+    // Memory the app is not using goes back to the system when the window leaves the foreground.
+    lifecycle.watchForeground(BackgroundMemoryRelease()::onForeground)
     if (isUbuntuTouch && testMode == null) registerPushRelayInBackground(koin.get(), koin.get())
     val featureFlags = StartupWarmup.featureFlags(koin)
     val keyboard = if (isUbuntuTouch || testMaliitRequested(testMode)) koin.get<MaliitKeyboard>() else null
@@ -125,7 +129,7 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
                 withFrameNanos { }
                 StartupTrace.mark("first-frame")
             }
-            KeyboardWindowFocus(window, keyboard, lifecycle)
+            KeyboardWindowFocus(window, keyboard, appFocus)
             if (semanticsDump != null) WindowSemanticsDump(window, semanticsDump)
             val density = if (isUbuntuTouch) Density(FP4_UI_DENSITY) else LocalDensity.current
             CompositionLocalProvider(
@@ -207,7 +211,11 @@ private fun AppTheme.isDark(systemDark: Boolean) = when (this) {
 }
 
 @Suppress("LongMethod") // One flat list of Koin definitions.
-private fun startApplicationKoin(isUbuntuTouch: Boolean, testMode: TestMode?) = startKoin {
+private fun startApplicationKoin(
+    isUbuntuTouch: Boolean,
+    testMode: TestMode?,
+    helperFocus: HelperWindowFocus,
+) = startKoin {
     modules(
         appCompositionDiModule,
         messageHtmlDiModule,
@@ -246,7 +254,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean, testMode: TestMode?) = 
             }
             single { UtMessageStoreProvider(mailDatabasePath().parent, engineLogger(get())) } onClose { it?.close() }
             single { MailSortPreferences(mailDatabasePath().resolveSibling("mail-sort")) }
-            single<MessageHtmlViewer> { messageHtmlViewer(isUbuntuTouch) }
+            single<MessageHtmlViewer> { messageHtmlViewer(isUbuntuTouch, focus = helperFocus) }
             factory {
                 LiveMailViewModel(
                     get(),
@@ -295,7 +303,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean, testMode: TestMode?) = 
 internal fun currentAppId(): String = System.getenv("APP_ID") ?: "mail-demo.thomasredstone_mail-demo_0.1.32"
 
 @Composable
-private fun KeyboardWindowFocus(window: java.awt.Window, keyboard: MaliitKeyboard?, lifecycle: MailWindowLifecycle) {
+private fun KeyboardWindowFocus(window: java.awt.Window, keyboard: MaliitKeyboard?, focus: AppFocus) {
     DisposableEffect(window, keyboard) {
         val listener = object : WindowAdapter() {
             override fun windowLostFocus(event: WindowEvent) {
@@ -305,7 +313,7 @@ private fun KeyboardWindowFocus(window: java.awt.Window, keyboard: MaliitKeyboar
                 keyboard?.windowFocusChanged(true)
             }
         }
-        val appFocus = appFocusListener(lifecycle)
+        val appFocus = focus.listener
         window.addWindowFocusListener(listener)
         Toolkit.getDefaultToolkit().addAWTEventListener(appFocus, AWTEvent.WINDOW_FOCUS_EVENT_MASK)
         onDispose {

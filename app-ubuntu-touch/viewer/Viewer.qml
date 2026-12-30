@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtWebEngine
+import "fit.js" as Fit
 
 ApplicationWindow {
     id: window
@@ -9,6 +10,8 @@ ApplicationWindow {
     width: 540
     height: 1000
     title: messageTitle
+    // The mail app is another process: it learns from these that focus moved here, not to another app.
+    onActiveChanged: bridge.active(active)
     // The toolbar and link dialog follow the message into the dark theme.
     Component.onCompleted: {
         if (!darkMode) return
@@ -23,7 +26,13 @@ ApplicationWindow {
     header: ToolBar {
         RowLayout {
             anchors.fill: parent
-            ToolButton { text: "Close"; onClicked: Qt.quit() }
+            ToolButton {
+                text: "Close"
+                onClicked: {
+                    bridge.closing()
+                    Qt.quit()
+                }
+            }
             Label {
                 text: messageTitle
                 elide: Label.ElideRight
@@ -92,17 +101,18 @@ ApplicationWindow {
         // Desktop Chromium ignores the viewport meta tag, so a message laid out wider than the window
         // (a fixed-width newsletter table, say) is zoomed out to fit. Text alone never needs it: the
         // reader styles give the body the window's width. No page script is involved.
-        function fitToWidth() {
-            if (width <= 0 || contentsSize.width <= 0) return
-            const laidOut = contentsSize.width / zoomFactor
-            const fit = Math.max(minimumZoom, Math.min(1, width / laidOut))
-            if (Math.abs(fit - zoomFactor) < 0.01) return
+        // Fit.zoomToFit explains why only a new contents width is acted on, and why the zoom then only goes down.
+        property real fittedContentsWidth: 0
+        function fitToWidth(windowResized) {
+            const fit = Fit.zoomToFit(width, contentsSize.width, zoomFactor, fittedContentsWidth, windowResized, minimumZoom)
+            fittedContentsWidth = contentsSize.width
+            if (fit <= 0) return
             zoomFactor = fit
             bridge.zoomed(fit)
         }
         readonly property real minimumZoom: 0.3
-        onContentsSizeChanged: fitToWidth()
-        onWidthChanged: fitToWidth()
+        onContentsSizeChanged: fitToWidth(false)
+        onWidthChanged: fitToWidth(true)
     }
 
     // A tapped link is shown in full before anything opens it, so a misleading link text can be checked.

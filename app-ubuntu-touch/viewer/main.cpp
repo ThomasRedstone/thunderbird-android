@@ -74,6 +74,11 @@ public:
         out() << "link " << url.toString(QUrl::FullyEncoded) << Qt::endl;
     }
 
+    // Whether the window is active, and that Close was tapped: the mail app (another process) would otherwise take
+    // focus moving to this window, and back when it closes, for leaving the app. No document content is involved.
+    Q_INVOKABLE void active(bool active) { out() << "active " << (active ? 1 : 0) << Qt::endl; }
+    Q_INVOKABLE void closing() { out() << "closing" << Qt::endl; }
+
     // Reports the fit-to-width zoom, for the PC check; the mail app ignores it.
     Q_INVOKABLE void zoomed(qreal factor) { out() << "zoom " << QString::number(factor, 'f', 2) << Qt::endl; }
 

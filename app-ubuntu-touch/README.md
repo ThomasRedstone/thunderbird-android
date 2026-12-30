@@ -55,11 +55,17 @@ re-uploading the file through the remote HTTP proxy:
 rsync --partial --append-verify package.click 100.87.156.48:/home/phablet/package.click
 ssh 100.87.156.48 'sha256sum /home/phablet/package.click'
 # Compare with the local package hash before installing.
+# Stop the running app first: an install does not stop it, and the old version would keep the data directory.
+ssh 100.87.156.48 sh -s < app-ubuntu-touch/packaging/stop-running.sh
 ssh 100.87.156.48 '/snap/bin/phone-manager.pm push /home/phablet/package.click'
 ../phone-manager/dist/pm --ssh 100.87.156.48 apptest --keep --shots ./phone-shots mail-demo.thomasredstone
 ```
 
-Use the exact candidate path emitted by `build-click.sh` instead of `package.click`. Phone Manager's test must confirm
+`stop-running.sh` exits 0 when nothing runs or the app stopped (SIGTERM: open drafts are saved, stores closed), 1 when
+it still runs after 20 s, and 2 when the lock holder is not the app; do not install on 1 or 2. The app holds an OS lock
+on `instance.lock` in its data directory, so only one instance (of any version) opens the stores; a second start hands
+its link to the running one over D-Bus and exits. Use the exact candidate path emitted by `build-click.sh` instead of
+`package.click`. Phone Manager's test must confirm
 an alive, focused app while the phone is unlocked; a launcher exit message or live JVM alone is insufficient. Inspect
 the actual screenshot. Touch scrolling and the on-screen keyboard also need device interaction.
 

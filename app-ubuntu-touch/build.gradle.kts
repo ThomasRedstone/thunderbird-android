@@ -11,7 +11,7 @@ plugins {
     alias(libs.plugins.compose)
 }
 
-version = "0.1.94"
+version = "0.1.95"
 
 application {
     mainClass.set("net.thunderbird.app.ubuntutouch.MainKt")

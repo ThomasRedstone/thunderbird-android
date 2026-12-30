@@ -9,7 +9,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -22,6 +21,9 @@ import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.nio.file.Path
 import kotlin.concurrent.thread
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import net.thunderbird.app.composition.appCompositionDiModule
 import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
@@ -49,7 +51,6 @@ import org.koin.dsl.onClose
 private const val FP4_UI_DENSITY = 2.75f
 
 // The desktop entry point composes the platform window and app-specific Koin services.
-@Suppress("LongMethod", "CyclomaticComplexMethod")
 fun main(args: Array<String>) {
     // Before anything touches disk, the network or a credential store.
     val testMode = try {
@@ -58,6 +59,20 @@ fun main(args: Array<String>) {
         System.err.println("Refusing to start: ${refused.message}")
         kotlin.system.exitProcess(TEST_MODE_REFUSED_EXIT_CODE)
     }
+    // One instance per data directory, decided before any store is opened: a second start (an old version still
+    // running after an install, a second launch) hands its links to the running instance and exits.
+    val second = startSingleInstance(
+        ensureMailDataDirectory(),
+        args.toList(),
+        DbusInstanceHandOver(),
+        System.err::println,
+    ) { lock -> runMail(args, testMode, lock) }
+    if (second != null) kotlin.system.exitProcess(second.exitCode)
+}
+
+// Everything that opens a store runs here, only in the process that holds the data-directory lock.
+@Suppress("LongMethod", "CyclomaticComplexMethod")
+private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock) {
     applyEnvironmentLocale()
     prepareCache()
     val isUbuntuTouch = System.getenv("APP_ID")?.startsWith("mail-demo.thomasredstone_") == true
@@ -67,8 +82,11 @@ fun main(args: Array<String>) {
     // Lomiri hands mailto: and notification links to the app as launch arguments, or to the running instance over
     // D-Bus. Listen first, so a link that arrives while the app is starting is kept.
     val links = AppLinkInbox().apply { offer(args.toList()) }
-    if (isUbuntuTouch) startLinkService(links)
+    if (isUbuntuTouch) startLinkService(links, lock)
     val koin = startApplicationKoin(isUbuntuTouch, testMode)
+    // SIGTERM (stop-running.sh before an install, the session ending) saves open editors, then closes the stores.
+    val lifecycle = MailWindowLifecycle(CoroutineScope(SupervisorJob() + Dispatchers.Main))
+    AppShutdown(lifecycle, closeStores = koin::close, lock = lock).install()
     initializeMailRuntime(koin.get())
     if (isUbuntuTouch && testMode == null) registerPushRelayInBackground(koin.get(), koin.get())
     runBlocking { initializeBundledFeatureFlags(koin) }
@@ -80,8 +98,6 @@ fun main(args: Array<String>) {
     // A finger reaches the app as a mouse button under Xwayland; MAIL_TOUCH_INPUT=1 tries the same on a PC.
     if (isUbuntuTouch || System.getenv("MAIL_TOUCH_INPUT") == "1") TouchPointerBridge.install(koin.get())
     application {
-        val scope = rememberCoroutineScope()
-        val lifecycle = remember { MailWindowLifecycle(scope) }
         Window(
             onCloseRequest = { lifecycle.requestClose(::exitApplication) },
             title = "Mail — Ubuntu Touch",
@@ -147,11 +163,15 @@ fun main(args: Array<String>) {
 
 /** Best effort: without the service the app still opens, and a link then only works as a launch argument. */
 @Suppress("TooGenericExceptionCaught")
-private fun startLinkService(links: AppLinkInbox) {
+private fun startLinkService(links: AppLinkInbox, lock: InstanceLock) {
     try {
-        DbusApplicationService(currentAppId(), links)
+        val appId = currentAppId()
+        val service = DbusApplicationService(appId, links)
+        // Where a second start hands its links: this process's own connection and object path, whatever version
+        // (and so app id and object path) the second start is.
+        lock.publish(lock.owner.copy(busName = service.busName, objectPath = applicationObjectPath(appId)))
     } catch (_: Exception) {
-        // No session bus: nothing to receive links from.
+        // No session bus: nothing to receive links from, and a second start exits without handing over.
     }
 }
 
@@ -167,7 +187,7 @@ private fun startApplicationKoin(isUbuntuTouch: Boolean, testMode: TestMode?) = 
         appCompositionDiModule,
         messageHtmlDiModule,
         module {
-            single { MailDatabase(mailDatabasePath()) }
+            single { MailDatabase(mailDatabasePath()) } onClose { it?.close() }
             // In test mode the real stores (SignOn, SecretService) are never constructed.
             single<CredentialStore> {
                 credentialStoreFor(testMode, mailDatabasePath().parent) {

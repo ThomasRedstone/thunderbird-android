@@ -68,7 +68,7 @@ internal class DbusApplicationService(
     }
 }
 
-private fun sessionConnection(): DBusConnection {
+internal fun sessionConnection(): DBusConnection {
     val builder = DBusConnectionBuilder.forSessionBus().withShared(false)
     builder.transportConfig().configureSasl().withSaslUid(UnixSystem().uid)
     return builder.build()

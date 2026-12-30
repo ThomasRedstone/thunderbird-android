@@ -16,12 +16,15 @@ internal fun mailDataDirectory(
     return base.resolve(APP_DATA_DIRECTORY)
 }
 
-internal fun mailDatabasePath(): Path {
+/** [mailDataDirectory], created owner-only if missing. Opens no store. */
+internal fun ensureMailDataDirectory(): Path {
     val directory = mailDataDirectory()
     Files.createDirectories(
         directory,
         PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")),
     )
     Files.setPosixFilePermissions(directory, PosixFilePermissions.fromString("rwx------"))
-    return directory.resolve("mail.sqlite")
+    return directory
 }
+
+internal fun mailDatabasePath(): Path = ensureMailDataDirectory().resolve("mail.sqlite")

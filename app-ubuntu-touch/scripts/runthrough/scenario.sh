@@ -23,7 +23,7 @@ go_inbox_from_compose() {
     hubh=$(xd1 hash)
     xd "click 196 268" "sleep 3000" || return 1
     settle_fast
-    [ "$(xd1 hash)" != "$hubh" ] && return 0
+    [ "$(xd1 hash)" != "$hubh" ] && wait_for 20 on_message_list && return 0  # a page other than the hub is not enough: Drafts is a different page too
   done
   return 1
 }
@@ -81,18 +81,28 @@ on_message_list() {
   return 1
 }
 
+# hub_ready: the folder list shows its INBOX row (it is replaced by "Working... / Cancel operation" while the app is busy, and taps are lost then)
+hub_ready() {
+  local bg x y
+  bg=$(xd1 pixel 385 251)
+  for y in 264 268 272; do for x in 175 180 185 190 195 200 205 210; do [ "$(xd1 pixel $x $y)" != "$bg" ] && return 0; done; done
+  return 1
+}
+
 s_open_inbox() {  # optional argument: the message count the server holds (8 on a fresh server; later steps have added more)
   local want=${1:-8}
   # the first click can land before the hub accepts input, or while its folder list is still re-ordering: a screen identical to the
   # hub means the click was lost, a page without message rows means another folder opened. Go Back to the hub and click again.
   local try
   for try in 1 2 3; do
+    wait_for 120 hub_ready || { fail_with "the hub never showed its INBOX row (app busy: Working...)"; return 1; }
+    settle_fast; HUB_HASH=$(xd1 hash)
     xd "click 196 268" "sleep 4500" || return 1
     settle_fast
     if [ "$(xd1 hash)" != "$HUB_HASH" ]; then
       wait_for 90 loc_is INBOX "$want" || { fail_with "inbox did not sync to $want messages locally (have $(loc_count INBOX), server $(st_count INBOX))"; return 1; }
       sleep 2; settle_fast
-      on_message_list && return 0
+      wait_for 25 on_message_list && return 0  # the list can take a while to draw on a loaded machine
       tap_change 28 152 8 || return 1  # Back: the Mailboxes page, then the account, which is the hub
       tap_change 196 156 8 || return 1
       settle_fast
@@ -219,6 +229,7 @@ s_settings_text() {
   tap_change 60 -116 || { fail_with "account entry in Settings did not respond"; return 1; }
   tap_change 110 87 || { fail_with "profile page did not open"; return 1; }
   tap_change 80 459 3 || { fail_with "account name field did not take focus"; return 1; }
+  wait_for 20 dialog_field_focused || { fail_with "the account name dialog opened but its field never took focus"; return 1; }
   xd "key ctrl+a" "type RT Renamed" "key Tab Tab Return" "sleep 1500" || return 1
   wait_for 15 mdb_is "select display_name from accounts" "RT Renamed" || { fail_with "account name edit not stored"; return 1; }
 }

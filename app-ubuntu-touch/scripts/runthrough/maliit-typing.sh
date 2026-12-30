@@ -57,7 +57,9 @@ mt_focus() {
   [ "$up" = showInputMethod ] || settle_screen  # nothing focused, so no blinking cursor: let a loaded machine finish drawing before the tap
   s0=$(mt_calls showInputMethod)
   p0=$(mt_sessions)
-  xd "click $2 $3" "sleep 500" "key ctrl+a" "sleep 300" || return 1
+  xd "click $2 $3" "sleep 500" || return 1
+  if [ "${MT_WAIT_DIALOG:-}" = 1 ]; then wait_for 20 dialog_field_focused || { fail_with "$1: the dialog opened but its field never took focus (keys sent now would be lost)"; return 1; }; fi
+  xd "key ctrl+a" "sleep 300" || return 1
   if [ "$MT_STATE" = chained ]; then
     # the previous field's Enter moved focus on to this one with the keyboard still up: no new request is due, but a new
     # input session must have started since that Enter, and the keyboard must be up
@@ -232,7 +234,7 @@ s_maliit_typing() {
   xd "click 28 32" "sleep 1800" "click 60 -35" "sleep 2200" "scroll 30" "sleep 1000" "click 60 -116" "sleep 1200" "click 110 87" "sleep 1200" || return 1
   settle_screen
   sleep 3  # the dialog opens with its field already focused: let it finish before the select-all
-  mt_field "settings account name" 80 459 "RT Renamed" dialog 296 507 || return 1  # leaves by tapping Accept
+  MT_WAIT_DIALOG=1 mt_field "settings account name" 80 459 "RT Renamed" dialog 296 507 || return 1  # leaves by tapping Accept
   sleep 1.5
   wait_for 15 mdb_is "select display_name from accounts" "RT Renamed" || { fail_with "settings account name typed through the keyboard not stored exactly: $(mdb_q "select display_name from accounts")"; return 1; }
   return 0

@@ -179,3 +179,16 @@ mdb_q() { sqlite3 "$MDB" "$1" 2>/dev/null; }
 # loc_count FOLDER: messages the app holds locally in FOLDER (not deleted, not placeholders)
 loc_count() { pull_db && db_q "select count(*) from messages m join folders f on f.id=m.folder_id where f.name='$1' and m.deleted=0 and m.empty=0"; }
 loc_has() { pull_db && [ "$(db_q "select count(*) from messages m join folders f on f.id=m.folder_id where f.name='$1' and m.deleted=0 and m.empty=0 and m.subject='$2'")" -ge 1 ]; }
+
+# dialog_field_focused: the single-line field of a settings dialog (outlined box x 60-331, y 404-458 at 392x851) has taken focus,
+# i.e. its left border is drawn in the blue focus colour instead of grey. Keys sent before this are lost or land elsewhere.
+dialog_field_focused() {
+  local x y p
+  for x in 60 61 62; do
+    for y in 420 431 445; do
+      p=$(xd1 pixel $x $y) || return 1
+      [ $((16#${p:4:2} - 16#${p:0:2})) -ge 64 ] && return 0
+    done
+  done
+  return 1
+}

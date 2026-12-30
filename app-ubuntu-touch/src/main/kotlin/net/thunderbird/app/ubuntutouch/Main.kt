@@ -92,6 +92,7 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
     runBlocking { initializeBundledFeatureFlags(koin) }
     val keyboard = if (isUbuntuTouch || testMaliitRequested(testMode)) koin.get<MaliitKeyboard>() else null
     val keyboardProbe = keyboardProbeFromEnvironment(testMode)
+    val semanticsDump = semanticsDumpFromEnvironment(testMode)
     // The hub calls our share handler only once it is registered, so connect at launch, off the UI thread.
     val importRuntime = if (isUbuntuTouch) koin.get<ContentImportRuntime>() else null
     importRuntime?.let { thread(isDaemon = true, name = "content-hub-import") { it.start() } }
@@ -107,6 +108,7 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
             ),
         ) {
             KeyboardWindowFocus(window, keyboard, lifecycle)
+            if (semanticsDump != null) WindowSemanticsDump(window, semanticsDump)
             val density = if (isUbuntuTouch) Density(FP4_UI_DENSITY) else LocalDensity.current
             CompositionLocalProvider(
                 LocalDensity provides density,

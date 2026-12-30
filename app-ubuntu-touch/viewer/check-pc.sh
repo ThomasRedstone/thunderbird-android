@@ -2,11 +2,13 @@
 # Builds the viewer for this PC in an Ubuntu 26.04 container (Qt 6.10; the phone has 6.11) and checks it under xvfb against fixtures/hostile.html:
 # the page renders, its script never runs, nothing but the document loads until "Show pictures", then only images,
 # a tapped link shows its address and reaches the mail app on stdout only once confirmed, and a page wider than
-# the window (fixtures/wide.html) is zoomed out to fit, and with --dark a white message (fixtures/plain.html) is
-# shown dark.
+# the window (fixtures/wide.html) is zoomed out to fit, a long one (built below) in one step that sticks, with --dark
+# a white message (fixtures/plain.html) is shown dark, and window activation and Close are reported. fit.test.mjs
+# checks the fit-to-width logic first, without Qt.
 # Usage: check-pc.sh [screenshot-dir]   (needs docker; no network is used at run time)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+node "$here/fit.test.mjs"
 build=${UT_VIEWER_BUILD:-$HOME/build/ut-viewer-amd64}
 shots=$(mkdir -p "${1:-$build/shots}" && cd "${1:-$build/shots}" && pwd)
 image=ut-viewer-dev:amd64
@@ -33,6 +35,17 @@ kill $pid; wait $pid 2>/dev/null || true
 cat /tmp/out; echo "links-before-open $links"
 /b/mail-html-viewer --document /src/fixtures/wide.html --subject Wide --quit-after-load \
     --screenshot /shots/wide.png 2>/dev/null | sed "s/^/wide /"
+# A newsletter 640 px wide and about 300,000 px tall: refitting up and down used to cycle on such a page for seconds.
+{ echo "<html><body><table width=640>"
+  for row in $(seq 3000); do
+      echo "<tr><td><div style=\"width:100px;height:100px;background:#69c\"></div></td><td><b>Product $row</b><br>"
+      echo "lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore</td></tr>"
+  done
+  echo "</table></body></html>"; } >/tmp/long.html
+/b/mail-html-viewer --document /tmp/long.html --subject Long >/tmp/long 2>/dev/null & long=$!
+for _ in $(seq 60); do grep -q "^loaded" /tmp/long && break; sleep 0.5; done; sleep 8
+kill $long; wait $long 2>/dev/null || true
+echo "long zooms $(grep -c "^zoom" /tmp/long || true) $(grep "^zoom" /tmp/long | tr "\n" " ")"
 for theme in light dark; do
     /b/mail-html-viewer --document /src/fixtures/plain.html --subject Plain --quit-after-load $([ $theme = dark ] && echo --dark) \
         --screenshot /shots/$theme.png >/dev/null 2>&1
@@ -58,6 +71,7 @@ first=$(grep -m1 '^loaded' <<<"$out"); second=$(grep '^loaded' <<<"$out" | sed -
 grep -qx 'links-before-open 0' <<<"$out" || fail "a link was handed to the app before its address was confirmed"
 grep -qx 'link https://example.invalid/page' <<<"$out" || fail "a confirmed link was not handed to the app"
 grep -qE '^wide zoom 0\.[45][0-9]$' <<<"$out" || fail "a page wider than the window was not zoomed out to fit"
+grep -qE '^long zooms 1 zoom 0\.8[0-9] $' <<<"$out" || fail "a long page wider than the window was not fitted in one step"
 awk '/^light page/ { ok = $3 > 0.9 } END { exit !ok }' <<<"$out" || fail "a white message was not shown white in the light theme"
 awk '/^dark page/ { ok = $3 < 0.2 } END { exit !ok }' <<<"$out" || fail "a white message was not darkened in the dark theme"
 grep -qx "focus-one active 1 active 0 " <<<"$out" || fail "a window that lost activation to another did not report it"

@@ -59,10 +59,11 @@ if ! cds_archive_is_current; then
     RECORD_FOR_DUMP=-XX:+RecordDynamicDumpInfo
     (refresh_cds_archive "$$" >/dev/null 2>&1 </dev/null || true) &
 fi
-# Serial GC and C1-only compilation start about a second sooner and use about 20 MB less than the defaults here: this is
-# a four-thread-at-most interactive client on a phone, not a server.
+# Serial GC uses less memory than the default here: this is a four-thread-at-most interactive client on a phone, not a
+# server. C1-only (-XX:TieredStopAtLevel=1) is left out until it is timed on the phone: on the PC it made a large
+# message download and parse about 45% slower and its start-up gain did not stand out from the noise.
 exec ./mail-demo/lib/runtime/bin/java "-Djava.io.tmpdir=$TMPDIR" \
     "-Dskiko.data.path=$TMPDIR/skiko" \
-    -XX:+UseSerialGC -XX:TieredStopAtLevel=1 "$RECORD_FOR_DUMP" \
+    -XX:+UseSerialGC "$RECORD_FOR_DUMP" \
     -XX:+AutoCreateSharedArchive "-XX:SharedArchiveFile=$CDS_ARCHIVE" \
     -jar "$APP_JAR" "$@"

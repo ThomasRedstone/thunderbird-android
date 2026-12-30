@@ -21,7 +21,7 @@ grep -Fx -- "-Dskiko.data.path=$EXPECTED/skiko" "$TEMP/home with spaces/launcher
 grep -Fx -- "-XX:SharedArchiveFile=$TEMP/cache with spaces/mail-demo.thomasredstone/mail-demo.jsa" "$TEMP/home with spaces/launcher-result"
 grep -Fx 'argument with spaces' "$TEMP/home with spaces/launcher-result"
 grep -Fx -- '-XX:+UseSerialGC' "$TEMP/home with spaces/launcher-result"
-grep -Fx -- '-XX:TieredStopAtLevel=1' "$TEMP/home with spaces/launcher-result"
+if grep -F -- 'TieredStopAtLevel' "$TEMP/home with spaces/launcher-result"; then echo 'C1-only must stay off until timed on the phone' >&2; exit 1; fi
 echo 'Launcher preserves DISPLAY, confined paths and argument boundaries'
 
 # The archive is dumped from the running JVM when it is missing, and left alone when it is newer than the jar.

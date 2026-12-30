@@ -9,6 +9,8 @@ import app.k9mail.legacy.message.controller.MessagingListener
 import com.fsck.k9.backend.BackendManager
 import com.fsck.k9.backend.api.Backend
 import com.fsck.k9.backend.api.BackendStorage
+import com.fsck.k9.backend.api.SyncConfig
+import com.fsck.k9.backend.api.SyncListener
 import com.fsck.k9.backend.imap.ImapPushConfigProvider
 import com.fsck.k9.backends.DefaultImapBackendFactory
 import com.fsck.k9.backends.OAuth2TokenProviderCreator
@@ -332,6 +334,34 @@ private object UtSyncPolicy : SyncPolicy {
 internal class ActiveOperation(val sockets: CancellableSocketFactory, val resources: MailSessionResources) {
     /** The connection used only to read a mailbox's live UIDVALIDITY before a change is sent; opened on first use. */
     @Volatile var validityStore: ImapStore? = null
+
+    /** The exception the engine's backend reported with the last failed folder sync, if it reported one. */
+    @Volatile var syncFailure: Exception? = null
+}
+
+/**
+ * The engine's own backend with one addition: the exception a failed folder sync reports. The controller passes its
+ * listeners only the message, so without this the real error (a rejected password, an untrusted certificate, a
+ * dropped connection, a server's NO) is lost before the UT repositories see it. The sync listener is still called
+ * as before, so the controller's authentication and certificate handling is unchanged.
+ */
+private class FailureReportingBackend(
+    private val delegate: Backend,
+    private val connections: UtEngineConnections,
+    private val id: AccountId,
+) : Backend by delegate {
+    override fun sync(folderServerId: String, syncConfig: SyncConfig, listener: SyncListener) {
+        delegate.sync(
+            folderServerId,
+            syncConfig,
+            object : SyncListener by listener {
+                override fun syncFailed(folderServerId: String, message: String, exception: Exception?) {
+                    connections.active[id]?.syncFailure = exception
+                    listener.syncFailed(folderServerId, message, exception)
+                }
+            },
+        )
+    }
 }
 
 /**
@@ -563,13 +593,19 @@ internal class UtSharedSync(
         private fun syncFolder(folder: String, run: () -> Unit) {
             ensureActive()
             failures.remove(id)
+            active.syncFailure = null
             notifier.drain(id)
             // Like the UT session: a folder's first completed sync only learns what is already there.
             val baseline = StoredFolderBaseline(stores.backendStorage(id))
             val established = baseline.isEstablished(folder)
             run()
             ensureActive()
-            failures.remove(id)?.let { error(it) }
+            val reported = failures.remove(id)
+            val engineFailure = active.syncFailure.also { active.syncFailure = null }
+            // The engine's own exception when it gave one (the password prompt and the log read its type); only a
+            // failure reported by message alone, such as a queued command that was refused, has nothing else.
+            if (engineFailure != null) throw engineFailure
+            reported?.let { error(it) }
             // Serialised with account removal: nothing is written back for an account removed mid-sync.
             ut.withCurrentAccount(account) {
                 ensureActive()
@@ -948,10 +984,14 @@ internal fun buildUtSharedSync(
                 logger = logger,
                 imapStoreFactory = DefaultImapStoreFactory(),
             ).createBackend(accountId)
-            return RecordingSendBackend(
+            return FailureReportingBackend(
+                RecordingSendBackend(
+                    accountId,
+                    ValidatingBackend(backend) { folder -> liveValidity(accountId, folder) },
+                    ledger,
+                ),
+                connections,
                 accountId,
-                ValidatingBackend(backend) { folder -> liveValidity(accountId, folder) },
-                ledger,
             )
         }
     }

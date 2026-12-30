@@ -19,12 +19,17 @@ import java.util.Properties;
  * It rewrites workdir/state.txt once a second (folder counts, SMTP-received count, subjects) and executes
  * one-line commands appended to workdir/cmd.txt: "deliver COUNT PREFIX" adds COUNT messages to the Inbox;
  * "deliverhtml KB SUBJECT" adds one synthetic HTML newsletter of about KB kilobytes with inline images.
+ * "password NEW" changes the test user's password, so the app's saved one is refused until it is updated. Every
+ * password check of the test user (IMAP LOGIN or AUTHENTICATE, SMTP AUTH) is counted in state.txt as "authAccepted N"
+ * and "authRefused N".
  */
 public class RunthroughServer {
     static GreenMail gm;
     static GreenMailUser user;
     static Session session = Session.getInstance(new Properties());
     static int serial = 0;
+    static final java.util.concurrent.atomic.AtomicInteger authAccepted = new java.util.concurrent.atomic.AtomicInteger();
+    static final java.util.concurrent.atomic.AtomicInteger authRefused = new java.util.concurrent.atomic.AtomicInteger();
     static final int CLIENT_IDLE_MS = 30 * 60 * 1000;
 
     public static void main(String[] a) throws Exception {
@@ -45,6 +50,7 @@ public class RunthroughServer {
         gm.getImaps().setClientSocketTimeout(CLIENT_IDLE_MS);
         gm.getSmtps().setClientSocketTimeout(CLIENT_IDLE_MS);
         user = gm.setUser("test@greenmail.test", "test", "rt-password-1");
+        countLogins();
         var hm = gm.getManagers().getImapHostManager();
         for (String f : new String[] {"Archive", "Sent", "Drafts", "Trash"}) hm.createMailbox(user, f);
         deliver(8, "Run-through message");
@@ -62,10 +68,56 @@ public class RunthroughServer {
         }
     }
 
+    /**
+     * Counts the test user's password checks. GreenMail checks a login by looking the user up by login name and calling
+     * its authenticate, so the user under the login "test" is replaced by one that counts and passes everything else
+     * through. The lookup by address (SMTP delivery) keeps the original user.
+     */
+    @SuppressWarnings("unchecked")
+    static void countLogins() throws Exception {
+        var um = gm.getManagers().getUserManager();
+        var field = um.getClass().getDeclaredField("loginToUser");
+        field.setAccessible(true);
+        var byLogin = (java.util.Map<String, GreenMailUser>) field.get(um);
+        GreenMailUser inner = byLogin.get(user.getLogin());
+        if (inner == null) throw new IllegalStateException("no user under the login " + user.getLogin());
+        byLogin.put(user.getLogin(), new CountingUser(inner));
+    }
+
+    static class CountingUser implements GreenMailUser {
+        final GreenMailUser inner;
+
+        CountingUser(GreenMailUser inner) { this.inner = inner; }
+
+        @Override public void authenticate(String password) throws com.icegreen.greenmail.user.UserException {
+            try {
+                inner.authenticate(password);
+                authAccepted.incrementAndGet();
+            } catch (com.icegreen.greenmail.user.UserException | RuntimeException e) {
+                authRefused.incrementAndGet();
+                throw e;
+            }
+        }
+
+        @Override public String getEmail() { return inner.getEmail(); }
+        @Override public String getLogin() { return inner.getLogin(); }
+        @Override public void deliver(com.icegreen.greenmail.mail.MovingMessage m) { inner.deliver(m); }
+        @Override public void deliver(MimeMessage m) { inner.deliver(m); }
+        @Override public void create() { inner.create(); }
+        @Override public void delete() { inner.delete(); }
+        @Override public String getPassword() { return inner.getPassword(); }
+        @Override public void setPassword(String p) { inner.setPassword(p); }
+        @Override public String getQualifiedMailboxName() { return inner.getQualifiedMailboxName(); }
+        @Override public boolean equals(Object o) { return o instanceof CountingUser c ? inner.equals(c.inner) : inner.equals(o); }
+        @Override public int hashCode() { return inner.hashCode(); }
+        @Override public String toString() { return inner.toString(); }
+    }
+
     static void run(String line) throws Exception {
         String[] p = line.split(" ", 3);
         if (p[0].equals("deliver")) deliver(Integer.parseInt(p[1]), p.length > 2 ? p[2] : "Extra");
         if (p[0].equals("deliverhtml")) deliverHtml(Integer.parseInt(p[1]), p.length > 2 ? p[2] : "Newsletter");
+        if (p[0].equals("password") && p.length > 1) user.setPassword(p[1]);
     }
 
     /**
@@ -151,6 +203,8 @@ public class RunthroughServer {
             }
         }
         var received = gm.getReceivedMessages();
+        b.append("authAccepted ").append(authAccepted.get()).append('\n');
+        b.append("authRefused ").append(authRefused.get()).append('\n');
         b.append("smtpReceived ").append(received.length).append('\n');
         for (var m : received) {
             b.append("  smtp | ").append(m.getSubject()).append(" | ").append(String.valueOf(GreenMailUtilBody.of(m)).replace('\n', ' ')).append(" | to ").append(java.util.Arrays.toString(m.getAllRecipients())).append('\n');

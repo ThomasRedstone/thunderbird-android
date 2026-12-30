@@ -147,6 +147,8 @@ launch_app() {
 STATE() { echo "$SRV/state.txt"; }
 st_count() { awk -v f="$1" '$1=="folder" && $2==f {print $3}' "$(STATE)" 2>/dev/null; }
 st_smtp() { awk '$1=="smtpReceived" {print $2}' "$(STATE)" 2>/dev/null; }
+# st_auth accepted|refused: password checks of the test user the server has answered so far (IMAP LOGIN/AUTHENTICATE, SMTP AUTH)
+st_auth() { awk -v k="auth${1^}" '$1==k {print $2}' "$(STATE)" 2>/dev/null; }
 st_has() { grep -qF "  subject $1 | $2" "$(STATE)" 2>/dev/null; }
 st_smtp_has() { grep -qF "  smtp | $1 | $2" "$(STATE)" 2>/dev/null; }
 srv_cmd() { echo "$1" >>"$SRV/cmd.txt"; }

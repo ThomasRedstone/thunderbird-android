@@ -15,6 +15,11 @@ restart-persists, kill-during-sync (killed mid-sync, relaunched, local and serve
 new-mail-while-open (relaunched with a 5 s test-mode check interval, `MAIL_TEST_CHECK_INTERVAL_SECONDS`; a message
 delivered while the app sits on the Inbox must be on screen within 30 s with nothing tapped; the app is then
 relaunched without the override),
+wrong-password (relaunched with the 5 s interval; the server's password is changed under the idle app with its
+`password NEW` command; the "Update password" prompt must show and stay the one prompt, and the server must see no login
+at all for six intervals after the refusal; the new password is then saved through the prompt's incoming server page and
+a message delivered after that must reach the app with nothing tapped; the outgoing server gets the new password too,
+later steps use it, and the app is relaunched without the override),
 remove-account (through the app's own flow; reports signon identities left behind), and maliit-typing (below).
 
 ## Safety
@@ -54,7 +59,8 @@ remove-account (through the app's own flow; reports signon identities left behin
 `tools/xdrive` is a small Go XTEST driver (`go build` for amd64 and arm64, `CGO_ENABLED=0`). `run.sh` builds it
 and the server into `$RT_BUILD` (default `~/build/ut-runthrough`). `test/skip-paths.sh` checks the skip paths with a fake ssh.
 `test/server-idle.sh` checks that the server keeps an idle IMAP connection open past 30 s (GreenMail's default
-drops it, which failed loaded syncs).
+drops it, which failed loaded syncs). `test/server-logins.sh` checks the server's `password` command and its login
+counts (`authAccepted` and `authRefused` in `state.txt`), which wrong-password relies on.
 Env overrides are listed at the top of `run.sh`.
 
 ## Taps and screen state

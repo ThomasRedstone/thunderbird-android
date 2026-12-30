@@ -390,24 +390,133 @@ arrives_unprompted() {
 s_new_mail_while_open() {
   local interval=5 rc=0
   stop_app TERM
-  if [ "$TARGET" = phone ]; then ph "echo MAIL_TEST_CHECK_INTERVAL_SECONDS=$interval >>$PH_R/test-mode.env" || return 1
-  else export MAIL_TEST_CHECK_INTERVAL_SECONDS=$interval
-  fi
+  check_interval_env $interval || return 1
   # six intervals: the check due, its sync and a repaint, with room for a loaded PC
   if launch_app; then arrives_unprompted $((interval * 6)) || rc=1
   else fail_with "app did not come back with a short check interval"; rc=1
   fi
   # the remaining steps run with the account's own interval again
-  if [ "$TARGET" = phone ]; then ph "sed -i '/^MAIL_TEST_CHECK_INTERVAL_SECONDS=/d' $PH_R/test-mode.env" || return 1
-  else unset MAIL_TEST_CHECK_INTERVAL_SECONDS
-  fi
+  check_interval_env "" || return 1
   [ $rc = 0 ] || return 1
   stop_app TERM
   launch_app || { fail_with "app did not come back"; return 1; }
   app_ready 30
 }
 
-# ---- 13. remove the test account through the app --------------------------------------------------------------------------------
+# check_interval_env SECONDS: the next launch checks mail every SECONDS (the test-mode override); an empty SECONDS drops the
+# override, so the next launch uses the account's own interval again.
+check_interval_env() {
+  if [ -n "$1" ]; then
+    if [ "$TARGET" = phone ]; then ph "echo MAIL_TEST_CHECK_INTERVAL_SECONDS=$1 >>$PH_R/test-mode.env" || return 1
+    else export MAIL_TEST_CHECK_INTERVAL_SECONDS=$1
+    fi
+  else
+    if [ "$TARGET" = phone ]; then ph "sed -i '/^MAIL_TEST_CHECK_INTERVAL_SECONDS=/d' $PH_R/test-mode.env" || return 1
+    else unset MAIL_TEST_CHECK_INTERVAL_SECONDS
+    fi
+  fi
+}
+# relaunch_with_interval SECONDS: stop the app and start it again with check_interval_env SECONDS. The caller waits for it
+# (app_ready).
+relaunch_with_interval() {
+  stop_app TERM
+  check_interval_env "$1" || return 1
+  launch_app
+}
+
+# ---- 13. the server refuses the saved password: one prompt, no more automatic logins, checking resumes once it is updated ----
+# Relaunched with the 5 s check interval. The server's password is changed under the idle app (the server's "password"
+# command), so an automatic check is refused. Then, with nothing tapped:
+#   - the "Update password" prompt shows, and stays the one prompt (it never goes and comes back) over six intervals;
+#   - the server sees no password check at all over those six intervals (state.txt counts every LOGIN, AUTHENTICATE and
+#     SMTP AUTH): automatic checks stopped at the first refusal, where a timer that kept going would log in six more times.
+# The prompt's own button then leads to the incoming server page, where the new password is typed and saved (Next checks
+# it against the server); a message delivered after that must reach the app's database with no refresh tap, by the
+# re-armed automatic check alone. The outgoing server gets the same password, so the account is whole for later steps
+# ($PW becomes the new password), and the app is relaunched with the account's own interval.
+prompt_shown() { sem_find "Update password" Button; }
+# server_password_page PASSWORD: on an incoming or outgoing server settings page, type PASSWORD into its Password field and
+# save with Next, which checks it against the server and returns to the account's settings page.
+server_password_page() {
+  local before
+  # the field is "Password" on the incoming page and "Password*" (required) on the outgoing one
+  wait_label 20 "Password*" TextField || return 1
+  xd "click $SEM_X $SEM_Y" "sleep 500" "key ctrl+a" "type $1" "sleep 500" || return 1
+  label_focused "Password*" TextField || { fail_with "the Password field did not take focus (${SEM_WHY:-$SEM_LINE})"; return 1; }
+  before=$(st_auth accepted)
+  tap_label Next Button || return 1
+  wait_label 30 "Incoming server" Button || { fail_with "Next on the server page did not return to the account's settings (${SEM_WHY:-})"; return 1; }
+  wait_for 10 eval '[ "$(st_auth accepted)" -gt "$before" ]' || { fail_with "saving the new password did not log in to the server with it"; return 1; }
+}
+s_wrong_password() {
+  local interval=5 rc=0
+  if relaunch_with_interval $interval; then wrong_password_flow $interval || rc=1
+  else fail_with "app did not come back with a short check interval"; rc=1
+  fi
+  relaunch_with_interval "" || { fail_with "app did not come back"; return 1; }
+  app_ready 30 || return 1
+  return $rc
+}
+wrong_password_flow() {
+  local interval=$1 newpw=rt-password-2 r0 a0 up=1 again=0 t0 subject
+  app_ready 30 || return 1
+  goto_inbox_list || return 1
+  # the start-up sync must be over, so that the refusal comes from the timer, not from the start-up sync
+  wait_label 180 "Sync folder" Button || return 1
+  sleep "${RT_SETTLE_SECONDS:-20}"
+  wait_label 60 "Sync folder" Button || return 1
+  prompt_shown && { fail_with "the Update password prompt shows before the server refused anything"; return 1; }
+  r0=$(st_auth refused)
+  srv_cmd "password $newpw"
+  # six intervals for the next automatic check to be refused and the prompt to show
+  wait_for $((interval * 6)) prompt_shown || { srv_cmd "password $PW"; fail_with "no Update password prompt within $((interval * 6))s of the server refusing the password (refused logins: $(( $(st_auth refused) - r0 )))"; return 1; }
+  # state.txt is rewritten every half second: give it time to count the refused check (all of its attempts)
+  wait_for 5 eval '[ "$(st_auth refused)" -gt "$r0" ]' || { srv_cmd "password $PW"; fail_with "the prompt showed but the server refused no login"; return 1; }
+  sleep 2
+  r0=$(st_auth refused); a0=$(st_auth accepted)
+  log "prompt shown; refused logins so far $r0"
+  # six more intervals with nothing tapped: the prompt stays up as the one prompt (never gone and back), and nobody logs in
+  t0=$SECONDS
+  while [ $((SECONDS - t0)) -lt $((interval * 6)) ]; do
+    if prompt_shown; then
+      [ "$up" = 0 ] && again=$((again + 1))
+      up=1
+    elif [ "${SEM_WHY#no control labelled}" != "$SEM_WHY" ]; then
+      up=0  # a dump the app did not answer says nothing either way
+    fi
+    sleep 1
+  done
+  local refused=$(( $(st_auth refused) - r0 )) accepted=$(( $(st_auth accepted) - a0 ))
+  log "over $((interval * 6))s after the prompt: $refused refused and $accepted accepted logins; prompt shown again $again times"
+  if [ "$refused" != 0 ] || [ "$accepted" != 0 ]; then
+    srv_cmd "password $PW"
+    fail_with "automatic checks went on after the refusal: $refused refused and $accepted accepted logins in $((interval * 6))s with nothing tapped"; return 1
+  fi
+  if [ "$again" != 0 ] || [ "$up" != 1 ]; then
+    srv_cmd "password $PW"
+    fail_with "the Update password prompt did not stay the one prompt (shown again $again times; up at the end: $up)"; return 1
+  fi
+  # update the password through the prompt
+  tap_label "Update password" Button || return 1
+  server_password_page "$newpw" || return 1
+  PW=$newpw
+  # checking resumes by itself: a message delivered now reaches the app with nothing tapped (Settings stays open)
+  srv_cmd "deliver 1 Resumed after password"
+  # read the numbered subject back from the received list: the Inbox may be too big for its subjects to be listed
+  wait_for 10 grep -q '^  smtp | Resumed after password [0-9]* |' "$(STATE)" || { fail_with "server did not take the extra message"; return 1; }
+  subject=$(sed -n 's/^  smtp | \(Resumed after password [0-9]*\) | .*/\1/p' "$(STATE)" | head -1)
+  t0=$SECONDS
+  wait_for $((interval * 6)) loc_has INBOX "$subject" || { fail_with "checking did not resume: \"$subject\" did not reach the app within $((interval * 6))s of saving the new password, with nothing tapped"; return 1; }
+  log "\"$subject\" reached the app $((SECONDS - t0))s after the password was saved, without a tap"
+  # the outgoing server gets the new password too, so that sending works for any later step
+  tap_label "Outgoing server" Button || return 1
+  server_password_page "$newpw" || return 1
+  # Settings: the account page's back button (its one unlabelled button) to the account list, then back to the mail pages
+  tap_label "" Button || return 1
+  settings_leave
+}
+
+# ---- 14. remove the test account through the app --------------------------------------------------------------------------------
 s_remove_account() {
   # Where the previous step left the app varies (a list, or a hub page such as "Drafts and outbox"): open_settings handles both
   settle_fast
@@ -448,6 +557,7 @@ run_scenario() {
   step restart-persists s_restart
   step kill-during-sync s_kill_during_sync
   step new-mail-while-open s_new_mail_while_open
+  step wrong-password s_wrong_password
   step remove-account s_remove_account
   step maliit-typing s_maliit_typing
 }

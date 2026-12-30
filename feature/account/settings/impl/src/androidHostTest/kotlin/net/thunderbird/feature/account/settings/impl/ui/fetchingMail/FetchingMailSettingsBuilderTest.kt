@@ -5,6 +5,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import assertk.assertions.prop
 import kotlin.test.Test
@@ -226,6 +227,17 @@ internal class FetchingMailSettingsBuilderTest {
             Expunge.EXPUNGE_ON_POLL.name,
             Expunge.EXPUNGE_MANUALLY.name,
         )
+    }
+
+    @Test
+    fun `check frequency carries the platform's schedule note and nothing without one`() {
+        val noted = FetchingMailSettingsBuilder(resources, fetchingMailSettingsOptionsMapper) { "While open" }
+
+        fun description(testSubject: FetchingMailSettingsBuilder) =
+            (testSubject.buildCoreFetchingMailSettings(createState()) {}[3] as SettingValue.Select).description()
+
+        assertThat(description(noted)).isEqualTo("While open")
+        assertThat(description(builder)).isNull()
     }
 
     @Test

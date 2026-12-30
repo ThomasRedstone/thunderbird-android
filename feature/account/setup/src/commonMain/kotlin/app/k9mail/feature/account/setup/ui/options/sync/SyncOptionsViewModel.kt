@@ -10,8 +10,10 @@ import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 internal class SyncOptionsViewModel(
     private val accountStateRepository: AccountDomainContract.AccountStateRepository,
     initialState: State? = null,
+    private val checkFrequencyNote: CheckFrequencyNote? = null,
 ) : BaseViewModel<State, Event, Effect>(
-    initialState = initialState ?: accountStateRepository.getState().toSyncOptionsState(),
+    initialState = (initialState ?: accountStateRepository.getState().toSyncOptionsState())
+        .copy(checkFrequencyNote = checkFrequencyNote?.description()),
 ),
     ViewModel {
 
@@ -46,6 +48,7 @@ internal class SyncOptionsViewModel(
     private fun loadAccountState() {
         updateState {
             accountStateRepository.getState().toSyncOptionsState()
+                .copy(checkFrequencyNote = it.checkFrequencyNote)
         }
     }
 

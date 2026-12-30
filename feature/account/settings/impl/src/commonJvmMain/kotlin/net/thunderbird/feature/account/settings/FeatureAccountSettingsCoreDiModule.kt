@@ -21,6 +21,7 @@ import net.thunderbird.feature.account.settings.impl.ui.fetchingMail.FetchingMai
 import net.thunderbird.feature.account.settings.impl.ui.fetchingMail.FetchingMailSettingsContract
 import net.thunderbird.feature.account.settings.impl.ui.fetchingMail.FetchingMailSettingsOptionsMapper
 import net.thunderbird.feature.account.settings.impl.ui.fetchingMail.FetchingMailSettingsViewModel
+import net.thunderbird.feature.account.settings.impl.ui.fetchingMail.MailCheckScheduleNote
 import net.thunderbird.feature.account.settings.impl.ui.folders.FolderDisplaySettings
 import net.thunderbird.feature.account.settings.impl.ui.folders.SpecialFolderRolesSetting
 import net.thunderbird.feature.account.settings.impl.ui.general.GeneralSettingsBuilder
@@ -171,6 +172,7 @@ val featureAccountSettingsCoreDiModule = module {
         FetchingMailSettingsBuilder(
             resources = get<SettingsStrings>(),
             fetchingMailSettingsOptionsMapper = get<FetchingMailSettingsOptionsMapper>(),
+            scheduleNote = getOrNull<MailCheckScheduleNote>(),
         )
     }
 

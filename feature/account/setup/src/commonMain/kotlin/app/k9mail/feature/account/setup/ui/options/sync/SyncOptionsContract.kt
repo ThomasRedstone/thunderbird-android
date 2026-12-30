@@ -12,6 +12,7 @@ interface SyncOptionsContract {
         val checkFrequency: EmailCheckFrequency = EmailCheckFrequency.DEFAULT,
         val messageDisplayCount: EmailDisplayCount = EmailDisplayCount.DEFAULT,
         val showNotification: Boolean = true,
+        val checkFrequencyNote: String? = null,
     )
 
     sealed interface Event {

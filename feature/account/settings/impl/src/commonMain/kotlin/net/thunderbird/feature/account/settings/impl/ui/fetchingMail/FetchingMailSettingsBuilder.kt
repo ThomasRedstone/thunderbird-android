@@ -27,6 +27,7 @@ import net.thunderbird.feature.account.settings.resources.account_settings_sync_
 internal class FetchingMailSettingsBuilder(
     private val resources: SettingsStrings,
     private val fetchingMailSettingsOptionsMapper: FetchingMailSettingsOptionsMapper,
+    private val scheduleNote: MailCheckScheduleNote? = null,
 ) : FetchingMailSettingsContract.SettingsBuilder {
 
     override fun buildCoreFetchingMailSettings(
@@ -93,7 +94,7 @@ internal class FetchingMailSettingsBuilder(
     private fun folderPollFrequency(value: SelectOption): Setting = SettingValue.Select(
         id = FetchingMailSettingsId.FOLDER_POLL_FREQUENCY,
         title = { resources.stringResource(Res.string.account_settings_mail_check_frequency_label) },
-        description = { null },
+        description = { scheduleNote?.description() },
         icon = { null },
         displayValueAsSecondaryText = true,
         value = value,

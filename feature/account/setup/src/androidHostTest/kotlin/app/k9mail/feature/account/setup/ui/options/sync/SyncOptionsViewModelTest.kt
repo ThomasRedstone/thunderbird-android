@@ -41,6 +41,18 @@ class SyncOptionsViewModelTest {
     )
 
     @Test
+    fun `the platform's check frequency note survives loading the account`() {
+        val noted = SyncOptionsViewModel(
+            accountStateRepository = InMemoryAccountStateRepository(),
+            checkFrequencyNote = { "While open" },
+        )
+
+        noted.event(Event.LoadAccountState)
+
+        assertThat(noted.state.value.checkFrequencyNote).isEqualTo("While open")
+    }
+
+    @Test
     fun `should change state when OnCheckFrequencyChanged event is received`() = runMviTest {
         eventStateTest(
             viewModel = testSubject,

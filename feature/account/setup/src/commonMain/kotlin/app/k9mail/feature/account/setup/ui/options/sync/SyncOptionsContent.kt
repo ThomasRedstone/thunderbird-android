@@ -26,6 +26,7 @@ import app.k9mail.feature.account.setup.resources.account_setup_options_section_
 import app.k9mail.feature.account.setup.resources.account_setup_options_show_notifications_label
 import app.k9mail.feature.account.setup.ui.options.sync.SyncOptionsContract.Event
 import app.k9mail.feature.account.setup.ui.options.sync.SyncOptionsContract.State
+import net.thunderbird.components.ui.bolt.atom.text.TextBodySmall
 import net.thunderbird.components.ui.bolt.atom.text.TextLabelSmall
 import net.thunderbird.components.ui.bolt.molecule.input.SelectInput
 import net.thunderbird.components.ui.bolt.molecule.input.SwitchInput
@@ -88,6 +89,9 @@ internal fun SyncOptionsContent(
                     label = stringResource(Res.string.account_setup_options_account_check_frequency_label),
                     contentPadding = defaultItemPadding(),
                 )
+                state.checkFrequencyNote?.let { note ->
+                    TextBodySmall(text = note, modifier = Modifier.padding(defaultItemPadding()))
+                }
             }
 
             item {

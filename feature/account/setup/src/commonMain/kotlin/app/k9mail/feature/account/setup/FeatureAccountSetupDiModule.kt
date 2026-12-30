@@ -138,6 +138,7 @@ val featureAccountSetupDiModule: Module = module {
     viewModel {
         SyncOptionsViewModel(
             accountStateRepository = get(),
+            checkFrequencyNote = getOrNull(),
         )
     }
 

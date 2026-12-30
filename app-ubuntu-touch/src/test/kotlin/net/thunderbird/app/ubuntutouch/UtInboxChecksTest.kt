@@ -132,6 +132,27 @@ class UtInboxChecksTest {
         assertThat(checks.lastSuccess(id)).isEqualTo(0L)
     }
 
+    @Test
+    fun `a timer joining a check that is refused learns it was a refusal, so it does not back off`() = runTest {
+        val release = CompletableDeferred<Unit>()
+        val first = launch {
+            runCatching {
+                checks.automatic(id) {
+                    release.await()
+                    throw AuthenticationFailedException("rejected")
+                }
+            }
+        }
+        runCurrent()
+        var joined: Throwable? = null
+        val second = launch { joined = runCatching { checks.automatic(id) {} }.exceptionOrNull() }
+        runCurrent()
+        release.complete(Unit)
+        first.join()
+        second.join()
+        assertThat(joined?.isAuthenticationFailure()).isEqualTo(true)
+    }
+
     /** Runs a start-up sync behind a check held open on another thread; answers how often the start-up sync ran. */
     private fun startUpRuns(runningCheckFails: Boolean): Int {
         val started = CountDownLatch(1)

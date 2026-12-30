@@ -241,6 +241,7 @@ class CoordinatedOAuth2TokenProviderTest {
                 val second = CompletableFuture.supplyAsync { runCatching { testSubject.getToken(100) } }
                 val failure = second.get(2, TimeUnit.SECONDS).exceptionOrNull() as AuthenticationFailedException
                 assertThat(failure.message).isEqualTo("OAuth request cancelled or timed out")
+                assertThat(failure.isAuthenticationFailure()).isFalse()
                 assertThat(!first.isDone).isTrue()
             } finally {
                 testSubject.close()

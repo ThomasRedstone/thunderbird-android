@@ -7,3 +7,8 @@ useDefault = true
 description = "upstream Thunderbird test fixture: placeholder server login in FolderTypeMapperTest"
 paths = ['''legacy/mailstore/src/test/java/app/k9mail/legacy/mailstore/FolderTypeMapperTest\.kt$''']
 regexes = ['''username = "user"''', '''password = "password"''']
+
+[[allowlists]]
+description = "UT test fixture: placeholder login for a throwaway in-process GreenMail server in SyncFailureTypeTest"
+paths = ['''app-ubuntu-touch/src/test/kotlin/net/thunderbird/app/ubuntutouch/SyncFailureTypeTest\.kt$''']
+regexes = ['''"fixture-password"''', '''"revoked-elsewhere"''']

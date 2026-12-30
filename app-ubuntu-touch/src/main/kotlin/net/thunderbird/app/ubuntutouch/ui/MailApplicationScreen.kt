@@ -40,6 +40,7 @@ import net.thunderbird.app.ubuntutouch.MailNavigationDrawer
 import net.thunderbird.app.ubuntutouch.MailWindowLifecycle
 import net.thunderbird.app.ubuntutouch.MessageSaveControls
 import net.thunderbird.app.ubuntutouch.MessageSaveRuntime
+import net.thunderbird.app.ubuntutouch.StartupTrace
 import net.thunderbird.app.ubuntutouch.eventHandlerFor
 import net.thunderbird.app.ubuntutouch.rememberCanonicalMessageListController
 import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
@@ -253,6 +254,9 @@ private fun MailboxDestination(
         onEvent(LiveMailEvent.ReloadCached)
     }
     LaunchedEffect(state.composeRequest) { state.composeRequest?.let(navigation.compose) }
+    if (canonicalState is MessageListState.LoadedMessages && canonicalState.messages.isNotEmpty()) {
+        LaunchedEffect(Unit) { StartupTrace.mark("first-list-rows") }
+    }
     Column(
         Modifier.fillMaxSize().mailBack(!state.busy && moveState?.busy != true) {
             when {

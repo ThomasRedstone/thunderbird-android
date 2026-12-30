@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -16,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import java.awt.Toolkit
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.nio.file.Path
@@ -52,6 +52,7 @@ private const val FP4_UI_DENSITY = 2.75f
 
 // The desktop entry point composes the platform window and app-specific Koin services.
 fun main(args: Array<String>) {
+    StartupTrace.mark("main")
     // Before anything touches disk, the network or a credential store.
     val testMode = try {
         startTestMode()
@@ -78,18 +79,20 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
     val isUbuntuTouch = System.getenv("APP_ID")?.startsWith("mail-demo.thomasredstone_") == true
     // Xwayland/Mir maximises the outer frame without resizing Compose's initial
     // canvas. Match the actual screen explicitly, as in the mobileapp port.
-    val screenSize = if (isUbuntuTouch) Toolkit.getDefaultToolkit().screenSize else null
+    if (isUbuntuTouch) StartupWarmup.skia()
+    val screenSizeLookup = if (isUbuntuTouch) StartupWarmup.screenSize() else null
     // Lomiri hands mailto: and notification links to the app as launch arguments, or to the running instance over
     // D-Bus. Listen first, so a link that arrives while the app is starting is kept.
     val links = AppLinkInbox().apply { offer(args.toList()) }
     if (isUbuntuTouch) startLinkService(links, lock)
     val koin = startApplicationKoin(isUbuntuTouch, testMode)
+    StartupTrace.mark("koin-started")
     // SIGTERM (stop-running.sh before an install, the session ending) saves open editors, then closes the stores.
     val lifecycle = MailWindowLifecycle(CoroutineScope(SupervisorJob() + Dispatchers.Main))
     AppShutdown(lifecycle, closeStores = koin::close, lock = lock).install()
     initializeMailRuntime(koin.get())
     if (isUbuntuTouch && testMode == null) registerPushRelayInBackground(koin.get(), koin.get())
-    runBlocking { initializeBundledFeatureFlags(koin) }
+    val featureFlags = StartupWarmup.featureFlags(koin)
     val keyboard = if (isUbuntuTouch || testMaliitRequested(testMode)) koin.get<MaliitKeyboard>() else null
     val keyboardProbe = keyboardProbeFromEnvironment(testMode)
     // The hub calls our share handler only once it is registered, so connect at launch, off the UI thread.
@@ -97,7 +100,9 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
     importRuntime?.let { thread(isDaemon = true, name = "content-hub-import") { it.start() } }
     // A finger reaches the app as a mouse button under Xwayland; MAIL_TOUCH_INPUT=1 tries the same on a PC.
     if (isUbuntuTouch || System.getenv("MAIL_TOUCH_INPUT") == "1") TouchPointerBridge.install(koin.get())
+    val screenSize = screenSizeLookup?.get()
     application {
+        StartupTrace.mark("application-entered")
         Window(
             onCloseRequest = { lifecycle.requestClose(::exitApplication) },
             title = "Mail — Ubuntu Touch",
@@ -106,6 +111,13 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
                 height = screenSize?.height?.dp ?: 800.dp,
             ),
         ) {
+            // Everything below may read feature flags; they have been loading since Koin started.
+            remember { featureFlags.join(); StartupTrace.mark("flags-ready") }
+            StartupTrace.mark("window-composed")
+            LaunchedEffect(Unit) {
+                withFrameNanos { }
+                StartupTrace.mark("first-frame")
+            }
             KeyboardWindowFocus(window, keyboard, lifecycle)
             val density = if (isUbuntuTouch) Density(FP4_UI_DENSITY) else LocalDensity.current
             CompositionLocalProvider(

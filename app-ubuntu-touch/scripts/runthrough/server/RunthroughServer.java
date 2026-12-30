@@ -17,7 +17,8 @@ import java.util.Properties;
  * Throwaway mail server for the run-through: IMAPS and SMTPS with one test user and a seeded Inbox.
  * Args: bind-address keystore workdir imaps-port smtps-port.
  * It rewrites workdir/state.txt once a second (folder counts, SMTP-received count, subjects) and executes
- * one-line commands appended to workdir/cmd.txt: "deliver COUNT PREFIX" adds COUNT messages to the Inbox.
+ * one-line commands appended to workdir/cmd.txt: "deliver COUNT PREFIX" adds COUNT messages to the Inbox;
+ * "deliverhtml KB SUBJECT" adds one synthetic HTML newsletter of about KB kilobytes with inline images.
  */
 public class RunthroughServer {
     static GreenMail gm;
@@ -56,6 +57,60 @@ public class RunthroughServer {
     static void run(String line) throws Exception {
         String[] p = line.split(" ", 3);
         if (p[0].equals("deliver")) deliver(Integer.parseInt(p[1]), p.length > 2 ? p[2] : "Extra");
+        if (p[0].equals("deliverhtml")) deliverHtml(Integer.parseInt(p[1]), p.length > 2 ? p[2] : "Newsletter");
+    }
+
+    /**
+     * Delivers one synthetic HTML newsletter of about KB kilobytes of HTML: nested tables of product rows, inline
+     * styles, and a dozen inline PNG images (multipart/related, referenced by cid). Nothing in it is real mail.
+     */
+    static void deliverHtml(int kb, String subject) throws Exception {
+        java.util.Random rnd = new java.util.Random(42);
+        int images = 12;
+        StringBuilder h = new StringBuilder("<html><head><style>td{font-family:Arial;font-size:13px}</style></head>"
+            + "<body style=\"background:#f4f4f4\"><table width=\"640\" align=\"center\" cellpadding=\"0\" cellspacing=\"0\">");
+        int row = 0;
+        while (h.length() < kb * 1024) {
+            h.append("<tr><td style=\"padding:8px;border-bottom:1px solid #ddd\"><table width=\"100%\"><tr>");
+            h.append("<td width=\"120\"><img src=\"cid:img").append(row % images).append("@synthetic.test\" width=\"100\" height=\"100\" alt=\"Product ").append(row).append("\"></td>");
+            h.append("<td><b style=\"color:#336699\">Synthetic product ").append(row).append("</b><br>");
+            for (int w = 0; w < 30; w++) h.append(Integer.toString(rnd.nextInt(1 << 30), 36)).append(w % 6 == 5 ? ". " : " ");
+            h.append("<br><a href=\"https://example.invalid/p/").append(row).append("?utm=").append(rnd.nextInt(99999)).append("\">Buy now</a></td>");
+            h.append("<td width=\"80\" align=\"right\"><span style=\"font-size:18px\">").append(row % 90 + 9).append(".99</span></td>");
+            h.append("</tr></table></td></tr>\n");
+            row++;
+        }
+        h.append("</table></body></html>");
+        jakarta.mail.internet.MimeMultipart related = new jakarta.mail.internet.MimeMultipart("related");
+        jakarta.mail.internet.MimeBodyPart body = new jakarta.mail.internet.MimeBodyPart();
+        body.setContent(h.toString(), "text/html; charset=utf-8");
+        related.addBodyPart(body);
+        for (int i = 0; i < images; i++) {
+            byte[] png = noisePng(rnd, 100);
+            jakarta.mail.internet.MimeBodyPart img = new jakarta.mail.internet.MimeBodyPart(
+                new jakarta.mail.internet.InternetHeaders(), new byte[0]);
+            img.setDataHandler(new jakarta.activation.DataHandler(new jakarta.mail.util.ByteArrayDataSource(png, "image/png")));
+            img.setHeader("Content-ID", "<img" + i + "@synthetic.test>");
+            img.setDisposition("inline");
+            related.addBodyPart(img);
+        }
+        int k = ++serial;
+        MimeMessage m = new MimeMessage(session);
+        m.setFrom(new InternetAddress("news" + k + "@greenmail.test", "Synthetic News"));
+        m.setRecipients(Message.RecipientType.TO, "test@greenmail.test");
+        m.setSubject(subject + " " + k);
+        m.setSentDate(new Date());
+        m.setContent(related);
+        m.saveChanges();
+        user.deliver(m);
+    }
+
+    static byte[] noisePng(java.util.Random rnd, int size) throws Exception {
+        java.awt.image.BufferedImage im = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) im.setRGB(x, y, rnd.nextInt(1 << 24));
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(im, "png", out);
+        return out.toByteArray();
     }
 
     static void deliver(int n, String prefix) throws Exception {

@@ -16,9 +16,14 @@ private const val SUBJECT_LIMIT = 65536
  */
 @Suppress("TooManyFunctions") // One small read per question the callers ask of a folder or message.
 internal class StoreMailReads(private val stores: UtMessageStoreProvider) {
-    /** Every non-local folder of the account, as the store holds it. */
+    /**
+     * Every non-local folder of the account, once per server id. The store can hold a second row for a server id
+     * (its index on it is not unique, and the folder-list refresh never removes a row whose folder still exists);
+     * the first row is the one Thunderbird syncs into, so that is the one kept.
+     */
     fun folders(account: AccountId): List<MailFolder> =
         stores.get(account).getFolders(excludeLocalOnly = true) { MailFolder(it.serverIdOrThrow(), it.name) }
+            .distinctBy { it.id }
 
     /** The server ids of the folders the user hid in the folder settings. */
     fun hiddenFolders(account: AccountId): Set<String> =
@@ -29,7 +34,7 @@ internal class StoreMailReads(private val stores: UtMessageStoreProvider) {
     fun remoteFolders(account: AccountId): List<RemoteFolder> =
         stores.get(account).getFolders(excludeLocalOnly = true) {
             RemoteFolder(it.id, it.serverIdOrThrow(), it.name, with(RemoteFolderTypeMapper) { it.type.toFolderType() })
-        }
+        }.distinctBy { it.serverId }
 
     fun hasFolder(account: AccountId, folder: String): Boolean = stores.get(account).getFolderId(folder) != null
 

@@ -113,8 +113,8 @@ the check runs only while the app is open.
 
 Stored but with no effect on UT yet: expunge and delete policy, push folder count and idle refresh, message format,
 quote style and prefix, reply after quote, signature stripping, read receipts, upload of sent messages, remote search
-result limit, display count, and mark as read on view or delete. Show pictures, polled age and auto-download size are stored but the reader and engine do
-not read them from here yet.
+result limit, display count, and mark as read on view or delete. Show pictures, polled age and auto-download size
+are stored but the reader and engine do not read them from here yet.
 
 ## General settings (shared screen)
 

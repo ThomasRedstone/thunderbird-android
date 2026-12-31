@@ -19,6 +19,8 @@ have the structure of Android's, and fails on a structural mismatch that is not 
 | `drawer-unread-count` | the drawer's Inbox entry carries its unread count (`Inbox 3`) |
 | `drawer-folders` | the drawer lists at least 4 folders |
 | `drawer-folder-icons` | every drawer folder has an icon before its name |
+| `drawer-folder-order` | the drawer lists Inbox, then Outbox, then the special folders (Archive, Drafts, Sent, Trash, Spam, Junk) before the rest |
+| `drawer-folder-tree` | no folder is listed by its full path beside its parent (`Work.Projects` beside `Work`): children nest under it |
 | `plain-button-list:PAGE` | PAGE (list, settings, account-settings; move-page in the move-archive step) is not a column of 4+ stacked wide text buttons with no icons: the shape of a stand-in page |
 
 ### Why structure and not pixels

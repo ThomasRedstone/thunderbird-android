@@ -151,6 +151,22 @@ ds_check_drawer() {
   done <<<"$tabs"
   [ "$n" -ge 4 ] || ds_find drawer-folders "the drawer lists $n folders, expected at least 4"
   [ "$noicon" = 0 ] || ds_find drawer-folder-icons "$noicon of $n drawer folders have no icon before their name"
+  ds_drawer_order "$tabs"
+}
+
+# ds_drawer_order TABS: Thunderbird's folder order (Inbox, Outbox, the special folders, then the rest) and its tree (a
+# child folder sits under its parent, shown by its own name, not as a full path beside the parent).
+ds_drawer_order() {
+  local names order flat
+  names=$(awk '{ $1 = $2 = $3 = $4 = ""; sub(/^ +/, ""); sub(/ [0-9]+$/, ""); print }' <<<"$1" | grep -vx -e Settings -e 'Sync account')
+  order=$(awk 'function special(n) { return n ~ /^(Archive|Drafts|Sent|Trash|Spam|Junk)$/ }
+      NR == 1 && $0 != "Inbox" { print "the first folder is " $0 ", not Inbox"; exit }
+      NR == 2 && $0 != "Outbox" { print "the second folder is " $0 ", not Outbox"; exit }
+      NR > 2 && !special($0) { plain = $0 }
+      NR > 2 && special($0) && plain != "" { print "the special folder " $0 " comes after " plain; exit }' <<<"$names")
+  [ -z "$order" ] || ds_find drawer-folder-order "$order (Android: Inbox, Outbox, the special folders, then the rest)"
+  flat=$(awk '{ n[NR] = $0 } END { for (i in n) for (j in n) if (index(n[j], n[i] ".") == 1 || index(n[j], n[i] "/") == 1) { print n[j]; exit } }' <<<"$names")
+  [ -z "$flat" ] || ds_find drawer-folder-tree "the drawer lists $flat as a full path beside its parent (Android nests it under the parent)"
 }
 
 ds_check_page() { # NAME: the generic rules on whatever page is showing

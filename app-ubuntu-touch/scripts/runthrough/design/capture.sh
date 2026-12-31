@@ -67,14 +67,33 @@ c_list() {
   cap 01-message-list
 }
 
+# expand_folder LABEL: tap the expand chevron of the drawer entry LABEL (Thunderbird's tree: a clickable circle at the
+# right end of a parent folder's row, inside the entry's box). Fails when the entry has none.
+expand_folder() {
+  local dump st wx wy ww wh at
+  dump=$(sem_dump) || return 1
+  st=$(xd1 status) || return 1
+  wx=$(sed -n 's/.* x=\(-\{0,1\}[0-9]*\) .*/\1/p' <<<"$st"); wy=$(sed -n 's/.* y=\(-\{0,1\}[0-9]*\) .*/\1/p' <<<"$st")
+  ww=$(sed -n 's/.* w=\([0-9]*\) .*/\1/p' <<<"$st"); wh=$(sed -n 's/.* h=\([0-9]*\) .*/\1/p' <<<"$st")
+  at=$(awk -F'\t' -v l="$1" -v wx="$wx" -v wy="$wy" -v ww="$ww" -v wh="$wh" '
+    NR == 1 { for (i = 1; i <= NF; i++) if ($i ~ /^screen=/) { split(substr($i, 8), s, ","); sx = s[1]; sy = s[2] } next }
+    { n++; r[n] = $3; x0[n] = $4; y0[n] = $5; x1[n] = $6; y1[n] = $7; a[n] = $10; lab[n] = $11 }
+    END { for (i = 1; i <= n; i++) if (r[i] == "Tab" && lab[i] ~ ("^" l "( [0-9]+)?$")) { t = i; break }
+      if (!t) exit 1
+      for (i = 1; i <= n; i++) if (i != t && a[i] ~ /click/ && x0[i] >= (x0[t] + x1[t]) / 2 && y0[i] >= y0[t] && y1[i] <= y1[t]) {
+        printf "%.6f %.6f\n", ((x0[i] + x1[i]) / 2 + sx - wx) / ww, ((y0[i] + y1[i]) / 2 + sy - wy) / wh; exit 0 }
+      exit 1 }' <<<"$dump") || return 1
+  xd "click $at" "sleep 800" >/dev/null
+  settle_fast
+}
+
 c_drawer() {
   require_list || return 1
   open_drawer || return 1
   cap 02-drawer || return 1
-  # the nested folders, if the drawer can expand them (Work > Projects > Alpha on the server)
+  # the nested folders (Work > Projects > Alpha on the server), expanded by their chevrons as on Android
   if sem_find "Work*" Tab; then
-    xd "click $SEM_X $SEM_Y" "sleep 1500" >/dev/null
-    settle_fast
+    expand_folder Work && expand_folder Projects
     if drawer_is_open; then cap 02b-drawer-nested || return 1; else cap 02c-folder-work || return 1; fi
   fi
   goto_inbox_list

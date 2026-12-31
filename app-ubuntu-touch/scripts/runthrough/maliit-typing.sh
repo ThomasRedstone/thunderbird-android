@@ -153,6 +153,13 @@ mt_leave() {
   wait_for 6 eq mt_last_vis hideInputMethod || { fail_with "$MT_FIELD: leaving the field did not release the keyboard (last request: $(mt_last_vis))"; return 1; }
 }
 
+# mt_compose_field NAME LABEL WORD KIND [none]: mt_field on the composer field labelled LABEL, found by the semantics dump
+mt_compose_field() {
+  sem_find "$2" TextField || { fail_with "$1: no composer field labelled $2: $SEM_WHY"; return 1; }
+  # shellcheck disable=SC2086  # the neutral point is two words, x and y
+  mt_field "$1" "$SEM_X" "$SEM_Y" "$3" "$4" ${5:-$MT_NEUTRAL_COMPOSE}
+}
+
 # mt_field NAME X Y WORD KIND NEUTRAL_X NEUTRAL_Y [password]: focus, type, leave
 mt_field() {
   mt_focus "$1" "$2" "$3" "${8:-}" || return 1
@@ -211,28 +218,20 @@ s_maliit_typing() {
   sem_find Search TextField || { fail_with "no Search field on the INBOX list: $SEM_WHY"; return 1; }
   mt_field "inbox search" "$SEM_X" "$SEM_Y" "message 4" line $MT_NEUTRAL_LIST || return 1
   # ---- compose ----
+  # Write opens a new draft for the open account directly, as in Thunderbird
   tap_label "Write message" Button || return 1
-  # with no account picked yet the compose hub first lists the accounts to write from
-  if ! sem_wait 8 "New message" Button; then
-    if sem_find "RT Account" Button; then tap_label "RT Account" Button || return 1; fi
-    wait_label 30 "New message" Button || return 1
-  fi
-  tap_label "New message" Button || return 1
   wait_label 20 Send Button || { fail_with "the compose page did not open: $SEM_WHY"; return 1; }
   settle_screen; sleep 1
-  mt_field "compose To" 196 225 "bob@greenmail.test" chip $MT_NEUTRAL_COMPOSE || return 1
-  xd "click 68 368" "sleep 1500" || return 1
-  mt_field "compose Cc" 196 381 "carol@greenmail.test" chip $MT_NEUTRAL_COMPOSE || return 1
-  mt_field "compose Bcc" 196 509 "dave@greenmail.test" chip $MT_NEUTRAL_COMPOSE || return 1
-  mt_field "compose Subject" 196 637 "Maliit subject" line $MT_NEUTRAL_COMPOSE || return 1
-  mt_field "compose body" 196 766 "Maliit body" multi none || return 1
+  # each field is tapped where the semantics dump puts it: a recipient chip makes its row taller and moves the rows below
+  mt_compose_field "compose To" To "bob@greenmail.test" chip || return 1
+  tap_label "Cc/Bcc" Button || return 1
+  wait_label 10 Cc TextField || { fail_with "the To row's Cc/Bcc button did not show the Cc and Bcc rows: $SEM_WHY"; return 1; }
+  mt_compose_field "compose Cc" Cc "carol@greenmail.test" chip || return 1
+  mt_compose_field "compose Bcc" Bcc "dave@greenmail.test" chip || return 1
+  mt_compose_field "compose Subject" Subject "Maliit subject" line || return 1
+  mt_compose_field "compose body" Message "Maliit body" multi none || return 1
   # ---- send: what the server received must hold each typed value exactly once ----
-  # Send is the last row, below the fold with three recipients: scroll to the end (one scroll fell 29 px short once the body
-  # held text, and two fell short once more), keep scrolling while the semantics dump says Send is not yet in view, then tap
-  # Send by its label
-  xd "scroll 30" "sleep 1200" "scroll 30" "sleep 1500" || return 1
-  local more
-  for more in 1 2 3 4; do sem_find Send Button && break; xd "scroll 30" "sleep 1200" || return 1; done
+  # Send is the app bar's icon, so it is in view whatever the fields hold
   tap_label Send Button || return 1
   sleep 3
   wait_for 30 st_smtp_has "Maliit subject" "Maliit body" || { fail_with "the server never received the message typed through the keyboard (Subject 'Maliit subject', body 'Maliit body')"; return 1; }

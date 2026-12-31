@@ -100,7 +100,7 @@ c_reader_actions() {
   wait_label 10 Reply Button || { fail_with "the Message actions sheet did not open: $SEM_WHY"; return 1; }
   cap 06-reader-actions || return 1
   tap_label Reply Button || return 1
-  wait_label 20 "Hide quoted text" Button || { fail_with "the reply did not open in the composer: $SEM_WHY"; return 1; }
+  wait_label 20 "Remove quoted text" Button || { fail_with "the reply did not open in the composer: $SEM_WHY"; return 1; }
   cap 08-composer-reply || return 1
   back_key
   goto_inbox_list
@@ -121,10 +121,7 @@ c_composer_new() {
   for l in "Write message" "New message" Write Compose; do
     if sem_find "$l" Button; then
       tap_label "$l" Button || return 1
-      # this build's Write opens the "Drafts and outbox" hub first, where the account is picked
-      if wait_label 10 "$ACCOUNT_NAME" Button; then cap 07a-compose-hub || return 1; tap_label "$ACCOUNT_NAME" Button || return 1; fi
-      # ...then the account's drafts page, where "New message" opens the composer
-      if wait_label 10 "New message" Button; then cap 07b-compose-account || return 1; tap_label "New message" Button || return 1; fi
+      # Write opens the composer for the open account directly, as in Thunderbird
       wait_label 20 To TextField || { fail_with "\"$l\" did not open the composer: $SEM_WHY"; return 1; }
       cap 07-composer-new || return 1
       back_key

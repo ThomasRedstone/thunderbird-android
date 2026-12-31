@@ -18,7 +18,8 @@
 
 MT_NEUTRAL_WIZARD="196 700"
 MT_NEUTRAL_COMPOSE="200 80"
-MT_NEUTRAL_LIST="40 255"
+# the list's search bar has no empty spot (the rows below open messages): its close arrow, which takes the field away
+MT_NEUTRAL_LIST="28 32"
 MT_STATE=   # after Enter: released, or chained (focus moved on to another text field)
 MT_MARK=0
 
@@ -207,9 +208,14 @@ s_maliit_typing() {
   # ---- inbox: the search field ----
   s_open_inbox "$(st_count INBOX)" || return 1  # a full run reaches this step after the bulk delivery of kill-during-sync
   settle_screen; sleep 2
-  # the field moves with the status lines above it: tap it where the semantics dump puts it
-  sem_find Search TextField || { fail_with "no Search field on the INBOX list: $SEM_WHY"; return 1; }
+  # the app bar's search icon opens the search bar; tap its field where the semantics dump puts it
+  tap_label Search Button || return 1
+  wait_label 10 Search TextField || { fail_with "no Search field in the INBOX list's search bar: $SEM_WHY"; return 1; }
   mt_field "inbox search" "$SEM_X" "$SEM_Y" "message 4" line $MT_NEUTRAL_LIST || return 1
+  # leave the search (the bar's close arrow, or the results page's if the typing submitted it) so the compose button shows
+  if sem_find "Close search" Button; then tap_label "Close search" Button || return 1; fi
+  if sem_find "Clear search" Button; then tap_label "Clear search" Button || return 1; fi
+  wait_label 20 "Write message" Button || return 1
   # ---- compose ----
   tap_label "Write message" Button || return 1
   # with no account picked yet the compose hub first lists the accounts to write from

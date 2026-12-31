@@ -84,9 +84,10 @@ ds_lead_glyph() {
       exit 1 }' <<<"$lines"
 }
 
-# ds_rows DUMP: the message rows of a list page (role-less clickable text below "Mark All Read"), as "left top right bottom".
+# ds_rows DUMP: the message rows of a list page (role-less clickable text below the app bar's sort button, LIST_SORT),
+# as "left top right bottom".
 ds_rows() {
-  awk -F'\t' '$1 == 0 && $2 == "Button" && $8 == "Mark All Read" { below = $6; next }
+  awk -F'\t' -v sort="$LIST_SORT" '$1 == 0 && $2 == "Button" && $8 == sort { below = $6; next }
     below != "" && $1 == 0 && $2 == "-" && $7 ~ /click/ && $8 ~ /^<text / && $4 >= below { print $3, $4, $5, $6 }' <<<"$1"
 }
 

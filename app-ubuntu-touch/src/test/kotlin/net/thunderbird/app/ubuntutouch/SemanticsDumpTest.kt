@@ -14,7 +14,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import assertk.all
@@ -110,13 +112,13 @@ class SemanticsDumpTest {
         assertThat(heading.actions).isEqualTo(emptyList<String>())
 
         val text = semanticsDumpText("t-7", frame, onAllNodes(isRoot()).fetchSemanticsNodes())
-        assertThat(text.lines().first()).isEqualTo("mail-semantics\t1\ttoken=t-7\twindow=392x851\tscreen=10,40")
-        assertThat(text.lines().single { it.endsWith("\tMove message") })
+        assertThat(text.lines().first()).isEqualTo("mail-semantics\t2\ttoken=t-7\twindow=392x851\tscreen=10,40")
+        assertThat(text.lines().single { it.endsWith("\tMove message\t-") })
             .isEqualTo(
                 "0\twindow\tButton\t${move.left}\t${move.top}\t${move.right}\t${move.bottom}" +
-                    "\t1\t1\tclick\tMove message",
+                    "\t1\t1\tclick\tMove message\t-",
             )
-        assertThat(text).contains("\t0\t0\tclick\tSave message\n")
+        assertThat(text).contains("\t0\t0\tclick\tSave message\t-\n")
     }
 
     @Test
@@ -141,15 +143,49 @@ class SemanticsDumpTest {
             doesNotContain("greenmail")
             doesNotContain("Body of")
             doesNotContain("Alice")
-            contains("\tReply to <address>\n")
-            contains("\t<text 18 chars>\n")
-            contains("\tclick\t<text 12 chars>\n")
+            contains("\tReply to <address>\t-\n")
+            contains("\t<text 18 chars>\t-\n")
+            contains("\tclick\t<text 12 chars>\t-\n")
             contains("\tButton\t")
-            contains("\t<text 83 chars>\n")
+            contains("\t<text 83 chars>\t-\n")
         }
         assertThat(entries.filter { "edit" in it.actions }).single().all {
             prop(SemanticsEntry::label).isEqualTo("Email address")
             prop(SemanticsEntry::role).isEqualTo("TextField")
+        }
+    }
+
+    @Test
+    fun `a field's selection is written as empty, all or part, never as its text or length`() = runComposeUiTest {
+        setContent {
+            Screen {
+                TextFieldOutlined("", {}, label = "Server")
+                TextFieldOutlined("rt-secret", {}, label = "Password")
+            }
+        }
+        waitForIdle()
+        fun selectionOf(label: String) =
+            semanticsEntries(onAllNodes(isRoot()).fetchSemanticsNodes()).single { it.label == label }.selection
+
+        onNodeWithText("Password").performTextInputSelection(TextRange(9))
+        waitForIdle()
+        val caret = selectionOf("Password")
+        onNodeWithText("Password").performTextInputSelection(TextRange(2, 9))
+        waitForIdle()
+        val part = selectionOf("Password")
+        onNodeWithText("Password").performTextInputSelection(TextRange(0, 9))
+        waitForIdle()
+        val all = selectionOf("Password")
+        val text = semanticsDumpText("t", SemanticsDumpFrame(392, 851), onAllNodes(isRoot()).fetchSemanticsNodes())
+
+        assertThat(selectionOf("Server")).isEqualTo("empty")
+        assertThat(caret).isEqualTo("part")
+        assertThat(part).isEqualTo("part")
+        assertThat(all).isEqualTo("all")
+        assertThat(text).all {
+            contains("\tclick,edit\tPassword\tall\n")
+            contains("\tclick,edit\tServer\tempty\n")
+            doesNotContain("secret")
         }
     }
 
@@ -209,8 +245,8 @@ class SemanticsDumpTest {
         Files.writeString(files.request, "first\n")
         waitUntil(timeoutMillis = 10_000) { Files.exists(dump) }
         assertThat(Files.readString(dump)).all {
-            startsWith("mail-semantics\t1\ttoken=first\t")
-            contains("\tMove message\n")
+            startsWith("mail-semantics\t2\ttoken=first\t")
+            contains("\tMove message\t-\n")
         }
         Files.delete(dump)
         mainClock.advanceTimeBy(1_000)
@@ -219,7 +255,7 @@ class SemanticsDumpTest {
 
         Files.writeString(files.request, "second")
         waitUntil(timeoutMillis = 10_000) { Files.exists(dump) }
-        assertThat(Files.readString(dump)).startsWith("mail-semantics\t1\ttoken=second\t")
+        assertThat(Files.readString(dump)).startsWith("mail-semantics\t2\ttoken=second\t")
         assertThat(directory.root.list()!!.sorted()).isEqualTo(listOf("semantics.tsv", "semantics.tsv.request"))
     }
 

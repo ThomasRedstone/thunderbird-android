@@ -287,7 +287,8 @@ s_search() {
   h0=$(xd1 hash)
   # the field, then its Search and Clear search buttons, by label (they move with the status lines above them)
   tap_label Search TextField || return 1
-  xd "key ctrl+a" "type message 4" "sleep 300" || return 1
+  select_all || return 1
+  xd "type message 4" "sleep 300" || return 1
   sem_find Search Button || { fail_with "no Search button: $SEM_WHY"; return 1; }
   xd "click $SEM_X $SEM_Y" "sleep 1800" || return 1
   h1=$(xd1 hash)
@@ -309,7 +310,8 @@ s_settings_text() {
   tap_label "Account name*" Button || return 1
   # the name dialog's field (it has no label) takes focus as the dialog opens
   wait_for 20 dialog_field_focused || { fail_with "the account name dialog's field never took focus (${SEM_WHY:-$SEM_LINE})"; return 1; }
-  xd "key ctrl+a" "type RT Renamed" "key Tab Tab Return" "sleep 1500" || return 1
+  select_all || return 1
+  xd "type RT Renamed" "key Tab Tab Return" "sleep 1500" || return 1
   wait_for 15 mdb_is "select display_name from accounts" "RT Renamed" || { fail_with "account name edit not stored"; return 1; }
 }
 
@@ -441,7 +443,9 @@ server_password_page() {
   local before
   # the field is "Password" on the incoming page and "Password*" (required) on the outgoing one
   wait_label 20 "Password*" TextField || return 1
-  xd "click $SEM_X $SEM_Y" "sleep 500" "key ctrl+a" "type $1" "sleep 500" || return 1
+  xd "click $SEM_X $SEM_Y" "sleep 500" || return 1
+  select_all || return 1
+  xd "type $1" "sleep 500" || return 1
   label_focused "Password*" TextField || { fail_with "the Password field did not take focus (${SEM_WHY:-$SEM_LINE})"; return 1; }
   before=$(st_auth accepted)
   tap_label Next Button || return 1

@@ -83,6 +83,11 @@ sender shows) are written as `<text N chars>`, a field's own text never, and add
   itself); `label_focused LABEL [ROLE]` checks it has keyboard focus. A LABEL ending in `*` matches by prefix, for
   labels that carry a value ("Inbox 7", "Theme Use system default", "Account name RT Account").
 - `app_ready SECS` waits after a (re)launch until the app answers a dump, which it does only after composing a frame.
+- `select_all` sends ctrl+a to the focused field and waits until the dump says its whole text is selected (or it is
+  empty) before anything is typed. A text field handles each key against the value it was last composed with, so keys
+  that reach a busy app within one frame of ctrl+a went in at the caret, next to the old text (the wrong-password step's
+  "LOGIN failed" on Next, and an account set up with user name `test@greenmail.tetestst`). `fld` and every ctrl+a in
+  the scenario go through it.
 - `sem_find` / `sem_dump` underneath. Taps go to xdrive as fractions of the window, so the same call works at scale 1
   (xvfb) and 2.75 (phone).
 

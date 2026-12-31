@@ -39,6 +39,11 @@ internal data class MailSummary(
     val arrivalDate: Long? = null,
     /** Whether Thunderbird's store marked the message as carrying attachments; the attachment sort uses it. */
     val hasAttachments: Boolean = false,
+    /**
+     * The display name of a single sender (Thunderbird lists the sender by it); null when the message has several
+     * senders or none, or the sender gave no name.
+     */
+    val senderPersonal: String? = null,
 )
 internal data class MailContent(
     val summary: MailSummary,
@@ -477,6 +482,7 @@ internal class PersistentLiveMailRepository(
             senderAddress = message.fromAddresses.joinToString { it.address },
             arrivalDate = message.internalDate,
             hasAttachments = message.hasAttachments,
+            senderPersonal = message.fromAddresses.singleOrNull()?.personal?.takeIf { it.isNotBlank() },
         )
     }
 

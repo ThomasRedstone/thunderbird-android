@@ -36,17 +36,17 @@ class UtSharedGeneralSettingsTest {
     fun `earlier Ubuntu Touch keys move to Thunderbird's keys once`() {
         Files.writeString(
             path,
-            "density=Compact\ndateFormat=ISO\nsenderAboveSubject=false\nshowStars=false\ntheme=DARK\n",
+            "density=Compact\ndateFormat=ISO\nsenderAboveSubject=true\nshowStars=false\ntheme=DARK\n",
         )
 
         val migrated = UtGeneralPreferences(path)
 
-        val expected = UtMessageListSettings(UiDensity.Compact, MessageListDateTimeFormat.ISO, false, false)
+        val expected = UtMessageListSettings(UiDensity.Compact, MessageListDateTimeFormat.ISO, true, false)
         assertThat(migrated.messageList.value).isEqualTo(expected)
         val text = Files.readString(path)
         assertThat(text).contains("messageListDensity=Compact")
         assertThat(text).contains("messageListDateTimeFormat=ISO")
-        assertThat(text).contains("messageListSenderAboveSubject=false")
+        assertThat(text).contains("messageListSenderAboveSubject=true")
         assertThat(text).contains("messageListStars=false")
         assertThat(text).contains("theme=DARK")
         listOf("density=", "dateFormat=", "senderAboveSubject=", "showStars=").forEach { old ->

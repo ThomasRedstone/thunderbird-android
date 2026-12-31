@@ -54,7 +54,7 @@ class UtMessageListSettingsTest {
         val chosen = UtMessageListSettings(
             density = UiDensity.Compact,
             dateTimeFormat = MessageListDateTimeFormat.ISO,
-            senderAboveSubject = false,
+            senderAboveSubject = true,
             showStars = false,
         )
 
@@ -150,13 +150,13 @@ class UtMessageListSettingsTest {
 
     @Test
     fun `the list projection reads the options`() {
-        val options = UtMessageListSettings(UiDensity.Relaxed, MessageListDateTimeFormat.ISO, false, false)
+        val options = UtMessageListSettings(UiDensity.Relaxed, MessageListDateTimeFormat.ISO, true, false)
 
         val result = checkNotNull(listed.canonicalMessageList(options))
 
         assertThat(result.preferences.density).isEqualTo(UiDensity.Relaxed)
         assertThat(result.preferences.dateTimeFormat).isEqualTo(MessageListDateTimeFormat.ISO)
-        assertThat(result.preferences.senderAboveSubject).isEqualTo(false)
+        assertThat(result.preferences.senderAboveSubject).isEqualTo(true)
         assertThat(result.preferences.showFavouriteButton).isEqualTo(false)
         assertThat(Regex("""\d{4}-\d{2}-\d{2} \d{2}:\d{2}""").matches(result.messages.single().formattedReceivedAt))
             .isEqualTo(true)
@@ -184,12 +184,12 @@ class UtMessageListSettingsTest {
         val before = testSubject.state.value as MessageListState.LoadedMessages
         assertThat(before.preferences.density).isEqualTo(UiDensity.Default)
 
-        options.value = UtMessageListSettings(density = UiDensity.Compact, senderAboveSubject = false)
+        options.value = UtMessageListSettings(density = UiDensity.Compact, senderAboveSubject = true)
         advanceUntilIdle()
 
         val after = testSubject.state.value as MessageListState.LoadedMessages
         assertThat(after.preferences.density).isEqualTo(UiDensity.Compact)
-        assertThat(after.preferences.senderAboveSubject).isEqualTo(false)
+        assertThat(after.preferences.senderAboveSubject).isEqualTo(true)
         testSubject.close()
     }
 

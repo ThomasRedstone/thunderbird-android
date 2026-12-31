@@ -34,7 +34,7 @@ class UtPreferenceManagersTest {
     @Test
     fun `saving through the managers survives a restart and keeps the UT only options`() {
         val preferences = UtGeneralPreferences(path)
-        preferences.setMessageList(UtMessageListSettings(senderAboveSubject = false, showStars = false))
+        preferences.setMessageList(UtMessageListSettings(senderAboveSubject = true, showStars = false))
         UtMessageListPreferencesManager(preferences).save(
             DisplayMessageListSettings(uiDensity = UiDensity.Relaxed, dateTimeFormat = MessageListDateTimeFormat.Full),
         )
@@ -46,7 +46,7 @@ class UtPreferenceManagersTest {
             UtMessageListSettings(
                 density = UiDensity.Relaxed,
                 dateTimeFormat = MessageListDateTimeFormat.Full,
-                senderAboveSubject = false,
+                senderAboveSubject = true,
                 showStars = false,
             ),
         )

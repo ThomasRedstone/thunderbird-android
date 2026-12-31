@@ -175,12 +175,48 @@ compose_send() {
   tap_label Send Button
 }
 
+# list_row_find N: the Nth message row on the list page, counted from the top (1 is the newest with the default sort),
+# by the semantics dump: a role-less clickable below the "Mark All Read" button, with a visible box. A row has no label
+# (its text is message content, written as <text N chars>), so it is found by its place in the list, wherever status lines
+# above the list have pushed it. Sets SEM_X SEM_Y (as fractions of the window, like sem_find) and SEM_LINE, or SEM_WHY.
+list_row_find() {
+  local n=$1 dump st wx wy ww wh out
+  SEM_X= SEM_Y= SEM_LINE= SEM_WHY=
+  dump=$(sem_dump) || { SEM_WHY="the app did not answer a semantics dump request"; return 1; }
+  st=$(xd1 status) || { SEM_WHY="no window"; return 1; }
+  wx=$(sed -n 's/.* x=\(-\{0,1\}[0-9]*\) .*/\1/p' <<<"$st"); wy=$(sed -n 's/.* y=\(-\{0,1\}[0-9]*\) .*/\1/p' <<<"$st")
+  ww=$(sed -n 's/.* w=\([0-9]*\) .*/\1/p' <<<"$st"); wh=$(sed -n 's/.* h=\([0-9]*\) .*/\1/p' <<<"$st")
+  out=$(awk -F'\t' -v n="$n" -v wx="$wx" -v wy="$wy" -v ww="$ww" -v wh="$wh" '
+    NR == 1 { for (i = 1; i <= NF; i++) if ($i ~ /^screen=/) { split(substr($i, 8), s, ","); sx = s[1]; sy = s[2] } next }
+    $1 == 0 && $3 == "Button" && $11 == "Mark All Read" && $7 > $5 { below = $7; next }
+    below != "" && $1 == 0 && $3 == "-" && $10 ~ /click/ && $11 ~ /^<text / && $7 > $5 && $5 >= below { k++
+      if (k == n) { printf "OK\t%.6f\t%.6f\t%s\n", (($4 + $6) / 2 + sx - wx) / ww, (($5 + $7) / 2 + sy - wy) / wh, $0; done = 1; exit } }
+    END { if (done) exit
+      if (below == "") print "WHY\tno Mark All Read button on screen (not the message list)"
+      else print "WHY\tthe list shows " k + 0 " message rows, wanted row " n }' <<<"$dump")
+  case $out in
+    OK*) IFS=$'\t' read -r _ SEM_X SEM_Y SEM_LINE <<<"$out"; return 0 ;;
+    *) SEM_WHY=${out#WHY	}; SEM_WHY=${SEM_WHY:-no answer}; return 1 ;;
+  esac
+}
+
 # ---- 4. reply and send (checks SMTP at the server) ---------------------------------------------------------------------
+# Message 8 (the list's first row), the reader's "Message actions", the sheet's Reply row, then the composer. Each tap
+# waits for the next page's own control. The sheet's rows have no role, so their text is withheld: Reply is its row
+# shown as <text 5 chars> (Forward is 7, Next message 12), checked to be in the sheet's dialog layer; the server check
+# at the end ("Re: Run-through message 8") proves it was Reply on message 8.
 s_reply_send() {
   local n0
   n0=$(st_smtp)
   on_inbox_list || { fail_with "not on the INBOX message list"; return 1; }
-  xd "click 150 617" "sleep 2500" "click 372 544" "sleep 1200" "click 50 -127" "sleep 2500" || return 1
+  list_row_find 1 || { fail_with "no first message row to open: $SEM_WHY"; return 1; }
+  tap_change "$SEM_X" "$SEM_Y" || { fail_with "the tap on the first message row changed nothing ($SEM_LINE)"; return 1; }
+  wait_label 20 "Message actions" Button || { fail_with "message 8 did not open in the reader: $SEM_WHY"; return 1; }
+  tap_label "Message actions" Button || return 1
+  wait_label 10 "<text 5 chars>" || { fail_with "the Message actions sheet did not open (no Reply row): $SEM_WHY"; return 1; }
+  [ "$(cut -f2 <<<"$SEM_LINE")" = dialog ] || { fail_with "the Reply row is not in the Message actions sheet (found instead: $SEM_LINE)"; return 1; }
+  tap_label "<text 5 chars>" || return 1
+  wait_label 20 "Hide quoted text" Button || { fail_with "the reply did not open in the composer: $SEM_WHY"; return 1; }
   compose_tap_field Message || { fail_with "the reply did not open in the composer: $SEM_WHY"; return 1; }
   xd "key ctrl+Home" "type RT reply body 123" "sleep 1200" || return 1
   compose_send || return 1

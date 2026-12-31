@@ -115,6 +115,12 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
         Window(
             onCloseRequest = { lifecycle.requestClose(::exitApplication) },
             title = "Mail — Ubuntu Touch",
+            // No decorations where the window fills the screen. Mir under Lomiri is a WM AWT does not know, and AWT
+            // guesses a decorated frame's insets as 25/5/5/5 px until the WM sets _NET_FRAME_EXTENTS, which Mir, not
+            // reparenting, never does. Compose then drew into frame minus insets: 1070 px of a 1080 px screen, with the
+            // wallpaper in the 10 px strip at the right (and the canvas 50 px taller than the stage below the status
+            // bar). An undecorated frame has no insets and takes the size the WM gives it.
+            undecorated = fillScreen,
             state = rememberWindowState(
                 width = screenSize?.width?.dp ?: 420.dp,
                 height = screenSize?.height?.dp ?: 800.dp,

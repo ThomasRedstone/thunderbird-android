@@ -28,6 +28,7 @@ public class RunthroughServer {
     static GreenMailUser user;
     static Session session = Session.getInstance(new Properties());
     static int serial = 0;
+    static volatile String previousPassword;
     static final java.util.concurrent.atomic.AtomicInteger authAccepted = new java.util.concurrent.atomic.AtomicInteger();
     static final java.util.concurrent.atomic.AtomicInteger authRefused = new java.util.concurrent.atomic.AtomicInteger();
     static final int CLIENT_IDLE_MS = 30 * 60 * 1000;
@@ -95,6 +96,17 @@ public class RunthroughServer {
                 authAccepted.incrementAndGet();
             } catch (com.icegreen.greenmail.user.UserException | RuntimeException e) {
                 authRefused.incrementAndGet();
+                // what was refused, without printing any password: its length, whether it is the password in force
+                // before the last "password" command (a client still on the old one), and whether it holds the old or
+                // the current one inside it (text typed next to what a field already held)
+                String before = previousPassword;
+                String current = inner.getPassword();
+                boolean given = password != null;
+                System.err.println("auth refused: length " + (given ? password.length() : -1)
+                    + ", current password length " + current.length()
+                    + ", equals the previous password: " + (before != null && before.equals(password))
+                    + ", contains the previous: " + (given && before != null && password.contains(before))
+                    + ", contains the current: " + (given && password.contains(current)));
                 throw e;
             }
         }
@@ -117,7 +129,11 @@ public class RunthroughServer {
         String[] p = line.split(" ", 3);
         if (p[0].equals("deliver")) deliver(Integer.parseInt(p[1]), p.length > 2 ? p[2] : "Extra");
         if (p[0].equals("deliverhtml")) deliverHtml(Integer.parseInt(p[1]), p.length > 2 ? p[2] : "Newsletter");
-        if (p[0].equals("password") && p.length > 1) user.setPassword(p[1]);
+        if (p[0].equals("password") && p.length > 1) {
+            previousPassword = user.getPassword();
+            user.setPassword(p[1]);
+            System.err.println("password changed: length " + p[1].length());
+        }
     }
 
     /**

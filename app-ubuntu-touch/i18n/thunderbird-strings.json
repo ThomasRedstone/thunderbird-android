@@ -366,5 +366,85 @@
   "ut_read_receipt_disabled": {
     "module": "legacy/ui/legacy",
     "name": "read_receipt_disabled"
+  },
+  "ut_compose_title_compose": {
+    "module": "legacy/ui/legacy",
+    "name": "compose_title_compose"
+  },
+  "ut_compose_title_reply": {
+    "module": "legacy/ui/legacy",
+    "name": "compose_title_reply"
+  },
+  "ut_compose_title_forward": {
+    "module": "legacy/ui/legacy",
+    "name": "compose_title_forward"
+  },
+  "ut_compose_send": {
+    "module": "legacy/ui/legacy",
+    "name": "send_action"
+  },
+  "ut_compose_save_draft": {
+    "module": "legacy/ui/legacy",
+    "name": "save_draft_action"
+  },
+  "ut_compose_discard": {
+    "module": "legacy/ui/legacy",
+    "name": "discard_action"
+  },
+  "ut_compose_read_receipt": {
+    "module": "legacy/ui/legacy",
+    "name": "read_receipt"
+  },
+  "ut_compose_add_attachment": {
+    "module": "legacy/ui/legacy",
+    "name": "add_attachment_action"
+  },
+  "ut_compose_subject_hint": {
+    "module": "legacy/ui/legacy",
+    "name": "message_compose_subject_hint"
+  },
+  "ut_compose_content_hint": {
+    "module": "legacy/ui/legacy",
+    "name": "message_compose_content_hint"
+  },
+  "ut_compose_show_quoted_text": {
+    "module": "legacy/ui/legacy",
+    "name": "message_compose_show_quoted_text_action"
+  },
+  "ut_compose_delete_quoted_text": {
+    "module": "legacy/ui/legacy",
+    "name": "message_compose_description_delete_quoted_text"
+  },
+  "ut_compose_edit_quoted_text": {
+    "module": "legacy/ui/legacy",
+    "name": "message_compose_description_edit_quoted_text"
+  },
+  "ut_recipient_from": {
+    "module": "legacy/ui/legacy",
+    "name": "recipient_from"
+  },
+  "ut_recipient_to": {
+    "module": "legacy/ui/legacy",
+    "name": "recipient_to"
+  },
+  "ut_recipient_cc": {
+    "module": "legacy/ui/legacy",
+    "name": "recipient_cc"
+  },
+  "ut_recipient_bcc": {
+    "module": "legacy/ui/legacy",
+    "name": "recipient_bcc"
+  },
+  "ut_compose_confirm_discard_title": {
+    "module": "legacy/ui/legacy",
+    "name": "confirm_discard_draft_message_title"
+  },
+  "ut_compose_confirm_discard_message": {
+    "module": "legacy/ui/legacy",
+    "name": "confirm_discard_draft_message"
+  },
+  "ut_outbox_title": {
+    "module": "legacy/ui/folder",
+    "name": "special_mailbox_name_outbox"
   }
 }

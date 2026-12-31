@@ -22,6 +22,14 @@
     <string name="ut_action_remove_star">Ulduzu sil</string>
     <string name="ut_action_search">Axtar</string>
     <string name="ut_action_spam">Spam</string>
+    <string name="ut_compose_add_attachment">Fayl əlavə et</string>
+    <string name="ut_compose_discard">İmtina</string>
+    <string name="ut_compose_read_receipt">Oxunma bildirişləri</string>
+    <string name="ut_compose_save_draft">Qaralama olaraq saxla</string>
+    <string name="ut_compose_send">Göndər</string>
+    <string name="ut_compose_title_compose">Tərtib et</string>
+    <string name="ut_compose_title_forward">Göndər</string>
+    <string name="ut_compose_title_reply">Cavab ver</string>
     <string name="ut_read_receipt_disabled">Oxunma bildirişi alınmayacaq</string>
     <string name="ut_read_receipt_enabled">Oxunma bildirişi alınacaq</string>
     <string name="ut_search_everywhere">Hər yerdə axtar</string>

@@ -12,6 +12,11 @@
     <string name="ut_action_move">ย้าย</string>
     <string name="ut_action_remove_account">ลบบัญชี</string>
     <string name="ut_action_search">ค้นหา</string>
+    <string name="ut_compose_discard">ทิ้ง</string>
+    <string name="ut_compose_save_draft">บันทึกเป็นฉบับร่าง</string>
+    <string name="ut_compose_send">ส่ง</string>
+    <string name="ut_compose_title_forward">ส่งต่อ</string>
+    <string name="ut_compose_title_reply">ตอบกลับ</string>
     <string name="ut_search_everywhere">ค้นหาทุกที่</string>
     <string name="ut_search_results">ผลการค้นหา</string>
     <string name="ut_title_accounts">บัญชี</string>

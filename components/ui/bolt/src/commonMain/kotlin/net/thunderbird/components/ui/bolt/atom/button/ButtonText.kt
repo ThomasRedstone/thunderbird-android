@@ -21,7 +21,7 @@ fun ButtonText(
 ) {
     Material3TextButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.minimumTouchTarget(),
         enabled = enabled,
         colors = ButtonDefaults.textButtonColors(
             contentColor = color ?: BoltTheme.colors.primary,

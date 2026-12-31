@@ -82,6 +82,10 @@ for the reasoning and the table to add a device to. Text uses font scale 1. On a
 window to the screen as on the phone and `MAIL_UI_DENSITY=2.5` sets the density, to preview the phone's layout;
 `MAIL_UI_DENSITY` also overrides the density on the phone, for calibrating a device without a rebuild.
 
+A finger reaches the app through Xwayland as a mouse event, and Compose only stretches a small target to 48 dp for
+touch pointers. Bolt's `ButtonText` and `ButtonIcon` therefore fill the 48 dp Material reserves for them on the JVM
+(`MinimumTouchTarget.jvm.kt`). Filled and outlined buttons still take taps on their visible 40 dp.
+
 The JVM Maliit adapter follows the working `../ut-platform/src/ime.rs` protocol: discover the private peer address over
 the session bus, export the input-context callbacks, activate a focused text widget and request the keyboard. It handles
 `updatePreedit`, `commitString`, byte-typed control-key events and keyboard geometry. Back/blur resets and hides the

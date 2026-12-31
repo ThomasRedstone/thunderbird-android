@@ -46,6 +46,18 @@ for jar in "$APP"/lib/app/*sqlite-bundled-jvm*.jar; do
     unzip -p "$jar" natives/linux_arm64/libsqliteJni.so > "$TEMP/sqlite.so"
     check_arm64 "$TEMP/sqlite.so"
 done
+# Bolt's JVM jar bundles Roboto (the theme's font on the desktop; DejaVu Sans would stand in without it) and its licence.
+fonts=0
+for jar in "$APP"/lib/app/*bolt-jvm*.jar; do
+    [[ -f "$jar" ]] || continue
+    members=$(unzip -Z1 "$jar")
+    for member in Roboto-Regular.ttf Roboto-Medium.ttf Roboto-Bold.ttf LICENSE-Roboto.txt; do
+        grep -qx "net/thunderbird/components/ui/bolt/font/$member" <<<"$members" ||
+            { echo "Bolt font file missing from $(basename "$jar"): $member" >&2; exit 1; }
+    done
+    fonts=1
+done
+[[ "$fonts" = 1 ]] || { echo 'Bolt JVM jar (with the bundled Roboto) missing' >&2; exit 1; }
 sha256sum "$PACKAGE"
 stat --printf='Package bytes: %s\n' "$PACKAGE"
-echo 'ARM64 launcher, JVM, AWT, Skiko and formatted viewer verified; framework 24.04-2.x'
+echo 'ARM64 launcher, JVM, AWT, Skiko, formatted viewer and bundled Roboto verified; framework 24.04-2.x'

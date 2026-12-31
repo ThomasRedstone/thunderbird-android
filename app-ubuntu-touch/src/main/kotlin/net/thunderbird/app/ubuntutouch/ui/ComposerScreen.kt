@@ -1,195 +1,190 @@
 package net.thunderbird.app.ubuntutouch.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusManager
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import com.fsck.k9.message.QuotedTextMode
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import net.thunderbird.app.ubuntutouch.ComposeField
 import net.thunderbird.app.ubuntutouch.ComposerEvent
 import net.thunderbird.app.ubuntutouch.ComposerState
 import net.thunderbird.app.ubuntutouch.MailOperationStatus
-import net.thunderbird.app.ubuntutouch.MaliitTextEdit
 import net.thunderbird.app.ubuntutouch.OutgoingMailStore
 import net.thunderbird.app.ubuntutouch.OutgoingState
-import net.thunderbird.app.ubuntutouch.UtQuoteResources
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_action_back
-import net.thunderbird.app.ubuntutouch.resources.ut_read_receipt_disabled
-import net.thunderbird.app.ubuntutouch.resources.ut_read_receipt_enabled
-import net.thunderbird.app.ubuntutouch.silentEngineLogger
-import net.thunderbird.components.ui.bolt.atom.button.ButtonText
+import net.thunderbird.app.ubuntutouch.resources.ut_action_cancel
+import net.thunderbird.app.ubuntutouch.resources.ut_compose_add_attachment
+import net.thunderbird.app.ubuntutouch.resources.ut_compose_confirm_discard_message
+import net.thunderbird.app.ubuntutouch.resources.ut_compose_confirm_discard_title
+import net.thunderbird.app.ubuntutouch.resources.ut_compose_discard
+import net.thunderbird.app.ubuntutouch.resources.ut_compose_read_receipt
+import net.thunderbird.app.ubuntutouch.resources.ut_compose_save_draft
+import net.thunderbird.app.ubuntutouch.resources.ut_compose_send
+import net.thunderbird.app.ubuntutouch.resources.ut_compose_title_compose
+import net.thunderbird.app.ubuntutouch.resources.ut_compose_title_forward
+import net.thunderbird.app.ubuntutouch.resources.ut_compose_title_reply
+import net.thunderbird.app.ubuntutouch.resources.ut_recipient_bcc
+import net.thunderbird.app.ubuntutouch.resources.ut_recipient_cc
+import net.thunderbird.components.ui.bolt.atom.DropdownMenuBox
+import net.thunderbird.components.ui.bolt.atom.button.ButtonIcon
+import net.thunderbird.components.ui.bolt.atom.icon.Icons
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
-import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
-import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
-import net.thunderbird.feature.mail.message.composer.response.UserInputEmailAddressParser
+import net.thunderbird.components.ui.bolt.organism.AlertDialog
+import net.thunderbird.components.ui.bolt.organism.TopAppBar
 import net.thunderbird.feature.mail.message.composer.ui.AttachmentStrip
-import net.thunderbird.feature.mail.message.composer.ui.CcBccExpander
 import net.thunderbird.feature.mail.message.composer.ui.ComposeAttachmentItem
 import net.thunderbird.feature.mail.message.composer.ui.EmptySubjectNotice
-import net.thunderbird.feature.mail.message.composer.ui.IdentityPicker
-import net.thunderbird.feature.mail.message.composer.ui.QuotedTextToggle
-import net.thunderbird.feature.mail.message.composer.ui.RecipientField
-import net.thunderbird.feature.mail.message.composer.ui.RecipientTokenizer
-import net.thunderbird.feature.mail.message.composer.ui.UserInputRecipientTokenizer
-import net.thunderbird.feature.mail.message.composer.ui.splitRecipientText
-import net.thunderbird.feature.mail.message.composer.ui.visibleBody
-import net.thunderbird.feature.mail.message.composer.ui.withEditedBody
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * Thunderbird's MessageCompose: an app bar (back, title, attach, send, overflow) over the From, To, Cc, Bcc and
+ * Subject rows and the body. A selected item that is not a draft, or no selection, is the account's Outbox.
+ */
 @Composable
 internal fun ComposerScreen(
     state: ComposerState,
     onEvent: (ComposerEvent) -> Unit,
-    attach: (@Composable () -> Unit)? = null,
+    attach: ComposerAttach? = null,
 ) {
-    Column(
-        Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        TextTitleLarge("Drafts and outbox")
-        if (state.account != null) {
-            ButtonText(stringResource(Res.string.ut_action_back), {
-                onEvent(ComposerEvent.Back)
-            }, enabled = !state.busy)
+    if (state.selected?.state == OutgoingState.DRAFT) {
+        ComposerEditor(state, onEvent, attach)
+    } else {
+        OutboxScreen(state, onEvent)
+    }
+}
+
+@Composable
+private fun ComposerEditor(state: ComposerState, onEvent: (ComposerEvent) -> Unit, attach: ComposerAttach?) {
+    var confirmDiscard by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = composeTitle(state),
+            navigationIcon = { BackIcon(state, onEvent) },
+            actions = {
+                ButtonIcon(
+                    onClick = { attach?.choose?.invoke() },
+                    imageVector = Icons.Outlined.Attachment,
+                    enabled = attach != null && !state.busy,
+                    contentDescription = stringResource(Res.string.ut_compose_add_attachment),
+                )
+                ButtonIcon(
+                    onClick = { onEvent(ComposerEvent.Queue) },
+                    imageVector = Icons.Outlined.Send,
+                    enabled = !state.busy,
+                    contentDescription = stringResource(Res.string.ut_compose_send),
+                )
+                ComposerOverflow(composerMenu(state, onEvent) { confirmDiscard = true }, !state.busy)
+            },
+        )
+        ComposerStatus(state, onEvent)
+        if (state.emptySubjectNotified) EmptySubjectNotice()
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            ComposerFields(state, onEvent)
+            AttachmentList(state, onEvent, removable = true)
+            attach?.panel?.invoke()
         }
-        MailOperationStatus(
-            state.busy,
-            state.canCancel,
-            state.cancelling,
-            "Cancel sending",
-        ) {
+    }
+    if (confirmDiscard) {
+        AlertDialog(
+            title = stringResource(Res.string.ut_compose_confirm_discard_title),
+            text = stringResource(Res.string.ut_compose_confirm_discard_message),
+            confirmText = stringResource(Res.string.ut_compose_discard),
+            onConfirmClick = {
+                confirmDiscard = false
+                onEvent(ComposerEvent.Discard)
+            },
+            onDismissRequest = { confirmDiscard = false },
+            dismissText = stringResource(Res.string.ut_action_cancel),
+            onDismissClick = { confirmDiscard = false },
+        )
+    }
+}
+
+@Composable
+internal fun BackIcon(state: ComposerState, onEvent: (ComposerEvent) -> Unit) {
+    ButtonIcon(
+        onClick = { onEvent(ComposerEvent.Back) },
+        imageVector = Icons.Outlined.ArrowBack,
+        enabled = !state.busy,
+        contentDescription = stringResource(Res.string.ut_action_back),
+    )
+}
+
+@Composable
+private fun ComposerStatus(state: ComposerState, onEvent: (ComposerEvent) -> Unit) {
+    if (!state.busy && !state.canCancel && state.notice == null) return
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+        MailOperationStatus(state.busy, state.canCancel, state.cancelling, "Cancel sending") {
             onEvent(ComposerEvent.Cancel)
         }
         state.notice?.let { TextBodyLarge(it) }
+    }
+}
+
+/** Thunderbird's compose_title_*: Reply for a reply (it has In-Reply-To), Forward for a "Fwd:" subject. */
+@Composable
+private fun composeTitle(state: ComposerState): String {
+    val selected = state.selected
+    val subject = state.fields[ComposeField.SUBJECT]?.text ?: selected?.subject.orEmpty()
+    return stringResource(
         when {
-            state.selected?.state == OutgoingState.DRAFT -> ComposerEditor(state, onEvent, attach)
-
-            state.selected != null -> OutgoingDetails(state, onEvent)
-
-            state.account != null -> {
-                ButtonText("New message", { onEvent(ComposerEvent.New) }, enabled = !state.busy)
-                if (state.items.isEmpty()) TextBodyLarge("No drafts or outgoing messages")
-                state.items.forEach { item ->
-                    ButtonText(
-                        "${item.subject.ifBlank { "(No subject)" }} · ${outgoingLabel(item.state)}",
-                        { onEvent(ComposerEvent.Open(item.id)) },
-                        enabled = !state.busy,
-                    )
-                }
-                ButtonText("Sent folder settings", { onEvent(ComposerEvent.SentSettings) }, enabled = !state.busy)
-                if (state.showSentSettings) SentFolderPicker(state, onEvent)
-            }
-
-            else -> {
-                if (state.accounts.isEmpty()) TextBodyLarge("Add an account in Accounts to write mail.")
-                state.accounts.forEach { account ->
-                    ButtonText(account.displayName, { onEvent(ComposerEvent.Account(account.id)) })
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ComposerEditor(
-    state: ComposerState,
-    onEvent: (ComposerEvent) -> Unit,
-    attach: (@Composable () -> Unit)?,
-) {
-    ComposerFields(state, onEvent)
-    if (state.emptySubjectNotified) EmptySubjectNotice()
-    AttachmentList(state, onEvent, removable = true)
-    attach?.invoke()
-    TextBodyLarge(if (state.dirty) "Unsaved changes · Saving automatically…" else "Draft saved locally")
-    ButtonText("Save draft", { onEvent(ComposerEvent.Save) }, enabled = !state.busy)
-    ButtonText("Send", { onEvent(ComposerEvent.Queue) }, enabled = !state.busy)
-}
-
-@Composable
-private fun ComposerFields(state: ComposerState, onEvent: (ComposerEvent) -> Unit) {
-    val tokenizer = remember { UserInputRecipientTokenizer(UserInputEmailAddressParser(silentEngineLogger)) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        IdentityPicker(state.identities, state.identity, { onEvent(ComposerEvent.Identity(it)) }, !state.busy)
-        ComposerField(ComposeField.TO, state, onEvent, tokenizer)
-        CcBccExpander(state.ccBcc, { onEvent(ComposerEvent.ExpandCcBcc) }, !state.busy)
-        if (state.ccBcc.cc) ComposerField(ComposeField.CC, state, onEvent, tokenizer)
-        if (state.ccBcc.bcc) ComposerField(ComposeField.BCC, state, onEvent, tokenizer)
-        ComposerField(ComposeField.SUBJECT, state, onEvent, tokenizer)
-        QuotedTextToggle(state.quoteMode, { onEvent(ComposerEvent.QuotedText(it)) }, !state.busy)
-        ReadReceiptToggle(state.readReceipt, { onEvent(ComposerEvent.ReadReceipt(it)) }, !state.busy)
-        ComposerField(ComposeField.BODY, state, onEvent, tokenizer)
-    }
-}
-
-@Composable
-private fun ComposerField(
-    field: ComposeField,
-    state: ComposerState,
-    onEvent: (ComposerEvent) -> Unit,
-    tokenizer: RecipientTokenizer,
-) {
-    val value = state.fields.getValue(field)
-    val isRecipient = field in RECIPIENT_FIELDS
-    val focusManager = LocalFocusManager.current
-    if (isRecipient) {
-        RecipientField(
-            value,
-            { onEvent(ComposerEvent.Change(field, it)) },
-            tokenizer,
-            field.label,
-            enabled = !state.busy,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            keyboardActions = KeyboardActions(onNext = { recipientEnter(field, value, onEvent, focusManager) }),
-        )
-        RecipientSuggestions(value, !state.busy) { onEvent(ComposerEvent.Change(field, it)) }
-        return
-    }
-    val hidden = field == ComposeField.BODY && state.quoteMode == QuotedTextMode.HIDE
-    val shown = if (hidden) {
-        val text = visibleBody(value.text, QuotedTextMode.HIDE, QUOTE_SEPARATOR)
-        value.copy(
-            text = text,
-            selection = TextRange(
-                value.selection.start.coerceAtMost(text.length),
-                value.selection.end.coerceAtMost(text.length),
-            ),
-        )
-    } else {
-        value
-    }
-    TextFieldOutlined(
-        shown,
-        {
-            val edited = if (hidden) {
-                it.copy(
-                    text = withEditedBody(value.text, QuotedTextMode.HIDE, it.text, QUOTE_SEPARATOR),
-                )
-            } else {
-                it
-            }
-            onEvent(ComposerEvent.Change(field, edited))
+            selected?.inReplyTo?.isNotBlank() == true -> Res.string.ut_compose_title_reply
+            subject.trimStart().startsWith("Fwd:", ignoreCase = true) -> Res.string.ut_compose_title_forward
+            else -> Res.string.ut_compose_title_compose
         },
-        Modifier.fillMaxWidth(),
-        label = field.label,
-        isSingleLine = field != ComposeField.BODY,
-        isEnabled = !state.busy,
     )
-    if (field == ComposeField.BODY) state.signature?.let { TextBodyLarge("Signature added when queued:\n$it") }
+}
+
+/** The overflow menu of MessageCompose: save as draft, read receipt, show Cc/Bcc and discard. */
+@Composable
+private fun composerMenu(
+    state: ComposerState,
+    onEvent: (ComposerEvent) -> Unit,
+    discard: () -> Unit,
+): ImmutableList<MailMenuEntry> = buildList {
+    add(MailMenuEntry(stringResource(Res.string.ut_compose_save_draft)) { onEvent(ComposerEvent.Save) })
+    // Thunderbird's checkable "Read receipt" item; the menu has no check boxes, so a tick marks it as requested
+    val receipt = stringResource(Res.string.ut_compose_read_receipt) + if (state.readReceipt) " ✓" else ""
+    add(MailMenuEntry(receipt) { onEvent(ComposerEvent.ReadReceipt(!state.readReceipt)) })
+    if (!(state.ccBcc.cc && state.ccBcc.bcc)) {
+        val label = "${stringResource(Res.string.ut_recipient_cc)}/${stringResource(Res.string.ut_recipient_bcc)}"
+        add(MailMenuEntry(label) { onEvent(ComposerEvent.ExpandCcBcc) })
+    }
+    add(MailMenuEntry(stringResource(Res.string.ut_compose_discard), discard))
+}.toImmutableList()
+
+@Composable
+private fun ComposerOverflow(menu: ImmutableList<MailMenuEntry>, enabled: Boolean) {
+    var expanded by remember { mutableStateOf(false) }
+    DropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        options = menu,
+        onItemSelected = {
+            expanded = false
+            it.onClick()
+        },
+        enabled = enabled,
+        optionToString = { it.label },
+    ) {
+        ButtonIcon(
+            onClick = { expanded = true },
+            imageVector = Icons.Outlined.MoreVert,
+            enabled = enabled,
+            contentDescription = "More options",
+        )
+    }
 }
 
 @Composable
@@ -199,105 +194,5 @@ internal fun AttachmentList(state: ComposerState, onEvent: (ComposerEvent) -> Un
         onRemove = if (removable) ({ id -> onEvent(ComposerEvent.RemoveAttachment(id)) }) else null,
         enabled = !state.busy,
         limitBytes = if (removable) OutgoingMailStore.MAX_ATTACHMENT_BYTES else null,
-    )
-}
-
-@Composable
-private fun OutgoingDetails(state: ComposerState, onEvent: (ComposerEvent) -> Unit) {
-    val item = checkNotNull(state.selected)
-    TextTitleLarge(outgoingLabel(item.state))
-    TextBodyLarge("To: ${item.recipients}")
-    if (item.cc.isNotBlank()) TextBodyLarge("Cc: ${item.cc}")
-    if (item.bcc.isNotBlank()) TextBodyLarge("Bcc: ${item.bcc}")
-    TextTitleLarge(item.subject.ifBlank { "(No subject)" })
-    TextBodyLarge(item.body)
-    AttachmentList(state, onEvent, removable = false)
-    item.error?.let { TextBodyLarge("Reason: $it") }
-    if (item.hasUncertainAttempt && item.state in setOf(OutgoingState.QUEUED, OutgoingState.FAILED)) {
-        UncertainDelivery(state, onEvent)
-        return
-    }
-    if (item.hasUncertainAttempt && item.state == OutgoingState.SENT) {
-        TextBodyLarge("An earlier attempt had an unknown result. This accepted attempt may be a duplicate.")
-    }
-    when (item.state) {
-        OutgoingState.QUEUED -> ButtonText("Send now", { onEvent(ComposerEvent.Send) }, enabled = !state.busy)
-
-        OutgoingState.FAILED -> {
-            TextBodyLarge("The server did not accept this attempt. Check the connection and account settings.")
-            ButtonText("Retry sending", { onEvent(ComposerEvent.Retry) }, enabled = !state.busy)
-        }
-
-        OutgoingState.UNCERTAIN -> UncertainDelivery(state, onEvent)
-
-        OutgoingState.SENT -> TextBodyLarge("Accepted by SMTP. Thunderbird files the Sent copy.")
-
-        OutgoingState.SENDING -> TextBodyLarge("An attempt is in progress. It will not be sent again automatically.")
-
-        OutgoingState.DRAFT -> Unit
-    }
-}
-
-@Composable
-private fun SentFolderPicker(state: ComposerState, onEvent: (ComposerEvent) -> Unit) {
-    TextBodyLarge("New server copies: ${state.sentTarget ?: "No Sent folder selected"}")
-    state.sentFolders.forEach { folder ->
-        ButtonText(
-            "Use ${folder.name} for Sent copies",
-            { onEvent(ComposerEvent.SentFolder(folder.id)) },
-            enabled = !state.busy,
-        )
-    }
-    ButtonText("Keep local copies only", { onEvent(ComposerEvent.SentFolder(null)) }, enabled = !state.busy)
-    if (state.sentFolders.isEmpty()) TextBodyLarge("Sync the account in Mailboxes to select a server Sent folder.")
-}
-
-@Composable
-private fun UncertainDelivery(state: ComposerState, onEvent: (ComposerEvent) -> Unit) {
-    TextBodyLarge("Delivery is uncertain. The server may already have accepted this message. Check before retrying.")
-    if (state.confirmRetry) {
-        TextBodyLarge("Sending again may deliver a duplicate. Do you want to send another attempt?")
-        ButtonText("Send again despite duplicate risk", { onEvent(ComposerEvent.ConfirmRetry) }, enabled = !state.busy)
-        ButtonText("Keep uncertain", { onEvent(ComposerEvent.CancelRetry) }, enabled = !state.busy)
-    } else {
-        ButtonText("Review retry", { onEvent(ComposerEvent.Retry) }, enabled = !state.busy)
-    }
-}
-
-internal fun outgoingLabel(state: OutgoingState): String = when (state) {
-    OutgoingState.DRAFT -> "Draft"
-    OutgoingState.QUEUED -> "Queued"
-    OutgoingState.SENDING -> "Sending"
-    OutgoingState.SENT -> "Accepted by SMTP"
-    OutgoingState.FAILED -> "Failed"
-    OutgoingState.UNCERTAIN -> "Uncertain delivery"
-}
-
-/**
- * Enter in a recipient field: an address being typed becomes a recipient; with nothing pending it ends the editing.
- */
-private fun recipientEnter(
-    field: ComposeField,
-    value: TextFieldValue,
-    onEvent: (ComposerEvent) -> Unit,
-    focusManager: FocusManager,
-) {
-    if (splitRecipientText(value.text).pending.isNotBlank()) {
-        onEvent(ComposerEvent.Keyboard(field, MaliitTextEdit.Commit(", ")))
-    } else {
-        focusManager.clearFocus()
-    }
-}
-
-private val QUOTE_SEPARATOR = UtQuoteResources.messageHeaderSeparator()
-private val RECIPIENT_FIELDS = setOf(ComposeField.TO, ComposeField.CC, ComposeField.BCC)
-
-/** Thunderbird's "Read receipt" option, worded by its own enabled and disabled messages. */
-@Composable
-private fun ReadReceiptToggle(requested: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean) {
-    ButtonText(
-        stringResource(if (requested) Res.string.ut_read_receipt_enabled else Res.string.ut_read_receipt_disabled),
-        { onChange(!requested) },
-        enabled = enabled,
     )
 }

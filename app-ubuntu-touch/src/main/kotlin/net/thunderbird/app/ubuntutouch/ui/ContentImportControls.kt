@@ -13,9 +13,12 @@ import net.thunderbird.app.ubuntutouch.ContentImportRuntime
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 
-/** The composer's "Attach" entry: pick a source app, then wait for it to hand over files. */
+/**
+ * What follows the composer's "Add attachment" action: pick a source app, then wait for it to hand over files.
+ * Nothing shows while no attaching is under way.
+ */
 @Composable
-internal fun ContentImportControls(state: ContentImportState, enabled: Boolean, onEvent: (ContentImportEvent) -> Unit) {
+internal fun ContentImportControls(state: ContentImportState, onEvent: (ContentImportEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         state.notice?.let { TextBodyLarge(it) }
         if (state.busy) {
@@ -27,24 +30,24 @@ internal fun ContentImportControls(state: ContentImportState, enabled: Boolean, 
                 ButtonText(source.name, { onEvent(ContentImportEvent.Select(source)) })
             }
             ButtonText("Cancel attaching", { onEvent(ContentImportEvent.Cancel) })
-        } else {
-            ButtonText("Attach file", { onEvent(ContentImportEvent.Choose) }, enabled = enabled)
         }
     }
 }
 
+/** The composer's attach action: [choose] starts it (the app bar's attachment icon), [panel] shows its progress. */
+internal class ComposerAttach(val choose: () -> Unit, val panel: @Composable () -> Unit)
+
 /** The composer's Attach control, owning an import model that hands imported files to [onEvent]. */
 @Composable
-internal fun rememberImportAttach(
-    runtime: ContentImportRuntime,
-    onEvent: (ComposerEvent) -> Unit,
-): @Composable () -> Unit {
+internal fun rememberImportAttach(runtime: ContentImportRuntime, onEvent: (ComposerEvent) -> Unit): ComposerAttach {
     val model = remember(runtime, onEvent) {
         ContentImportViewModel(runtime.importer, { onEvent(ComposerEvent.AttachFiles(it)) })
     }
     DisposableEffect(model) { onDispose { model.close() } }
-    return {
-        val state by model.state.collectAsState()
-        ContentImportControls(state, enabled = true, onEvent = model::event)
+    return remember(model) {
+        ComposerAttach({ model.event(ContentImportEvent.Choose) }) {
+            val state by model.state.collectAsState()
+            ContentImportControls(state, onEvent = model::event)
+        }
     }
 }

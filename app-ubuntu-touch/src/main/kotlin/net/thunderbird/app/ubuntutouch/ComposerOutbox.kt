@@ -14,6 +14,9 @@ internal interface ComposerOutbox {
      */
     fun saveDraftCopy(account: UtMailAccount, draft: String, identity: Identity?): Boolean = false
 
+    /** Removes the copy [saveDraftCopy] filed in the account's Drafts folder, if there is one. */
+    fun discardDraftCopy(account: AccountId, draft: String) = Unit
+
     fun list(account: AccountId): List<OutgoingMail>
 
     fun find(account: AccountId, id: String): OutgoingMail?
@@ -47,6 +50,8 @@ internal class SharedComposerOutbox(
         if (!shared.hasDraftsFolder(account.id)) return false
         return mirror.save(account.id, draft) { drafts.buildDraft(account, draft, identity) }
     }
+
+    override fun discardDraftCopy(account: AccountId, draft: String) = mirror.discard(account, draft)
 
     override fun list(account: AccountId) = outbox.list(account)
 

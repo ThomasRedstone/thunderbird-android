@@ -40,6 +40,13 @@ internal class FakeComposerOutbox(
         return entry
     }
 
+    /** Each draft whose Drafts-folder copy was dropped, as account to draft id, in order. */
+    val discardedCopies = mutableListOf<Pair<AccountId, String>>()
+
+    override fun discardDraftCopy(account: AccountId, draft: String) {
+        discardedCopies += account to draft
+    }
+
     override fun list(account: AccountId): List<OutgoingMail> = entries.values.toList()
 
     override fun find(account: AccountId, id: String): OutgoingMail? = entries[id]

@@ -15,7 +15,8 @@ import java.util.Properties;
 
 /**
  * Throwaway mail server for the run-through: IMAPS and SMTPS with one test user and a seeded Inbox.
- * Args: bind-address keystore workdir imaps-port smtps-port.
+ * Args: bind-address keystore workdir imaps-port smtps-port [design]. "design" seeds the design comparison's mailbox
+ * (design/README.md) instead of the eight run-through messages.
  * It rewrites workdir/state.txt once a second (folder counts, SMTP-received count, subjects) and executes
  * one-line commands appended to workdir/cmd.txt: "deliver COUNT PREFIX" adds COUNT messages to the Inbox;
  * "deliverhtml KB SUBJECT" adds one synthetic HTML newsletter of about KB kilobytes with inline images.
@@ -54,7 +55,10 @@ public class RunthroughServer {
         countLogins();
         var hm = gm.getManagers().getImapHostManager();
         for (String f : new String[] {"Archive", "Sent", "Drafts", "Trash"}) hm.createMailbox(user, f);
-        deliver(8, "Run-through message");
+        // An optional sixth argument "design" seeds the design comparison's mailbox (seedDesign) instead of the
+        // run-through's eight plain messages.
+        if (a.length > 5 && a[5].equals("design")) seedDesign(hm);
+        else deliver(8, "Run-through message");
         Path cmd = work.resolve("cmd.txt");
         Files.deleteIfExists(cmd);
         Files.writeString(work.resolve("ready"), "ready\n");
@@ -187,6 +191,108 @@ public class RunthroughServer {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         javax.imageio.ImageIO.write(im, "png", out);
         return out.toByteArray();
+    }
+
+    /**
+     * The mailbox the design comparison (design/README.md) captures on both apps: a mix of unread, starred, HTML and
+     * attachment messages in the Inbox at fixed offsets from now, and a few folders, two of them nested, with unread
+     * messages so the folder list shows counts. Every name and address is made up; nothing in it is real mail.
+     */
+    static void seedDesign(com.icegreen.greenmail.imap.ImapHostManager hm) throws Exception {
+        String d = ".";
+        for (String f : new String[] {"Work", "Work" + d + "Projects", "Work" + d + "Projects" + d + "Alpha", "Personal"}) {
+            hm.createMailbox(user, f);
+        }
+        long min = 60_000L;
+        MailFolder inbox = hm.getInbox(user);
+        append(inbox, design("Alice Johnson", "alice", "Quarterly report draft",
+            "Hi,\n\nThe draft of the quarterly report is attached. Could you look at the figures in section 3 before Friday?\n\nThanks,\nAlice",
+            "report-q4.pdf", "application/pdf"), false, false, 25 * min);
+        append(inbox, design("Bob Smith", "bob", "Team lunch on Friday?",
+            "Shall we try the new place on the corner? Booking for six at 12:30 unless anyone objects.", null, null), false, true, 130 * min);
+        append(inbox, designHtml(), true, false, 300 * min);
+        append(inbox, design("Carol White", "carol", "Re: Holiday plans",
+            "Sounds good to me. I can drive on the Saturday and we can share the rest.\n\n> Are we still on for the coast?", null, null),
+            true, true, 26 * 60 * min);
+        append(inbox, design("Receipts Co", "billing", "Invoice #2026-114",
+            "Your invoice for December is ready. Amount due: 42.00. Nothing to do if you pay by direct debit.", null, null),
+            true, false, 2 * 24 * 60 * min);
+        append(inbox, design("Dave Brown", "dave", "Meeting notes",
+            "Notes from Tuesday:\n1. Release moved to the 14th\n2. Docs owner: Erin\n3. Next sync in two weeks", null, null),
+            false, false, 3 * 24 * 60 * min);
+        append(inbox, design("Erin Green", "erin", "Photos from the weekend",
+            "A couple of photos from the walk. The second one came out best.", "walk.png", "image/png"), true, false, 5 * 24 * 60 * min);
+        append(inbox, design("Server Admin", "admin", "Welcome to the test server",
+            "This mailbox holds made-up messages for screenshots.", null, null), true, false, 9 * 24 * 60 * min);
+        MailFolder work = hm.getFolder(user, "Work");
+        append(work, design("Frank Black", "frank", "Budget sign-off", "Signed off; see you Monday.", null, null), false, false, 4 * 60 * min);
+        append(work, design("Grace Hall", "grace", "Rota for January", "The January rota is up on the wiki.", null, null), true, false, 50 * 60 * min);
+        MailFolder projects = hm.getFolder(user, "Work" + d + "Projects");
+        append(projects, design("Heidi King", "heidi", "Kick-off agenda", "Agenda for the kick-off is below.", null, null), false, false, 6 * 60 * min);
+        MailFolder alpha = hm.getFolder(user, "Work" + d + "Projects" + d + "Alpha");
+        append(alpha, design("Ivan Lee", "ivan", "Alpha build 3", "Build 3 is out for testing.", null, null), false, false, 8 * 60 * min);
+        append(alpha, design("Ivan Lee", "ivan", "Alpha build 2", "Build 2 is out for testing.", null, null), true, false, 80 * 60 * min);
+        MailFolder personal = hm.getFolder(user, "Personal");
+        append(personal, design("Judy Moss", "judy", "Book club", "Next month's book is on the shelf by the door.", null, null), true, false, 70 * 60 * min);
+        append(hm.getFolder(user, "Archive"), design("Alice Johnson", "alice", "Old thread", "Archived.", null, null), true, false, 40 * 24 * 60 * min);
+    }
+
+    static void append(MailFolder folder, MimeMessage m, boolean seen, boolean flagged, long ageMillis) throws Exception {
+        Date when = new Date(System.currentTimeMillis() - ageMillis);
+        m.setSentDate(when);
+        m.saveChanges();
+        jakarta.mail.Flags flags = new jakarta.mail.Flags();
+        if (seen) flags.add(jakarta.mail.Flags.Flag.SEEN);
+        if (flagged) flags.add(jakarta.mail.Flags.Flag.FLAGGED);
+        folder.appendMessage(m, flags, when);
+    }
+
+    static MimeMessage design(String name, String local, String subject, String text, String file, String type) throws Exception {
+        MimeMessage m = new MimeMessage(session);
+        m.setFrom(new InternetAddress(local + "@example.test", name));
+        m.setRecipients(Message.RecipientType.TO, "test@greenmail.test");
+        m.setSubject(subject);
+        if (file == null) {
+            m.setText(text);
+            return m;
+        }
+        jakarta.mail.internet.MimeMultipart mixed = new jakarta.mail.internet.MimeMultipart("mixed");
+        jakarta.mail.internet.MimeBodyPart body = new jakarta.mail.internet.MimeBodyPart();
+        body.setText(text);
+        mixed.addBodyPart(body);
+        jakarta.mail.internet.MimeBodyPart part = new jakarta.mail.internet.MimeBodyPart();
+        byte[] bytes = type.equals("image/png") ? noisePng(new java.util.Random(7), 64)
+            : "%PDF-1.4\n% made-up attachment for screenshots\n%%EOF\n".repeat(200).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        part.setDataHandler(new jakarta.activation.DataHandler(new jakarta.mail.util.ByteArrayDataSource(bytes, type)));
+        part.setFileName(file);
+        part.setDisposition("attachment");
+        mixed.addBodyPart(part);
+        m.setContent(mixed);
+        return m;
+    }
+
+    static MimeMessage designHtml() throws Exception {
+        MimeMessage m = new MimeMessage(session);
+        m.setFrom(new InternetAddress("news@example.test", "Weekly Digest"));
+        m.setRecipients(Message.RecipientType.TO, "test@greenmail.test");
+        m.setSubject("Your weekly digest");
+        String html = "<html><body style=\"font-family:sans-serif\">"
+            + "<h1 style=\"color:#2a6ebb\">This week</h1>"
+            + "<p>Three things worth reading, picked for the screenshots.</p>"
+            + "<table cellpadding=\"8\" style=\"border-collapse:collapse\">"
+            + "<tr><td style=\"background:#e8f0fb\"><b>1.</b></td><td><a href=\"https://example.invalid/a\">Gardening in winter</a></td></tr>"
+            + "<tr><td style=\"background:#e8f0fb\"><b>2.</b></td><td><a href=\"https://example.invalid/b\">A short history of the postbox</a></td></tr>"
+            + "<tr><td style=\"background:#e8f0fb\"><b>3.</b></td><td><a href=\"https://example.invalid/c\">Ten soups for January</a></td></tr>"
+            + "</table><p style=\"color:#666;font-size:12px\">You get this because you made it up.</p></body></html>";
+        jakarta.mail.internet.MimeMultipart alt = new jakarta.mail.internet.MimeMultipart("alternative");
+        jakarta.mail.internet.MimeBodyPart plain = new jakarta.mail.internet.MimeBodyPart();
+        plain.setText("This week: Gardening in winter; A short history of the postbox; Ten soups for January.");
+        alt.addBodyPart(plain);
+        jakarta.mail.internet.MimeBodyPart rich = new jakarta.mail.internet.MimeBodyPart();
+        rich.setContent(html, "text/html; charset=utf-8");
+        alt.addBodyPart(rich);
+        m.setContent(alt);
+        return m;
     }
 
     static void deliver(int n, String prefix) throws Exception {

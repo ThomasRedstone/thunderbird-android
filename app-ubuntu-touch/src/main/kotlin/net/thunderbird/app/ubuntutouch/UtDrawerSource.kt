@@ -78,7 +78,12 @@ internal class UtDrawerSource(
             val stored = cached[id].orEmpty().associateBy { it.folder.id }
             // The open account lists the folders the mailbox shows, with the store's counts and roles where it has
             // them, and the Outbox, which only the store has; Thunderbird's display order sorts them.
-            val listed = state.folders.filter { stored[it.id]?.hidden != true }.map { folder ->
+            // The folder on screen is always listed, also while the mailbox has not listed the account's folders yet
+            // (an account opens on its Inbox first): Thunderbird's drawer falls back to its first folder, the Outbox,
+            // when told to select a folder it does not have, and keeps that selection once the folder arrives.
+            val onScreen = state.folder?.takeIf { shown -> state.folders.none { it.id == shown.id } }
+            val mailbox = state.folders + listOfNotNull(onScreen)
+            val listed = mailbox.filter { stored[it.id]?.hidden != true }.map { folder ->
                 val count = stored[folder.id] ?: DrawerFolderCount(folder, 0)
                 val type = count.type.takeUnless { it == FolderType.REGULAR } ?: inboxOrRegular(folder.id)
                 count.copy(folder = folder, type = type)

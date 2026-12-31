@@ -2,9 +2,14 @@ package net.thunderbird.app.ubuntutouch
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.performClick
 import assertk.assertThat
@@ -16,6 +21,8 @@ import com.fsck.k9.mail.ServerSettings
 import java.io.File
 import java.util.UUID
 import javax.imageio.ImageIO
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
 import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
@@ -145,6 +152,46 @@ class MailNavigationDrawerTest : ComposeUiTestHarness() {
     }
 
     @Test
+    fun `the drawer highlights the Inbox an account opens on before its folder list loads`() = runComposeTest {
+        val account = fixtureAccount()
+        val inbox = MailFolder("INBOX", "Inbox")
+        val archive = MailFolder("Archive", "Archive")
+        val counts = DrawerFolderCounts { id ->
+            if (id == account.id) {
+                listOf(
+                    DrawerFolderCount(inbox, 0, type = FolderType.INBOX),
+                    DrawerFolderCount(MailFolder(OUTBOX_DRAWER_FOLDER, "Outbox"), 0, type = FolderType.OUTBOX),
+                    DrawerFolderCount(archive, 0),
+                )
+            } else {
+                emptyList()
+            }
+        }
+        val source = UtDrawerSource(counts = counts)
+        loadKoinModules(module { single { source } })
+        var state by mutableStateOf(LiveMailState(listOf(account)))
+
+        setContent {
+            ThunderbirdBoltTheme {
+                MailNavigationDrawer(state, {}, {}) { openDrawer -> ButtonText("Menu", openDrawer) }
+            }
+        }
+        // The drawer first shows the stored folders; the account then opens on its Inbox a moment before the mailbox
+        // has listed its folders, as at startup.
+        awaitDrawer { drawerFolders(source, account.id).size == 3 }
+        val stored = drawerFolders(source, account.id)
+        state = state.copy(account = account.id, folder = inbox)
+        awaitDrawer { drawerFolders(source, account.id) != stored }
+        state = state.copy(folders = listOf(inbox, archive))
+        awaitDrawer { drawerFolders(source, account.id).size == 3 }
+        onNodeWithText("Menu").performClick()
+        waitForIdle()
+
+        onNodeWithText("Inbox").assertIsSelected()
+        onNodeWithText("Outbox").assertIsNotSelected()
+    }
+
+    @Test
     fun `starred counts show in the drawer while the setting is on`() = runComposeTest {
         openDrawer(showStarredCount = true)
 
@@ -156,6 +203,19 @@ class MailNavigationDrawerTest : ComposeUiTestHarness() {
         openDrawer(showStarredCount = false)
 
         onNodeWithText("7").assertDoesNotExist()
+    }
+
+    private fun drawerFolders(source: UtDrawerSource, accountId: AccountId) = runBlocking { source(accountId).first() }
+
+    /** The drawer source publishes off the UI thread; waits for [published], then for the drawer to take it. */
+    private fun ComposeUiTestScope.awaitDrawer(published: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + WAIT_MS
+        while (!published()) {
+            check(System.currentTimeMillis() < deadline) { "the drawer source did not publish in time" }
+            waitForIdle()
+            Thread.sleep(POLL_MS)
+        }
+        waitForIdle()
     }
 
     private fun ComposeUiTestScope.openDrawer(showStarredCount: Boolean) {
@@ -205,5 +265,10 @@ class MailNavigationDrawerTest : ComposeUiTestHarness() {
             settings.copy(type = "smtp", port = 465),
             UUID.randomUUID().toString(),
         )
+    }
+
+    private companion object {
+        const val WAIT_MS = 5_000L
+        const val POLL_MS = 10L
     }
 }

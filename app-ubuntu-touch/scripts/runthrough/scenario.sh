@@ -16,9 +16,12 @@ smtp_is() { [ "$(st_smtp)" = "$1" ]; }
 # "The picture changed" is not proof a navigation worked: a page re-renders as it loads, and a tap the app drops (it does
 # while busy) can still repaint. Each helper names the page it expects and waits for that page's own controls.
 
+# LIST_SORT: the list app bar's sort button, as Thunderbird has it (search, sort, overflow). Only a message list (or its
+# search results) has it, and it is disabled while the app is busy, so an enabled one means an idle list page.
+LIST_SORT="Sort by…"
 # on_inbox_list: a message list is showing, not a reader over it (Delete), not under the drawer, with rows drawn.
 on_inbox_list() {
-  sem_find "Mark All Read" Button || return 1
+  sem_find "$LIST_SORT" Button || return 1
   ! sem_find Delete Button && ! drawer_is_open && on_message_list
 }
 # go_inbox_from_mailbox: from any mail page: the drawer's Inbox entry (labelled with its unread count, "Inbox 7"), then
@@ -46,7 +49,7 @@ leave_reader() {
 }
 # goto_inbox_list: from whatever page the app shows (after a relaunch it reopens on the account's Inbox; Compose/Send ends
 # on the "Drafts and outbox" hub, whose "Mailboxes" button reopens the account's Inbox), reach the INBOX message list. The
-# list's "Mark All Read" button is enabled only once the app is idle, so on_inbox_list is waited for, not slept on.
+# list's sort button is enabled only once the app is idle, so on_inbox_list is waited for, not slept on.
 goto_inbox_list() {
   local try
   for try in 1 2 3 4; do
@@ -61,12 +64,21 @@ goto_inbox_list() {
   fail_with "could not reach the INBOX message list in 4 tries (${SEM_WHY:-})"; return 1
 }
 go_inbox_from_compose() { settle_fast; goto_inbox_list; }
-# sync_inbox: on the INBOX list, the top bar's Sync button once the app is idle (it is disabled while an operation runs).
-sync_inbox() { wait_label 180 Sync Button && tap_label Sync Button; }
+# list_overflow ENTRY: on a list page, the app bar's overflow menu ("More options"), then its entry ENTRY (a menu item
+# is a button labelled with its text).
+list_overflow() {
+  tap_label "More options" Button || return 1
+  wait_label 5 "$1" Button || return 1
+  tap_label "$1" Button
+}
+# sync_inbox: on the INBOX list, once the app is idle (the sort button is disabled while an operation runs), the
+# overflow's "Sync folder", as Thunderbird keeps folder sync in its list's menu.
+sync_inbox() { wait_label 180 "$LIST_SORT" Button && list_overflow "Sync folder"; }
 # list_row_find N: the Nth message row on the list page, counted from the top (1 is the newest with the default sort),
-# by the semantics dump: a role-less clickable below the "Mark All Read" button, with a visible box. A row has no label
+# by the semantics dump: a role-less clickable below the app bar's sort button, with a visible box. A row has no label
 # (its text is message content, written as <text N chars>), so it is found by its place in the list, wherever status lines
-# above the list have pushed it. Sets SEM_X SEM_Y (as fractions of the window, like sem_find) and SEM_LINE, or SEM_WHY.
+# above the list have pushed it. Clickables inside a row (its avatar, which selects it, as in Thunderbird) are not rows.
+# Sets SEM_X SEM_Y (as fractions of the window, like sem_find) and SEM_LINE, or SEM_WHY.
 list_row_find() {
   local n=$1 dump st wx wy ww wh out
   SEM_X= SEM_Y= SEM_LINE= SEM_WHY=
@@ -74,13 +86,14 @@ list_row_find() {
   st=$(xd1 status) || { SEM_WHY="no window"; return 1; }
   wx=$(sed -n 's/.* x=\(-\{0,1\}[0-9]*\) .*/\1/p' <<<"$st"); wy=$(sed -n 's/.* y=\(-\{0,1\}[0-9]*\) .*/\1/p' <<<"$st")
   ww=$(sed -n 's/.* w=\([0-9]*\) .*/\1/p' <<<"$st"); wh=$(sed -n 's/.* h=\([0-9]*\) .*/\1/p' <<<"$st")
-  out=$(awk -F'\t' -v n="$n" -v wx="$wx" -v wy="$wy" -v ww="$ww" -v wh="$wh" '
+  out=$(awk -F'\t' -v n="$n" -v sort="$LIST_SORT" -v wx="$wx" -v wy="$wy" -v ww="$ww" -v wh="$wh" '
     NR == 1 { for (i = 1; i <= NF; i++) if ($i ~ /^screen=/) { split(substr($i, 8), s, ","); sx = s[1]; sy = s[2] } next }
-    $1 == 0 && $3 == "Button" && $11 == "Mark All Read" && $7 > $5 { below = $7; next }
-    below != "" && $1 == 0 && $3 == "-" && $10 ~ /click/ && $11 ~ /^<text / && $7 > $5 && $5 >= below { k++
+    $1 == 0 && $3 == "Button" && $11 == sort && $7 > $5 { below = $7; next }
+    below != "" && $1 == 0 && $3 == "-" && $10 ~ /click/ && $11 ~ /^<text / && $7 > $5 && $5 >= below &&
+      !($4 >= pl && $6 <= pr && $5 >= pt && $7 <= pb) { k++; pl = $4; pt = $5; pr = $6; pb = $7
       if (k == n) { printf "OK\t%.6f\t%.6f\t%s\n", (($4 + $6) / 2 + sx - wx) / ww, (($5 + $7) / 2 + sy - wy) / wh, $0; done = 1; exit } }
     END { if (done) exit
-      if (below == "") print "WHY\tno Mark All Read button on screen (not the message list)"
+      if (below == "") print "WHY\tno " sort " button on screen (not the message list)"
       else print "WHY\tthe list shows " k + 0 " message rows, wanted row " n }' <<<"$dump")
   case $out in
     OK*) IFS=$'\t' read -r _ SEM_X SEM_Y SEM_LINE <<<"$out"; return 0 ;;
@@ -184,8 +197,8 @@ s_account_setup() {
   field_set "Your name*" "Test User" || return 1
   field_set "Email signature" Sig-RT || return 1
   setup_next 'sem_find "Check frequency" DropdownList' "the sync options page" || return 1
-  # sync options keep their defaults; Next creates the account and opens its Inbox (its top bar has Sync)
-  setup_next 'sem_shown Sync Button' "the new account's Inbox" || return 1
+  # sync options keep their defaults; Next creates the account and opens its Inbox (its app bar has the sort button)
+  setup_next 'sem_shown "$LIST_SORT" Button' "the new account's Inbox" || return 1
   wait_for 30 mdb_is "select count(*) from accounts where display_name='$ACCOUNT_NAME' and address='$ACCOUNT'" 1 || { fail_with "account row missing"; return 1; }
   wait_for 30 mdb_is "select name||'|'||signature from account_identities" "Test User|Sig-RT" || { fail_with "identity name/signature not stored"; return 1; }
   # both servers stored (incoming and outgoing), each on the test host
@@ -194,13 +207,9 @@ s_account_setup() {
 }
 
 # ---- 2. open the inbox ---------------------------------------------------------------------------------------------
-# on_message_list: true when the page shows message rows around y=701 (the INBOX list does; an empty folder such as Drafts is blank there)
-on_message_list() {
-  local bg x y
-  bg=$(xd1 pixel 385 701)
-  for y in 690 696 701 706 712; do for x in 20 30 40 50 60 70 80 90 100 120; do [ "$(xd1 pixel $x $y)" != "$bg" ] && return 0; done; done
-  return 1
-}
+# on_message_list: true when a list page shows at least one message row (list_row_find; an empty folder such as Drafts
+# has none). The rows start under the app bar, so a short list leaves the lower window blank: no fixed pixel to look at.
+on_message_list() { list_row_find 1; }
 
 s_open_inbox() {  # optional argument: the message count the server holds (8 on a fresh server; later steps have added more)
   local want=${1:-8}
@@ -336,9 +345,10 @@ s_move_archive() {
   fail_with "could not leave the Message operations page (Back to mailbox) in 4 taps"; return 1
 }
 
-# reader_busy_over: true once the app is idle: the top bar's Sync button is enabled again (it is disabled while an
-# operation runs). Leaving the reader while the app is busy is not reliably accepted, so it is waited for first.
-reader_busy_over() { sem_find Sync Button; }
+# reader_busy_over: true once the app is idle: the reader's Sync button, or the list's sort button if it went back to the
+# list, is enabled again (both are disabled while an operation runs). Leaving the reader while the app is busy is not
+# reliably accepted, so it is waited for first.
+reader_busy_over() { sem_find Sync Button || sem_find "$LIST_SORT" Button; }
 
 # ---- 7. delete (Trash on the server) -----------------------------------------------------------------------------------------
 s_delete() {
@@ -361,14 +371,16 @@ s_search() {
   require_list || return 1
   on_inbox_list || { fail_with "not on the INBOX message list"; return 1; }
   h0=$(xd1 hash)
-  # the field, then its Search and Clear search buttons, by label (they move with the status lines above them)
-  tap_label Search TextField || return 1
+  # the app bar's search icon opens the search bar, whose field takes focus; its Search button submits, and the
+  # "Search results" page's up arrow ("Clear search") clears it, as in Thunderbird
+  tap_label Search Button || return 1
+  wait_for 10 label_focused Search TextField || { fail_with "the search bar's field did not take focus (${SEM_WHY:-$SEM_LINE})"; return 1; }
   select_all || return 1
   xd "type message 4" "sleep 300" || return 1
   sem_find Search Button || { fail_with "no Search button: $SEM_WHY"; return 1; }
   xd "click $SEM_X $SEM_Y" "sleep 1800" || return 1
+  wait_label 10 "Clear search" Button || { fail_with "no Search results page (its Clear search arrow) after searching: $SEM_WHY"; return 1; }
   h1=$(xd1 hash)
-  sem_find "Clear search" Button || { fail_with "no Clear search button: $SEM_WHY"; return 1; }
   xd "click $SEM_X $SEM_Y" "sleep 1500" || return 1
   h2=$(xd1 hash)
   [ "$h0" != "$h1" ] || { fail_with "typing a query and searching did not change the screen"; return 1; }
@@ -413,9 +425,10 @@ s_kill_during_sync() {
   srv_cmd "deliver 80 Bulk"
   wait_for 20 eq "st_count INBOX" "$(( $(st_count INBOX) + 80 ))" || true
   want=$(st_count INBOX)
-  # Sync on the inbox, then pull the plug after RT_KILL_DELAY_MS
-  if sem_find Sync Button; then xd "click $SEM_X $SEM_Y" "sleep 100" || true
-  else echo "note: no enabled Sync button before the kill ($SEM_WHY); the app's own sync is what gets cut" >&2
+  # Sync on the inbox (the overflow's "Sync folder"), then pull the plug after RT_KILL_DELAY_MS
+  if sem_find "$LIST_SORT" Button && tap_label "More options" Button && sem_wait 5 "Sync folder" Button; then
+    xd "click $SEM_X $SEM_Y" "sleep 100" || true
+  else echo "note: no enabled Sync folder entry before the kill ($SEM_WHY); the app's own sync is what gets cut" >&2
   fi
   sleep "$(awk "BEGIN{print ${RT_KILL_DELAY_MS:-700}/1000}")"
   stop_app KILL
@@ -450,9 +463,9 @@ arrives_unprompted() {
   app_ready 30 || return 1
   goto_inbox_list || return 1
   # the start-up sync must be over before the delivery, or it could bring the message in by itself
-  wait_label 180 Sync Button || return 1
+  wait_label 180 "$LIST_SORT" Button || return 1
   sleep "${RT_SETTLE_SECONDS:-20}"
-  wait_label 60 Sync Button || return 1
+  wait_label 60 "$LIST_SORT" Button || return 1
   long_row_shown && { fail_with "a row as long as the one to be delivered is already on screen"; return 1; }
   n=$(st_count INBOX)
   srv_cmd "deliver 1 $subject"
@@ -550,9 +563,9 @@ wrong_password_flow() {
   app_ready 30 || return 1
   goto_inbox_list || return 1
   # the start-up sync must be over, so that the refusal comes from the timer, not from the start-up sync
-  wait_label 180 Sync Button || return 1
+  wait_label 180 "$LIST_SORT" Button || return 1
   sleep "${RT_SETTLE_SECONDS:-20}"
-  wait_label 60 Sync Button || return 1
+  wait_label 60 "$LIST_SORT" Button || return 1
   prompt_shown && { fail_with "the Update password prompt shows before the server refused anything"; return 1; }
   r0=$(st_auth refused)
   srv_cmd "password $newpw"
@@ -613,10 +626,10 @@ s_remove_account() {
   wait_label 15 "Navigate up" Button || return 1
   # the overflow button has no content description: it is the sub-page's one unlabelled button
   tap_label "" Button || return 1
-  # menu items have no role, so their text is withheld: Remove account is the popup's only item ("Remove account", 14 chars)
-  wait_label 10 "<text 14 chars>" || return 1
+  # menu items are buttons labelled with their text: Remove account is the popup's only item
+  wait_label 10 "Remove account" Button || return 1
   [ "$(cut -f2 <<<"$SEM_LINE")" = popup ] || { fail_with "the overflow menu did not open (found instead: $SEM_LINE)"; return 1; }
-  tap_label "<text 14 chars>" || return 1
+  tap_label "Remove account" Button || return 1
   wait_label 10 OK Button || return 1
   [ "$(cut -f2 <<<"$SEM_LINE")" = dialog ] || { fail_with "no Remove account confirmation dialog (found instead: $SEM_LINE)"; return 1; }
   tap_label OK Button || return 1

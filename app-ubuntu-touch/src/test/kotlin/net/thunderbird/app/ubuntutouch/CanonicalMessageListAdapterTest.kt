@@ -124,7 +124,7 @@ class CanonicalMessageListContactsTest {
     }
 
     @Test
-    fun `nothing changes when the settings are off or there is no address book`() {
+    fun `nothing changes when the settings are off`() {
         val off = net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings(
             showContactNames = false,
             showContactPictures = false,
@@ -132,8 +132,61 @@ class CanonicalMessageListContactsTest {
         )
         assertThat(project(off).messages.map { it.senders.displayName }).isEqualTo(listOf("A. A.", "Bob", "Stranger"))
         assertThat(project(off).messages.map { it.senders.avatar }).isEqualTo(listOf(null, null, null))
-        val none = net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings(showContactNames = true)
-        assertThat(project(none).messages.map { it.senders.avatar }).isEqualTo(listOf(null, null, null))
-        assertThat(project(none).preferences.showMessageAvatar).isEqualTo(false)
+        assertThat(project(off).preferences.showMessageAvatar).isEqualTo(false)
+    }
+
+    @Test
+    fun `without an address book every sender gets Thunderbird's coloured initial`() {
+        val none = net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings()
+
+        val result = project(none)
+
+        assertThat(result.preferences.showMessageAvatar).isEqualTo(true)
+        assertThat(result.messages.map { it.senders.avatar }).isEqualTo(
+            listOf("A", "B", "S").map { net.thunderbird.feature.mail.message.list.ui.state.Avatar.Monogram(it) },
+        )
+        // ContactLetterBitmapCreator: (Address.hashCode() and MAX_VALUE) % 15 over the dark theme's 600 colours.
+        assertThat(result.messages[2].senders.color)
+            .isEqualTo(unknownContactColor("x@example.org", null))
+        assertThat(unknownContactColor("x@example.org", null))
+            .isEqualTo(androidx.compose.ui.graphics.Color(0xFF546E7A))
+        assertThat(unknownContactColor("alice@example.org", "Alice"))
+            .isEqualTo(androidx.compose.ui.graphics.Color(0xFFE53935))
+    }
+
+    @Test
+    fun `a row lists one sender by name, flags attachments and puts the subject first by default`() {
+        val testSubject = LiveMailState(
+            accounts = emptyList(),
+            account = account,
+            folder = folder,
+            messages = listOf(
+                MailSummary(
+                    "one",
+                    "S",
+                    "Alice <alice@example.org>",
+                    unread = true,
+                    senderAddress = "alice@example.org",
+                    senderPersonal = "Alice",
+                    hasAttachments = true,
+                ),
+                MailSummary("two", "S", "bob@example.org", unread = false, senderAddress = "bob@example.org"),
+                MailSummary(
+                    "three",
+                    "S",
+                    "A <a@example.org>, B <b@example.org>",
+                    unread = false,
+                    senderAddress = "a@example.org, b@example.org",
+                ),
+            ),
+        )
+
+        val result = checkNotNull(testSubject.canonicalMessageList())
+
+        assertThat(result.messages.map { it.senders.displayName })
+            .isEqualTo(listOf("Alice", "bob@example.org", "A <a@example.org>, B <b@example.org>"))
+        assertThat(result.messages.map { it.hasAttachments }).isEqualTo(listOf(true, false, false))
+        assertThat(result.messages[2].senders.color).isNull()
+        assertThat(result.preferences.senderAboveSubject).isEqualTo(false)
     }
 }

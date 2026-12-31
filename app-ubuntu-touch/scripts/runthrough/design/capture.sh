@@ -67,6 +67,28 @@ c_list() {
   cap 01-message-list
 }
 
+# the list's overflow menu (Thunderbird: Select all, Mark all as read); Escape closes it
+c_list_overflow() {
+  goto_inbox_list || return 1
+  tap_label "More options" Button || return 1
+  wait_label 5 "Mark All Read" Button || { fail_with "the overflow menu did not open: $SEM_WHY"; return 1; }
+  cap 05b-list-overflow || return 1
+  back_key
+  goto_inbox_list
+}
+
+# selection mode: a long press on a row, as in Thunderbird, swaps the app bar for the contextual bar; its close button ends it
+c_selection() {
+  goto_inbox_list || return 1
+  list_row_find 2 || { fail_with "no list row 2 to long-press: $SEM_WHY"; return 1; }
+  xd "down $SEM_X $SEM_Y" "sleep 900" "up $SEM_X $SEM_Y" "sleep 800" || return 1
+  wait_label 10 "Cancel selection" Button || { fail_with "a long press on row 2 did not start selecting: $SEM_WHY"; return 1; }
+  sleep 1
+  cap 13-selection || return 1
+  tap_label "Cancel selection" Button || return 1
+  goto_inbox_list
+}
+
 c_drawer() {
   require_list || return 1
   open_drawer || return 1
@@ -137,14 +159,18 @@ c_composer_new() {
 
 c_search() {
   goto_inbox_list || return 1
-  tap_label Search TextField || return 1
-  cap 09a-search-typing || return 1
+  # the app bar's search icon opens the search bar (its field takes focus); its Search button opens "Search results"
+  tap_label Search Button || return 1
+  wait_for 10 label_focused Search TextField || { fail_with "the search field did not take focus (${SEM_WHY:-$SEM_LINE})"; return 1; }
   select_all || return 1
   xd "type report" "sleep 300" || return 1
+  cap 09a-search-typing || return 1
   sem_find Search Button || { fail_with "no Search button: $SEM_WHY"; return 1; }
-  xd "click $SEM_X $SEM_Y" "sleep 2500" || return 1
+  xd "click $SEM_X $SEM_Y" "sleep 1500" || return 1
+  wait_label 10 "Clear search" Button || { fail_with "no Search results page: $SEM_WHY"; return 1; }
+  sleep 1
   cap 09-search-results || return 1
-  if sem_find "Clear search" Button; then xd "click $SEM_X $SEM_Y" "sleep 1500" >/dev/null; fi
+  tap_label "Clear search" Button >/dev/null
   goto_inbox_list
 }
 
@@ -159,11 +185,11 @@ c_settings() {
   cap 12b-account-general
 }
 
-# Mark All Read after the readers (it changes the mailbox). Android asks for confirmation here; a dialog, if this build shows one,
+# Mark All Read (the list's overflow menu) after the readers (it changes the mailbox). Android asks for confirmation here; a dialog, if this build shows one,
 # is captured as 10b-dialog-confirm, otherwise the list after it is.
 c_confirm() {
   goto_inbox_list || return 1
-  tap_label "Mark All Read" Button || return 1
+  list_overflow "Mark All Read" || return 1
   sleep 1
   cap 10b-dialog-confirm || return 1
   tap_label No Button
@@ -172,6 +198,8 @@ run_scenario() {
   step setup c_setup
   step message-list c_list
   step design-structure s_design_structure
+  step list-overflow c_list_overflow
+  step selection c_selection
   step drawer c_drawer
   step reader-plain c_reader_plain
   step reader-attachment c_reader_attachment

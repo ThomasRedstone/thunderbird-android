@@ -1,24 +1,8 @@
 package net.thunderbird.app.ubuntutouch.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import net.thunderbird.app.ubuntutouch.FolderActionRequest
-import net.thunderbird.app.ubuntutouch.FolderActions
-import net.thunderbird.app.ubuntutouch.event
-import net.thunderbird.app.ubuntutouch.needsConfirmation
-import net.thunderbird.app.ubuntutouch.request
 import net.thunderbird.app.ubuntutouch.resources.Res
-import net.thunderbird.app.ubuntutouch.resources.ut_action_empty_spam
-import net.thunderbird.app.ubuntutouch.resources.ut_action_empty_trash
-import net.thunderbird.app.ubuntutouch.resources.ut_action_mark_all_read
 import net.thunderbird.app.ubuntutouch.resources.ut_action_mark_read
 import net.thunderbird.app.ubuntutouch.resources.ut_action_mark_unread
 import net.thunderbird.app.ubuntutouch.resources.ut_action_remove_star
@@ -38,7 +22,6 @@ import net.thunderbird.app.ubuntutouch.resources.ut_confirm_mark_all_read_title
 import net.thunderbird.app.ubuntutouch.resources.ut_confirm_spam_many
 import net.thunderbird.app.ubuntutouch.resources.ut_confirm_spam_one
 import net.thunderbird.app.ubuntutouch.resources.ut_confirm_spam_title
-import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.feature.mail.message.list.preferences.MessageListPreferences
 import net.thunderbird.feature.mail.message.list.ui.component.organism.MessageListSelectionLabels
 import net.thunderbird.feature.mail.message.list.ui.confirmation.MessageListActionConfirmationDialog
@@ -49,58 +32,6 @@ import net.thunderbird.feature.mail.message.list.ui.confirmation.pendingDeleteCo
 import net.thunderbird.feature.mail.message.list.ui.confirmation.pendingSpamConfirmation
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import org.jetbrains.compose.resources.stringResource
-
-const val FOLDER_ACTION_MARK_ALL_READ_TEST_TAG = "folder-action-mark-all-read"
-const val FOLDER_ACTION_EMPTY_TEST_TAG = "folder-action-empty"
-
-/** The folder actions with their confirmation: mark all read asks by setting, every empty always asks. */
-@Composable
-internal fun FolderActionBar(
-    actions: FolderActions,
-    preferences: MessageListPreferences?,
-    onFolderAction: (LiveMailEvent) -> Unit,
-) {
-    var pending by remember { mutableStateOf<FolderActionRequest?>(null) }
-    FolderActionButtons(actions, onRequest = { request ->
-        if (request.needsConfirmation(preferences)) pending = request else onFolderAction(request.event())
-    })
-    pending?.let { request ->
-        FolderActionConfirmationDialog(
-            request = request,
-            onConfirm = {
-                pending = null
-                onFolderAction(request.event())
-            },
-            onDismiss = { pending = null },
-        )
-    }
-}
-
-/** The open folder's own actions as in Thunderbird's list menu: mark all read, and Empty Trash or Empty Spam. */
-@Composable
-internal fun FolderActionButtons(
-    actions: FolderActions,
-    onRequest: (FolderActionRequest) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    if (!actions.any) return
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (actions.markAllRead) {
-            ButtonText(
-                stringResource(Res.string.ut_action_mark_all_read),
-                { onRequest(FolderActionRequest.MarkAllRead) },
-                Modifier.testTag(FOLDER_ACTION_MARK_ALL_READ_TEST_TAG),
-            )
-        }
-        actions.empty?.let { kind ->
-            val label = when (kind.request()) {
-                FolderActionRequest.EmptySpam -> stringResource(Res.string.ut_action_empty_spam)
-                else -> stringResource(Res.string.ut_action_empty_trash)
-            }
-            ButtonText(label, { onRequest(kind.request()) }, Modifier.testTag(FOLDER_ACTION_EMPTY_TEST_TAG))
-        }
-    }
-}
 
 /** Thunderbird's confirm-spam dialog for [count] messages. */
 @Composable

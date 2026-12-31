@@ -21,26 +21,26 @@ import org.junit.Test
 
 class MailSortScreenTest : ComposeUiTestHarness() {
     @Test
-    fun `sort control shows current order and requests next order`() = runComposeTest {
+    fun `the sort menu marks the current order and choosing it again reverses it`() = runComposeTest {
         val events = mutableListOf<LiveMailEvent>()
         setContent {
             ThunderbirdBoltTheme {
                 Surface { LiveMailScreen(state(), onEvent = events::add) }
             }
         }
-        onNodeWithText(NEWEST_LABEL).assertIsEnabled().performClick()
-        onNodeWithTag("sort-SORT_DATE").performClick()
+        onNodeWithContentDescription(SORT_BUTTON).assertIsEnabled().performClick()
+        onNodeWithText(NEWEST_LABEL).performClick()
         assertThat(events).isEqualTo(listOf(LiveMailEvent.Sort(MailSort.OLDEST)))
     }
 
     @Test
-    fun `sort control is disabled during cache operation`() = runComposeTest {
+    fun `the sort button is disabled during cache operation`() = runComposeTest {
         setContent {
             ThunderbirdBoltTheme {
                 Surface { LiveMailScreen(state().copy(busy = true), onEvent = {}) }
             }
         }
-        onNodeWithText(NEWEST_LABEL).assertIsNotEnabled()
+        onNodeWithContentDescription(SORT_BUTTON).assertIsNotEnabled()
     }
 
     @Test
@@ -64,12 +64,13 @@ class MailSortScreenTest : ComposeUiTestHarness() {
             }
         }
         onNodeWithTag("cached-message-list").performScrollToIndex(30)
+        onNodeWithContentDescription(SORT_BUTTON).performClick()
         onNodeWithText(NEWEST_LABEL).performClick()
-        onNodeWithTag("sort-SORT_DATE").performClick()
         waitForIdle()
         onNodeWithText("Item 49\nSender").assertIsDisplayed()
     }
 
+    @Test
     fun `menu lists thunderbird sort types in order and a different type keeps its own direction`() = runComposeTest {
         val events = mutableListOf<LiveMailEvent>()
         setContent {
@@ -77,11 +78,11 @@ class MailSortScreenTest : ComposeUiTestHarness() {
                 Surface { LiveMailScreen(state(), onEvent = events::add) }
             }
         }
-        onNodeWithText(NEWEST_LABEL).performClick()
-        listOf("• Date", "Arrival", "Subject", "Sender", "Star", "Read/unread", "Attachments").forEach {
-            onNodeWithText(it).assertIsDisplayed()
-        }
-        onNodeWithTag("sort-SORT_SUBJECT").performClick()
+        onNodeWithContentDescription(SORT_BUTTON).performClick()
+        val labels = listOf(NEWEST_LABEL, "Arrival", "Subject", "Sender", "Star", "Read/unread", "Attachments")
+        val tops = labels.map { onNodeWithText(it).assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top }
+        assertThat(tops).isEqualTo(tops.sorted())
+        onNodeWithText("Subject").performClick()
         assertThat(events).isEqualTo(listOf(LiveMailEvent.Sort(MailSort.SUBJECT)))
     }
 
@@ -92,6 +93,7 @@ class MailSortScreenTest : ComposeUiTestHarness() {
     )
 
     private companion object {
-        const val NEWEST_LABEL = "Sort by… Date: Latest messages first"
+        const val SORT_BUTTON = "Sort by…"
+        const val NEWEST_LABEL = "• Date: Latest messages first"
     }
 }

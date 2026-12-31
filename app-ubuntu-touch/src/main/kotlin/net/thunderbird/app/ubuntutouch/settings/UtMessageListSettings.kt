@@ -2,6 +2,7 @@ package net.thunderbird.app.ubuntutouch.settings
 
 import net.thunderbird.core.common.action.SwipeActions
 import net.thunderbird.core.common.contact.ContactLookup
+import net.thunderbird.core.preference.display.inboxSettings.DISPLAY_SETTINGS_DEFAULT_IS_MESSAGE_LIST_SENDER_ABOVE_SUBJECT
 import net.thunderbird.core.preference.display.inboxSettings.DISPLAY_SETTINGS_DEFAULT_IS_SHOW_STAR_COUNT
 import net.thunderbird.core.preference.display.inboxSettings.DISPLAY_SETTINGS_DEFAULT_IS_THREAD_VIEW_ENABLED
 import net.thunderbird.core.preference.display.visualSettings.DISPLAY_SETTINGS_DEFAULT_DRAWER_EXPAND_ALL_FOLDER
@@ -34,7 +35,7 @@ import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRefileVisibi
 internal data class UtMessageListSettings(
     val density: UiDensity = UiDensity.Default,
     val dateTimeFormat: MessageListDateTimeFormat = MessageListDateTimeFormat.Contextual,
-    val senderAboveSubject: Boolean = true,
+    val senderAboveSubject: Boolean = DISPLAY_SETTINGS_DEFAULT_IS_MESSAGE_LIST_SENDER_ABOVE_SUBJECT,
     val showStars: Boolean = true,
     val groupConversations: Boolean = DISPLAY_SETTINGS_DEFAULT_IS_THREAD_VIEW_ENABLED,
     val confirmDelete: Boolean = INTERACTION_SETTINGS_DEFAULT_CONFIRM_DELETE,

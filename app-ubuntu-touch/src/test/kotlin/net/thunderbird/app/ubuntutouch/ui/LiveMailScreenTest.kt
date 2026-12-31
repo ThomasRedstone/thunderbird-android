@@ -2,6 +2,7 @@ package net.thunderbird.app.ubuntutouch.ui
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -85,20 +86,24 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
     }
 
     @Test
-    fun `cached search input submits query and clear restores the folder`() = runComposeTest {
+    fun `the search app bar submits the query and the results page clears it`() = runComposeTest {
         var event: LiveMailEvent? = null
-        val state = LiveMailState(
-            emptyList(),
-            account = AccountIdFactory.create(),
-            folder = MailFolder("INBOX", "Inbox"),
+        val state = mutableStateOf(
+            LiveMailState(emptyList(), account = AccountIdFactory.create(), folder = MailFolder("INBOX", "Inbox")),
         )
-        setContent { ThunderbirdBoltTheme { LiveMailScreen(state) { event = it } } }
-        onNodeWithTag("mail-search-field").performTextInput("Budget λ")
+        setContent { ThunderbirdBoltTheme { LiveMailScreen(state.value, openNavigation = {}) { event = it } } }
+        onNodeWithContentDescription("Search").performClick()
+        onNodeWithTag("mail-search-field").assertIsFocused().performTextInput("Budget λ")
         onNodeWithTag("mail-search-submit").performClick()
         assertThat(event).isEqualTo(LiveMailEvent.Search("Budget λ"))
-        onNodeWithText("Clear search").performClick()
-        assertThat(event).isEqualTo(LiveMailEvent.Search(""))
+        onNodeWithTag("mail-search-field").assertDoesNotExist()
+        // the view model then shows the query: the results page
+        state.value = state.value.copy(query = "Budget λ")
+        onNodeWithText("Search results").assertIsDisplayed()
         onNodeWithText("Offline search · Uncached text, HTML and attachments are not searched").assertIsDisplayed()
+        onNodeWithContentDescription("Open navigation").assertDoesNotExist()
+        onNodeWithContentDescription("Clear search").performClick()
+        assertThat(event).isEqualTo(LiveMailEvent.Search(""))
     }
 
     @Test
@@ -164,7 +169,7 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
     }
 
     @Test
-    fun `busy mailbox disables sync and navigation`() = runComposeTest {
+    fun `busy mailbox disables search, sort, sync and navigation`() = runComposeTest {
         val list = LiveMailState(
             emptyList(),
             account = AccountIdFactory.create(),
@@ -172,9 +177,11 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
             busy = true,
         )
         val state = mutableStateOf(list)
-        setContent { ThunderbirdBoltTheme { LiveMailScreen(state.value) {} } }
+        setContent { ThunderbirdBoltTheme { LiveMailScreen(state.value, openNavigation = {}) {} } }
         onNodeWithText("Working…").assertIsDisplayed()
-        onNodeWithContentDescription("Sync").assertIsNotEnabled()
+        onNodeWithContentDescription("Open navigation").assertIsNotEnabled()
+        onNodeWithContentDescription("Search").assertIsNotEnabled()
+        onNodeWithContentDescription("Sort by…").assertIsNotEnabled()
         state.value = list.copy(content = MailContent(MailSummary("1", "Fixture", "Sender", true), "Body", true))
         onNodeWithContentDescription("Sync").assertIsNotEnabled()
         onNodeWithContentDescription("Navigate up").assertIsNotEnabled()

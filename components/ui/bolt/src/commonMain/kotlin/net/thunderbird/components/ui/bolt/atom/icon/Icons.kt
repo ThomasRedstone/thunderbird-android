@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Notifications
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Drafts
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Report
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Sync
@@ -136,6 +139,7 @@ object Icons {
         val Download: ImageVector = OutlinedDownloadIcon
         val DriveFileMove: ImageVector = OutlinedDriveFileMove
 
+        val Edit: ImageVector = Icons.Outlined.Edit
         val Encrypted: ImageVector = OutlinedEncrypted
         val ErrorOutline: ImageVector = Icons.Outlined.ErrorOutline
         val ExpandMore: ImageVector = Icons.Outlined.ExpandMore
@@ -180,10 +184,12 @@ object Icons {
         val Rocket: ImageVector = OutlinedRocketIcon
 
         val School: ImageVector = OutlinedSchoolIcon
+        val Search: ImageVector = Icons.Outlined.Search
         val Security: ImageVector = Icons.Outlined.Security
         val Send: ImageVector = Icons.AutoMirrored.Outlined.Send
         val Settings: ImageVector = Icons.Outlined.Settings
         val Smile: ImageVector = OutlinedSmileIcon
+        val Sort: ImageVector = Icons.AutoMirrored.Outlined.Sort
         val Spa: ImageVector = OutlinedSpaIcon
         val Star: ImageVector = OutlinedStarIcon
         val Sync: ImageVector = Icons.Outlined.Sync

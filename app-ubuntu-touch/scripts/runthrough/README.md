@@ -104,17 +104,19 @@ Every navigation step checks that the page it asked for arrived, by a control on
 `open_drawer` (the drawer's `Settings` tab is in view), `goto_inbox_list` from whichever page the app is on (an
 account opens on its Inbox, as in Thunderbird; the "Drafts and outbox" hub, by `Mailboxes`, which reopens it; or the
 drawer's `Inbox*` tab, after `leave_reader` has tapped the reader's `Navigate up` arrow until `Open navigation` is
-back), `on_inbox_list` (`Mark All Read` and message rows, no reader `Delete`, drawer closed),
+back), `on_inbox_list` (the app bar's `Sort by…` and message rows, no reader `Delete`, drawer closed),
 `open_settings` (a `Theme*` row), `settings_open_account NAME` (scrolls to the account row, then waits for
-`Name, colour and avatar`), `settings_leave`, and `sync_inbox` (the top bar's `Sync`, which is disabled while an
-operation runs; it is also the idle signal, as in `reader_busy_over`). remove-account goes Settings, the account, `Reading mail`, its overflow button, the menu's one item (checked to
-be in a popup), and `OK` (checked to be in a dialog). Buttons that are disabled while the app is busy are waited for,
+`Name, colour and avatar`), `settings_leave`, and `sync_inbox` (once the list's `Sort by…` is enabled, the overflow's
+`Sync folder` by `list_overflow`; the sort button is disabled while an operation runs, so it is the list's idle signal, and
+the reader's `Sync` is in `reader_busy_over`). remove-account goes Settings, the account, `Reading mail`, its overflow
+button, the menu's one item `Remove account` (checked to be in a popup), and `OK` (checked to be in a dialog). Buttons that are disabled while the app is busy are waited for,
 not tapped: a tap on them is dropped. The drawer's folder entries still do nothing while the app is busy, so
 `go_inbox_from_mailbox` checks the list arrived and opens the drawer again if not.
 
 By label as well: reader `Move message` (Tab until the dump says it has focus, then tap it; the Move panel is recognised
 by its `Find folder` field), the move panel's `Archive` and `Move`, the reader's `Delete`, `Mark read`, `Message actions`
-and `Sync queued changes` (on the local-changes banner), the list's search field and its `Search` and `Clear search` buttons, compose `Write message`,
+and `Sync queued changes` (on the local-changes banner), the list's search: the app bar's `Search`, the search bar's `Search` field (checked to
+have focus) and `Search` button, and the results page's `Clear search` arrow; the list's floating `Write message`,
 `New message` and `Send`, the reply composer's `Hide quoted text`, the profile's `Account name*` row,
 `dialog_field_focused` (the dialog's one text field has focus), and in maliit-typing `Set up account`, the search field,
 compose and the settings path.
@@ -124,20 +126,22 @@ then the next page's own control: `setup_next`), the `Configuration not found` r
 manually"), the server pages' `Server`, `Port`, `Username` and `Password` fields (`Server*` and so on on the outgoing
 page, which is told from the incoming one by the incoming page's `Protocol` list), the `Trash folder` and
 `Archive folder` lists and their `Trash` and `Archive` options, the display options' `Account name`, `Your name*` and
-`Email signature`, the sync options' `Check frequency` list, and the new account's Inbox (its top bar's `Sync`).
+`Email signature`, the sync options' `Check frequency` list, and the new account's Inbox (its app bar's `Sort by…`).
 There is no fixed sleep in it: the database checks wait for their rows.
 
 By their place in the dump, because they have no label: message rows (a row is a role-less clickable, so its text is
 withheld; and it would merge sender, subject and date anyway): `list_row_find N` takes the Nth role-less clickable below
-`Mark All Read`, wherever status lines have pushed the list. The account settings' overflow menu items are role-less
-too, so shown as `<text N chars>`: remove-account's `Remove account` (14) is checked to be in a popup. The reader's
+the app bar's `Sort by…`, wherever status lines have pushed the list. Menu items (bolt's `DropdownMenuBox`) are buttons
+labelled with their text, so the list overflow's `Sync folder` and `Mark All Read` and remove-account's `Remove account`
+are tapped by label. The reader's
 "Message actions" sheet rows are buttons, so reply-send taps `Reply` by label, checked to be in the sheet's dialog layer.
 
-Still by coordinate or pixel: `on_message_list` (rows drawn at y 701);
-the back arrows of Settings and the account page and the overflow button of the account sub-pages (shared icon buttons
-with no content description; each is the one unlabelled button on its page, found as label ""); the reader's header
-taps; and maliit-typing's account setup, compose fields and field taps (the keyboard path checks each field through
-the keyboard probe).
+`on_message_list` finds a message row in the dump (`list_row_find 1`), not ink at a fixed height.
+
+Still by coordinate or pixel: the back arrows of Settings and the account page and the overflow button of the account
+sub-pages (shared icon buttons with no content description; each is the one unlabelled button on its page, found as
+label ""); the reader's header taps; and maliit-typing's account setup, compose fields and field taps (the keyboard path
+checks each field through the keyboard probe).
 A failed run keeps the instance's `app.log` in the run directory.
 
 ## maliit-typing: the on-screen keyboard path

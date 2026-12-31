@@ -4,6 +4,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.ImmutableList
 import androidx.compose.material3.DropdownMenu as Material3DropdownMenu
 import androidx.compose.material3.DropdownMenuItem as Material3DropdownMenuItem
@@ -45,6 +48,7 @@ fun <T> DropdownMenuBox(
                     onClick = {
                         onItemSelected(option)
                     },
+                    modifier = Modifier.semantics { role = Role.Button },
                     contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
                 )
             }

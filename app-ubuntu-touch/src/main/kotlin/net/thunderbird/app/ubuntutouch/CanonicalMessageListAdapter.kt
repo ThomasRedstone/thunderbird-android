@@ -55,7 +55,7 @@ internal fun LiveMailState.canonicalMessageList(
             formattedReceivedAt = summary.effectiveDate?.let {
                 formatMessageListDate(it, options.dateTimeFormat)
             }.orEmpty(),
-            hasAttachments = false,
+            hasAttachments = summary.hasAttachments,
             starred = summary.starred,
             encrypted = false,
             answered = false,
@@ -94,7 +94,7 @@ private fun UtMessageListSettings.toPreferences() = MessageListPreferences(
     density = density,
     groupConversations = groupConversations,
     showCorrespondentNames = showCorrespondentNames,
-    showMessageAvatar = showContactPictures && contacts != null,
+    showMessageAvatar = showContactPictures,
     showFavouriteButton = showStars,
     senderAboveSubject = senderAboveSubject,
     excerptLines = previewLines,
@@ -138,12 +138,16 @@ private fun LiveMailState.swipeFilings(openFolder: String) = UtSwipeFilings(
     move = folders.any { it.id != openFolder },
 )
 
+/** Thunderbird lists a single sender by its name, or by its address when it gave none; several stay joined. */
+private val MailSummary.listedSender: String get() = senderPersonal ?: sender
+
 private fun MailSummary.senders(options: UtMessageListSettings) = ComposedAddressUi(
     displayName = options.senderDisplayName(
-        if (options.showCorrespondentNames) sender else senderAddress.ifEmpty { sender },
+        if (options.showCorrespondentNames) listedSender else senderAddress.ifEmpty { sender },
         senderAddress,
     ),
-    avatar = options.senderAvatar(sender, senderAddress),
+    avatar = options.senderAvatar(listedSender, senderAddress),
+    color = senderAddress.takeIf { it.isNotEmpty() && ',' !in it }?.let { unknownContactColor(it, senderPersonal) },
     displayNameStyles = if (unread) {
         ComposedAddressStyle.AllBold
     } else {

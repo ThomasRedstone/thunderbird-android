@@ -48,16 +48,19 @@ ds_pixels() {
 xd_script() { local c=(); mapfile -t c; xd "${c[@]}"; }
 
 # ds_disc LEFT TOP RIGHT BOTTOM: true when the leading 80 dp of the box hold a filled shape at least 24 dp wide on the
-# box's middle line (an avatar or monogram disc; text strokes and an unread dot are far narrower).
+# box's middle line or 12 dp above or below it (an avatar or monogram disc, whose letter breaks the middle line; text
+# strokes and an unread dot are far narrower).
 ds_disc() {
-  local s x0 x1 y line
+  local s x0 x1 y lines
   s=$(ds_scale)
   x0=$1; x1=$(awk -v l="$1" -v s="$s" -v r="$3" 'BEGIN { x = int(l + 80 * s); print (x < r ? x : r - 1) }')
   y=$((($2 + $4) / 2))
-  line=$(ds_pixels "$x0" "$x1" 1 "$y")
+  # shellcheck disable=SC2046
+  lines=$(ds_pixels "$x0" "$x1" 1 $(awk -v c="$y" -v s="$s" 'BEGIN { printf "%d %d %d", c, c - 12 * s, c + 12 * s }'))
   awk -v s="$s" '{ bg = $1; best = 0; run = 0; prev = ""
       for (i = 1; i <= NF; i++) { if ($i != bg && $i == prev) run++; else run = ($i != bg); prev = $i; if (run > best) best = run }
-      exit !(best >= 24 * s) }' <<<"$line"
+      if (best >= 24 * s) found = 1 }
+    END { exit !found }' <<<"$lines"
 }
 
 # ds_lead_glyph LEFT TOP RIGHT BOTTOM: true when an icon sits before the box's text: ink within the leading 56 dp,
@@ -84,10 +87,12 @@ ds_lead_glyph() {
       exit 1 }' <<<"$lines"
 }
 
-# ds_rows DUMP: the message rows of a list page (role-less clickable text below "Mark All Read"), as "left top right bottom".
+# ds_rows DUMP: the message rows of a list page (role-less clickable text below the app bar's sort button, LIST_SORT),
+# as "left top right bottom"; a clickable inside the row before it (the avatar) is part of that row.
 ds_rows() {
-  awk -F'\t' '$1 == 0 && $2 == "Button" && $8 == "Mark All Read" { below = $6; next }
-    below != "" && $1 == 0 && $2 == "-" && $7 ~ /click/ && $8 ~ /^<text / && $4 >= below { print $3, $4, $5, $6 }' <<<"$1"
+  awk -F'\t' -v sort="$LIST_SORT" '$1 == 0 && $2 == "Button" && $8 == sort { below = $6; next }
+    below != "" && $1 == 0 && $2 == "-" && $7 ~ /click/ && $8 ~ /^<text / && $4 >= below &&
+      !($3 >= pl && $5 <= pr && $4 >= pt && $6 <= pb) { print $3, $4, $5, $6; pl = $3; pt = $4; pr = $5; pb = $6 }' <<<"$1"
 }
 
 # ds_plain_buttons PAGE DUMP: finds a column of four or more full-width-ish plain text buttons (each below the last,

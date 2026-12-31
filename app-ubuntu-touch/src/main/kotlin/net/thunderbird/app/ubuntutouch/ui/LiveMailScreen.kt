@@ -1,38 +1,32 @@
 package net.thunderbird.app.ubuntutouch.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableSet
 import net.thunderbird.app.ubuntutouch.CachedMailHit
-import net.thunderbird.app.ubuntutouch.CachedSearchScope
-import net.thunderbird.app.ubuntutouch.MAX_SEARCH_LENGTH
 import net.thunderbird.app.ubuntutouch.MailContent
 import net.thunderbird.app.ubuntutouch.MailMessageKey
-import net.thunderbird.app.ubuntutouch.MailMessageRows
 import net.thunderbird.app.ubuntutouch.MailOperationStatus
 import net.thunderbird.app.ubuntutouch.MailReaderHost
 import net.thunderbird.app.ubuntutouch.MailSelectionAction
-import net.thunderbird.app.ubuntutouch.MailSelectionControls
 import net.thunderbird.app.ubuntutouch.MailSummary
 import net.thunderbird.app.ubuntutouch.RefileKind
 import net.thunderbird.app.ubuntutouch.ResponseMode
@@ -40,14 +34,6 @@ import net.thunderbird.app.ubuntutouch.canonicalMessageList
 import net.thunderbird.app.ubuntutouch.readerSender
 import net.thunderbird.app.ubuntutouch.readerSenderAddress
 import net.thunderbird.app.ubuntutouch.rememberMailReaderHost
-import net.thunderbird.app.ubuntutouch.resources.Res
-import net.thunderbird.app.ubuntutouch.resources.ut_action_search
-import net.thunderbird.app.ubuntutouch.resources.ut_message_list_empty
-import net.thunderbird.app.ubuntutouch.resources.ut_search_everywhere
-import net.thunderbird.app.ubuntutouch.resources.ut_search_no_results
-import net.thunderbird.app.ubuntutouch.resources.ut_search_scope_account
-import net.thunderbird.app.ubuntutouch.resources.ut_search_scope_folder
-import net.thunderbird.app.ubuntutouch.resources.ut_unified_inbox
 import net.thunderbird.app.ubuntutouch.saveRequest
 import net.thunderbird.app.ubuntutouch.selectionLabel
 import net.thunderbird.app.ubuntutouch.senderDisplayName
@@ -57,8 +43,6 @@ import net.thunderbird.app.ubuntutouch.spansAccounts
 import net.thunderbird.app.ubuntutouch.toLiveMailEvent
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
-import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
-import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
 import net.thunderbird.components.ui.bolt.organism.AlertDialog
 import net.thunderbird.components.ui.bolt.organism.banner.inline.InfoBannerInlineNotificationCard
 import net.thunderbird.core.common.mail.Flag
@@ -73,7 +57,6 @@ import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderViewContr
 import net.thunderbird.feature.mail.message.reader.api.ui.adjacentMessage
 import net.thunderbird.feature.mail.message.reader.api.ui.readerActions
 import net.thunderbird.feature.mail.message.reader.impl.ui.molecule.DefaultMessageReaderBottomSheet
-import org.jetbrains.compose.resources.stringResource
 
 @Composable
 @Suppress("LongMethod") // Routes the mailbox, folder, reader and source views within one screen.
@@ -92,47 +75,111 @@ internal fun LiveMailScreen(
     menu: ImmutableList<MailMenuEntry> = persistentListOf(),
     onEvent: (LiveMailEvent) -> Unit,
 ) {
+    // The search app bar is open while the query is being typed; a typed query then shows the "Search results" page.
+    var searching by remember(state.account, state.folder?.id) { mutableStateOf(false) }
+    val listShown = state.folder != null && state.content == null && state.source == null
+    val folderList = listShown && state.thread == null
+    val canonicalShown = listShown && state.showsCanonicalList(messageListRenderer, canonicalState, onCanonicalEvent)
+    // Thunderbird's selection bar replaces the app bar; the shared list draws it at the top of the list.
+    val canonicalSelecting = canonicalShown && canonicalState is MessageListState.SelectingMessages
+    // as in Thunderbird, the results page has no search icon: up clears the search, then a new one starts
+    val onSearch: (() -> Unit)? = { searching = true }.takeIf { state.query.isBlank() }
+    val listActions: @Composable RowScope.() -> Unit = {
+        MailListActions(state, menu, canonicalState?.preferences, canonicalShown, onSearch, onEvent)
+    }
+    // the banner sits under the app bar, or under Thunderbird's selection bar at the top of the shared list
+    val currentBanner by rememberUpdatedState(banner)
+    val bannerSlot = remember { movableContentOf { currentBanner() } }
+    val bar = listBar(folderList, canonicalSelecting, state.selection.active && !canonicalShown, searching, state.query)
     Column(Modifier.fillMaxSize()) {
-        MailTopAppBar(state, openNavigation, onCompose, menu, onEvent)
-        banner()
-        Column(
-            Modifier.weight(1f).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ReaderNavigationControls(state, onEvent)
-            val content = state.content
-            when {
-                state.source != null -> MailSourceScreen(state.source, state.busy, onEvent, Modifier.weight(1f))
-
-                content != null -> CachedReader(
+        MailListTopBar(
+            bar,
+            state,
+            openNavigation,
+            onCompose,
+            menu,
+            onSearchEnd = { searching = false },
+            listActions = listActions.takeIf { folderList },
+            onEvent = onEvent,
+        )
+        if (!canonicalSelecting) bannerSlot()
+        Box(Modifier.weight(1f)) {
+            if (listShown) {
+                MailListPage(
                     state,
-                    content,
-                    onSave,
-                    onMove,
-                    readerSettings,
-                    onEvent,
-                    Modifier.weight(1f),
+                    folderList,
+                    messageListRenderer,
+                    canonicalState,
+                    onCanonicalEvent,
+                    header = {
+                        if (canonicalSelecting) bannerSlot()
+                        Column(
+                            Modifier.padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) { MailboxStatus(state, onEvent) }
+                        if (bar == ListBar.Results) MailSearchResultsHeader(state, onEvent)
+                        MailListEmpty(state)
+                    },
+                    onEvent = onEvent,
                 )
+            } else {
+                MailboxPage(state, onAddAccount, onSave, onMove, readerSettings, onEvent)
+            }
+            val listIdle = !state.selection.active && !searching
+            if (folderList && onCompose != null && listIdle) {
+                MailComposeButton(onCompose, Modifier.align(Alignment.BottomEnd))
+            }
+        }
+    }
+}
 
-                state.folder != null -> {
-                    MailMessageList(
-                        state,
-                        onEvent,
-                        messageListRenderer,
-                        canonicalState,
-                        onCanonicalEvent,
-                        Modifier.weight(1f),
-                    )
-                }
+/** The shared Compose list shows once its state is for the open folder; until then the cached rows do. */
+private fun LiveMailState.showsCanonicalList(
+    renderer: MessageListContract.MessageListScreenRenderer?,
+    canonicalState: MessageListState?,
+    onCanonicalEvent: ((MessageListEvent) -> Unit)?,
+): Boolean {
+    val canonical = canonicalMessageList() ?: return false
+    return renderer != null && onCanonicalEvent != null && canonicalState?.metadata?.folder == canonical.metadata.folder
+}
 
-                // An account opens on its Inbox; it has no folder only until its folder list was fetched once.
-                state.account != null -> if (!state.busy) TextBodyLarge(NO_FOLDERS_YET)
+/** A page that is not a list: the reader, the message source, or the mailbox before it has a folder. */
+@Composable
+private fun MailboxPage(
+    state: LiveMailState,
+    onAddAccount: (() -> Unit)?,
+    onSave: ((MessageSaveEvent) -> Unit)?,
+    onMove: ((MailMoveEvent.Open) -> Unit)?,
+    readerSettings: UtMessageListSettings,
+    onEvent: (LiveMailEvent) -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ReaderNavigationControls(state, onEvent)
+        val content = state.content
+        when {
+            state.source != null ->
+                MailSourceScreen(state.source, state.busy, onEvent, Modifier.weight(1f))
 
-                // Accounts are picked in the drawer; the first one opens by itself.
-                state.accounts.isEmpty() -> {
-                    TextBodyLarge("Add an account to get started.")
-                    if (onAddAccount != null) ButtonText("Set up account", onAddAccount)
-                }
+            content != null -> CachedReader(
+                state,
+                content,
+                onSave,
+                onMove,
+                readerSettings,
+                onEvent,
+                Modifier.weight(1f),
+            )
+
+            // An account opens on its Inbox; it has no folder only until its folder list was fetched once.
+            state.account != null -> if (!state.busy) TextBodyLarge(NO_FOLDERS_YET)
+
+            // Accounts are picked in the drawer; the first one opens by itself.
+            state.accounts.isEmpty() -> {
+                TextBodyLarge("Add an account to get started.")
+                if (onAddAccount != null) ButtonText("Set up account", onAddAccount)
             }
         }
     }
@@ -332,70 +379,6 @@ private fun LocalChangesBanner(state: LiveMailState, onEvent: (LiveMailEvent) ->
     }
 }
 
-@Composable
-private fun MailMessageList(
-    state: LiveMailState,
-    onEvent: (LiveMailEvent) -> Unit,
-    messageListRenderer: MessageListContract.MessageListScreenRenderer?,
-    canonicalState: MessageListState?,
-    onCanonicalEvent: ((MessageListEvent) -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    var editing by remember("${state.account}/${state.folder?.id}") { mutableStateOf(TextFieldValue(state.query)) }
-    val focusManager = LocalFocusManager.current
-    val canonicalListShown = messageListRenderer != null && state.canonicalMessageList() != null
-    Column(modifier) {
-        TextTitleLarge(
-            when (state.searchScope) {
-                CachedSearchScope.FOLDER -> checkNotNull(state.folder).name
-                CachedSearchScope.ACCOUNT -> "All cached folders"
-                CachedSearchScope.ALL_ACCOUNTS -> "All cached accounts"
-                CachedSearchScope.UNIFIED_INBOX -> stringResource(Res.string.ut_unified_inbox)
-            },
-        )
-        SearchAndSortControls(state, onEvent)
-        // The shared list has its own selection (long press and Thunderbird's toolbar); these buttons serve the
-        // plain fallback list and cached search results only.
-        if (!canonicalListShown) MailSelectionControls(state, onEvent)
-        TextFieldOutlined(
-            value = editing,
-            onValueChange = { editing = it.copy(text = it.text.take(MAX_SEARCH_LENGTH)) },
-            label = stringResource(Res.string.ut_action_search),
-            modifier = Modifier.fillMaxWidth().testTag("mail-search-field"),
-            isEnabled = !state.busy,
-        )
-        Row {
-            ButtonText(stringResource(Res.string.ut_action_search), {
-                focusManager.clearFocus()
-                onEvent(LiveMailEvent.Search(editing.text))
-            }, Modifier.testTag("mail-search-submit"), enabled = !state.busy)
-            ButtonText("Clear search", {
-                editing = TextFieldValue("")
-                focusManager.clearFocus()
-                onEvent(LiveMailEvent.Search(""))
-            }, enabled = !state.busy)
-        }
-        ServerSearchControls(state, onEvent)
-        val count = if (state.searchAllFolders) state.searchHits.size else state.messages.size
-        if (state.query.isNotBlank()) {
-            TextBodyLarge(
-                "$count cached matches · ${state.searchScopeLabel()}",
-            )
-        }
-        TextBodyLarge("Offline search · Uncached text, HTML and attachments are not searched")
-        if (count == 0 && !state.busy) {
-            TextBodyLarge(
-                if (state.query.isBlank()) {
-                    stringResource(Res.string.ut_message_list_empty)
-                } else {
-                    stringResource(Res.string.ut_search_no_results)
-                },
-            )
-        }
-        MailMessageRows(state, onEvent, messageListRenderer, canonicalState, onCanonicalEvent, Modifier.weight(1f))
-    }
-}
-
 internal fun messageLabel(message: MailSummary): String =
     "${if (message.starred) "Starred · " else ""}${if (message.unread) "Unread · " else ""}" +
         "${message.subject}\n${message.sender}"
@@ -420,38 +403,6 @@ internal fun SearchResultButton(state: LiveMailState, hit: CachedMailHit, onEven
         Modifier.fillMaxWidth().heightIn(min = 64.dp),
         enabled = !state.busy,
     )
-}
-
-@Composable
-private fun SearchAndSortControls(state: LiveMailState, onEvent: (LiveMailEvent) -> Unit) {
-    val busy = state.busy
-    // Typing in the Unified Inbox searches every account, as "Search everywhere" does; its own list is one tap away.
-    Row(Modifier.horizontalScroll(rememberScrollState())) {
-        if (state.searchScope == CachedSearchScope.UNIFIED_INBOX) {
-            ButtonText(stringResource(Res.string.ut_unified_inbox), {
-                onEvent(LiveMailEvent.SearchScope(CachedSearchScope.UNIFIED_INBOX))
-            }, Modifier.testTag("search-scope-unified"), enabled = !busy)
-        } else {
-            ButtonText(stringResource(Res.string.ut_search_scope_folder), {
-                onEvent(LiveMailEvent.SearchScope(CachedSearchScope.FOLDER))
-            }, Modifier.testTag("search-scope-folder"), enabled = !busy)
-            ButtonText(stringResource(Res.string.ut_search_scope_account), {
-                onEvent(LiveMailEvent.SearchScope(CachedSearchScope.ACCOUNT))
-            }, Modifier.testTag("search-scope-account"), enabled = !busy)
-        }
-        ButtonText(stringResource(Res.string.ut_search_everywhere), {
-            onEvent(LiveMailEvent.SearchScope(CachedSearchScope.ALL_ACCOUNTS))
-        }, Modifier.testTag("search-scope-everywhere"), enabled = !busy)
-    }
-    MailSortControl(state.sort, enabled = !busy) { onEvent(LiveMailEvent.Sort(it)) }
-}
-
-@Composable
-private fun LiveMailState.searchScopeLabel(): String = when {
-    searchesEverywhere -> stringResource(Res.string.ut_search_everywhere)
-    searchScope == CachedSearchScope.FOLDER -> stringResource(Res.string.ut_search_scope_folder)
-    searchScope == CachedSearchScope.ACCOUNT -> stringResource(Res.string.ut_search_scope_account)
-    else -> stringResource(Res.string.ut_unified_inbox)
 }
 
 private fun accountLabel(state: LiveMailState, hit: CachedMailHit): String =

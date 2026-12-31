@@ -49,12 +49,12 @@ fun BasicDialog(
 ) {
     MaterialDialog(
         onDismissRequest = onDismissRequest,
-        properties = properties,
+        properties = platformDialogProperties(properties),
     ) {
         BasicDialogContent(
             content = content,
             buttons = buttons,
-            modifier = modifier,
+            modifier = modifier.platformDialogWidth(properties),
             headline = headline,
             supportingText = supportingText,
             contentPadding = contentPadding,
@@ -112,6 +112,7 @@ internal fun BasicDialogContent(
     Surface(
         modifier = modifier,
         shape = BoltTheme.shapes.extraLarge,
+        color = basicDialogContainerColor(),
     ) {
         Column {
             Column(

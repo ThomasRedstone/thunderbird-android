@@ -15,6 +15,7 @@ import net.thunderbird.app.ubuntutouch.ui.LiveMailEvent
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.components.ui.bolt.organism.drawer.ModalDrawerSheet
 import net.thunderbird.components.ui.bolt.organism.drawer.ModalNavigationDrawer
+import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.UnifiedAccountId
 import net.thunderbird.feature.mail.folder.FolderRole
 import net.thunderbird.feature.navigation.drawer.dropdown.FolderDrawerState
@@ -30,6 +31,8 @@ internal fun MailNavigationDrawer(
     onAccounts: () -> Unit,
     onAddAccount: () -> Unit = onAccounts,
     onSettings: () -> Unit = onAccounts,
+    /** Opens the account's Outbox, which lives with the composer's drafts, as Android opens it from the drawer. */
+    onOutbox: (AccountId) -> Unit = {},
     content: @Composable (openDrawer: () -> Unit) -> Unit,
 ) {
     val source = koinInject<UtDrawerSource>()
@@ -66,10 +69,10 @@ internal fun MailNavigationDrawer(
                     },
                     openFolder = { accountId, folderId ->
                         val folder = source.folder(accountId, folderId)
-                        when {
-                            current.busy || folder == null -> Unit
-                            accountId == current.account -> dispatch(LiveMailEvent.OpenFolder(folder))
-                            else -> dispatch(LiveMailEvent.OpenAccount(accountId, folder = folder))
+                        if (folder?.id == OUTBOX_DRAWER_FOLDER) {
+                            onOutbox(accountId)
+                        } else {
+                            openFolder(current, accountId, folder, dispatch)
                         }
                     },
                     openUnifiedFolder = { role ->
@@ -83,6 +86,20 @@ internal fun MailNavigationDrawer(
         },
         content = content,
     )
+}
+
+/** Opens a mailbox folder from the drawer: in the open account, or by opening its account on it. */
+private fun openFolder(
+    current: LiveMailState,
+    accountId: AccountId,
+    folder: MailFolder?,
+    dispatch: (LiveMailEvent) -> Unit,
+) {
+    when {
+        current.busy || folder == null -> Unit
+        accountId == current.account -> dispatch(LiveMailEvent.OpenFolder(folder))
+        else -> dispatch(LiveMailEvent.OpenAccount(accountId, folder = folder))
+    }
 }
 
 private fun LiveMailState.drawerState(source: UtDrawerSource): FolderDrawerState =

@@ -113,7 +113,8 @@ internal fun utLegacyAccount(
 
 /**
  * Serves [UtAccountManager]'s accounts to the shared engine as [LegacyAccount]s. Passwords are read when an operation
- * [begin]s, not on every engine lookup. The engine's own changes (folder delimiter, last refresh) stay in memory.
+ * [begin]s, not on every engine lookup. The engine's own changes stay in memory, except the folder delimiter, which
+ * [stored] keeps.
  */
 @Suppress("TooManyFunctions") // The full account manager contract; most members are unsupported.
 internal class UtLegacyAccounts(
@@ -168,6 +169,10 @@ internal class UtLegacyAccounts(
         val current = findById(accountId) ?: return null
         val updated = transform(current)
         cache[accountId] = updated
+        // Kept, as Android keeps it in the account's settings: the drawer nests folders on it before the next refresh.
+        if (updated.folderPathDelimiter != current.folderPathDelimiter) {
+            stored?.setFolderPathDelimiter(accountId, updated.folderPathDelimiter)
+        }
         return updated
     }
 

@@ -328,6 +328,7 @@ private fun MailboxContent(
         onAccounts = { navigation.navigate(MailDestination.SETTINGS) },
         onSettings = { navigation.navigate(MailDestination.SETTINGS) },
         onAddAccount = { navigation.navigate(MailDestination.SETUP) },
+        onOutbox = { navigation.composer(ComposerEvent.ShowOutbox(it)) },
     ) { openDrawer ->
         Box(modifier.fillMaxSize()) {
             LiveMailScreen(

@@ -24,27 +24,34 @@ on_inbox_list() {
 go_inbox_from_mailbox() {
   local try
   for try in 1 2 3; do
+    leave_reader || continue
     open_drawer || continue
     tap_label "Inbox*" Tab || continue
     wait_for 20 on_inbox_list && return 0
   done
   fail_with "the drawer's Inbox entry did not bring up the INBOX message list in 3 tries (${SEM_WHY:-no list rows})"; return 1
 }
-# goto_inbox_list: from whatever page the app shows (after a relaunch it reopens on the account's folder page or on the
-# list; Compose/Send ends on the "Drafts and outbox" hub), reach the INBOX message list. The folder page shows its INBOX
-# row only once the app is idle ("Working... / Cancel operation" stands in for it), so that row is waited for, not slept on.
+# leave_reader: a message (its reader, its source) or a conversation shows the top bar's up arrow ("Navigate up") in place
+# of the drawer's "Open navigation" button, as Thunderbird does; tap it until the drawer's button is back. The arrow is
+# disabled while the app is busy, so it is tapped again for about 40 s in all.
+leave_reader() {
+  local try
+  for try in $(seq 1 20); do
+    sem_shown "Open navigation" Button && return 0
+    if sem_find "Navigate up" Button; then xd "click $SEM_X $SEM_Y" "sleep 800" || return 1; else sleep 1; fi
+  done
+  fail_with "the up arrow did not lead back to the message list (${SEM_WHY:-no Open navigation button})"; return 1
+}
+# goto_inbox_list: from whatever page the app shows (after a relaunch it reopens on the account's Inbox; Compose/Send ends
+# on the "Drafts and outbox" hub, whose "Mailboxes" button reopens the account's Inbox), reach the INBOX message list. The
+# list's "Mark All Read" button is enabled only once the app is idle, so on_inbox_list is waited for, not slept on.
 goto_inbox_list() {
   local try
   for try in 1 2 3 4; do
     on_inbox_list && return 0
     if sem_find Mailboxes Button; then
       tap_label Mailboxes Button || continue
-      wait_for 20 sem_shown "Refresh folders" Button || continue
-    fi
-    if sem_shown "Refresh folders" Button; then
-      wait_label 180 INBOX Button || continue
-      tap_label INBOX Button || continue
-      wait_for 30 on_inbox_list && return 0
+      wait_for 180 on_inbox_list && return 0
       continue
     fi
     go_inbox_from_mailbox && return 0
@@ -52,8 +59,8 @@ goto_inbox_list() {
   fail_with "could not reach the INBOX message list in 4 tries (${SEM_WHY:-})"; return 1
 }
 go_inbox_from_compose() { settle_fast; goto_inbox_list; }
-# sync_inbox: on the INBOX list, its Sync folder button once the app is idle (it is disabled while an operation runs).
-sync_inbox() { wait_label 180 "Sync folder" Button && tap_label "Sync folder" Button; }
+# sync_inbox: on the INBOX list, the top bar's Sync button once the app is idle (it is disabled while an operation runs).
+sync_inbox() { wait_label 180 Sync Button && tap_label Sync Button; }
 # list_row_find N: the Nth message row on the list page, counted from the top (1 is the newest with the default sort),
 # by the semantics dump: a role-less clickable below the "Mark All Read" button, with a visible box. A row has no label
 # (its text is message content, written as <text N chars>), so it is found by its place in the list, wherever status lines
@@ -175,8 +182,8 @@ s_account_setup() {
   field_set "Your name*" "Test User" || return 1
   field_set "Email signature" Sig-RT || return 1
   setup_next 'sem_find "Check frequency" DropdownList' "the sync options page" || return 1
-  # sync options keep their defaults; Next creates the account and opens its folder page
-  setup_next 'sem_shown "Refresh folders" Button' "the new account's folder page" || return 1
+  # sync options keep their defaults; Next creates the account and opens its Inbox (its top bar has Sync)
+  setup_next 'sem_shown Sync Button' "the new account's Inbox" || return 1
   wait_for 30 mdb_is "select count(*) from accounts where display_name='RT Account' and address='$ACCOUNT'" 1 || { fail_with "account row missing"; return 1; }
   wait_for 30 mdb_is "select name||'|'||signature from account_identities" "Test User|Sig-RT" || { fail_with "identity name/signature not stored"; return 1; }
   # both servers stored (incoming and outgoing), each on the test host
@@ -195,7 +202,7 @@ on_message_list() {
 
 s_open_inbox() {  # optional argument: the message count the server holds (8 on a fresh server; later steps have added more)
   local want=${1:-8}
-  # from the account's folder page: its INBOX row once the app is idle, then the list (goto_inbox_list checks each page)
+  # the account opens on its Inbox: the list once the app is idle (goto_inbox_list checks each page)
   goto_inbox_list || return 1
   wait_for 90 loc_is INBOX "$want" || { fail_with "inbox did not sync to $want messages locally (have $(loc_count INBOX), server $(st_count INBOX))"; return 1; }
   # every picker lists the store's folder rows one for one, so a server folder stored twice shows twice
@@ -326,14 +333,9 @@ s_move_archive() {
   fail_with "could not leave the Message operations page (Back to mailbox) in 4 taps"; return 1
 }
 
-# reader_busy_over: true when the "Working..." line (y 245-258, left aligned) is not on screen. Advisory only: other pages can have text there.
-# Tapping the header while the app is busy is not reliably accepted, so wait for it before leaving the reader.
-reader_busy_over() {
-  local bg x
-  bg=$(xd1 pixel 385 251)
-  for x in $(seq 18 2 90); do [ "$(xd1 pixel $x 249)" != "$bg" ] || [ "$(xd1 pixel $x 253)" != "$bg" ] && return 1; done
-  return 0
-}
+# reader_busy_over: true once the app is idle: the top bar's Sync button is enabled again (it is disabled while an
+# operation runs). Leaving the reader while the app is busy is not reliably accepted, so it is waited for first.
+reader_busy_over() { sem_find Sync Button; }
 
 # ---- 7. delete (Trash on the server) -----------------------------------------------------------------------------------------
 s_delete() {
@@ -395,7 +397,7 @@ s_restart() {
   mdb_is "select count(*) from accounts" 1 || { fail_with "account count changed"; return 1; }
   srv_cmd "deliver 1 Post-restart"
   wait_for 10 st_has INBOX "Post-restart 9" || { fail_with "server did not take the extra message"; return 1; }
-  # the app reopens on the account's folder page or the list: to the INBOX list, then Sync folder once the app is idle
+  # the app reopens on the account's Inbox: to the INBOX list, then Sync once the app is idle
   goto_inbox_list || return 1
   sync_inbox || return 1
   wait_for 40 loc_has INBOX "Post-restart 9" || { fail_with "message delivered while stopped did not arrive after restart"; return 1; }
@@ -408,9 +410,9 @@ s_kill_during_sync() {
   srv_cmd "deliver 80 Bulk"
   wait_for 20 eq "st_count INBOX" "$(( $(st_count INBOX) + 80 ))" || true
   want=$(st_count INBOX)
-  # "Sync folder" on the inbox, then pull the plug after RT_KILL_DELAY_MS
-  if sem_find "Sync folder" Button; then xd "click $SEM_X $SEM_Y" "sleep 100" || true
-  else echo "note: no enabled Sync folder button before the kill ($SEM_WHY); the app's own sync is what gets cut" >&2
+  # Sync on the inbox, then pull the plug after RT_KILL_DELAY_MS
+  if sem_find Sync Button; then xd "click $SEM_X $SEM_Y" "sleep 100" || true
+  else echo "note: no enabled Sync button before the kill ($SEM_WHY); the app's own sync is what gets cut" >&2
   fi
   sleep "$(awk "BEGIN{print ${RT_KILL_DELAY_MS:-700}/1000}")"
   stop_app KILL
@@ -445,9 +447,9 @@ arrives_unprompted() {
   app_ready 30 || return 1
   goto_inbox_list || return 1
   # the start-up sync must be over before the delivery, or it could bring the message in by itself
-  wait_label 180 "Sync folder" Button || return 1
+  wait_label 180 Sync Button || return 1
   sleep "${RT_SETTLE_SECONDS:-20}"
-  wait_label 60 "Sync folder" Button || return 1
+  wait_label 60 Sync Button || return 1
   long_row_shown && { fail_with "a row as long as the one to be delivered is already on screen"; return 1; }
   n=$(st_count INBOX)
   srv_cmd "deliver 1 $subject"
@@ -545,9 +547,9 @@ wrong_password_flow() {
   app_ready 30 || return 1
   goto_inbox_list || return 1
   # the start-up sync must be over, so that the refusal comes from the timer, not from the start-up sync
-  wait_label 180 "Sync folder" Button || return 1
+  wait_label 180 Sync Button || return 1
   sleep "${RT_SETTLE_SECONDS:-20}"
-  wait_label 60 "Sync folder" Button || return 1
+  wait_label 60 Sync Button || return 1
   prompt_shown && { fail_with "the Update password prompt shows before the server refused anything"; return 1; }
   r0=$(st_auth refused)
   srv_cmd "password $newpw"

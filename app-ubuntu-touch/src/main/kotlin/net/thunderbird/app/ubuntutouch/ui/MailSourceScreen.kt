@@ -54,7 +54,7 @@ internal fun MailSourceScreen(
 @Composable
 internal fun ReaderNavigationControls(state: LiveMailState, onEvent: (LiveMailEvent) -> Unit) {
     if (state.source == null) {
-        MailboxControls(state, onEvent)
+        MailboxStatus(state, onEvent)
     } else {
         ButtonText("Back to message", { onEvent(LiveMailEvent.Back) }, enabled = !state.busy)
         state.notice?.let { TextBodyLarge(it) }

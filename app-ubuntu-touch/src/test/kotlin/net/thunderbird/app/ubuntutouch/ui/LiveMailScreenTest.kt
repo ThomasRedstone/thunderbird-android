@@ -124,6 +124,8 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
             LiveMailState(
                 emptyList(),
                 account = AccountIdFactory.create(),
+                folder = MailFolder("INBOX", "Inbox"),
+                content = MailContent(MailSummary("1", "Fixture", "Sender", true), "Body", true),
                 busy = true,
                 canCancel = true,
             ),
@@ -140,7 +142,7 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
         onNodeWithText("Cancel operation").performClick()
         assertThat(event).isEqualTo(LiveMailEvent.Cancel)
         onNodeWithText("Cancel operation").assertIsNotEnabled()
-        onNodeWithText("Back").assertIsNotEnabled()
+        onNodeWithContentDescription("Navigate up").assertIsNotEnabled()
         onNodeWithText("Cancelling…").assertIsDisplayed()
     }
 
@@ -163,11 +165,19 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
 
     @Test
     fun `busy mailbox disables sync and navigation`() = runComposeTest {
-        val state = LiveMailState(emptyList(), account = AccountIdFactory.create(), busy = true)
-        setContent { ThunderbirdBoltTheme { LiveMailScreen(state) {} } }
+        val list = LiveMailState(
+            emptyList(),
+            account = AccountIdFactory.create(),
+            folder = MailFolder("INBOX", "Inbox"),
+            busy = true,
+        )
+        val state = mutableStateOf(list)
+        setContent { ThunderbirdBoltTheme { LiveMailScreen(state.value) {} } }
         onNodeWithText("Working…").assertIsDisplayed()
-        onNodeWithText("Refresh folders").assertIsNotEnabled()
-        onNodeWithText("Back").assertIsNotEnabled()
+        onNodeWithContentDescription("Sync").assertIsNotEnabled()
+        state.value = list.copy(content = MailContent(MailSummary("1", "Fixture", "Sender", true), "Body", true))
+        onNodeWithContentDescription("Sync").assertIsNotEnabled()
+        onNodeWithContentDescription("Navigate up").assertIsNotEnabled()
     }
 
     @Test

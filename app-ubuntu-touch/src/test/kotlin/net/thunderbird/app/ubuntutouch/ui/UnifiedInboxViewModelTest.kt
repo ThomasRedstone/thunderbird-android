@@ -4,7 +4,6 @@ import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
-import assertk.assertions.isNull
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
@@ -140,16 +139,16 @@ class UnifiedInboxViewModelTest {
     }
 
     @Test
-    fun `back from the unified list returns to the account list`() = runTest {
+    fun `back from the unified list stays on it, as it is the top of the mailbox`() = runTest {
         MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
             val accounts = manager(database, 2)
             val testSubject = LiveMailViewModel(accounts, UnifiedFakeRepository(), backgroundScope)
             testSubject.event(LiveMailEvent.OpenUnifiedInbox)
-            testSubject.state.first { !it.busy }
+            val unified = testSubject.state.first { !it.busy }
 
             testSubject.event(LiveMailEvent.Back)
 
-            assertThat(testSubject.state.value.account).isNull()
+            assertThat(testSubject.state.value).isEqualTo(unified)
         }
     }
 

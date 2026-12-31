@@ -4,13 +4,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,6 +20,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableSet
 import net.thunderbird.app.ubuntutouch.CachedMailHit
 import net.thunderbird.app.ubuntutouch.CachedSearchScope
@@ -42,7 +41,6 @@ import net.thunderbird.app.ubuntutouch.readerSender
 import net.thunderbird.app.ubuntutouch.readerSenderAddress
 import net.thunderbird.app.ubuntutouch.rememberMailReaderHost
 import net.thunderbird.app.ubuntutouch.resources.Res
-import net.thunderbird.app.ubuntutouch.resources.ut_action_back
 import net.thunderbird.app.ubuntutouch.resources.ut_action_search
 import net.thunderbird.app.ubuntutouch.resources.ut_message_list_empty
 import net.thunderbird.app.ubuntutouch.resources.ut_search_everywhere
@@ -57,13 +55,12 @@ import net.thunderbird.app.ubuntutouch.senderPhotoUrl
 import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
 import net.thunderbird.app.ubuntutouch.spansAccounts
 import net.thunderbird.app.ubuntutouch.toLiveMailEvent
-import net.thunderbird.components.ui.bolt.atom.button.ButtonIcon
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
-import net.thunderbird.components.ui.bolt.atom.icon.Icons
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
-import net.thunderbird.components.ui.bolt.organism.TopAppBar
+import net.thunderbird.components.ui.bolt.organism.AlertDialog
+import net.thunderbird.components.ui.bolt.organism.banner.inline.InfoBannerInlineNotificationCard
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
@@ -92,10 +89,11 @@ internal fun LiveMailScreen(
     canonicalState: MessageListState? = null,
     onCanonicalEvent: ((MessageListEvent) -> Unit)? = null,
     readerSettings: UtMessageListSettings = UtMessageListSettings(),
+    menu: ImmutableList<MailMenuEntry> = persistentListOf(),
     onEvent: (LiveMailEvent) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        MailTopAppBar(state, openNavigation, onCompose, onEvent)
+        MailTopAppBar(state, openNavigation, onCompose, menu, onEvent)
         banner()
         Column(
             Modifier.weight(1f).padding(16.dp),
@@ -127,38 +125,13 @@ internal fun LiveMailScreen(
                     )
                 }
 
-                state.account != null -> {
-                    if (state.folders.isEmpty() &&
-                        !state.busy
-                    ) {
-                        TextBodyLarge("No cached folders. Refresh to discover folders.")
-                    }
-                    LazyColumn(Modifier.weight(1f)) {
-                        items(state.folders, key = { it.id }) { folder ->
-                            ButtonText(
-                                folder.name,
-                                { onEvent(LiveMailEvent.OpenFolder(folder)) },
-                                Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("mailbox-folder-${folder.id}"),
-                                enabled = !state.busy,
-                            )
-                        }
-                    }
-                }
+                // An account opens on its Inbox; it has no folder only until its folder list was fetched once.
+                state.account != null -> if (!state.busy) TextBodyLarge(NO_FOLDERS_YET)
 
-                else -> {
-                    if (state.accounts.isEmpty()) {
-                        TextBodyLarge("Add an account to get started.")
-                        if (onAddAccount != null) ButtonText("Set up account", onAddAccount)
-                    }
-                    LazyColumn(Modifier.weight(1f)) {
-                        items(state.accounts, key = { it.id.toString() }) { account ->
-                            ButtonText(
-                                account.displayName,
-                                { onEvent(LiveMailEvent.OpenAccount(account.id)) },
-                                Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                            )
-                        }
-                    }
+                // Accounts are picked in the drawer; the first one opens by itself.
+                state.accounts.isEmpty() -> {
+                    TextBodyLarge("Add an account to get started.")
+                    if (onAddAccount != null) ButtonText("Set up account", onAddAccount)
                 }
             }
         }
@@ -309,36 +282,53 @@ private fun onReaderAction(
     }
 }
 
+/** An entry of the mailbox's overflow menu ("More options"). */
+internal data class MailMenuEntry(val label: String, val onClick: () -> Unit)
+
+internal const val NO_FOLDERS_YET = "No folders yet. Sync to fetch this account's folders."
+
+/**
+ * The mailbox's status under the top bar: the running operation with its cancel button, the last notice, and a banner
+ * for flag changes not yet on the server. Navigation and Sync live in the top bar, folders in the drawer.
+ */
 @Composable
-internal fun MailboxControls(state: LiveMailState, onEvent: (LiveMailEvent) -> Unit) {
-    if (state.account != null) {
-        ButtonText(stringResource(Res.string.ut_action_back), { onEvent(LiveMailEvent.Back) }, enabled = !state.busy)
-        ButtonText(
-            if (state.folder == null) "Refresh folders" else "Sync folder",
-            { onEvent(LiveMailEvent.Refresh) },
-            enabled = !state.busy,
-        )
-    }
+internal fun MailboxStatus(state: LiveMailState, onEvent: (LiveMailEvent) -> Unit) {
     MailOperationStatus(state.busy, state.canCancel, state.cancelling, "Cancel operation") {
         onEvent(LiveMailEvent.Cancel)
     }
-    if (state.pendingActions >
-        0
-    ) {
-        TextBodyLarge("${state.pendingActions} local changes · Sync each changed folder to apply")
-    }
     state.notice?.let { TextBodyLarge(it) }
-    if (state.pendingActions > 0) {
-        ButtonText("Sync queued changes", { onEvent(LiveMailEvent.SyncQueuedFlags) }, enabled = !state.busy)
-        if (state.searchScope.spansAccounts) {
-            TextBodyLarge("Open an account to review or discard its local changes.")
-        } else if (state.confirmDiscard) {
-            TextBodyLarge("Discard local changes and use the last cached server flags?")
-            ButtonText("Discard changes", { onEvent(LiveMailEvent.ConfirmDiscard) }, enabled = !state.busy)
-            ButtonText("Keep changes", { onEvent(LiveMailEvent.CancelDiscard) }, enabled = !state.busy)
+    if (state.pendingActions > 0) LocalChangesBanner(state, onEvent)
+}
+
+@Composable
+private fun LocalChangesBanner(state: LiveMailState, onEvent: (LiveMailEvent) -> Unit) {
+    val spansAccounts = state.searchScope.spansAccounts
+    InfoBannerInlineNotificationCard(
+        title = "${state.pendingActions} local changes",
+        supportingText = if (spansAccounts) {
+            "Open an account to review or discard its local changes."
         } else {
-            ButtonText("Review local changes", { onEvent(LiveMailEvent.DiscardPending) }, enabled = !state.busy)
-        }
+            "Sync each changed folder to apply"
+        },
+        actions = {
+            if (!spansAccounts) {
+                ButtonText("Review local changes", { onEvent(LiveMailEvent.DiscardPending) }, enabled = !state.busy)
+            }
+            ButtonText("Sync queued changes", { onEvent(LiveMailEvent.SyncQueuedFlags) }, enabled = !state.busy)
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+    if (state.confirmDiscard && !spansAccounts) {
+        AlertDialog(
+            title = "Discard local changes?",
+            text = "Discard local changes and use the last cached server flags?",
+            confirmText = "Discard changes",
+            onConfirmClick = { onEvent(LiveMailEvent.ConfirmDiscard) },
+            onDismissRequest = { onEvent(LiveMailEvent.CancelDiscard) },
+            dismissText = "Keep changes",
+            onDismissClick = { onEvent(LiveMailEvent.CancelDiscard) },
+            confirmButtonEnabled = !state.busy,
+        )
     }
 }
 
@@ -466,46 +456,3 @@ private fun LiveMailState.searchScopeLabel(): String = when {
 
 private fun accountLabel(state: LiveMailState, hit: CachedMailHit): String =
     "${state.accounts.find { it.id == hit.account }?.displayName ?: "Unavailable account"}\n"
-
-@Composable
-private fun MailTopAppBar(
-    state: LiveMailState,
-    openNavigation: (() -> Unit)?,
-    onCompose: (() -> Unit)?,
-    onEvent: (LiveMailEvent) -> Unit,
-) {
-    val title = state.folder?.name
-        ?: state.accounts.firstOrNull { it.id == state.account }?.displayName
-        ?: "Mailboxes"
-    val actions: @Composable RowScope.() -> Unit = {
-        if (state.account != null) {
-            ButtonIcon(
-                onClick = { onEvent(LiveMailEvent.Refresh) },
-                imageVector = Icons.Outlined.Sync,
-                contentDescription = "Sync",
-            )
-        }
-        if (onCompose != null) {
-            ButtonIcon(onClick = onCompose, imageVector = Icons.Outlined.Add, contentDescription = "Write message")
-        }
-    }
-    if (openNavigation != null) {
-        // The shared menu-button bar has no description for its icon; a screen reader needs one to name the button.
-        TopAppBar(
-            title = title,
-            navigationIcon = {
-                ButtonIcon(
-                    onClick = openNavigation,
-                    imageVector = Icons.Outlined.Menu,
-                    // The drawer's entries do nothing while an operation runs: show that rather than drop the tap.
-                    enabled = !state.busy,
-                    contentDescription = "Open navigation",
-                    modifier = Modifier.testTag("TopAppBarMenuButton"),
-                )
-            },
-            actions = actions,
-        )
-    } else {
-        TopAppBar(title = title, actions = actions)
-    }
-}

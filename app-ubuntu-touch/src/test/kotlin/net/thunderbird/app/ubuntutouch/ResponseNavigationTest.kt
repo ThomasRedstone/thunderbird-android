@@ -63,16 +63,7 @@ class ResponseNavigationTest : ComposeUiTestHarness() {
                     withContext(Dispatchers.IO) { delay(10) }
                 }
             }
-            suspend fun awaitTag(tag: String) {
-                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-                while (runCatching { onNodeWithTag(tag).fetchSemanticsNode() }.isFailure) {
-                    check(System.nanoTime() < deadline) { "Response navigation did not show $tag" }
-                    waitForIdle()
-                    withContext(Dispatchers.IO) { delay(10) }
-                }
-            }
-            awaitTag("mailbox-folder-INBOX")
-            onNodeWithTag("mailbox-folder-INBOX").performClick()
+            // the account opens on its Inbox: there is no folder page to pass
             awaitText("Unread · Original\nSender")
             onNodeWithText("Unread · Original\nSender").performClick()
             awaitText("Cached source body")

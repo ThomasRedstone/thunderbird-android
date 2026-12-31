@@ -23,6 +23,10 @@ if [ -z "${DISPLAY:-}" ]; then
     echo 'Mail demo: no Xwayland display available' >&2
     exit 1
 fi
+# Mir places Xwayland windows without reparenting them. Unless told so, AWT ignores the WM's ConfigureNotify for an
+# unreparented window (XDecoratedPeer.handleConfigureNotifyEvent), and the canvas keeps the size and position it asked for
+# instead of the one Mir gave it, so its bottom can sit off screen and taps land offset.
+export _JAVA_AWT_WM_NONREPARENTING=1
 # Pass confined extraction paths before the JVM starts (AWT caches the temp path).
 case "$0" in
     */*) cd "${0%/*}" ;;

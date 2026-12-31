@@ -16,6 +16,8 @@ cap() {
 }
 # back_key: Escape (closes a sheet, dialog or menu), then settle.
 back_key() { xd "key Escape" "sleep 800" >/dev/null; settle_fast; }
+# close_composer: the composer's app-bar Back (Escape does not leave it).
+close_composer() { tap_label Back Button && wait_for 20 composer_closed; }
 
 c_setup() {
   wait_label 60 "Get started" Button || return 1
@@ -102,7 +104,7 @@ c_reader_actions() {
   tap_label Reply Button || return 1
   wait_label 20 "Remove quoted text" Button || { fail_with "the reply did not open in the composer: $SEM_WHY"; return 1; }
   cap 08-composer-reply || return 1
-  back_key
+  close_composer || return 1
   goto_inbox_list
 }
 
@@ -124,7 +126,7 @@ c_composer_new() {
       # Write opens the composer for the open account directly, as in Thunderbird
       wait_label 20 To TextField || { fail_with "\"$l\" did not open the composer: $SEM_WHY"; return 1; }
       cap 07-composer-new || return 1
-      back_key
+      close_composer || return 1
       goto_inbox_list
       return
     fi

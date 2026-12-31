@@ -249,7 +249,7 @@ private fun SentFolderPicker(state: ComposerState, onEvent: (ComposerEvent) -> U
         )
     }
     ButtonText("Keep local copies only", { onEvent(ComposerEvent.SentFolder(null)) }, enabled = !state.busy)
-    if (state.sentFolders.isEmpty()) TextBodyLarge("Refresh folders in Mailboxes to select a server Sent folder.")
+    if (state.sentFolders.isEmpty()) TextBodyLarge("Sync the account in Mailboxes to select a server Sent folder.")
 }
 
 @Composable

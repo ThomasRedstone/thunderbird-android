@@ -91,13 +91,16 @@ class LiveMailViewModelTest {
             val repository = FakeLiveMailRepository()
             repository.neverCheckedFolders += repository.folder.id
             val testSubject = LiveMailViewModel(manager, repository, backgroundScope)
+            // opening the account opens its never-checked Inbox, so that sync is the first
             testSubject.event(LiveMailEvent.OpenAccount(manager.findAll().single().id))
-            testSubject.state.first { !it.busy }
+            val opened = testSubject.state.first { !it.busy }
+            assertThat(opened.folder).isEqualTo(repository.folder)
+            assertThat(repository.refreshes).isEqualTo(1)
 
             testSubject.event(LiveMailEvent.OpenFolder(repository.folder))
             testSubject.state.first { !it.busy }
 
-            assertThat(repository.refreshes).isEqualTo(1)
+            assertThat(repository.refreshes).isEqualTo(2)
         }
     }
 

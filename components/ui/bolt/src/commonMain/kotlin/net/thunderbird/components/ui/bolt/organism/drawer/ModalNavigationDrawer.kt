@@ -5,6 +5,11 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.material3.ModalNavigationDrawer as Material3ModalNavigationDrawer
@@ -29,7 +34,12 @@ fun ModalNavigationDrawer(
 
     Material3ModalNavigationDrawer(
         drawerContent = { drawerContent(closeDrawer) },
-        modifier = modifier,
+        // Escape closes an open drawer before anything in the content sees it, as back does on Android.
+        modifier = modifier.onPreviewKeyEvent { event ->
+            val closes = event.key == Key.Escape && drawerState.isOpen
+            if (closes && event.type == KeyEventType.KeyUp) scope.launch { drawerState.close() }
+            closes
+        },
         drawerState = drawerState,
         gesturesEnabled = gesturesEnabled,
         content = { content(openDrawer) },

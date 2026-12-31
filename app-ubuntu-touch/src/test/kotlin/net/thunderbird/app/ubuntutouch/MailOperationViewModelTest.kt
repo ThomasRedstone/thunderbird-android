@@ -69,9 +69,8 @@ class MailOperationViewModelTest {
                         scope,
                     )
                 val account = manager.findAll().single().id
+                // the account opens on its Inbox, which was never checked, so opening it syncs it
                 testSubject.event(LiveMailEvent.OpenAccount(account))
-                testSubject.state.first { !it.busy }
-                testSubject.event(LiveMailEvent.Refresh)
                 withContext(Dispatchers.IO) { server.accept() }.use {
                     testSubject.event(LiveMailEvent.Cancel)
                     assertThat(testSubject.state.value.busy).isTrue()
@@ -149,10 +148,9 @@ class MailOperationViewModelTest {
                     repository(manager, database),
                     backgroundScope,
                 )
-                testSubject.event(LiveMailEvent.OpenAccount(manager.findAll().single().id))
-                testSubject.state.first { !it.busy }
                 armed = true
-                testSubject.event(LiveMailEvent.Refresh)
+                // the account opens on its Inbox, which was never checked, so opening it syncs it
+                testSubject.event(LiveMailEvent.OpenAccount(manager.findAll().single().id))
                 runCurrent()
                 try {
                     check(entered.await(5, TimeUnit.SECONDS))

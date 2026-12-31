@@ -132,8 +132,9 @@ internal sealed interface LiveMailEvent {
     data class Sort(val sort: MailSort) : LiveMailEvent
 
     /**
+     * Opens the account's Inbox, as Thunderbird opens an account's default folder; there is no folder page.
      * [startup] is the one-off open at app start: it always syncs the folder list and Inbox.
-     * [folder] opens that folder of the account straight away, as a drawer pick from another account does.
+     * [folder] opens that folder of the account instead, as a drawer pick from another account does.
      */
     data class OpenAccount(val id: AccountId, val startup: Boolean = false, val folder: MailFolder? = null) :
         LiveMailEvent
@@ -316,16 +317,29 @@ internal class LiveMailViewModel(
         )
     }
 
-    /** An account whose folder list was never fetched has nothing cached to show, so it syncs on open. */
+    /**
+     * Opens the account on [LiveMailEvent.OpenAccount.folder], or else its default folder (the Inbox). An account
+     * whose folder list was never fetched has no Inbox cached yet: it syncs the folder list and Inbox on open, and
+     * the Inbox is picked once the folders are known. An Inbox that was never checked syncs on open, as
+     * [LiveMailEvent.OpenFolder] does; a folder of another account picked in the drawer opens from the cache.
+     */
     private fun openAccount(event: LiveMailEvent.OpenAccount) {
         require(manager.findById(event.id) != null)
+        val folder = event.folder ?: repository.defaultFolder(event.id, repository.folders(event.id))
         load(
-            LiveMailState(manager.findAll(), account = event.id, folder = event.folder, sort = selectedSort),
-            network = event.startup || repository.folders(event.id).isEmpty(),
-            action = event.takeIf { it.startup },
+            LiveMailState(manager.findAll(), account = event.id, folder = folder, sort = selectedSort),
+            network = event.startup || folder == null ||
+                (event.folder == null && repository.neverChecked(event.id, folder.id)),
+            action = event.takeIf { it.startup || folder == null },
         )
     }
 
+    /**
+     * Thunderbird's back (`MessageHomeActivity.handleOnBackPressed`): a message or thread returns to its list. From a
+     * list, with the unified inbox shown (two accounts or more) back opens it; otherwise a folder other than the
+     * account's default one opens the default (the Inbox). On the unified inbox, or the default folder, Thunderbird
+     * leaves the app; an Ubuntu Touch app is closed from the shell, so back does nothing there.
+     */
     private fun back(current: LiveMailState) {
         val restored = current.copy(
             content = null,
@@ -340,21 +354,18 @@ internal class LiveMailViewModel(
 
             current.content != null && restored.account != current.account -> load(restored)
 
-            current.content == null && current.searchScope == CachedSearchScope.UNIFIED_INBOX ->
-                uiState = LiveMailState(manager.findAll(), sort = selectedSort)
-
             current.content != null -> uiState = restored
 
-            current.folder != null -> uiState = current.copy(
-                folder = null,
-                messages = emptyList(),
-                notice = null,
-                query = "",
-                searchScope = CachedSearchScope.FOLDER,
-                searchHits = emptyList(),
-            )
+            current.searchScope == CachedSearchScope.UNIFIED_INBOX -> Unit
 
-            else -> uiState = LiveMailState(manager.findAll(), sort = selectedSort)
+            unifiedInboxAvailable(current.accounts.size) -> openUnifiedInbox()
+
+            else -> current.listBackTarget(repository)?.let { folder ->
+                load(
+                    current.openedOn(folder),
+                    network = repository.neverChecked(checkNotNull(current.account), folder.id),
+                )
+            }
         }
     }
 
@@ -699,7 +710,7 @@ internal class LiveMailViewModel(
         action: LiveMailEvent?,
         operation: MailOperation,
     ) {
-        if (action is LiveMailEvent.OpenAccount && action.startup) {
+        if (action is LiveMailEvent.OpenAccount && (action.startup || initial.folder == null)) {
             rejectingPassword(account) { repository.refreshStartup(account, operation) }
         } else if (initial.searchScope == CachedSearchScope.UNIFIED_INBOX && initial.content == null) {
             refreshUnified(initial, operation)
@@ -766,9 +777,11 @@ internal class LiveMailViewModel(
     private fun readCache(initial: LiveMailState, uid: String?, operation: MailOperation? = null): LiveMailState {
         val account = checkNotNull(initial.account)
         val folders = repository.folders(account)
+        // An account always shows a folder: one opened before its folders were known, or whose folder is gone,
+        // shows its default folder (the Inbox), as Thunderbird does. A message is never looked up in another folder.
         val folder = initial.folder?.let { old ->
             if (old == UNIFIED_CARRIER_FOLDER) old else folders.find { it.id == old.id }
-        }
+        } ?: repository.defaultFolder(account, folders).takeIf { uid == null }
         return initial.copy(
             accounts = manager.findAll(),
             sort = initial.sortContext()?.let { context ->

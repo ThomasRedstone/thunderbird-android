@@ -31,14 +31,15 @@ class NotificationClearTest {
     }
 
     @Test
-    fun `opening an account inbox clears that account only`() = runTest {
+    fun `opening an account opens its inbox and clears that account only`() = runTest {
         withModel { model, first, _ ->
             model.event(LiveMailEvent.OpenAccount(first))
             idle(model)
-            assertThat(cleared).isEmpty()
+            assertThat(model.state.value.folder?.id).isEqualTo("INBOX")
+            assertThat(cleared).isEqualTo(listOf(first))
             model.event(LiveMailEvent.OpenFolder(MailFolder("INBOX", "Inbox")))
             idle(model)
-            assertThat(cleared).isEqualTo(listOf(first))
+            assertThat(cleared).isEqualTo(listOf(first, first))
         }
     }
 
@@ -47,6 +48,7 @@ class NotificationClearTest {
         withModel { model, first, _ ->
             model.event(LiveMailEvent.OpenAccount(first))
             idle(model)
+            cleared.clear()
             model.event(LiveMailEvent.OpenFolder(MailFolder("Archive", "Archive")))
             idle(model)
             assertThat(cleared).isEmpty()

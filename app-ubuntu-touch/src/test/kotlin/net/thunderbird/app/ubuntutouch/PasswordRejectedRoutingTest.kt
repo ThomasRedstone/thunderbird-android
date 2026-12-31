@@ -2,6 +2,7 @@ package net.thunderbird.app.ubuntutouch
 
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.performClick
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.AuthenticationFailedException
@@ -39,8 +40,8 @@ class PasswordRejectedRoutingTest : ComposeUiTestHarness() {
             manager.createWithPasswords(account, AccountPasswords("stale-fixture", "stale-fixture"))
             showApp(manager, RejectingRepository(AuthenticationFailedException("rejected")))
 
-            awaitText("Refresh folders")
-            onNodeWithText("Refresh folders").performClick()
+            awaitSync()
+            onNodeWithContentDescription("Sync").performClick()
             awaitText("Update password")
             onNodeWithText("Update password").performClick()
             awaitText("incoming server of ${account.id}")
@@ -54,8 +55,8 @@ class PasswordRejectedRoutingTest : ComposeUiTestHarness() {
             manager.createWithPasswords(account(), AccountPasswords("stale-fixture", "stale-fixture"))
             showApp(manager, RejectingRepository(MessagingException("connection reset")))
 
-            awaitText("Refresh folders")
-            onNodeWithText("Refresh folders").performClick()
+            awaitSync()
+            onNodeWithContentDescription("Sync").performClick()
             awaitText(
                 "Unable to complete the operation. Cached mail is retained. Check connection and account settings.",
             )
@@ -75,6 +76,16 @@ class PasswordRejectedRoutingTest : ComposeUiTestHarness() {
                     settings = { _, fixPasswordOf, _ -> TextBodyLarge("incoming server of $fixPasswordOf") },
                 )
             }
+        }
+    }
+
+    /** The account opens on its Inbox; its top bar's Sync is enabled once the start-up sync has settled. */
+    private suspend fun ComposeUiTestScope.awaitSync() {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (runCatching { onNodeWithContentDescription("Sync").assertIsEnabled() }.isFailure) {
+            check(System.nanoTime() < deadline) { "Screen did not show an enabled Sync" }
+            waitForIdle()
+            withContext(Dispatchers.IO) { delay(10) }
         }
     }
 

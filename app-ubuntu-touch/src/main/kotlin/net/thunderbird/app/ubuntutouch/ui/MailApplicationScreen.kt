@@ -1,6 +1,7 @@
 package net.thunderbird.app.ubuntutouch.ui
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,8 @@ import app.k9mail.feature.account.setup.navigation.AccountSetupNavHost
 import app.k9mail.feature.account.setup.navigation.AccountSetupRoute
 import app.k9mail.feature.onboarding.main.navigation.OnboardingNavHost
 import app.k9mail.feature.onboarding.main.navigation.OnboardingRoute
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
@@ -48,6 +51,8 @@ import net.thunderbird.app.ubuntutouch.toAction
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
+import net.thunderbird.components.ui.bolt.organism.banner.global.ErrorBannerGlobalNotificationCard
+import net.thunderbird.components.ui.bolt.organism.banner.global.InfoBannerGlobalNotificationCard
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
@@ -257,22 +262,23 @@ private fun MailboxDestination(
     if (canonicalState is MessageListState.LoadedMessages && canonicalState.messages.isNotEmpty()) {
         LaunchedEffect(Unit) { StartupTrace.mark("first-list-rows") }
     }
-    Column(
-        Modifier.fillMaxSize().mailBack(!state.busy && moveState?.busy != true) {
-            when {
-                moving -> exitMove()
-                saving -> saving = false
-                else -> onEvent(LiveMailEvent.Back)
-            }
-        },
-    ) {
+    // Escape is back. It is caught inside the drawer, not around it, so that an open drawer sees it first and closes,
+    // as Thunderbird's back closes an open drawer before anything else (MessageHomeActivity.handleOnBackPressed).
+    val back = Modifier.mailBack(!state.busy && moveState?.busy != true) {
         when {
-            moving && moveState != null -> {
+            moving -> exitMove()
+            saving -> saving = false
+            else -> onEvent(LiveMailEvent.Back)
+        }
+    }
+    Column(Modifier.fillMaxSize()) {
+        when {
+            moving && moveState != null -> Column(Modifier.fillMaxSize().then(back)) {
                 ButtonText("Back to mailbox", exitMove, enabled = !moveState.busy)
                 MailMoveScreen(moveState, transfers.moveEvent)
             }
 
-            saving && saveState != null -> Column(Modifier.verticalScroll(rememberScrollState())) {
+            saving && saveState != null -> Column(back.verticalScroll(rememberScrollState())) {
                 ButtonText("Back to mailbox", { saving = false })
                 MessageSaveControls(saveState, transfers.saveEvent)
             }
@@ -287,6 +293,7 @@ private fun MailboxDestination(
                 canonicalState,
                 onCanonicalEvent,
                 readerSettings,
+                modifier = back,
             )
         }
     }
@@ -305,6 +312,7 @@ private fun MailboxContent(
     canonicalState: MessageListState?,
     onCanonicalEvent: ((MessageListEvent) -> Unit)?,
     readerSettings: UtMessageListSettings,
+    modifier: Modifier = Modifier,
 ) {
     val saveState = transfers.save
     MailNavigationDrawer(
@@ -314,45 +322,70 @@ private fun MailboxContent(
         onSettings = { navigation.navigate(MailDestination.SETTINGS) },
         onAddAccount = { navigation.navigate(MailDestination.SETUP) },
     ) { openDrawer ->
-        LiveMailScreen(
-            state,
-            openNavigation = openDrawer,
-            onCompose = { navigation.navigate(MailDestination.COMPOSE) },
-            banner = {
-                state.passwordRejected?.let { account ->
-                    ButtonText("Update password", { navigation.fixPassword(account) }, enabled = !state.busy)
-                }
-                if (saveState?.pending?.record != null || saveState?.notice != null) {
-                    ButtonText("Review message transfer", panels.save)
-                }
-                if (transfers.moves != null) {
-                    ButtonText("Move / copy history", {
-                        transfers.moveEvent(MailMoveEvent.Open())
+        Box(modifier.fillMaxSize()) {
+            LiveMailScreen(
+                state,
+                openNavigation = openDrawer,
+                onCompose = { navigation.navigate(MailDestination.COMPOSE) },
+                banner = { MailboxBanners(state, navigation, saveState, panels) },
+                menu = mailboxMenu(transfers, panels),
+                onAddAccount = { navigation.navigate(MailDestination.SETUP) },
+                onSave = saveState?.let { saved ->
+                    { request ->
+                        if (!saved.busy && saved.pending?.record == null) transfers.saveEvent(request)
+                        panels.save()
+                    }
+                },
+                onMove = transfers.moves?.let {
+                    { request ->
+                        transfers.moveEvent(request)
                         panels.move()
-                    })
-                }
-            },
-            onAddAccount = { navigation.navigate(MailDestination.SETUP) },
-            onSave = saveState?.let { saved ->
-                { request ->
-                    if (!saved.busy && saved.pending?.record == null) transfers.saveEvent(request)
-                    panels.save()
-                }
-            },
-            onMove = transfers.moves?.let {
-                { request ->
-                    transfers.moveEvent(request)
-                    panels.move()
-                }
-            },
-            readerSettings = readerSettings,
-            onEvent = onEvent,
-            messageListRenderer = messageListRenderer,
-            canonicalState = canonicalState,
-            onCanonicalEvent = onCanonicalEvent,
+                    }
+                },
+                readerSettings = readerSettings,
+                onEvent = onEvent,
+                messageListRenderer = messageListRenderer,
+                canonicalState = canonicalState,
+                onCanonicalEvent = onCanonicalEvent,
+            )
+        }
+    }
+}
+
+/** Thunderbird's global banners sit under the top bar, full width, each with its one action. */
+@Composable
+private fun MailboxBanners(
+    state: LiveMailState,
+    navigation: MailboxNavigation,
+    saveState: MessageSaveState?,
+    panels: MailboxPanels,
+) {
+    state.passwordRejected?.let { account ->
+        ErrorBannerGlobalNotificationCard(
+            text = "Password rejected",
+            action = { ButtonText("Update password", { navigation.fixPassword(account) }, enabled = !state.busy) },
+        )
+    }
+    if (saveState?.pending?.record != null || saveState?.notice != null) {
+        InfoBannerGlobalNotificationCard(
+            text = "Message transfer",
+            action = { ButtonText("Review message transfer", panels.save) },
         )
     }
 }
+
+/** The overflow menu's entries: the move / copy history, once a move panel exists. */
+private fun mailboxMenu(transfers: MailboxTransfers, panels: MailboxPanels): ImmutableList<MailMenuEntry> =
+    if (transfers.moves != null) {
+        persistentListOf(
+            MailMenuEntry("Move / copy history") {
+                transfers.moveEvent(MailMoveEvent.Open())
+                panels.move()
+            },
+        )
+    } else {
+        persistentListOf()
+    }
 
 @Composable
 private fun RegisterMailClose(

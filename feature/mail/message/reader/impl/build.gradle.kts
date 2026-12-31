@@ -25,6 +25,9 @@ kotlin {
         jvmMain.dependencies {
             implementation(projects.mail.common)
         }
+        jvmTest.dependencies {
+            implementation(libs.tb.mobile.components.ui.testing)
+        }
     }
 }
 

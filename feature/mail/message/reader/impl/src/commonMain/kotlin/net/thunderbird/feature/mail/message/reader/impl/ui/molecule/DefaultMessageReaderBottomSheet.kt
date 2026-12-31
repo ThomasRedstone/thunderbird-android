@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.datasource.CollectionPreviewParameterProvider
@@ -40,7 +41,7 @@ object DefaultMessageReaderBottomSheet : MessageReaderBottomSheet {
 }
 
 @Composable
-private fun MessageReaderBottomSheetContent(
+internal fun MessageReaderBottomSheetContent(
     actions: ImmutableSet<MessageReaderAction>,
     onClick: (action: MessageReaderAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -53,7 +54,7 @@ private fun MessageReaderBottomSheetContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = { onClick(action) }),
+                    .clickable(role = Role.Button, onClick = { onClick(action) }),
                 horizontalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

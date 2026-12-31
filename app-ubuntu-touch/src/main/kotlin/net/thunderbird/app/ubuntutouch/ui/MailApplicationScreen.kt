@@ -1,9 +1,7 @@
 package net.thunderbird.app.ubuntutouch.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -27,7 +25,7 @@ import app.k9mail.feature.account.setup.navigation.AccountSetupRoute
 import app.k9mail.feature.onboarding.main.navigation.OnboardingNavHost
 import app.k9mail.feature.onboarding.main.navigation.OnboardingRoute
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
@@ -46,6 +44,8 @@ import net.thunderbird.app.ubuntutouch.MessageSaveRuntime
 import net.thunderbird.app.ubuntutouch.StartupTrace
 import net.thunderbird.app.ubuntutouch.eventHandlerFor
 import net.thunderbird.app.ubuntutouch.rememberCanonicalMessageListController
+import net.thunderbird.app.ubuntutouch.resources.Res
+import net.thunderbird.app.ubuntutouch.resources.ut_outbox_title
 import net.thunderbird.app.ubuntutouch.settings.UtMessageListSettings
 import net.thunderbird.app.ubuntutouch.toAction
 import net.thunderbird.components.core.logging.Logger
@@ -57,6 +57,7 @@ import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
+import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
 private enum class MailDestination { ONBOARDING, SETUP, MAILBOX, COMPOSE, SETTINGS }
@@ -202,6 +203,10 @@ internal fun MailApplicationScreen(
                             passwordFix = it
                             destination = MailDestination.SETTINGS
                         },
+                        {
+                            composerRequest = it
+                            destination = MailDestination.COMPOSE
+                        },
                     ),
                     transfers,
                     messageListRenderer,
@@ -218,6 +223,8 @@ private class MailboxNavigation(
     val navigate: (MailDestination) -> Unit,
     val compose: (ComposeRequest) -> Unit,
     val fixPassword: (AccountId) -> Unit,
+    /** Opens the composer on [ComposerEvent]: Write for a new message, ShowOutbox for the Outbox. */
+    val composer: (ComposerEvent) -> Unit,
 )
 private class MailboxTransfers(
     val save: MessageSaveState?,
@@ -326,9 +333,14 @@ private fun MailboxContent(
             LiveMailScreen(
                 state,
                 openNavigation = openDrawer,
-                onCompose = { navigation.navigate(MailDestination.COMPOSE) },
+                // Thunderbird's Write: a new message from the open account, or the default one in the Unified Inbox.
+                onCompose = { navigation.composer(ComposerEvent.Write(state.account)) },
                 banner = { MailboxBanners(state, navigation, saveState, panels) },
-                menu = mailboxMenu(transfers, panels),
+                menu = mailboxMenu(
+                    transfers,
+                    panels,
+                    outbox(state, navigation, stringResource(Res.string.ut_outbox_title)),
+                ),
                 onAddAccount = { navigation.navigate(MailDestination.SETUP) },
                 onSave = saveState?.let { saved ->
                     { request ->
@@ -374,18 +386,29 @@ private fun MailboxBanners(
     }
 }
 
-/** The overflow menu's entries: the move / copy history, once a move panel exists. */
-private fun mailboxMenu(transfers: MailboxTransfers, panels: MailboxPanels): ImmutableList<MailMenuEntry> =
-    if (transfers.moves != null) {
-        persistentListOf(
-            MailMenuEntry("Move / copy history") {
-                transfers.moveEvent(MailMoveEvent.Open())
-                panels.move()
-            },
-        )
-    } else {
-        persistentListOf()
-    }
+/**
+ * The account's Outbox (queued, failed and uncertain messages, local drafts and the Sent folder setting), for the open
+ * account or the default one; null without accounts. Write used to pass through it; now the overflow menu opens it.
+ */
+private fun outbox(state: LiveMailState, navigation: MailboxNavigation, label: String): MailMenuEntry? {
+    val account = state.account ?: state.accounts.firstOrNull()?.id ?: return null
+    return MailMenuEntry(label) { navigation.composer(ComposerEvent.ShowOutbox(account)) }
+}
+
+/** The overflow menu's entries: the Outbox, and the move / copy history once a move panel exists. */
+private fun mailboxMenu(
+    transfers: MailboxTransfers,
+    panels: MailboxPanels,
+    outbox: MailMenuEntry?,
+): ImmutableList<MailMenuEntry> = listOfNotNull(
+    outbox,
+    transfers.moves?.let {
+        MailMenuEntry("Move / copy history") {
+            transfers.moveEvent(MailMoveEvent.Open())
+            panels.move()
+        }
+    },
+).toImmutableList()
 
 @Composable
 private fun RegisterMailClose(
@@ -397,21 +420,6 @@ private fun RegisterMailClose(
     DisposableEffect(owner, lifecycle) {
         val registration = lifecycle.register(save, background)
         onDispose { registration.close() }
-    }
-}
-
-private val NAVIGATION_BUTTONS = listOf(
-    MailDestination.MAILBOX to "Mailboxes",
-    MailDestination.COMPOSE to "Write",
-    MailDestination.SETTINGS to "Settings",
-)
-
-@Composable
-private fun NavigationButtons(busy: Boolean, navigate: (MailDestination) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState())) {
-        NAVIGATION_BUTTONS.forEach { (destination, label) ->
-            ButtonText(label, { navigate(destination) }, enabled = !busy)
-        }
     }
 }
 
@@ -461,15 +469,16 @@ internal fun Modifier.mailBack(enabled: Boolean, back: () -> Unit): Modifier = o
 private fun ComposerDestination(
     state: ComposerState,
     onEvent: (ComposerEvent) -> Unit,
-    attach: (@Composable () -> Unit)?,
+    attach: ComposerAttach?,
     navigate: (MailDestination) -> Unit,
 ) {
+    // Sent, discarded or left: MessageCompose finishes and the message list is back.
+    LaunchedEffect(state.closed) { if (state.closed) navigate(MailDestination.MAILBOX) }
     Column(
         Modifier.fillMaxSize().mailBack(!state.busy) {
             if (state.account == null) navigate(MailDestination.MAILBOX) else onEvent(ComposerEvent.Back)
         },
     ) {
-        NavigationButtons(state.busy || state.dirty, navigate)
         ComposerScreen(state, onEvent, attach)
     }
 }

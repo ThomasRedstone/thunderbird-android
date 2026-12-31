@@ -15,6 +15,10 @@
     <string name="ut_action_remove_account">Kkes amiḍan-a</string>
     <string name="ut_action_search">Nadi</string>
     <string name="ut_action_spam">Aspam</string>
+    <string name="ut_compose_send">Azen</string>
+    <string name="ut_compose_subject_hint">Asentel</string>
+    <string name="ut_compose_title_forward">Seḍfeṛ</string>
+    <string name="ut_compose_title_reply">Tiririt</string>
     <string name="ut_confirm_delete_no">Uhu</string>
     <string name="ut_confirm_delete_yes">Ih</string>
     <string name="ut_identity_save">Sekles</string>

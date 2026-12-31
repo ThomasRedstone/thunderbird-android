@@ -44,7 +44,7 @@ class KeyboardScreensTest : ComposeUiTestHarness() {
         setContent {
             ThunderbirdBoltTheme { KeyboardBridge(keyboard) { ComposerScreen(state.value, { events += it }, null) } }
         }
-        onNodeWithText("To").performClick()
+        onNodeWithContentDescription("To").performClick()
         waitForIdle()
         keyboard.sent.emit(MaliitTextEdit.Enter)
         waitForIdle()

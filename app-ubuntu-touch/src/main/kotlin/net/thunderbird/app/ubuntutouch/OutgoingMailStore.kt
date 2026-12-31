@@ -154,12 +154,12 @@ internal class OutgoingMailStore(
         }
         val extras = draftExtras.get(id)
         val files = attachmentData(account.id, id)
-        val html = htmlPart(account.id, id, draft.body, identity, forDrafts, extras)
-        val sentBody = if (forDrafts) {
-            draft.body
-        } else {
-            identity?.let { signed(account.id, draft.body, it.withDraftSignature(extras)) } ?: draft.body
-        }
+        // Thunderbird sends the quoted original only while it is shown (QuotedMessagePresenter.includeQuotedText):
+        // a removed quote stays in the draft, so it can be brought back, but is left out of the message.
+        val quoteRemoved = !forDrafts && extras?.quotedTextMode == QuotedTextMode.HIDE
+        val body = if (quoteRemoved) withoutQuote(draft.body) else draft.body
+        val html = if (quoteRemoved) null else htmlPart(account.id, id, body, identity, forDrafts, extras)
+        val sentBody = if (forDrafts) body else signedText(account.id, body, identity, extras)
         val message = MimeMessage()
         MessageHeaderBuilder(MessageIdGenerator.getInstance()).apply {
             sentDate = Date()
@@ -185,16 +185,25 @@ internal class OutgoingMailStore(
                 message.addHeader(K9MailLib.IDENTITY_HEADER, IdentityHeaderWriter.build(header))
             }
         }
+        setContent(message, sentBody, html, files)
+        return message
+    }
+
+    /** The text as sent: with the identity's signature (or the one the draft held) added, when there is an identity. */
+    private fun signedText(account: AccountId, body: String, identity: Identity?, extras: DraftExtras?): String =
+        identity?.let { signed(account, body, it.withDraftSignature(extras)) } ?: body
+
+    /** The message body: text alone, text with its HTML alternative, or either with the attachments. */
+    private fun setContent(message: MimeMessage, text: String, html: String?, files: List<AttachmentData>) {
         if (html != null) {
-            MimeMessageHelper.setBody(message, AttachmentParts.withHtml(TextBody(sentBody), TextBody(html), files))
+            MimeMessageHelper.setBody(message, AttachmentParts.withHtml(TextBody(text), TextBody(html), files))
         } else if (files.isEmpty()) {
             message.setHeader("Content-Type", "text/plain; charset=utf-8")
-            message.body = TextBody(sentBody)
+            message.body = TextBody(text)
             message.setEncoding("quoted-printable")
         } else {
-            MimeMessageHelper.setBody(message, multipartWith(sentBody, files))
+            MimeMessageHelper.setBody(message, multipartWith(text, files))
         }
-        return message
     }
 
     private fun draftHeader(
@@ -255,7 +264,30 @@ internal class OutgoingMailStore(
         }
     }
 
+    private fun withoutQuote(body: String): String =
+        splitQuotedText(body, UtQuoteResources.messageHeaderSeparator())?.reply?.trimEnd() ?: body
+
     private val draftExtras by lazy { OutgoingDraftExtras(database) }
+
+    /** Whether the draft shows or has removed its quoted original; null for a draft that never said. */
+    fun quotedTextMode(id: String): QuotedTextMode? = draftExtras.get(id)?.quotedTextMode
+
+    /** Whether the draft's quote is sent as the original's HTML (a reply or forward of an HTML message). */
+    fun hasHtmlQuote(id: String): Boolean = draftExtras.quotedHtml(id) != null || draftExtras.get(id)?.html != null
+
+    /**
+     * Thunderbird's forcePlainText after "Edit quoted text": the HTML quote is dropped, so the message goes as the
+     * plain text the user edits.
+     */
+    fun editQuoteAsText(id: String) = database.transaction {
+        draftExtras.dropQuotedHtml(id)
+        draftExtras.get(id)?.let { draftExtras.put(id, it.copy(html = null, textAtOpen = null)) }
+    }
+
+    /** Stores the quoted-text mode with the draft, so sending, the Drafts copy and a reopen all follow it. */
+    fun setQuotedTextMode(id: String, mode: QuotedTextMode) = database.transaction {
+        draftExtras.put(id, (draftExtras.get(id) ?: DraftExtras()).copy(quotedTextMode = mode))
+    }
 
     /** Whether the draft asks the recipients for a read receipt when it is sent. */
     fun readReceipt(id: String): Boolean = draftExtras.readReceipt(id)
@@ -280,6 +312,16 @@ internal class OutgoingMailStore(
     fun handedOver(account: AccountId, id: String) = database.transaction {
         database.execute("DELETE FROM outgoing_attachments WHERE outgoing=?", id)
         database.execute("DELETE FROM outgoing WHERE account=? AND id=?", account.toString(), id)
+    }
+
+    /**
+     * Moves a draft to another account, as choosing another account's identity in Thunderbird's "From" does. Its
+     * attachments and extras are keyed by the draft, so they move with it.
+     */
+    fun moveDraft(from: AccountId, id: String, to: AccountId): OutgoingMail = database.transaction {
+        check(get(from, id).state == OutgoingState.DRAFT) { "Only drafts can move" }
+        database.execute("UPDATE outgoing SET account=? WHERE account=? AND id=?", to.toString(), from.toString(), id)
+        get(to, id)
     }
 
     fun delete(account: AccountId, id: String) = database.transaction {

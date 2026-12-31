@@ -35,10 +35,21 @@ internal data class ComposerState(
     val attachments: List<OutgoingAttachment> = emptyList(),
     val identities: List<IdentityOption> = emptyList(),
     val identity: Int = 0,
+    /** Thunderbird's "From" list: every identity of every account, so choosing one can move the draft. */
+    val fromChoices: List<FromChoice> = emptyList(),
     /** The signature the chosen identity appends when the message is queued, shown below the body. */
     val signature: String? = null,
     val ccBcc: CcBccVisibility = CcBccVisibility(),
     val quoteMode: QuotedTextMode = QuotedTextMode.NONE,
+    /**
+     * The quote is the original's HTML, shown as text and sent as HTML. Thunderbird then offers "Edit quoted text",
+     * which turns it into plain text the user can edit (QuotedMessagePresenter.onClickEditQuotedText).
+     */
+    val quoteHtml: Boolean = false,
+    /** The draft was changed since it opened, so leaving it files it again in the Drafts folder. */
+    val edited: Boolean = false,
+    /** The composer is done (sent, discarded or left); the app returns to the message list. */
+    val closed: Boolean = false,
 
     /** Thunderbird's "Read receipt" choice for this draft: sending adds `Disposition-Notification-To`. */
     val readReceipt: Boolean = false,
@@ -48,8 +59,14 @@ internal data class ComposerState(
     override fun toString(): String = "ComposerState(redacted)"
 }
 
+/** One entry of the From drop-down: identity [index] of [account]. */
+internal data class FromChoice(val account: AccountId, val index: Int, val option: IdentityOption)
+
 internal sealed interface ComposerEvent {
     data class Account(val id: AccountId) : ComposerEvent
+
+    /** Thunderbird's Write: a new message from [account], or from the default account when it is null or gone. */
+    data class Write(val account: AccountId?) : ComposerEvent
     data class Resume(val request: ComposeRequest) : ComposerEvent
     data object New : ComposerEvent
     data class Open(val id: String) : ComposerEvent
@@ -86,6 +103,11 @@ internal sealed interface ComposerEvent {
     /** A send-failure notification: the account's Outbox. */
     data class ShowOutbox(val account: AccountId) : ComposerEvent
     data class Identity(val index: Int) : ComposerEvent
+
+    /** A From choice of another account: the draft moves there, as in Thunderbird. */
+    data class FromAccount(val account: AccountId, val index: Int) : ComposerEvent
+    data object EditQuote : ComposerEvent
+    data object Discard : ComposerEvent
     data object ExpandCcBcc : ComposerEvent
     data class QuotedText(val mode: QuotedTextMode) : ComposerEvent
     data class ReadReceipt(val requested: Boolean) : ComposerEvent

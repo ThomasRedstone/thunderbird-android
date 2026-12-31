@@ -102,7 +102,7 @@ sender shows) are written as `<text N chars>`, a field's own text never, and add
 
 Every navigation step checks that the page it asked for arrived, by a control only that page has:
 `open_drawer` (the drawer's `Settings` tab is in view), `goto_inbox_list` from whichever page the app is on (an
-account opens on its Inbox, as in Thunderbird; the "Drafts and outbox" hub, by `Mailboxes`, which reopens it; or the
+account opens on its Inbox, as in Thunderbird, and a sent message closes the composer back to its mailbox; or the
 drawer's `Inbox*` tab, after `leave_reader` has tapped the reader's `Navigate up` arrow until `Open navigation` is
 back), `on_inbox_list` (the app bar's `Sort by…` and message rows, no reader `Delete`, drawer closed),
 `open_settings` (a `Theme*` row), `settings_open_account NAME` (scrolls to the account row, then waits for
@@ -117,7 +117,8 @@ By label as well: reader `Move message` (Tab until the dump says it has focus, t
 by its `Find folder` field), the move panel's `Archive` and `Move`, the reader's `Delete`, `Mark read`, `Message actions`
 and `Sync queued changes` (on the local-changes banner), the list's search: the app bar's `Search`, the search bar's `Search` field (checked to
 have focus) and `Search` button, and the results page's `Clear search` arrow; the list's floating `Write message`,
-`New message` and `Send`, the reply composer's `Hide quoted text`, the profile's `Account name*` row,
+the app bar's `Send` (then the composer must close itself), the `To`, `Cc`, `Bcc`, `Subject` and `Message` fields and
+the To row's `Cc/Bcc`, the reply composer's `Remove quoted text`, the profile's `Account name*` row,
 `dialog_field_focused` (the dialog's one text field has focus), and in maliit-typing `Set up account`, the search field,
 compose and the settings path.
 

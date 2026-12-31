@@ -11,5 +11,12 @@
     <string name="ut_action_copy">অনুলিপি</string>
     <string name="ut_action_move">সরাও</string>
     <string name="ut_action_search">অনুসন্ধান</string>
+    <string name="ut_compose_discard">বাদ দাও</string>
+    <string name="ut_compose_send">পাঠাও</string>
+    <string name="ut_compose_subject_hint">বিষয়</string>
+    <string name="ut_compose_title_compose">সম্পাদন</string>
+    <string name="ut_compose_title_forward">পুনঃপ্রেরণ</string>
+    <string name="ut_compose_title_reply">উত্তর</string>
+    <string name="ut_outbox_title">আউটবক্স</string>
     <string name="ut_title_accounts">অ্যাকাউন্ট</string>
 </resources>

@@ -13,6 +13,9 @@
     <string name="ut_identity_new">Identidá nueva</string>
     <string name="ut_identity_save">Guardar</string>
     <string name="ut_label_signature">Robla</string>
+    <string name="ut_recipient_cc">CC</string>
+    <string name="ut_recipient_from">De</string>
+    <string name="ut_recipient_to">Pa</string>
     <string name="ut_sort_by_date">Data</string>
     <string name="ut_title_folders">Carpetes</string>
 </resources>

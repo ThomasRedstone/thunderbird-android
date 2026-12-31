@@ -47,18 +47,14 @@ leave_reader() {
   done
   fail_with "the up arrow did not lead back to the message list (${SEM_WHY:-no Open navigation button})"; return 1
 }
-# goto_inbox_list: from whatever page the app shows (after a relaunch it reopens on the account's Inbox; Compose/Send ends
-# on the "Drafts and outbox" hub, whose "Mailboxes" button reopens the account's Inbox), reach the INBOX message list. The
-# list's sort button is enabled only once the app is idle, so on_inbox_list is waited for, not slept on.
+# goto_inbox_list: from whatever page the app shows (after a relaunch it reopens on the account's Inbox; a sent message
+# closes the composer back to the mailbox it was written from), reach the INBOX message list. The list's sort button is
+# enabled only once the app is idle, so on_inbox_list is waited for, not slept on.
 goto_inbox_list() {
   local try
   for try in 1 2 3 4; do
     on_inbox_list && return 0
-    if sem_find Mailboxes Button; then
-      tap_label Mailboxes Button || continue
-      wait_for 180 on_inbox_list && return 0
-      continue
-    fi
+    wait_for 30 on_inbox_list && return 0
     go_inbox_from_mailbox && return 0
   done
   fail_with "could not reach the INBOX message list in 4 tries (${SEM_WHY:-})"; return 1
@@ -248,12 +244,15 @@ compose_tap_field() {
   done
   fail_with "the compose field \"$1\" did not take focus in 4 taps (${SEM_WHY:-$SEM_LINE})"; return 1
 }
-# compose_send: scroll until Send is in view (it is the last row), then tap it once it is enabled.
+# compose_send: tap the app bar's Send icon once it is enabled, then wait for the composer to close itself. A message
+# that went out closes it; a failure leaves it open with its notice, so the step fails here and says so.
 compose_send() {
-  local more
-  for more in 1 2 3 4 5; do sem_wait 2 Send Button && break; xd "scroll 30" "sleep 1200" || return 1; done
-  tap_label Send Button
+  wait_label 20 Send Button || return 1
+  tap_label Send Button || return 1
+  wait_for 60 composer_closed || { fail_with "the composer stayed open after Send (${SEM_WHY:-the Send icon is still there})"; return 1; }
 }
+# composer_closed: no Send icon on screen, enabled or not (it is disabled while the message is being sent).
+composer_closed() { ! sem_find Send Button && [ "$SEM_WHY" != "\"Send\" is disabled" ]; }
 
 # ---- 4. reply and send (checks SMTP at the server) ---------------------------------------------------------------------
 # Message 8 (the list's first row), the reader's "Message actions", the sheet's Reply button, then the composer. Each tap
@@ -269,7 +268,7 @@ s_reply_send() {
   wait_label 10 Reply Button || { fail_with "the Message actions sheet did not open (no Reply button): $SEM_WHY"; return 1; }
   [ "$(cut -f2 <<<"$SEM_LINE")" = dialog ] || { fail_with "the Reply button is not in the Message actions sheet (found instead: $SEM_LINE)"; return 1; }
   tap_label Reply Button || return 1
-  wait_label 20 "Hide quoted text" Button || { fail_with "the reply did not open in the composer: $SEM_WHY"; return 1; }
+  wait_label 20 "Remove quoted text" Button || { fail_with "the reply did not open in the composer with its quote panel: $SEM_WHY"; return 1; }
   compose_tap_field Message || { fail_with "the reply did not open in the composer: $SEM_WHY"; return 1; }
   xd "key ctrl+Home" "type RT reply body 123" "sleep 1200" || return 1
   compose_send || return 1
@@ -281,16 +280,15 @@ s_reply_send() {
 s_compose_send() {
   local n0
   n0=$(st_smtp)
-  # Send leaves the "Drafts and outbox" hub open; its New message button is disabled while the reply goes out
-  wait_label 60 "New message" Button || return 1
-  tap_label "New message" Button || return 1
+  # the sent reply closed the composer back to the message list, whose Write message icon opens a new draft directly
+  wait_label 60 "Write message" Button || return 1
+  tap_label "Write message" Button || return 1
   compose_tap_field To || return 1
   xd "type bob@greenmail.test" || return 1
   compose_tap_field Subject || return 1
   xd "type New subject RT" || return 1
   compose_tap_field Message || return 1
   xd "type New body RT" "sleep 2500" || return 1
-  # Send by its label: its row moves with the status lines above it (it was at y 734, or 708 without "Draft saved")
   compose_send || return 1
   wait_for 40 st_smtp_has "New subject RT" "New body RT" || { fail_with "server never received the new message"; return 1; }
   [ "$(st_smtp)" = "$((n0 + 1))" ] || { fail_with "smtpReceived went $n0 -> $(st_smtp), expected +1"; return 1; }
@@ -617,7 +615,7 @@ wrong_password_flow() {
 
 # ---- 14. remove the test account through the app --------------------------------------------------------------------------------
 s_remove_account() {
-  # Where the previous step left the app varies (a list, or a hub page such as "Drafts and outbox"): open_settings handles both
+  # Where the previous step left the app varies (a list or the reader): open_settings handles both
   settle_fast
   open_settings || return 1
   settings_open_account "RT Renamed" || return 1

@@ -10,6 +10,11 @@
     <string name="ut_action_empty_spam">Esvaziar spam</string>
     <string name="ut_action_remove_account">Remover conta</string>
     <string name="ut_action_search">Pesquisar</string>
+    <string name="ut_compose_discard">Descartar</string>
+    <string name="ut_compose_save_draft">Guardar como rascunho</string>
+    <string name="ut_compose_title_compose">Compor</string>
+    <string name="ut_compose_title_forward">Encaminhar</string>
+    <string name="ut_compose_title_reply">Responder</string>
     <string name="ut_confirm_empty_spam_message">Deseja esvaziar a pasta de spam?</string>
     <string name="ut_confirm_empty_spam_title">Confirmar esvaziamento do spam</string>
     <string name="ut_search_results">Pesquisar resultados</string>

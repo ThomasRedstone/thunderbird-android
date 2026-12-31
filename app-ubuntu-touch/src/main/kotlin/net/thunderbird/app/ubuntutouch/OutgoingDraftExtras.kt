@@ -86,6 +86,10 @@ internal class OutgoingDraftExtras(private val database: MailDatabase) {
         outgoing,
     ) { QuotedHtml(getText(0), getLong(1).toInt(), getLong(2).toInt(), getLong(3) != 0L, getText(4)) }.firstOrNull()
 
+    fun dropQuotedHtml(outgoing: String) {
+        database.execute("DELETE FROM outgoing_quoted_html WHERE outgoing=?", outgoing)
+    }
+
     fun putQuotedHtml(outgoing: String, quoted: QuotedHtml) {
         database.execute(
             "INSERT OR REPLACE INTO outgoing_quoted_html" +

@@ -94,7 +94,7 @@ sender shows) are written as `<text N chars>`, a field's own text never, and add
   labelled LIST (role `DropdownList`), taps its option ITEM (options are buttons, checked to be in the popup), and waits
   for the popup to close.
 - `sem_find` / `sem_dump` underneath. Taps go to xdrive as fractions of the window, so the same call works at scale 1
-  (xvfb) and 2.75 (phone).
+  (xvfb) and 2.5 (phone).
 
 Every navigation step checks that the page it asked for arrived, by a control only that page has:
 `open_drawer` (the drawer's `Settings` tab is in view), `goto_inbox_list` from whichever page the app is on (the

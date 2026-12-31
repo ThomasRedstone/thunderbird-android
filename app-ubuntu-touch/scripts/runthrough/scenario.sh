@@ -1,5 +1,5 @@
-# The run-through scenario. Sourced by run.sh after the app is up. Coordinates are dp in a 392x851 window (the
-# Fairphone 4 at density 2.75); a negative number is measured back from the bottom or right edge.
+# The run-through scenario. Sourced by run.sh after the app is up. Coordinates are dp in a 392x851 window (the xvfb
+# window; the Fairphone 4 at density 2.5 is 432x904); a negative number is measured back from the bottom or right edge.
 # shellcheck shell=bash
 
 ACCOUNT=test@greenmail.test

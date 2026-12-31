@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.window.DialogProperties
 import net.thunderbird.components.ui.bolt.PreviewWithTheme
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.icon.Icon
@@ -57,6 +58,7 @@ fun AlertDialog(
     confirmButtonEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    val properties = DialogProperties()
     MaterialAlertDialog(
         title = {
             TextHeadlineSmall(
@@ -86,7 +88,8 @@ fun AlertDialog(
             }
         },
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = modifier.platformDialogWidth(properties),
+        properties = platformDialogProperties(properties),
     )
 }
 

@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.k9mail.autodiscovery.api.AutoDiscoveryResult
 import net.thunderbird.components.ui.bolt.atom.Surface
@@ -45,9 +46,9 @@ internal fun AutoDiscoveryResultView(
                     shape = BoltTheme.shapes.small,
                 ).let {
                     if (discoveryResultHeaderState.isExpandable) {
-                        it.clickable(enabled = true) { expanded.value = !expanded.value }
+                        it.clickable(enabled = true, role = Role.Button) { expanded.value = !expanded.value }
                     } else if (discoveryResultHeaderState == AutoDiscoveryResultHeaderState.NoSettings) {
-                        it.clickable(enabled = true) { onEditConfigurationClick() }
+                        it.clickable(enabled = true, role = Role.Button) { onEditConfigurationClick() }
                     } else {
                         it.clickable(enabled = false) {}
                     }

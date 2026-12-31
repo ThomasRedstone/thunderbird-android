@@ -47,6 +47,7 @@ kotlin {
         jvmTest.dependencies {
             implementation(project.dependencies.platform(libs.forkhandles.bom))
             implementation(libs.forkhandles.fabrikate4k)
+            implementation(libs.tb.mobile.components.ui.testing)
         }
     }
 }

@@ -165,7 +165,7 @@ mt_field() {
 mt_advance() { advance; }
 
 s_maliit_typing() {
-  local f w
+  local f w s0
   if [ "$TARGET" != xvfb ] || [ -z "${MALIIT_CALLS:-}" ]; then
     echo "skipped: needs the fake Maliit server (xvfb target); on the phone see README 'Maliit typing on the phone'" >&2
     return 0
@@ -208,9 +208,14 @@ s_maliit_typing() {
   # ---- inbox: the search field ----
   s_open_inbox "$(st_count INBOX)" || return 1  # a full run reaches this step after the bulk delivery of kill-during-sync
   settle_screen; sleep 2
-  # the app bar's search icon opens the search bar; tap its field where the semantics dump puts it
+  # the app bar's search icon opens the search bar with its field focused and the keyboard up, as Android's search view
+  # does: opening it must ask Maliit for the keyboard and start an input session, so the field is typed into as one that
+  # focus moved to (chained), tapped where the semantics dump puts it
+  s0=$(mt_calls showInputMethod); MT_MARK=$(mt_sessions)
   tap_label Search Button || return 1
   wait_label 10 Search TextField || { fail_with "no Search field in the INBOX list's search bar: $SEM_WHY"; return 1; }
+  wait_for 6 mt_gt showInputMethod "$s0" || { fail_with "opening the search bar did not ask Maliit to show the keyboard"; return 1; }
+  MT_STATE=chained
   mt_field "inbox search" "$SEM_X" "$SEM_Y" "message 4" line $MT_NEUTRAL_LIST || return 1
   # leave the search (the bar's close arrow, or the results page's if the typing submitted it) so the compose button shows
   if sem_find "Close search" Button; then tap_label "Close search" Button || return 1; fi

@@ -136,11 +136,12 @@ labelled with their text, so the list overflow's `Sync folder` and `Mark All Rea
 are tapped by label. The reader's
 "Message actions" sheet rows are buttons, so reply-send taps `Reply` by label, checked to be in the sheet's dialog layer.
 
-Still by coordinate or pixel: `on_message_list` (rows drawn at y 701);
-the back arrows of Settings and the account page and the overflow button of the account sub-pages (shared icon buttons
-with no content description; each is the one unlabelled button on its page, found as label ""); the reader's header
-taps; and maliit-typing's account setup, compose fields and field taps (the keyboard path checks each field through
-the keyboard probe).
+`on_message_list` finds a message row in the dump (`list_row_find 1`), not ink at a fixed height.
+
+Still by coordinate or pixel: the back arrows of Settings and the account page and the overflow button of the account
+sub-pages (shared icon buttons with no content description; each is the one unlabelled button on its page, found as
+label ""); the reader's header taps; and maliit-typing's account setup, compose fields and field taps (the keyboard path
+checks each field through the keyboard probe).
 A failed run keeps the instance's `app.log` in the run directory.
 
 ## maliit-typing: the on-screen keyboard path

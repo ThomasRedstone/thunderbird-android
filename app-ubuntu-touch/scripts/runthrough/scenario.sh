@@ -77,7 +77,8 @@ sync_inbox() { wait_label 180 "$LIST_SORT" Button && list_overflow "Sync folder"
 # list_row_find N: the Nth message row on the list page, counted from the top (1 is the newest with the default sort),
 # by the semantics dump: a role-less clickable below the app bar's sort button, with a visible box. A row has no label
 # (its text is message content, written as <text N chars>), so it is found by its place in the list, wherever status lines
-# above the list have pushed it. Sets SEM_X SEM_Y (as fractions of the window, like sem_find) and SEM_LINE, or SEM_WHY.
+# above the list have pushed it. Clickables inside a row (its avatar, which selects it, as in Thunderbird) are not rows.
+# Sets SEM_X SEM_Y (as fractions of the window, like sem_find) and SEM_LINE, or SEM_WHY.
 list_row_find() {
   local n=$1 dump st wx wy ww wh out
   SEM_X= SEM_Y= SEM_LINE= SEM_WHY=
@@ -88,7 +89,8 @@ list_row_find() {
   out=$(awk -F'\t' -v n="$n" -v sort="$LIST_SORT" -v wx="$wx" -v wy="$wy" -v ww="$ww" -v wh="$wh" '
     NR == 1 { for (i = 1; i <= NF; i++) if ($i ~ /^screen=/) { split(substr($i, 8), s, ","); sx = s[1]; sy = s[2] } next }
     $1 == 0 && $3 == "Button" && $11 == sort && $7 > $5 { below = $7; next }
-    below != "" && $1 == 0 && $3 == "-" && $10 ~ /click/ && $11 ~ /^<text / && $7 > $5 && $5 >= below { k++
+    below != "" && $1 == 0 && $3 == "-" && $10 ~ /click/ && $11 ~ /^<text / && $7 > $5 && $5 >= below &&
+      !($4 >= pl && $6 <= pr && $5 >= pt && $7 <= pb) { k++; pl = $4; pt = $5; pr = $6; pb = $7
       if (k == n) { printf "OK\t%.6f\t%.6f\t%s\n", (($4 + $6) / 2 + sx - wx) / ww, (($5 + $7) / 2 + sy - wy) / wh, $0; done = 1; exit } }
     END { if (done) exit
       if (below == "") print "WHY\tno " sort " button on screen (not the message list)"
@@ -205,13 +207,9 @@ s_account_setup() {
 }
 
 # ---- 2. open the inbox ---------------------------------------------------------------------------------------------
-# on_message_list: true when the page shows message rows around y=701 (the INBOX list does; an empty folder such as Drafts is blank there)
-on_message_list() {
-  local bg x y
-  bg=$(xd1 pixel 385 701)
-  for y in 690 696 701 706 712; do for x in 20 30 40 50 60 70 80 90 100 120; do [ "$(xd1 pixel $x $y)" != "$bg" ] && return 0; done; done
-  return 1
-}
+# on_message_list: true when a list page shows at least one message row (list_row_find; an empty folder such as Drafts
+# has none). The rows start under the app bar, so a short list leaves the lower window blank: no fixed pixel to look at.
+on_message_list() { list_row_find 1; }
 
 s_open_inbox() {  # optional argument: the message count the server holds (8 on a fresh server; later steps have added more)
   local want=${1:-8}

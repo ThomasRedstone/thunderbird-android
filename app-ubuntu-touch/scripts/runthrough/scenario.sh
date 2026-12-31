@@ -54,6 +54,37 @@ goto_inbox_list() {
 go_inbox_from_compose() { settle_fast; goto_inbox_list; }
 # sync_inbox: on the INBOX list, its Sync folder button once the app is idle (it is disabled while an operation runs).
 sync_inbox() { wait_label 180 "Sync folder" Button && tap_label "Sync folder" Button; }
+# list_row_find N: the Nth message row on the list page, counted from the top (1 is the newest with the default sort),
+# by the semantics dump: a role-less clickable below the "Mark All Read" button, with a visible box. A row has no label
+# (its text is message content, written as <text N chars>), so it is found by its place in the list, wherever status lines
+# above the list have pushed it. Sets SEM_X SEM_Y (as fractions of the window, like sem_find) and SEM_LINE, or SEM_WHY.
+list_row_find() {
+  local n=$1 dump st wx wy ww wh out
+  SEM_X= SEM_Y= SEM_LINE= SEM_WHY=
+  dump=$(sem_dump) || { SEM_WHY="the app did not answer a semantics dump request"; return 1; }
+  st=$(xd1 status) || { SEM_WHY="no window"; return 1; }
+  wx=$(sed -n 's/.* x=\(-\{0,1\}[0-9]*\) .*/\1/p' <<<"$st"); wy=$(sed -n 's/.* y=\(-\{0,1\}[0-9]*\) .*/\1/p' <<<"$st")
+  ww=$(sed -n 's/.* w=\([0-9]*\) .*/\1/p' <<<"$st"); wh=$(sed -n 's/.* h=\([0-9]*\) .*/\1/p' <<<"$st")
+  out=$(awk -F'\t' -v n="$n" -v wx="$wx" -v wy="$wy" -v ww="$ww" -v wh="$wh" '
+    NR == 1 { for (i = 1; i <= NF; i++) if ($i ~ /^screen=/) { split(substr($i, 8), s, ","); sx = s[1]; sy = s[2] } next }
+    $1 == 0 && $3 == "Button" && $11 == "Mark All Read" && $7 > $5 { below = $7; next }
+    below != "" && $1 == 0 && $3 == "-" && $10 ~ /click/ && $11 ~ /^<text / && $7 > $5 && $5 >= below { k++
+      if (k == n) { printf "OK\t%.6f\t%.6f\t%s\n", (($4 + $6) / 2 + sx - wx) / ww, (($5 + $7) / 2 + sy - wy) / wh, $0; done = 1; exit } }
+    END { if (done) exit
+      if (below == "") print "WHY\tno Mark All Read button on screen (not the message list)"
+      else print "WHY\tthe list shows " k + 0 " message rows, wanted row " n }' <<<"$dump")
+  case $out in
+    OK*) IFS=$'\t' read -r _ SEM_X SEM_Y SEM_LINE <<<"$out"; return 0 ;;
+    *) SEM_WHY=${out#WHY	}; SEM_WHY=${SEM_WHY:-no answer}; return 1 ;;
+  esac
+}
+
+# open_list_row N WHAT: from the list page, open its Nth row (list_row_find) and check the tap changed the picture; WHAT
+# names the message in the failure. The caller then waits for a control of the reader.
+open_list_row() {
+  list_row_find "$1" || { fail_with "no list row $1 to open $2: $SEM_WHY"; return 1; }
+  tap_change "$SEM_X" "$SEM_Y" || { fail_with "the tap on list row $1 ($2) changed nothing ($SEM_LINE)"; return 1; }
+}
 
 # open_settings: from a hub page by its Settings link, otherwise from the drawer; Settings is up when its Theme row shows.
 open_settings() {
@@ -148,7 +179,10 @@ s_open_inbox() {  # optional argument: the message count the server holds (8 on 
 
 # ---- 3. read a message ---------------------------------------------------------------------------------------------
 s_read_message() {
-  xd "click 150 701" "sleep 2500" "click 220 544" "sleep 1500" || return 1
+  # message 7 (the list's second row), then the reader's Mark read once it is enabled (it is disabled while busy)
+  open_list_row 2 "message 7" || return 1
+  wait_label 20 "Mark read" Button || { fail_with "message 7 did not open in the reader: $SEM_WHY"; return 1; }
+  tap_label "Mark read" Button || return 1
   wait_for 15 db_is "select read from messages where subject='Run-through message 7'" 1 || { fail_with "message 7 not marked read locally"; return 1; }
   # push the read flag ("Sync queued changes" shows while it is queued; it can have gone out already)
   if sem_wait 5 "Sync queued changes" Button; then tap_label "Sync queued changes" Button || return 1; fi
@@ -175,31 +209,6 @@ compose_send() {
   tap_label Send Button
 }
 
-# list_row_find N: the Nth message row on the list page, counted from the top (1 is the newest with the default sort),
-# by the semantics dump: a role-less clickable below the "Mark All Read" button, with a visible box. A row has no label
-# (its text is message content, written as <text N chars>), so it is found by its place in the list, wherever status lines
-# above the list have pushed it. Sets SEM_X SEM_Y (as fractions of the window, like sem_find) and SEM_LINE, or SEM_WHY.
-list_row_find() {
-  local n=$1 dump st wx wy ww wh out
-  SEM_X= SEM_Y= SEM_LINE= SEM_WHY=
-  dump=$(sem_dump) || { SEM_WHY="the app did not answer a semantics dump request"; return 1; }
-  st=$(xd1 status) || { SEM_WHY="no window"; return 1; }
-  wx=$(sed -n 's/.* x=\(-\{0,1\}[0-9]*\) .*/\1/p' <<<"$st"); wy=$(sed -n 's/.* y=\(-\{0,1\}[0-9]*\) .*/\1/p' <<<"$st")
-  ww=$(sed -n 's/.* w=\([0-9]*\) .*/\1/p' <<<"$st"); wh=$(sed -n 's/.* h=\([0-9]*\) .*/\1/p' <<<"$st")
-  out=$(awk -F'\t' -v n="$n" -v wx="$wx" -v wy="$wy" -v ww="$ww" -v wh="$wh" '
-    NR == 1 { for (i = 1; i <= NF; i++) if ($i ~ /^screen=/) { split(substr($i, 8), s, ","); sx = s[1]; sy = s[2] } next }
-    $1 == 0 && $3 == "Button" && $11 == "Mark All Read" && $7 > $5 { below = $7; next }
-    below != "" && $1 == 0 && $3 == "-" && $10 ~ /click/ && $11 ~ /^<text / && $7 > $5 && $5 >= below { k++
-      if (k == n) { printf "OK\t%.6f\t%.6f\t%s\n", (($4 + $6) / 2 + sx - wx) / ww, (($5 + $7) / 2 + sy - wy) / wh, $0; done = 1; exit } }
-    END { if (done) exit
-      if (below == "") print "WHY\tno Mark All Read button on screen (not the message list)"
-      else print "WHY\tthe list shows " k + 0 " message rows, wanted row " n }' <<<"$dump")
-  case $out in
-    OK*) IFS=$'\t' read -r _ SEM_X SEM_Y SEM_LINE <<<"$out"; return 0 ;;
-    *) SEM_WHY=${out#WHY	}; SEM_WHY=${SEM_WHY:-no answer}; return 1 ;;
-  esac
-}
-
 # ---- 4. reply and send (checks SMTP at the server) ---------------------------------------------------------------------
 # Message 8 (the list's first row), the reader's "Message actions", the sheet's Reply row, then the composer. Each tap
 # waits for the next page's own control. The sheet's rows have no role, so their text is withheld: Reply is its row
@@ -209,8 +218,7 @@ s_reply_send() {
   local n0
   n0=$(st_smtp)
   on_inbox_list || { fail_with "not on the INBOX message list"; return 1; }
-  list_row_find 1 || { fail_with "no first message row to open: $SEM_WHY"; return 1; }
-  tap_change "$SEM_X" "$SEM_Y" || { fail_with "the tap on the first message row changed nothing ($SEM_LINE)"; return 1; }
+  open_list_row 1 "message 8" || return 1
   wait_label 20 "Message actions" Button || { fail_with "message 8 did not open in the reader: $SEM_WHY"; return 1; }
   tap_label "Message actions" Button || return 1
   wait_label 10 "<text 5 chars>" || { fail_with "the Message actions sheet did not open (no Reply row): $SEM_WHY"; return 1; }
@@ -271,7 +279,7 @@ s_move_archive() {
   local i0 a0
   i0=$(st_count INBOX)
   a0=$(st_count Archive)
-  tap_change 150 785 || { fail_with "message 6 did not open"; return 1; }
+  open_list_row 3 "message 6" || return 1
   reader_tool_move || return 1
   # pick the Archive folder, then the Move button (disabled until a folder is picked; tap_label refuses a disabled control)
   tap_label Archive Button || return 1
@@ -305,7 +313,7 @@ s_delete() {
   local i0 t0
   i0=$(st_count INBOX)
   t0=$(st_count Trash)
-  xd "click 150 785" "sleep 2500" || return 1
+  open_list_row 3 "message 5" || return 1
   wait_label 15 Delete Button || { fail_with "message 5 did not open (no Delete button)"; return 1; }
   tap_label Delete Button || return 1
   sleep 4

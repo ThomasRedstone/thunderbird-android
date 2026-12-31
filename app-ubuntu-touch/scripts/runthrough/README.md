@@ -103,17 +103,23 @@ not tapped: a tap on them is dropped. The drawer's folder entries still do nothi
 `go_inbox_from_mailbox` checks the list arrived and opens the drawer again if not.
 
 By label as well: reader `Move message` (Tab until the dump says it has focus, then tap it; the Move panel is recognised
-by its `Find folder` field), the move panel's `Archive` and `Move`, the reader's `Delete` and `Sync queued changes`,
-the list's search field and its `Search` and `Clear search` buttons, compose `Write message`, `New message` and `Send`,
-the profile's `Account name*` row, `dialog_field_focused` (the dialog's one text field has focus), and in maliit-typing
-`Set up account`, the search field, compose and the settings path.
+by its `Find folder` field), the move panel's `Archive` and `Move`, the reader's `Delete`, `Mark read`, `Message actions`
+and `Sync queued changes`, the list's search field and its `Search` and `Clear search` buttons, compose `Write message`,
+`New message` and `Send`, the reply composer's `Hide quoted text`, the profile's `Account name*` row,
+`dialog_field_focused` (the dialog's one text field has focus), and in maliit-typing `Set up account`, the search field,
+compose and the settings path.
 
-Still by coordinate or pixel, because the label is not there or not unique: message rows (a row is a role-less clickable,
-so its text is withheld; and it would merge sender, subject and date anyway); `on_message_list` (rows drawn at y 701);
+By their place in the dump, because they have no label: message rows (a row is a role-less clickable, so its text is
+withheld; and it would merge sender, subject and date anyway): `list_row_find N` takes the Nth role-less clickable below
+`Mark All Read`, wherever status lines have pushed the list. Menu and sheet items are role-less too, so shown as
+`<text N chars>`: remove-account's `Remove account` (14) checked to be in a popup, and reply-send's sheet row `Reply` (5)
+checked to be in the sheet's dialog layer.
+
+Still by coordinate or pixel: `on_message_list` (rows drawn at y 701);
 the back arrows of Settings and the account page and the overflow button of the account sub-pages (shared icon buttons
-with no content description; each is the one unlabelled button on its page, found as label ""); the menu's items
-(role-less, so shown as `<text N chars>`); the reader's header taps; account setup, compose fields and the field taps in
-maliit-typing (the keyboard path checks each field through the keyboard probe).
+with no content description; each is the one unlabelled button on its page, found as label ""); the reader's header
+taps; account setup, compose fields and the field taps in maliit-typing (the keyboard path checks each field through
+the keyboard probe).
 A failed run keeps the instance's `app.log` in the run directory.
 
 ## maliit-typing: the on-screen keyboard path

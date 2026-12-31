@@ -59,7 +59,7 @@ mt_focus() {
   p0=$(mt_sessions)
   xd "click $2 $3" "sleep 500" || return 1
   if [ "${MT_WAIT_DIALOG:-}" = 1 ]; then wait_for 20 dialog_field_focused || { fail_with "$1: the dialog opened but its field never took focus (keys sent now would be lost)"; return 1; }; fi
-  xd "key ctrl+a" "sleep 300" || return 1
+  select_all || return 1
   if [ "$MT_STATE" = chained ]; then
     # the previous field's Enter moved focus on to this one with the keyboard still up: no new request is due, but a new
     # input session must have started since that Enter, and the keyboard must be up

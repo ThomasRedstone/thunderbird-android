@@ -77,7 +77,7 @@ open_drawer() {
 
 tap() { xd "click $1 $2" "sleep ${3:-900}"; }
 # fld X Y TEXT: focus a field, replace its content, type TEXT.
-fld() { xd "click $1 $2" "sleep 400" "key ctrl+a" "type $3" "sleep 300"; }
+fld() { xd "click $1 $2" "sleep 400" || return 1; select_all || return 1; xd "type $3" "sleep 300"; }
 
 # shot NAME: grab the run-through window to $RUN/NAME.png (the caller deletes it unless the step failed).
 shot() {
@@ -187,10 +187,11 @@ loc_has() { pull_db && [ "$(db_q "select count(*) from messages m join folders f
 # In test mode the app writes where its controls are when asked (MAIL_TEST_SEMANTICS in test-mode.env; SemanticsDump.kt):
 # the harness writes a fresh token to semantics.tsv.request, the app answers with semantics.tsv whose header carries that
 # token. One line per control, tab separated:
-#   layer pane role left top right bottom enabled focused actions label
+#   layer pane role left top right bottom enabled focused actions label selection
 # Bounds are window pixels, clipped to what is visible (a control scrolled out of view has an empty box); layer 0 is the
 # window, 1.. a dialog or popup over it. Only the labels of controls are written (a node with a role, or a field); plain
 # text and role-less rows, where message content shows, are `<text N chars>`; never a field's value or an address.
+# selection is empty, all or part for a field (how much of its text is selected, as last composed), - for anything else.
 SEM_N=0
 # sem_dump: ask for a fresh dump and print it. Fails when the app does not answer within ~10 s.
 sem_dump() {
@@ -276,6 +277,21 @@ app_ready() {
 }
 # label_focused LABEL [ROLE]: the control labelled LABEL has keyboard focus (dump column 9).
 label_focused() { sem_find "$@" && [ "$(cut -f9 <<<"$SEM_LINE")" = 1 ]; }
+# select_all: ctrl+a in the focused field, then wait until the app has composed the selection (dump column 12 `all`, or
+# `empty` for a field with no text). A key typed before that edits the field as it was before the select-all: the text
+# field handles each key against the value it was last composed with, so when ctrl+a and the next keys reach the app
+# within one frame (a busy UI thread queues them and then handles them together) the typed text went in at the caret,
+# next to the old text, instead of replacing it.
+select_all() {
+  xd "key ctrl+a" || return 1
+  wait_for 10 focused_selected_all || { fail_with "ctrl+a did not select the text of the focused field (${SEM_WHY:-no focused field selected all})"; return 1; }
+}
+focused_selected_all() {
+  local dump
+  SEM_WHY=
+  dump=$(sem_dump) || { SEM_WHY="the app did not answer a semantics dump request"; return 1; }
+  awk -F'\t' 'NR > 1 && $9 == 1 && $10 ~ /edit/ && ($12 == "all" || $12 == "empty") { ok = 1 } END { exit !ok }' <<<"$dump"
+}
 # dialog_field_focused: the text field of a dialog (the account name dialog's has no label) has keyboard focus, by the
 # semantics dump. Keys sent before this are lost or land elsewhere.
 dialog_field_focused() { label_focused "" TextField && [ "$(cut -f2 <<<"$SEM_LINE")" = dialog ]; }

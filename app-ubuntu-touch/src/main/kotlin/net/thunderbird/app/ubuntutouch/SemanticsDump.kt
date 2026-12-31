@@ -7,6 +7,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsConfiguration
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -35,14 +36,18 @@ import kotlinx.coroutines.withContext
  *
  * Format, tab separated, one header line then one line per node:
  *
- *   mail-semantics  1  token=<token>  window=<w>x<h>  screen=<x>,<y>
- *   <layer>  <pane>  <role>  <left>  <top>  <right>  <bottom>  <enabled>  <focused>  <actions>  <label>
+ *   mail-semantics  2  token=<token>  window=<w>x<h>  screen=<x>,<y>
+ *   <layer>  <pane>  <role>  <left>  <top>  <right>  <bottom>  <enabled>  <focused>  <actions>  <label>  <selection>
  *
  * Bounds are device pixels relative to the window's top left corner (what xdrive and xdotool call window
  * coordinates), clipped to what is visible: a node scrolled out of view has an empty box. `screen` is where that
  * corner is on the screen. layer is 0 for the window and 1.. for popups and dialogs drawn over it; pane is
  * `dialog` or `popup` inside one, `window` otherwise. enabled and focused are 1 or 0. actions is a comma list of
- * `click` and `edit`, or `-`.
+ * `click` and `edit`, or `-`. selection is, for an editable field, `empty` when it holds no text, `all` when the
+ * selection covers all of its text, `part` otherwise (a caret or part of the text), and `-` for any other node: what
+ * the field was last composed with, which is what the next key it is sent applies to. The harness waits on `all`
+ * after a select-all before it types, as a key sent earlier edits the field as it was before the select-all.
+ * Only these words are written, never the text or its length.
  *
  * Only the labels of controls are written. A control is a node with a role (Button, Tab, RadioButton ...) or an
  * editable field; for a field only its label, never its own text. Any other node (plain text, a clickable row or card:
@@ -50,7 +55,7 @@ import kotlinx.coroutines.withContext
  * anything shaped like an address becomes `<address>`, and one longer than [MAX_LABEL_LENGTH] becomes `<text N chars>`.
  */
 internal const val TEST_SEMANTICS_VARIABLE = "MAIL_TEST_SEMANTICS"
-internal const val SEMANTICS_DUMP_VERSION = 1
+internal const val SEMANTICS_DUMP_VERSION = 2
 internal const val MAX_LABEL_LENGTH = 80
 private const val REQUEST_POLL_MILLIS = 100L
 private const val MAX_TOKEN_LENGTH = 64
@@ -105,6 +110,8 @@ internal data class SemanticsEntry(
     val focused: Boolean,
     val actions: List<String>,
     val label: String,
+    /** For an editable field `empty`, `all` or `part` (see the format above); `-` for any other node. */
+    val selection: String = "-",
 )
 
 /**
@@ -158,6 +165,7 @@ internal fun semanticsDumpText(token: String, frame: SemanticsDumpFrame, roots: 
                     if (entry.focused) 1 else 0,
                     entry.actions.joinToString(",").ifEmpty { "-" },
                     entry.label,
+                    entry.selection,
                 ).joinToString("\t"),
             )
             append('\n')
@@ -217,7 +225,21 @@ private fun entryFor(node: SemanticsNode, layer: Int, pane: String, frame: Seman
         focused = config.getOrNull(SemanticsProperties.Focused) == true,
         actions = listOfNotNull("click".takeIf { clickable }, "edit".takeIf { editable }),
         label = if (role != null || editable) labelOnly(raw) else contentOnly(raw),
+        selection = if (editable) FieldSelection.of(config) else "-",
     )
+}
+
+/** How much of a field's text its selection covers, in words only: the text itself is never read out. */
+private object FieldSelection {
+    fun of(config: SemanticsConfiguration): String {
+        val length = config.getOrNull(SemanticsProperties.EditableText)?.length ?: 0
+        val selected = config.getOrNull(SemanticsProperties.TextSelectionRange)
+        return when {
+            length == 0 -> "empty"
+            selected != null && selected.min == 0 && selected.max == length -> "all"
+            else -> "part"
+        }
+    }
 }
 
 /** The box moved into window coordinates; an empty box stays empty (at its own position), so it reads as hidden. */

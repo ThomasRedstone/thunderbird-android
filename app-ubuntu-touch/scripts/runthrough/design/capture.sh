@@ -69,6 +69,8 @@ c_list() {
 
 # expand_folder LABEL: tap the expand chevron of the drawer entry LABEL (Thunderbird's tree: a clickable circle at the
 # right end of a parent folder's row, inside the entry's box). Fails when the entry has none.
+# The message list under the drawer is in the dump too: its star buttons lie right of the drawer, so only nodes inside the
+# entry's width count (a tap there lands on the scrim and closes the drawer).
 expand_folder() {
   local dump st wx wy ww wh at
   dump=$(sem_dump) || return 1
@@ -80,7 +82,7 @@ expand_folder() {
     { n++; r[n] = $3; x0[n] = $4; y0[n] = $5; x1[n] = $6; y1[n] = $7; a[n] = $10; lab[n] = $11 }
     END { for (i = 1; i <= n; i++) if (r[i] == "Tab" && lab[i] ~ ("^" l "( [0-9]+)?$")) { t = i; break }
       if (!t) exit 1
-      for (i = 1; i <= n; i++) if (i != t && a[i] ~ /click/ && x0[i] >= (x0[t] + x1[t]) / 2 && y0[i] >= y0[t] && y1[i] <= y1[t]) {
+      for (i = 1; i <= n; i++) if (i != t && a[i] ~ /click/ && x0[i] >= (x0[t] + x1[t]) / 2 && x1[i] <= x1[t] && y0[i] >= y0[t] && y1[i] <= y1[t]) {
         printf "%.6f %.6f\n", ((x0[i] + x1[i]) / 2 + sx - wx) / ww, ((y0[i] + y1[i]) / 2 + sy - wy) / wh; exit 0 }
       exit 1 }' <<<"$dump") || return 1
   xd "click $at" "sleep 800" >/dev/null

@@ -438,9 +438,12 @@ relaunch_with_interval() {
 # ($PW becomes the new password), and the app is relaunched with the account's own interval.
 prompt_shown() { sem_find "Update password" Button; }
 # server_password_page PASSWORD: on an incoming or outgoing server settings page, type PASSWORD into its Password field and
-# save with Next, which checks it against the server and returns to the account's settings page.
+# save with Next, which checks it against the server and returns to the account's settings page. SAVED_PW is PASSWORD once
+# the page has saved it (back on the settings page), even if a later check fails.
+SAVED_PW=
 server_password_page() {
   local before
+  SAVED_PW=
   # the field is "Password" on the incoming page and "Password*" (required) on the outgoing one
   wait_label 20 "Password*" TextField || return 1
   xd "click $SEM_X $SEM_Y" "sleep 500" || return 1
@@ -450,11 +453,16 @@ server_password_page() {
   before=$(st_auth accepted)
   tap_label Next Button || return 1
   wait_label 30 "Incoming server" Button || { fail_with "Next on the server page did not return to the account's settings (${SEM_WHY:-})"; return 1; }
+  SAVED_PW=$1
   wait_for 10 eval '[ "$(st_auth accepted)" -gt "$before" ]' || { fail_with "saving the new password did not log in to the server with it"; return 1; }
 }
 s_wrong_password() {
   local interval=5 rc=0
-  if relaunch_with_interval $interval; then wrong_password_flow $interval || rc=1
+  if relaunch_with_interval $interval; then
+    # a failure anywhere in the flow can leave the server on a password the app does not hold, so later steps (a new
+    # account in maliit-typing) could not log in: put the server back on $PW, the password the account is known to hold
+    # at that point (the new one once the flow has saved it)
+    wrong_password_flow $interval || { rc=1; srv_cmd "password $PW"; }
   else fail_with "app did not come back with a short check interval"; rc=1
   fi
   relaunch_with_interval "" || { fail_with "app did not come back"; return 1; }
@@ -473,9 +481,9 @@ wrong_password_flow() {
   r0=$(st_auth refused)
   srv_cmd "password $newpw"
   # six intervals for the next automatic check to be refused and the prompt to show
-  wait_for $((interval * 6)) prompt_shown || { srv_cmd "password $PW"; fail_with "no Update password prompt within $((interval * 6))s of the server refusing the password (refused logins: $(( $(st_auth refused) - r0 )))"; return 1; }
+  wait_for $((interval * 6)) prompt_shown || { fail_with "no Update password prompt within $((interval * 6))s of the server refusing the password (refused logins: $(( $(st_auth refused) - r0 )))"; return 1; }
   # state.txt is rewritten every half second: give it time to count the refused check (all of its attempts)
-  wait_for 5 eval '[ "$(st_auth refused)" -gt "$r0" ]' || { srv_cmd "password $PW"; fail_with "the prompt showed but the server refused no login"; return 1; }
+  wait_for 5 eval '[ "$(st_auth refused)" -gt "$r0" ]' || { fail_with "the prompt showed but the server refused no login"; return 1; }
   sleep 2
   r0=$(st_auth refused); a0=$(st_auth accepted)
   log "prompt shown; refused logins so far $r0"
@@ -493,16 +501,14 @@ wrong_password_flow() {
   local refused=$(( $(st_auth refused) - r0 )) accepted=$(( $(st_auth accepted) - a0 ))
   log "over $((interval * 6))s after the prompt: $refused refused and $accepted accepted logins; prompt shown again $again times"
   if [ "$refused" != 0 ] || [ "$accepted" != 0 ]; then
-    srv_cmd "password $PW"
     fail_with "automatic checks went on after the refusal: $refused refused and $accepted accepted logins in $((interval * 6))s with nothing tapped"; return 1
   fi
   if [ "$again" != 0 ] || [ "$up" != 1 ]; then
-    srv_cmd "password $PW"
     fail_with "the Update password prompt did not stay the one prompt (shown again $again times; up at the end: $up)"; return 1
   fi
   # update the password through the prompt
   tap_label "Update password" Button || return 1
-  server_password_page "$newpw" || return 1
+  server_password_page "$newpw" || { [ "$SAVED_PW" = "$newpw" ] && PW=$newpw; return 1; }
   PW=$newpw
   # checking resumes by itself: a message delivered now reaches the app with nothing tapped (Settings stays open)
   srv_cmd "deliver 1 Resumed after password"

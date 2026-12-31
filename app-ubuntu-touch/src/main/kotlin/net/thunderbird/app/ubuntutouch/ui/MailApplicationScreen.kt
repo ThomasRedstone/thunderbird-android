@@ -202,6 +202,10 @@ internal fun MailApplicationScreen(
                             passwordFix = it
                             destination = MailDestination.SETTINGS
                         },
+                        {
+                            composerRequest = ComposerEvent.ShowOutbox(it)
+                            destination = MailDestination.COMPOSE
+                        },
                     ),
                     transfers,
                     messageListRenderer,
@@ -218,6 +222,7 @@ private class MailboxNavigation(
     val navigate: (MailDestination) -> Unit,
     val compose: (ComposeRequest) -> Unit,
     val fixPassword: (AccountId) -> Unit,
+    val showOutbox: (AccountId) -> Unit,
 )
 private class MailboxTransfers(
     val save: MessageSaveState?,
@@ -321,6 +326,7 @@ private fun MailboxContent(
         onAccounts = { navigation.navigate(MailDestination.SETTINGS) },
         onSettings = { navigation.navigate(MailDestination.SETTINGS) },
         onAddAccount = { navigation.navigate(MailDestination.SETUP) },
+        onOutbox = navigation.showOutbox,
     ) { openDrawer ->
         Box(modifier.fillMaxSize()) {
             LiveMailScreen(

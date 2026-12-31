@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.performClick
 import assertk.assertThat
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
@@ -22,7 +23,9 @@ import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.theme.thunderbird.ThunderbirdBoltTheme
 import net.thunderbird.components.ui.testing.ComposeUiTestHarness
 import net.thunderbird.components.ui.testing.ComposeUiTestScope
+import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.FolderType
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -101,6 +104,47 @@ class MailNavigationDrawerTest : ComposeUiTestHarness() {
     }
 
     @Test
+    fun `Thunderbird drawer opens the Outbox page and nests folders on the server's delimiter`() = runComposeTest {
+        val account = fixtureAccount()
+        val names = listOf("Work", "Work.Projects", "Work.Projects.Alpha")
+        val counts = object : DrawerFolderCounts {
+            override fun folders(account: AccountId) = listOf(
+                DrawerFolderCount(MailFolder("INBOX", "Inbox"), 0, type = FolderType.INBOX),
+                DrawerFolderCount(MailFolder(OUTBOX_DRAWER_FOLDER, "Outbox"), 1, type = FolderType.OUTBOX),
+            ) + names.map { DrawerFolderCount(MailFolder(it, it), 0) }
+
+            override fun pathDelimiter(account: AccountId) = "."
+        }
+        loadKoinModules(module { single { UtDrawerSource(counts = counts) } })
+        val events = mutableListOf<LiveMailEvent>()
+        var outbox: AccountId? = null
+        val state = LiveMailState(
+            accounts = listOf(account),
+            account = account.id,
+            folders = listOf(MailFolder("INBOX", "Inbox")) + names.map { MailFolder(it, it) },
+        )
+
+        setContent {
+            ThunderbirdBoltTheme {
+                MailNavigationDrawer(state, { events += it }, {}, onOutbox = { outbox = it }) { openDrawer ->
+                    ButtonText("Menu", openDrawer)
+                }
+            }
+        }
+
+        onNodeWithText("Menu").performClick()
+        waitForIdle()
+        // The tree shows the top folder by its last path part; its children stay folded until it is expanded.
+        onNodeWithText("Work").assertExists()
+        onNodeWithText("Work.Projects").assertDoesNotExist()
+        onNodeWithText("Outbox").performClick()
+        waitForIdle()
+
+        assertThat(outbox).isEqualTo(account.id)
+        assertThat(events).isEmpty()
+    }
+
+    @Test
     fun `starred counts show in the drawer while the setting is on`() = runComposeTest {
         openDrawer(showStarredCount = true)
 
@@ -128,7 +172,7 @@ class MailNavigationDrawerTest : ComposeUiTestHarness() {
         }
         val preferences = UtGeneralPreferences(directory.root.toPath().resolve("general-settings"))
         preferences.setDrawer(preferences.drawer.value.copy(showStarredCount = showStarredCount))
-        loadKoinModules(module { single { UtDrawerSource(preferences, counts) } })
+        loadKoinModules(module { single { UtDrawerSource(preferences, counts = counts) } })
         setContent {
             ThunderbirdBoltTheme {
                 MailNavigationDrawer(

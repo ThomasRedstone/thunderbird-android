@@ -8,14 +8,20 @@ import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import net.thunderbird.app.ubuntutouch.settings.UtDrawerSettings
 import net.thunderbird.app.ubuntutouch.settings.UtGeneralPreferences
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
+import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.UnifiedAccountId
+import net.thunderbird.feature.account.avatar.Avatar
+import net.thunderbird.feature.account.profile.AccountProfile
+import net.thunderbird.feature.account.profile.AccountProfileRepository
 import net.thunderbird.feature.mail.folder.FolderIdFactory
 import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.navigation.drawer.api.NavigationDrawerExternalContract.DrawerConfig
@@ -62,7 +68,8 @@ class UtDrawerSourceTest {
         val folders = source(account.id).first().map { it as MailDisplayFolder }
         assertThat(folders.map { it.folder.name }).containsExactly("Inbox", "Archive")
         assertThat(folders.map { it.folder.type }).containsExactly(FolderType.INBOX, FolderType.REGULAR)
-        assertThat(folders.map { it.isInTopGroup }).containsExactly(true, false)
+        // The top group is the folder's own setting, off by default on Android (the Inbox sorts first by its type).
+        assertThat(folders.map { it.isInTopGroup }).containsExactly(false, false)
     }
 
     @Test
@@ -108,17 +115,73 @@ class UtDrawerSourceTest {
     }
 
     @Test
-    fun `keeps the cached display order for the open account`() = runTest {
+    fun `orders the open account's folders as Thunderbird does, with their roles`() = runTest {
         val drafts = MailFolder("[Gmail]/Drafts", "Drafts")
-        val tasks = MailFolder(".Tasks", ".Tasks")
+        val tasks = MailFolder("Tasks", "Tasks")
         val extra = MailFolder("New", "New")
-        val cache = listOf(DrawerFolderCount(inbox, 2), DrawerFolderCount(drafts, 0), DrawerFolderCount(tasks, 1))
+        val cache = listOf(
+            DrawerFolderCount(inbox, 2),
+            DrawerFolderCount(MailFolder(OUTBOX_DRAWER_FOLDER, "Outbox"), 4, type = FolderType.OUTBOX),
+            DrawerFolderCount(drafts, 0, type = FolderType.DRAFTS),
+            DrawerFolderCount(tasks, 1, topGroup = true),
+        )
         val source = UtDrawerSource { cache }
         source.publish(LiveMailState(listOf(account), account.id, listOf(tasks, extra, drafts, inbox)))
 
+        // Inbox, Outbox, the special folders, the top group, then by name; the Outbox is the store's, not the list's.
         val open = source(account.id).first().map { it as MailDisplayFolder }
         assertThat(open.map { it.folder.name to it.unreadMessageCount })
-            .containsExactly("Inbox" to 2, "Drafts" to 0, ".Tasks" to 1, "New" to 0)
+            .containsExactly("Inbox" to 2, "Outbox" to 4, "Drafts" to 0, "Tasks" to 1, "New" to 0)
+        assertThat(open.map { it.folder.type }).containsExactly(
+            FolderType.INBOX,
+            FolderType.OUTBOX,
+            FolderType.DRAFTS,
+            FolderType.REGULAR,
+            FolderType.REGULAR,
+        )
+        assertThat(open.map { it.isInTopGroup }).containsExactly(false, false, false, true, false)
+        // The Outbox's message count is not unread mail: the account's count leaves it out.
+        assertThat(source(showUnifiedAccount = false).first().single().unreadMessageCount).isEqualTo(3)
+        val outbox = open[1].folder.id
+        assertThat(source.folder(account.id, outbox)?.id).isEqualTo(OUTBOX_DRAWER_FOLDER)
+    }
+
+    @Test
+    fun `nests folders on the server's delimiter`() = runTest {
+        val names = listOf("Work", "Work.Projects", "Work.Projects.Alpha")
+        val counts = object : DrawerFolderCounts {
+            override fun folders(account: AccountId) = names.map { DrawerFolderCount(MailFolder(it, it), 0) }
+            override fun pathDelimiter(account: AccountId) = "."
+        }
+        val source = UtDrawerSource(counts = counts)
+        source.publish(LiveMailState(listOf(account), account.id, names.map { MailFolder(it, it) }))
+
+        val open = source(account.id).first().map { it as MailDisplayFolder }
+        assertThat(open.map { it.pathDelimiter }.distinct()).containsExactly(".")
+        assertThat(open.map { it.folder.name }).containsExactly("Work", "Work.Projects", "Work.Projects.Alpha")
+    }
+
+    @Test
+    fun `accounts take Thunderbird's monogram, or the profile's avatar and colour`() = runTest {
+        val named = account.copy(displayName = "Test Account")
+        val source = UtDrawerSource()
+        source.publish(LiveMailState(listOf(named), named.id, listOf(inbox)))
+        val shown = source(showUnifiedAccount = false).first().single() as MailDisplayAccount
+        assertThat(shown.avatar).isEqualTo(Avatar.Monogram(named.id, "TE"))
+
+        val profiles = FakeAccountProfiles(AccountProfile(named.id, "Profile", 0x123456, Avatar.Icon(named.id, "star")))
+        val profiled = UtDrawerSource(profiles = profiles)
+        profiled.publish(LiveMailState(listOf(named), named.id, listOf(inbox)))
+        val withProfile = profiled(showUnifiedAccount = false).first().single() as MailDisplayAccount
+        assertThat(withProfile.name).isEqualTo("Profile")
+        assertThat(withProfile.color).isEqualTo(0x123456)
+        assertThat(withProfile.avatar).isEqualTo(Avatar.Icon(named.id, "star"))
+    }
+
+    private class FakeAccountProfiles(private val profile: AccountProfile) : AccountProfileRepository {
+        override fun getAll(): Flow<List<AccountProfile>> = flowOf(listOf(profile))
+        override fun getById(id: AccountId): Flow<AccountProfile?> = flowOf(profile.takeIf { it.id == id })
+        override suspend fun update(accountProfile: AccountProfile) = Unit
     }
 
     @Test

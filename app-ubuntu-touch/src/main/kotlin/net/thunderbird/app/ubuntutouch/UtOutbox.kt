@@ -30,6 +30,7 @@ import net.thunderbird.feature.mail.message.LegacyMessageIdFactory
 import net.thunderbird.feature.mail.message.MessageId
 import net.thunderbird.legacy.sqlite.ContentValues
 import net.thunderbird.legacy.sqlite.LockableDatabase
+import net.thunderbird.legacy.sqlite.SQLiteDatabase
 import net.thunderbird.legacy.sqlite.getIntOrThrow
 import net.thunderbird.legacy.sqlite.getLongOrThrow
 import net.thunderbird.legacy.sqlite.getStringOrNull
@@ -93,11 +94,16 @@ internal class UtOutboxFolders(
 
     /** The Outbox folder id, or null when the account has none yet. */
     fun find(accountId: AccountId): FolderId? = cache[accountId] ?: stores.database(accountId).execute(false) { db ->
-        db.rawQuery("SELECT id FROM folders WHERE type = ?", arrayOf(FolderType.OUTBOX.toDatabaseFolderType()))
-            .use { if (it.moveToFirst()) accountId.folderIdOf(it.getLong(0)) else null }
+        db.findOutbox(accountId)
     }
 
+    private fun SQLiteDatabase.findOutbox(accountId: AccountId): FolderId? =
+        rawQuery("SELECT id FROM folders WHERE type = ?", arrayOf(FolderType.OUTBOX.toDatabaseFolderType()))
+            .use { if (it.moveToFirst()) accountId.folderIdOf(it.getLong(0)) else null }
+
+    // The engine and the drawer each hold one of these; looking again inside the write keeps the Outbox single.
     private fun create(accountId: AccountId): FolderId = stores.database(accountId).execute(true) { db ->
+        db.findOutbox(accountId)?.let { return@execute it }
         val values = ContentValues().apply {
             put("name", OUTBOX_FOLDER_NAME)
             putNull("server_id")

@@ -62,6 +62,27 @@ internal class UtAccountLegacySettings(
         return before && !afterQuote
     }
 
+    /**
+     * The folder hierarchy delimiter the server last reported for the account (Android keeps it in the account's
+     * settings as `folderPathDelimiter`), or null before the first folder list refresh. Blocking; IO callers only.
+     */
+    fun folderPathDelimiter(id: AccountId): String? = database.query(
+        "SELECT value FROM account_legacy_settings WHERE account=? AND key=?",
+        id.toString(),
+        FOLDER_PATH_DELIMITER,
+    ) { getText(0) }.firstOrNull()
+
+    /** Keeps the delimiter the engine learned from the server's folder list. Blocking; IO callers only. */
+    fun setFolderPathDelimiter(id: AccountId, delimiter: String) {
+        database.execute(
+            """INSERT INTO account_legacy_settings(account,key,value) VALUES(?,?,?)
+                ON CONFLICT(account,key) DO UPDATE SET value=excluded.value""",
+            id.toString(),
+            FOLDER_PATH_DELIMITER,
+            delimiter,
+        )
+    }
+
     /** Stores the settings that differ between [before] and [after]. Blocking; IO callers only. */
     fun save(id: AccountId, before: LegacyAccount, after: LegacyAccount) {
         database.transaction {
@@ -91,6 +112,8 @@ internal class UtAccountLegacySettings(
     )
 
     private companion object {
+        const val FOLDER_PATH_DELIMITER = "folderPathDelimiter"
+
         fun bool(key: String, get: (LegacyAccount) -> Boolean, set: (LegacyAccount, Boolean) -> LegacyAccount) =
             Field(key, { get(it).toString() }, { account, text ->
                 text.toBooleanStrictOrNull()?.let { set(account, it) }
@@ -156,6 +179,8 @@ internal class UtAccountLegacySettings(
             int("remoteSearchNumResults", {
                 it.remoteSearchNumResults
             }, { a, v -> a.copy(remoteSearchNumResults = v) }),
+            // Learned from the server, not edited: see setFolderPathDelimiter.
+            Field(FOLDER_PATH_DELIMITER, { it.folderPathDelimiter }, { a, v -> a.copy(folderPathDelimiter = v) }),
         )
     }
 }

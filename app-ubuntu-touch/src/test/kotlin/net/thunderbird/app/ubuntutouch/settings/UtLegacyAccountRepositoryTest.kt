@@ -3,6 +3,7 @@ package net.thunderbird.app.ubuntutouch.settings
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
+import assertk.assertions.isNull
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
@@ -96,6 +97,18 @@ class UtLegacyAccountRepositoryTest {
             runBlocking { repository.update(account.id) { it.copy(expungePolicy = Expunge.EXPUNGE_ON_POLL) } }
             val engine = UtLegacyAccounts(accounts, settings).findById(account.id)!!
             assertThat(engine.expungePolicy).isEqualTo(Expunge.EXPUNGE_ON_POLL)
+        }
+    }
+
+    @Test
+    fun `the folder delimiter the engine learns from the server survives a restart`() {
+        session { accounts, settings, _ ->
+            assertThat(settings.folderPathDelimiter(account.id)).isNull()
+            UtLegacyAccounts(accounts, settings).updateSync(account.id) { it.copy(folderPathDelimiter = ".") }
+        }
+        session { accounts, settings, _ ->
+            assertThat(settings.folderPathDelimiter(account.id)).isEqualTo(".")
+            assertThat(UtLegacyAccounts(accounts, settings).findById(account.id)!!.folderPathDelimiter).isEqualTo(".")
         }
     }
 

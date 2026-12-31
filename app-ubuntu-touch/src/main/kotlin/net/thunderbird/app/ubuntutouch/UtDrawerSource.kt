@@ -13,6 +13,8 @@ import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.UnifiedAccountId
 import net.thunderbird.feature.account.avatar.Avatar
+import net.thunderbird.feature.account.avatar.DefaultAvatarMonogramCreator
+import net.thunderbird.feature.account.profile.AccountProfileRepository
 import net.thunderbird.feature.mail.folder.FolderId
 import net.thunderbird.feature.mail.folder.FolderIdFactory
 import net.thunderbird.feature.mail.folder.FolderRole
@@ -38,10 +40,13 @@ import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.UnifiedD
  * With two or more accounts and `showUnifiedFolders` (on by default, as Thunderbird's `UnifiedInboxConfigurator`
  * turns it on at two accounts), the drawer also gets Thunderbird's unified account with its unified Inbox folder.
  * Folder ids are IMAP paths here, so each one gets a stable numeric id for the drawer's lifetime.
+ * Folders carry their role (Inbox, Outbox, Sent, Drafts, Trash, Archive, Spam) and the server's path delimiter, so
+ * the drawer orders, draws and nests them as on Android; accounts take name, colour and avatar from [profiles].
  */
 @Suppress("TooManyFunctions") // Implements the drawer's use cases as one source over the same state.
 internal class UtDrawerSource(
     private val preferences: UtGeneralPreferences? = null,
+    private val profiles: AccountProfileRepository? = null,
     private val counts: DrawerFolderCounts? = null,
 ) :
     UseCase.GetDisplayAccounts,
@@ -52,6 +57,8 @@ internal class UtDrawerSource(
 
     private val accounts = MutableStateFlow<List<UtMailAccount>>(emptyList())
     private val folders = MutableStateFlow<Map<AccountId, List<DrawerFolderCount>>>(emptyMap())
+    private val delimiters = MutableStateFlow<Map<AccountId, String>>(emptyMap())
+    private val monograms = DefaultAvatarMonogramCreator()
 
     // Without stored preferences (tests, previews) the config lives here, as it did before the settings were wired.
     private val config = MutableStateFlow(
@@ -68,16 +75,19 @@ internal class UtDrawerSource(
         val cached = counts?.let { reader -> state.accounts.associate { it.id to reader.folders(it.id) } }.orEmpty()
         val shown = cached.mapValues { (_, list) -> list.filterNot { it.hidden } }
         val open = state.account?.let { id ->
-            val stored = cached[id].orEmpty()
-            val unread = stored.associate { it.folder.id to it.unread }
-            // The store holds Thunderbird's display order (Inbox, then special folders); folders it lacks go last.
-            val rank = stored.withIndex().associate { (index, it) -> it.folder.id to index }
-            val hidden = stored.filter { it.hidden }.map { it.folder.id }.toSet()
-            val ordered = state.folders.filter { it.id !in hidden }.sortedBy { rank[it.id] ?: Int.MAX_VALUE }
-            val starred = stored.associate { it.folder.id to it.starred }
-            mapOf(id to ordered.map { DrawerFolderCount(it, unread[it.id] ?: 0, starred = starred[it.id] ?: 0) })
+            val stored = cached[id].orEmpty().associateBy { it.folder.id }
+            // The open account lists the folders the mailbox shows, with the store's counts and roles where it has
+            // them, and the Outbox, which only the store has; Thunderbird's display order sorts them.
+            val listed = state.folders.filter { stored[it.id]?.hidden != true }.map { folder ->
+                val count = stored[folder.id] ?: DrawerFolderCount(folder, 0)
+                val type = count.type.takeUnless { it == FolderType.REGULAR } ?: inboxOrRegular(folder.id)
+                count.copy(folder = folder, type = type)
+            }
+            val outbox = stored.values.filter { it.type == FolderType.OUTBOX }
+            mapOf(id to (listed + outbox).sortedWith(drawerFolderOrder))
         }.orEmpty()
         folders.value = folders.value + shown.filterValues { it.isNotEmpty() } + open.filterValues { it.isNotEmpty() }
+        counts?.let { reader -> delimiters.value = state.accounts.associate { it.id to reader.pathDelimiter(it.id) } }
         accounts.value = state.accounts
     }
 
@@ -88,20 +98,26 @@ internal class UtDrawerSource(
         "${accountId}_${numericId(accountId, it.id)}"
     }
 
-    override fun invoke(showUnifiedAccount: Boolean): Flow<List<DisplayAccount>> = combine(accounts, folders) {
-            list,
-            all,
-        ->
+    override fun invoke(showUnifiedAccount: Boolean): Flow<List<DisplayAccount>> = combine(
+        accounts,
+        folders,
+        profiles?.getAll() ?: flowOf(emptyList()),
+    ) { list, all, profileList ->
+        val byId = profileList.associateBy { it.id }
         val mail = list.map { account ->
+            val profile = byId[account.id]
+            // The Outbox's count is its message count, not unread mail (Android leaves it out of the account's too).
+            val mailFolders = all[account.id].orEmpty().filter { it.type != FolderType.OUTBOX }
             MailDisplayAccount(
                 id = account.id,
-                name = account.displayName,
+                name = profile?.name ?: account.displayName,
                 email = account.address,
-                color = accountColor(account.id),
-                avatar = Avatar.Monogram(account.id, account.displayName.take(1).uppercase()),
+                color = profile?.color ?: accountColor(account.id),
+                avatar = profile?.avatar
+                    ?: Avatar.Monogram(account.id, monograms.create(account.displayName, account.address)),
                 hasAutoExpandFolder = true,
-                unreadMessageCount = all[account.id].orEmpty().sumOf { it.unread },
-                starredMessageCount = all[account.id].orEmpty().sumOf { it.starred },
+                unreadMessageCount = mailFolders.sumOf { it.unread },
+                starredMessageCount = mailFolders.sumOf { it.starred },
                 hasError = false,
             )
         }
@@ -124,8 +140,9 @@ internal class UtDrawerSource(
             listOf<DisplayFolder>(UnifiedDisplayFolder(FolderRole.INBOX, unread, starredMessageCount = starred))
         }
     } else {
-        folders.map { all ->
-            all[accountId].orEmpty().map { it.folder.toDisplayFolder(accountId, it.unread, it.starred) }
+        combine(folders, delimiters) { all, paths ->
+            val delimiter = paths[accountId] ?: DEFAULT_FOLDER_PATH_DELIMITER
+            all[accountId].orEmpty().map { it.toDisplayFolder(accountId, delimiter) }
         }
     }
 
@@ -157,22 +174,20 @@ internal class UtDrawerSource(
     fun syncAccount(accountId: AccountId): Flow<Result<Unit>> =
         flowOf(Result.success(syncRequests.tryEmit(accountId).let { }))
 
-    private fun MailFolder.toDisplayFolder(accountId: AccountId, unread: Int, starred: Int): DisplayFolder {
-        val inbox = id.equals(INBOX, ignoreCase = true)
-        return MailDisplayFolder(
+    private fun DrawerFolderCount.toDisplayFolder(accountId: AccountId, delimiter: String): DisplayFolder =
+        MailDisplayFolder(
             accountId = accountId,
             folder = Folder(
-                id = numericId(accountId, id),
-                name = name,
-                type = if (inbox) FolderType.INBOX else FolderType.REGULAR,
-                isLocalOnly = false,
+                id = numericId(accountId, folder.id),
+                name = folder.name,
+                type = type.takeUnless { it == FolderType.REGULAR } ?: inboxOrRegular(folder.id),
+                isLocalOnly = type == FolderType.OUTBOX,
             ),
-            isInTopGroup = inbox,
+            isInTopGroup = topGroup,
             unreadMessageCount = unread,
             starredMessageCount = starred,
-            pathDelimiter = "/",
+            pathDelimiter = delimiter,
         )
-    }
 
     @Synchronized
     private fun numericId(accountId: AccountId, folderId: String): FolderId =

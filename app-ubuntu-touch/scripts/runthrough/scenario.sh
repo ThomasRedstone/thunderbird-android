@@ -255,18 +255,15 @@ compose_send() {
 composer_closed() { ! sem_find Send Button && [ "$SEM_WHY" != "\"Send\" is disabled" ]; }
 
 # ---- 4. reply and send (checks SMTP at the server) ---------------------------------------------------------------------
-# Message 8 (the list's first row), the reader's "Message actions", the sheet's Reply button, then the composer. Each tap
-# waits for the next page's own control. The sheet's rows are buttons, so Reply is found by its label, checked to be in
-# the sheet's dialog layer; the server check at the end ("Re: Run-through message 8") proves it was Reply on message 8.
+# Message 8 (the list's first row), the Reply icon in the reader's sender row (as Thunderbird's message header has it),
+# then the composer. Each tap waits for the next page's own control; the label "Reply" is exact, so it is not the sender
+# row's "Message actions" menu; the server check at the end ("Re: Run-through message 8") proves it was Reply on message 8.
 s_reply_send() {
   local n0
   n0=$(st_smtp)
   on_inbox_list || { fail_with "not on the INBOX message list"; return 1; }
   open_list_row 1 "message 8" || return 1
-  wait_label 20 "Message actions" Button || { fail_with "message 8 did not open in the reader: $SEM_WHY"; return 1; }
-  tap_label "Message actions" Button || return 1
-  wait_label 10 Reply Button || { fail_with "the Message actions sheet did not open (no Reply button): $SEM_WHY"; return 1; }
-  [ "$(cut -f2 <<<"$SEM_LINE")" = dialog ] || { fail_with "the Reply button is not in the Message actions sheet (found instead: $SEM_LINE)"; return 1; }
+  wait_label 20 Reply Button || { fail_with "message 8 did not open in the reader (no Reply icon): $SEM_WHY"; return 1; }
   tap_label Reply Button || return 1
   wait_label 20 "Remove quoted text" Button || { fail_with "the reply did not open in the composer with its quote panel: $SEM_WHY"; return 1; }
   compose_tap_field Message || { fail_with "the reply did not open in the composer: $SEM_WHY"; return 1; }
@@ -296,23 +293,15 @@ s_compose_send() {
 }
 
 # ---- 6. move to Archive (server counts) -----------------------------------------------------------------------------------
-# The reader's tool row (Formatted view, View source, Save message, Move message, Copy message ...) scrolls sideways and on
-# the PC a mouse cannot scroll it, so "Move message" can be off screen, and since 0.1.92 "Save message" sits where Move used
-# to be (a tap on Save leaves a pending transfer that shifts every later screen). So: focus the row with the keyboard (Tab
-# moves focus, which scrolls the focused button into view) until the app's semantics dump says the button labelled exactly
-# "Move message" has focus, and only then tap that button by its label. No coordinates or pixel colours.
+# The reader's app bar overflow ("More options", as Thunderbird's message view has it) holds "Move message", the
+# port's Move panel; it is a menu item in the popup, the topmost layer, so the exact label finds it there and nowhere
+# else. "Save message (.eml)" is a separate entry of the same menu and is never tapped here. No coordinates or pixels.
 reader_tool_move() {
-  local n found=0
+  wait_label 20 "Navigate up" Button || { fail_with "the message did not open in the reader: $SEM_WHY"; return 1; }
   settle_fast
-  xd "click 200 700" "sleep 500" || return 1
-  for n in $(seq 1 16); do
-    xd "key Tab" "sleep 400" || return 1
-    if label_focused "Move message" Button; then found=1; break; fi
-  done
-  if [ $found = 0 ]; then
-    fail_with "keyboard focus never reached Move message in 16 Tabs (${SEM_WHY:-it is there but not focused: $SEM_LINE}); not tapping, a tap on Save leaves a pending transfer"
-    return 1
-  fi
+  wait_label 10 "More options" Button || { fail_with "the reader has no overflow menu: $SEM_WHY"; return 1; }
+  tap_label "More options" Button || return 1
+  wait_label 10 "Move message" Button || { fail_with "the reader's overflow menu has no Move message: $SEM_WHY"; return 1; }
   tap_label "Move message" Button || return 1
   # the Move panel has the "Find folder" field; the Save panel does not
   wait_label 10 "Find folder" TextField || { fail_with "the Move panel did not open (no Find folder field): $SEM_WHY"; return 1; }
@@ -343,10 +332,10 @@ s_move_archive() {
   fail_with "could not leave the Message operations page (Back to mailbox) in 4 taps"; return 1
 }
 
-# reader_busy_over: true once the app is idle: the reader's Sync button, or the list's sort button if it went back to the
+# reader_busy_over: true once the app is idle: the reader's up arrow ("Navigate up"), or the list's sort button if it went back to the
 # list, is enabled again (both are disabled while an operation runs). Leaving the reader while the app is busy is not
 # reliably accepted, so it is waited for first.
-reader_busy_over() { sem_find Sync Button || sem_find "$LIST_SORT" Button; }
+reader_busy_over() { sem_find "Navigate up" Button || sem_find "$LIST_SORT" Button; }
 
 # ---- 7. delete (Trash on the server) -----------------------------------------------------------------------------------------
 s_delete() {

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import net.thunderbird.app.ubuntutouch.ui.LiveMailScreen
 import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.app.ubuntutouch.ui.MailMoveEvent
 import net.thunderbird.app.ubuntutouch.ui.MailMoveScreen
@@ -60,12 +61,12 @@ class MailFolderRoleControlsTest : ComposeUiTestHarness() {
         val events = mutableListOf<MailMoveEvent.Open>()
         setContent {
             ThunderbirdBoltTheme {
-                androidx.compose.foundation.layout.Row {
-                    ReaderFolderRoleActions(current.value, events::add)
-                }
+                LiveMailScreen(current.value, onMove = events::add, onEvent = {})
             }
         }
-        onNodeWithText("Archive").performClick()
+        onNodeWithContentDescription("More options").performClick()
+        onNodeWithText("Move to Archive").performClick()
+        onNodeWithContentDescription("More options").performClick()
         onNodeWithText("Move to Trash").performClick()
         assertThat(
             events,
@@ -73,7 +74,8 @@ class MailFolderRoleControlsTest : ComposeUiTestHarness() {
             listOf(MailMoveEvent.Open(key, MailFolderRole.ARCHIVE), MailMoveEvent.Open(key, MailFolderRole.TRASH)),
         )
         current.value = current.value.copy(busy = true)
-        onNodeWithText("Archive").assertIsNotEnabled()
+        onNodeWithContentDescription("More options").performClick()
+        onNodeWithText("Move to Archive").assertIsNotEnabled()
         onNodeWithText("Move to Trash").assertIsNotEnabled()
     }
 }

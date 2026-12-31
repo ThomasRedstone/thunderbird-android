@@ -108,7 +108,7 @@ c_drawer() {
 open_row_shot() {
   goto_inbox_list || return 1
   open_list_row "$1" "$2" || return 1
-  wait_label 20 "Message actions" Button || { fail_with "row $1 did not open in the reader: $SEM_WHY"; return 1; }
+  wait_label 20 "Navigate up" Button || { fail_with "row $1 did not open in the reader: $SEM_WHY"; return 1; }
   sleep 2
   cap "$2"
 }
@@ -120,9 +120,18 @@ c_reader_html() { open_row_shot 3 04-reader-html; }
 
 c_reader_actions() {
   open_row_shot 2 03-reader-plain-again >/dev/null || return 1
+  # the sender row's ⋮ opens Thunderbird's popup (Reply all, Forward, Edit as new message); Escape closes it
   tap_label "Message actions" Button || return 1
-  wait_label 10 Reply Button || { fail_with "the Message actions sheet did not open: $SEM_WHY"; return 1; }
+  wait_label 10 Forward Button || { fail_with "the sender row's popup did not open: $SEM_WHY"; return 1; }
   cap 06-reader-actions || return 1
+  back_key
+  # the app bar's ⋮ (Thunderbird's 06b toolbar overflow)
+  wait_label 10 "More options" Button || { fail_with "the popup did not close: $SEM_WHY"; return 1; }
+  tap_label "More options" Button || return 1
+  wait_label 10 "View source" Button || { fail_with "the reader's overflow menu did not open: $SEM_WHY"; return 1; }
+  cap 06b-reader-toolbar-more || return 1
+  back_key
+  wait_label 10 Reply Button || { fail_with "the overflow menu did not close: $SEM_WHY"; return 1; }
   tap_label Reply Button || return 1
   wait_label 20 "Remove quoted text" Button || { fail_with "the reply did not open in the composer: $SEM_WHY"; return 1; }
   cap 08-composer-reply || return 1

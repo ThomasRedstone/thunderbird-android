@@ -12,6 +12,7 @@ import net.thunderbird.app.ubuntutouch.readerRecipientGroups
 import net.thunderbird.app.ubuntutouch.readerRecipients
 import net.thunderbird.app.ubuntutouch.readerSender
 import net.thunderbird.app.ubuntutouch.readerSenderAddress
+import net.thunderbird.app.ubuntutouch.spansAccounts
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRemoteContent
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPageContent
 import net.thunderbird.feature.mail.message.reader.api.ui.attachment.AttachmentUiItem
@@ -35,7 +36,9 @@ internal fun readerPageContent(
         sender = content.readerSender(),
         senderAddress = content.readerSenderAddress(),
         body = content.body,
-        accountName = state.accounts.find { it.id == state.account }?.displayName,
+        // Thunderbird shows the account chip only where the list mixes accounts (unified inbox, all accounts).
+        accountName = state.accounts.find { it.id == state.account }?.displayName
+            ?.takeIf { state.searchScope.spansAccounts },
         recipients = content.readerRecipients(accountAddress),
         recipientGroups = content.readerRecipientGroups(accountAddress),
         date = content.readerDate(),

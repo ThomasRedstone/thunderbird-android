@@ -86,8 +86,13 @@ sender shows) are written as `<text N chars>`, a field's own text never, and add
 - `select_all` sends ctrl+a to the focused field and waits until the dump says its whole text is selected (or it is
   empty) before anything is typed. A text field handles each key against the value it was last composed with, so keys
   that reach a busy app within one frame of ctrl+a went in at the caret, next to the old text (the wrong-password step's
-  "LOGIN failed" on Next, and an account set up with user name `test@greenmail.tetestst`). `fld` and every ctrl+a in
+  "LOGIN failed" on Next, and an account set up with user name `test@greenmail.tetestst`). `field_set` and every ctrl+a in
   the scenario go through it.
+- `field_set LABEL VALUE` taps the text field labelled LABEL, waits until the dump says it has focus, `select_all`s (a
+  prefilled value is replaced), types VALUE, and waits until the dump says the field holds text with the caret after it
+  (selection `part`), so the next action cannot overtake the keys. `select_pick LIST ITEM` opens the drop-down list
+  labelled LIST (role `DropdownList`), taps its option ITEM (options are buttons, checked to be in the popup), and waits
+  for the popup to close.
 - `sem_find` / `sem_dump` underneath. Taps go to xdrive as fractions of the window, so the same call works at scale 1
   (xvfb) and 2.75 (phone).
 
@@ -109,16 +114,24 @@ and `Sync queued changes`, the list's search field and its `Search` and `Clear s
 `dialog_field_focused` (the dialog's one text field has focus), and in maliit-typing `Set up account`, the search field,
 compose and the settings path.
 
+account-setup is by label throughout: `Get started`, the `Email address` field, `Next` (waited for while it is disabled,
+then the next page's own control: `setup_next`), the `Configuration not found` result (a button: "Configure
+manually"), the server pages' `Server`, `Port`, `Username` and `Password` fields (`Server*` and so on on the outgoing
+page, which is told from the incoming one by the incoming page's `Protocol` list), the `Trash folder` and
+`Archive folder` lists and their `Trash` and `Archive` options, the display options' `Account name`, `Your name*` and
+`Email signature`, the sync options' `Check frequency` list, and the new account's folder page (`Refresh folders`).
+There is no fixed sleep in it: the database checks wait for their rows.
+
 By their place in the dump, because they have no label: message rows (a row is a role-less clickable, so its text is
 withheld; and it would merge sender, subject and date anyway): `list_row_find N` takes the Nth role-less clickable below
-`Mark All Read`, wherever status lines have pushed the list. Menu and sheet items are role-less too, so shown as
-`<text N chars>`: remove-account's `Remove account` (14) checked to be in a popup, and reply-send's sheet row `Reply` (5)
-checked to be in the sheet's dialog layer.
+`Mark All Read`, wherever status lines have pushed the list. The account settings' overflow menu items are role-less
+too, so shown as `<text N chars>`: remove-account's `Remove account` (14) is checked to be in a popup. The reader's
+"Message actions" sheet rows are buttons, so reply-send taps `Reply` by label, checked to be in the sheet's dialog layer.
 
 Still by coordinate or pixel: `on_message_list` (rows drawn at y 701);
 the back arrows of Settings and the account page and the overflow button of the account sub-pages (shared icon buttons
 with no content description; each is the one unlabelled button on its page, found as label ""); the reader's header
-taps; account setup, compose fields and the field taps in maliit-typing (the keyboard path checks each field through
+taps; and maliit-typing's account setup, compose fields and field taps (the keyboard path checks each field through
 the keyboard probe).
 A failed run keeps the instance's `app.log` in the run directory.
 

@@ -76,8 +76,6 @@ open_drawer() {
 }
 
 tap() { xd "click $1 $2" "sleep ${3:-900}"; }
-# fld X Y TEXT: focus a field, replace its content, type TEXT.
-fld() { xd "click $1 $2" "sleep 400" || return 1; select_all || return 1; xd "type $3" "sleep 300"; }
 
 # shot NAME: grab the run-through window to $RUN/NAME.png (the caller deletes it unless the step failed).
 shot() {
@@ -295,3 +293,28 @@ focused_selected_all() {
 # dialog_field_focused: the text field of a dialog (the account name dialog's has no label) has keyboard focus, by the
 # semantics dump. Keys sent before this are lost or land elsewhere.
 dialog_field_focused() { label_focused "" TextField && [ "$(cut -f2 <<<"$SEM_LINE")" = dialog ]; }
+
+# field_set LABEL VALUE: tap the text field labelled LABEL, wait until the dump says it has focus, select its text
+# (select_all: a value the page prefilled is replaced, not added to), type VALUE, and wait until the dump says the field
+# holds text with the caret after it (selection `part`): the keys have reached the app, so the next action cannot overtake
+# them. Fails naming the field when it never took focus or the typing never arrived.
+field_set() {
+  wait_label 20 "$1" TextField || return 1
+  xd "click $SEM_X $SEM_Y" || return 1
+  wait_for 10 label_focused "$1" TextField || { fail_with "the field \"$1\" did not take focus after a tap (${SEM_WHY:-$SEM_LINE})"; return 1; }
+  select_all || return 1
+  xd "type $2" || return 1
+  wait_for 10 field_typed "$1" || { fail_with "the text typed into \"$1\" did not arrive (${SEM_WHY:-$SEM_LINE})"; return 1; }
+}
+field_typed() { label_focused "$1" TextField && [ "$(cut -f12 <<<"$SEM_LINE")" = part ]; }
+
+# select_pick LIST ITEM: open the drop-down list labelled LIST (role DropdownList), tap its option labelled ITEM (options
+# are buttons; checked to be in the list's popup), then wait until the popup has closed and LIST is in the topmost layer
+# again. The picked value itself is not in the dump (a field's text never is).
+select_pick() {
+  tap_label "$1" DropdownList || return 1
+  wait_label 10 "$2" Button || { fail_with "the \"$1\" list did not open with an option \"$2\": $SEM_WHY"; return 1; }
+  [ "$(cut -f2 <<<"$SEM_LINE")" = popup ] || { fail_with "\"$2\" is not an option of the \"$1\" list (found instead: $SEM_LINE)"; return 1; }
+  tap_label "$2" Button || return 1
+  wait_for 10 sem_find "$1" DropdownList || { fail_with "the \"$1\" list did not close after picking \"$2\" ($SEM_WHY)"; return 1; }
+}

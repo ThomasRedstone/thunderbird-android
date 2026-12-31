@@ -112,7 +112,8 @@ settings_leave() {
   wait_for 15 sem_find "Open navigation" Button || { fail_with "Settings' back button did not return to the mail pages"; return 1; }
 }
 
-# advance: press Next, wait for the screen to change, then until it stops changing (the wizard checks the server in between).
+# advance (maliit-typing's account setup): press Next by position, wait for the screen to change, then until it stops
+# changing (the wizard checks the server in between).
 settle_screen() {
   local h1 h2 i
   h1=$(xd1 hash)
@@ -129,30 +130,57 @@ advance() {
 }
 
 # ---- 1. account setup, manual settings, every field typed ------------------------------------------------------------
+# Every control is found by its label in the semantics dump, and every action waits for the page or state it leads to:
+# a field is typed into only once it has focus and its old text is selected, a page is acted on only once its own control
+# shows, and the database is checked by waiting for the rows, not after a fixed sleep.
+# The wizard's pages, each recognised by a control only it has (the incoming and outgoing server pages share their field
+# labels, the outgoing ones marked required: "Server*"; a LABEL ending in * matches by prefix, so the incoming page is
+# told apart by its Protocol list):
+on_incoming_page() { sem_find Protocol DropdownList; }
+on_outgoing_page() { ! sem_find Protocol DropdownList && sem_find "Server*" TextField; }
+# setup_next PAGE WHAT: tap Next once it is enabled (it is disabled while the wizard checks a server), then wait for PAGE
+# (a shell condition, evaluated) to hold; WHAT names that page in the failure.
+setup_next() {
+  wait_label 60 Next Button || return 1
+  tap_label Next Button || return 1
+  wait_for 60 eval "$1" || { fail_with "Next did not lead to $2 (${SEM_WHY:-})"; return 1; }
+}
 s_account_setup() {
-  xd "click 196 729" "sleep 2500" || return 1
-  fld 196 449 "$ACCOUNT"
-  advance || return 1          # auto-configuration lookup; ends on "Configuration not found"
-  xd "click 196 405" "sleep 800" || return 1  # Configure manually
-  settle_screen
-  # incoming: server, port, user, password (security and auth dropdowns keep their defaults: SSL/TLS, password)
-  fld 196 188 127.0.0.1; fld 196 332 "$IMAPS_PORT"; fld 196 476 test; fld 170 549 "$PW"
-  advance || return 1
-  # outgoing
-  fld 196 116 127.0.0.1; fld 196 260 "$SMTPS_PORT"; fld 196 404 test; fld 170 476 "$PW"
-  advance || return 1
+  wait_label 60 "Get started" Button || return 1
+  tap_label "Get started" Button || return 1
+  wait_label 20 "Email address" TextField || return 1
+  field_set "Email address" "$ACCOUNT" || return 1
+  # auto-configuration lookup; the test domain has none, so it ends on "Configuration not found / Configure manually"
+  setup_next 'sem_find "Configuration not found*" Button' "the \"Configuration not found\" result" || return 1
+  tap_label "Configuration not found*" Button || return 1
+  wait_for 20 on_incoming_page || { fail_with "Configure manually did not open the incoming server page (${SEM_WHY:-})"; return 1; }
+  # incoming: server, port, user, password (security and auth lists keep their defaults: SSL/TLS, password). The wizard
+  # prefills server, port and user from the address, so each field's text is selected before typing.
+  field_set Server 127.0.0.1 || return 1
+  field_set Port "$IMAPS_PORT" || return 1
+  field_set Username test || return 1
+  field_set Password "$PW" || return 1
+  setup_next on_outgoing_page "the outgoing server page" || return 1
+  field_set "Server*" 127.0.0.1 || return 1
+  field_set "Port*" "$SMTPS_PORT" || return 1
+  field_set "Username*" test || return 1
+  field_set "Password*" "$PW" || return 1
+  setup_next 'sem_find "Trash folder" DropdownList' "the special folders page" || return 1
   # special folders: the test server has no SPECIAL-USE flags, so pick Trash and Archive by hand (Delete needs a Trash)
-  xd "click 196 554" "sleep 900" "click 80 486" "sleep 700" "click 196 234" "sleep 900" "click 80 438" "sleep 700" \
-     "sleep 500" || return 1
-  advance || return 1
-  # display options
-  fld 196 211 "RT Account"; fld 196 284 "Test User"; fld 196 357 "Sig-RT"
-  advance || return 1
-  advance || return 1
-  sleep 4
+  select_pick "Trash folder" Trash || return 1
+  select_pick "Archive folder" Archive || return 1
+  setup_next 'sem_find "Your name*" TextField' "the display options page" || return 1
+  # display options (the account name is prefilled with the address)
+  field_set "Account name" "RT Account" || return 1
+  field_set "Your name*" "Test User" || return 1
+  field_set "Email signature" Sig-RT || return 1
+  setup_next 'sem_find "Check frequency" DropdownList' "the sync options page" || return 1
+  # sync options keep their defaults; Next creates the account and opens its folder page
+  setup_next 'sem_shown "Refresh folders" Button' "the new account's folder page" || return 1
   wait_for 30 mdb_is "select count(*) from accounts where display_name='RT Account' and address='$ACCOUNT'" 1 || { fail_with "account row missing"; return 1; }
-  mdb_is "select name||'|'||signature from account_identities" "Test User|Sig-RT" || { fail_with "identity name/signature not stored"; return 1; }
-  sleep 3
+  wait_for 30 mdb_is "select name||'|'||signature from account_identities" "Test User|Sig-RT" || { fail_with "identity name/signature not stored"; return 1; }
+  # both servers stored (incoming and outgoing), each on the test host
+  wait_for 30 eval '[ "$(mdb_q "select count(*) from servers")" -ge 2 ]' || { fail_with "the account's servers were not stored"; return 1; }
   mdb_is "select count(*) from servers where host='127.0.0.1'" "$(mdb_q 'select count(*) from servers')" || { fail_with "server host not stored"; return 1; }
 }
 
@@ -210,10 +238,9 @@ compose_send() {
 }
 
 # ---- 4. reply and send (checks SMTP at the server) ---------------------------------------------------------------------
-# Message 8 (the list's first row), the reader's "Message actions", the sheet's Reply row, then the composer. Each tap
-# waits for the next page's own control. The sheet's rows have no role, so their text is withheld: Reply is its row
-# shown as <text 5 chars> (Forward is 7, Next message 12), checked to be in the sheet's dialog layer; the server check
-# at the end ("Re: Run-through message 8") proves it was Reply on message 8.
+# Message 8 (the list's first row), the reader's "Message actions", the sheet's Reply button, then the composer. Each tap
+# waits for the next page's own control. The sheet's rows are buttons, so Reply is found by its label, checked to be in
+# the sheet's dialog layer; the server check at the end ("Re: Run-through message 8") proves it was Reply on message 8.
 s_reply_send() {
   local n0
   n0=$(st_smtp)
@@ -221,9 +248,9 @@ s_reply_send() {
   open_list_row 1 "message 8" || return 1
   wait_label 20 "Message actions" Button || { fail_with "message 8 did not open in the reader: $SEM_WHY"; return 1; }
   tap_label "Message actions" Button || return 1
-  wait_label 10 "<text 5 chars>" || { fail_with "the Message actions sheet did not open (no Reply row): $SEM_WHY"; return 1; }
-  [ "$(cut -f2 <<<"$SEM_LINE")" = dialog ] || { fail_with "the Reply row is not in the Message actions sheet (found instead: $SEM_LINE)"; return 1; }
-  tap_label "<text 5 chars>" || return 1
+  wait_label 10 Reply Button || { fail_with "the Message actions sheet did not open (no Reply button): $SEM_WHY"; return 1; }
+  [ "$(cut -f2 <<<"$SEM_LINE")" = dialog ] || { fail_with "the Reply button is not in the Message actions sheet (found instead: $SEM_LINE)"; return 1; }
+  tap_label Reply Button || return 1
   wait_label 20 "Hide quoted text" Button || { fail_with "the reply did not open in the composer: $SEM_WHY"; return 1; }
   compose_tap_field Message || { fail_with "the reply did not open in the composer: $SEM_WHY"; return 1; }
   xd "key ctrl+Home" "type RT reply body 123" "sleep 1200" || return 1

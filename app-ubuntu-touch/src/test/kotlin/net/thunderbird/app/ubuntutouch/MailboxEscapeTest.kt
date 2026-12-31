@@ -8,6 +8,7 @@ import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import assertk.assertThat
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
@@ -56,21 +57,21 @@ class MailboxEscapeTest : ComposeUiTestHarness() {
                     )
                 }
             }
-            // the first account opens on its Inbox; focus the search field so Escape has somewhere to go
+            // the first account opens on its Inbox
             awaitShown("In the first account")
-            onNodeWithTag("mail-search-field").performClick()
             onNodeWithContentDescription("Open navigation").performClick()
             waitForIdle()
-            // the drawer is out: its Settings entry is on screen (closed, it has no box)
+            // the drawer is out: its Settings entry is on screen (closed, it has no box); focused, Escape has a target
             assertThat(shown("Settings")).isTrue()
 
-            onNodeWithTag("mail-search-field").performKeyInput { pressKey(Key.Escape) }
+            onNodeWithText("Settings").requestFocus().performKeyInput { pressKey(Key.Escape) }
             waitForIdle()
             assertThat(shown("Settings")).isFalse()
             assertThat(shown("In the second account")).isFalse()
             assertThat(shown("In the first account")).isTrue()
 
-            onNodeWithTag("mail-search-field").performKeyInput { pressKey(Key.Escape) }
+            onNodeWithText("In the first account", substring = true).requestFocus()
+                .performKeyInput { pressKey(Key.Escape) }
             awaitShown("In the second account")
         }
     }

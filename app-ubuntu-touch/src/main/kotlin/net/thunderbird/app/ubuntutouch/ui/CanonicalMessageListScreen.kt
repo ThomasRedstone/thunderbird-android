@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import net.thunderbird.app.ubuntutouch.FolderActions
 import net.thunderbird.app.ubuntutouch.MailMessageKey
 import net.thunderbird.app.ubuntutouch.MailSelectionAction
 import net.thunderbird.app.ubuntutouch.RefileKind
@@ -34,8 +33,7 @@ internal fun CanonicalMessageListScreen(
     filings: CanonicalFilings = CanonicalFilings(),
     onChooseMove: (Boolean) -> Unit = {},
     onMoveTo: (String) -> Unit = {},
-    folderActions: FolderActions = FolderActions(),
-    onFolderAction: (LiveMailEvent) -> Unit = {},
+    header: @Composable () -> Unit = {},
 ) {
     // Thunderbird confirm-delete and confirm-spam settings hold such an event (toolbar, list or swipe) until answered.
     var held by remember { mutableStateOf<MessageListEvent?>(null) }
@@ -47,9 +45,9 @@ internal fun CanonicalMessageListScreen(
         held = null
     }
     Column(modifier) {
-        FolderActionBar(folderActions, canonical.preferences, onFolderAction)
-        // Thunderbird's selection toolbar replaces the old Select/Cancel buttons while selecting. Delete, archive and
-        // move are listed per folder: each files through the move journal where the account has the folder.
+        // Thunderbird's selection toolbar takes the app bar's place while selecting (the mailbox hides its own bar).
+        // Delete, archive and move are listed per folder: each files through the move journal where the account has
+        // the folder.
         (canonical as? MessageListState.SelectingMessages)?.let { selecting ->
             MessageListSelectionBar(
                 state = selecting,
@@ -59,6 +57,7 @@ internal fun CanonicalMessageListScreen(
                 labels = selectionLabels(),
             )
         }
+        header()
         if (filings.picking) {
             MoveTargetPicker(filings.targets, onMoveTo, { onChooseMove(false) }, Modifier.weight(1f))
         } else {

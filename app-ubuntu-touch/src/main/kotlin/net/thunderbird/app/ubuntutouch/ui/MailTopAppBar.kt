@@ -22,11 +22,13 @@ internal fun MailTopAppBar(
     onCompose: (() -> Unit)?,
     menu: ImmutableList<MailMenuEntry>,
     onEvent: (LiveMailEvent) -> Unit,
+    listActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val title = state.folder?.name
         ?: state.accounts.firstOrNull { it.id == state.account }?.displayName
         ?: "Mailboxes"
-    val actions: @Composable RowScope.() -> Unit = {
+    // The folder list brings its own actions (search, sort, overflow); the compose button floats over it.
+    val actions: @Composable RowScope.() -> Unit = listActions ?: {
         if (state.account != null) {
             // Syncs the folder list and the open folder (Thunderbird's "Check mail"); disabled while an operation runs.
             ButtonIcon(
@@ -78,7 +80,7 @@ internal fun MailTopAppBar(
 }
 
 @Composable
-private fun MailOverflowMenu(menu: ImmutableList<MailMenuEntry>) {
+internal fun MailOverflowMenu(menu: ImmutableList<MailMenuEntry>) {
     var expanded by remember { mutableStateOf(false) }
     DropdownMenuBox(
         expanded = expanded,

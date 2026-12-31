@@ -21,7 +21,7 @@ class MailSelectionScreenTest : ComposeUiTestHarness() {
     private val key = MailMessageKey(account, "INBOX", "1")
 
     @Test
-    fun `selected row toggles selection and bulk control requests explicit assignment`() = runComposeTest {
+    fun `selected row toggles selection and the contextual bar requests explicit assignment`() = runComposeTest {
         val events = mutableListOf<LiveMailEvent>()
         setContent {
             ThunderbirdBoltTheme {
@@ -29,11 +29,34 @@ class MailSelectionScreenTest : ComposeUiTestHarness() {
             }
         }
         onNodeWithText("Selected · Subject\nSender").performClick()
-        onNodeWithText("Mark read").assertIsEnabled().performClick()
+        onNodeWithContentDescription("Mark read").assertIsEnabled().performClick()
         assertThat(events).isEqualTo(
             listOf(
                 LiveMailEvent.Selection(MailSelectionAction.Toggle(key)),
                 LiveMailEvent.Selection(MailSelectionAction.ApplyFlag(Flag.SEEN, true)),
+            ),
+        )
+    }
+
+    @Test
+    fun `the contextual bar takes the app bar's place and counts the selection`() = runComposeTest {
+        val events = mutableListOf<LiveMailEvent>()
+        setContent {
+            ThunderbirdBoltTheme {
+                Surface { LiveMailScreen(state(), openNavigation = {}, onCompose = {}, onEvent = events::add) }
+            }
+        }
+        onNodeWithText("1 selected").assertIsDisplayed()
+        onNodeWithContentDescription("Open navigation").assertDoesNotExist()
+        onNodeWithContentDescription("Write message").assertDoesNotExist()
+        onNodeWithContentDescription("Select listed (up to $MAX_MAIL_SELECTION)").performClick()
+        onNodeWithContentDescription("Remove star").performClick()
+        onNodeWithContentDescription("Cancel selection").performClick()
+        assertThat(events).isEqualTo(
+            listOf(
+                LiveMailEvent.Selection(MailSelectionAction.All),
+                LiveMailEvent.Selection(MailSelectionAction.ApplyFlag(Flag.FLAGGED, false)),
+                LiveMailEvent.Selection(MailSelectionAction.Clear),
             ),
         )
     }
@@ -45,8 +68,8 @@ class MailSelectionScreenTest : ComposeUiTestHarness() {
                 Surface { LiveMailScreen(state().copy(busy = true), onEvent = {}) }
             }
         }
-        onNodeWithText("Mark read").assertIsNotEnabled()
-        onNodeWithText("Cancel selection").assertIsNotEnabled()
+        onNodeWithContentDescription("Mark read").assertIsNotEnabled()
+        onNodeWithContentDescription("Cancel selection").assertIsNotEnabled()
         onNodeWithText("Selected · Subject\nSender").assertIsNotEnabled()
     }
 
@@ -57,8 +80,8 @@ class MailSelectionScreenTest : ComposeUiTestHarness() {
                 Surface { LiveMailScreen(state().copy(selection = MailSelection(true)), onEvent = {}) }
             }
         }
-        onNodeWithText("Mark read").assertIsNotEnabled()
-        onNodeWithText("Star").assertIsNotEnabled()
+        onNodeWithContentDescription("Mark read").assertIsNotEnabled()
+        onNodeWithContentDescription("Star").assertIsNotEnabled()
     }
 
     @Test

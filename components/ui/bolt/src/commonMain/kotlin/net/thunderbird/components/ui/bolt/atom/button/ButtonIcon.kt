@@ -27,7 +27,7 @@ fun ButtonIcon(
 ) {
     Material3IconButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.minimumTouchTarget(),
         enabled = enabled,
         colors = colors.toMaterial3Colors(),
     ) {

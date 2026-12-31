@@ -469,7 +469,7 @@ func fields(line string) []string {
 func main() {
 	pid := flag.Int("pid", 0, "pid of the run-through instance")
 	need := flag.String("need", "rt-mail", "string that must appear in the pid's command line")
-	scale := flag.Float64("scale", 1, "pixels per dp for integer coordinates (2.75 on the Fairphone 4)")
+	scale := flag.Float64("scale", 1, "pixels per dp for integer coordinates (2.5 on the Fairphone 4)")
 	flag.Parse()
 	if *pid == 0 || flag.NArg() == 0 {
 		fail(2, "usage: xdrive -pid P -need STR (command args | run < script)")

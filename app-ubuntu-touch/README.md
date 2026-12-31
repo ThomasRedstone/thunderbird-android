@@ -75,8 +75,16 @@ the launcher uses shell builtins, and Java creates its confined cache before loa
 
 ## Touch layout and keyboard
 
-Click launches preserve the full `APP_ID` and use an explicit screen-sized Compose canvas. The FP4 preview applies
-2.75x content density, following the existing `mobileapp` port; other devices may need density calibration.
+Click launches preserve the full `APP_ID` and use an explicit screen-sized Compose canvas. Content is laid out at
+Android's density for the panel, so a dp is the size Thunderbird Android gives it: 2.5 on the Fairphone 4 (lcd_density
+400). Other devices follow Lomiri's `GRID_UNIT_PX` / 8, which is close to but not Android's figure; see `UiDensity.kt`
+for the reasoning and the table to add a device to. Text uses font scale 1. On a PC, `MAIL_WINDOW=screen` sizes the
+window to the screen as on the phone and `MAIL_UI_DENSITY=2.5` sets the density, to preview the phone's layout;
+`MAIL_UI_DENSITY` also overrides the density on the phone, for calibrating a device without a rebuild.
+
+A finger reaches the app through Xwayland as a mouse event, and Compose only stretches a small target to 48 dp for
+touch pointers. Bolt's `ButtonText` and `ButtonIcon` therefore fill the 48 dp Material reserves for them on the JVM
+(`MinimumTouchTarget.jvm.kt`). Filled and outlined buttons still take taps on their visible 40 dp.
 
 The JVM Maliit adapter follows the working `../ut-platform/src/ime.rs` protocol: discover the private peer address over
 the session bus, export the input-context callbacks, activate a focused text widget and request the keyboard. It handles

@@ -14,7 +14,7 @@ xd() {
   local s
   s=$(printf '%s\n' "$@")
   if [ "$TARGET" = phone ]; then
-    ph "DISPLAY=:0 $PH_R/xdrive -pid $APP_PID -need rt-mail -scale 2.75 run" <<<"$s"
+    ph "DISPLAY=:0 $PH_R/xdrive -pid $APP_PID -need rt-mail -scale 2.5 run" <<<"$s"
   else
     DISPLAY=$XDISPLAY "$XDRIVE_BIN" -pid "$APP_PID" -need rt-mail -scale 1 run <<<"$s"
   fi
@@ -22,7 +22,7 @@ xd() {
 
 xd1() { # a single xdrive command with its output returned
   if [ "$TARGET" = phone ]; then
-    ph "DISPLAY=:0 $PH_R/xdrive -pid $APP_PID -need rt-mail -scale 2.75 $*" 2>&1
+    ph "DISPLAY=:0 $PH_R/xdrive -pid $APP_PID -need rt-mail -scale 2.5 $*" 2>&1
   else
     DISPLAY=$XDISPLAY "$XDRIVE_BIN" -pid "$APP_PID" -need rt-mail -scale 1 "$@" 2>&1
   fi

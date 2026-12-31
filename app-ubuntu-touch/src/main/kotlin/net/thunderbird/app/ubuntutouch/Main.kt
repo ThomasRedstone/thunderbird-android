@@ -49,8 +49,6 @@ import org.koin.core.context.startKoin
 import org.koin.dsl.module
 import org.koin.dsl.onClose
 
-private const val FP4_UI_DENSITY = 2.75f
-
 // The desktop entry point composes the platform window and app-specific Koin services.
 fun main(args: Array<String>) {
     StartupTrace.mark("main")
@@ -81,8 +79,10 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
     val isUbuntuTouch = System.getenv("APP_ID")?.startsWith("mail-demo.thomasredstone_") == true
     // Xwayland/Mir maximises the outer frame without resizing Compose's initial
     // canvas. Match the actual screen explicitly, as in the mobileapp port.
+    // MAIL_WINDOW=screen lays a PC window out the same way, to preview the phone's layout (with MAIL_UI_DENSITY).
+    val fillScreen = isUbuntuTouch || System.getenv("MAIL_WINDOW") == "screen"
     if (isUbuntuTouch) StartupWarmup.skia()
-    val screenSizeLookup = if (isUbuntuTouch) StartupWarmup.screenSize() else null
+    val screenSizeLookup = if (fillScreen) StartupWarmup.screenSize() else null
     // Lomiri hands mailto: and notification links to the app as launch arguments, or to the running instance over
     // D-Bus. Listen first, so a link that arrives while the app is starting is kept.
     val links = AppLinkInbox().apply { offer(args.toList()) }
@@ -109,11 +109,18 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
     // A finger reaches the app as a mouse button under Xwayland; MAIL_TOUCH_INPUT=1 tries the same on a PC.
     if (isUbuntuTouch || System.getenv("MAIL_TOUCH_INPUT") == "1") TouchPointerBridge.install(koin.get())
     val screenSize = screenSizeLookup?.get()
+    val uiDensity = UiDensity.select(System.getenv(), isUbuntuTouch, screenSize?.width, screenSize?.height)
     application {
         StartupTrace.mark("application-entered")
         Window(
             onCloseRequest = { lifecycle.requestClose(::exitApplication) },
             title = "Mail — Ubuntu Touch",
+            // No decorations where the window fills the screen. Mir under Lomiri is a WM AWT does not know, and AWT
+            // guesses a decorated frame's insets as 25/5/5/5 px until the WM sets _NET_FRAME_EXTENTS, which Mir, not
+            // reparenting, never does. Compose then drew into frame minus insets: 1070 px of a 1080 px screen, with the
+            // wallpaper in the 10 px strip at the right (and the canvas 50 px taller than the stage below the status
+            // bar). An undecorated frame has no insets and takes the size the WM gives it.
+            undecorated = fillScreen,
             state = rememberWindowState(
                 width = screenSize?.width?.dp ?: 420.dp,
                 height = screenSize?.height?.dp ?: 800.dp,
@@ -131,7 +138,8 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
             }
             KeyboardWindowFocus(window, keyboard, appFocus)
             if (semanticsDump != null) WindowSemanticsDump(window, semanticsDump)
-            val density = if (isUbuntuTouch) Density(FP4_UI_DENSITY) else LocalDensity.current
+            // Font scale 1: Lomiri has no text-size setting, so sp == dp as on Android by default (see UiDensity).
+            val density = uiDensity?.let { Density(it, fontScale = 1f) } ?: LocalDensity.current
             CompositionLocalProvider(
                 LocalDensity provides density,
                 LocalContactSuggestions provides if (isUbuntuTouch) koin.get<ContactSuggestionSource>() else null,

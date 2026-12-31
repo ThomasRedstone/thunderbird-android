@@ -32,6 +32,14 @@ IMAPS_PORT=${RT_IMAPS_PORT:-3994}
 SMTPS_PORT=${RT_SMTPS_PORT:-3466}
 BUILD=${RT_BUILD:-$HOME/build/ut-runthrough}
 XDISPLAY=${RT_XVFB_DISPLAY:-:95}
+XVFB_SCREEN=${RT_XVFB_SCREEN:-1280x1024}     # the Xvfb screen; the design capture makes it the phone's app area
+RT_WINDOW=${RT_WINDOW:-392x851}              # xvfb: the app window in pixels (the FP4 in dp at scale 1)
+RT_WINDOW_X=${RT_WINDOW_X:-0}
+RT_WINDOW_Y=${RT_WINDOW_Y:-40}
+XD_SCALE=${RT_XD_SCALE:-1}                   # xvfb: pixels per dp for xdrive's integer coordinates (the phone: 2.5)
+RT_SERVER_SEED=${RT_SERVER_SEED:-}           # "design": the server seeds the design comparison's mailbox instead
+# RT_PHONE_MODE=1: xvfb: start the app with an APP_ID so it takes its Ubuntu Touch paths (density, window); lib.sh
+# RT_ACCOUNT_NAME: the account name account-setup types (default "RT Account"); scenario.sh
 APP_BIN=${RT_APP_BIN:-$HERE/../../build/install/app-ubuntu-touch/bin/app-ubuntu-touch}
 DAY=$(date +%F)
 RUN=${RT_RUN_DIR:-$HOME/scratch/$DAY-runthrough/run-$(date +%H%M%S)}
@@ -65,7 +73,7 @@ cleanup() {
   # release the phone lock: closing the pipe ends the remote holder
   [ -n "$LOCK_PID" ] && kill "$LOCK_PID" 2>/dev/null
   # keep the instance log when something failed: the data dir is deleted below
-  [ "$FAILED" != 0 ] && [ -f "$XROOT/app.log" ] && cp "$XROOT/app.log" "$RUN/app.log"
+  { [ "$FAILED" != 0 ] || [ "$rc" != 0 ]; } && [ -f "$XROOT/app.log" ] && cp "$XROOT/app.log" "$RUN/app.log"
   rm -f "$RUN/why.txt" "$RUN"/*.p12 "$RUN"/*.crt "$RUN"/lock.*
   rm -rf "$RUN/db" "$RUN/rt-mail" "$SRV"
   exit "$rc"
@@ -146,7 +154,7 @@ start_server() {
       -storetype PKCS12 -keystore gm.p12 -storepass rtpass1 -keypass rtpass1 &&
     keytool -exportcert -alias rt -keystore gm.p12 -storepass rtpass1 -rfc -file gm.crt &&
     keytool -importcert -noprompt -alias rt -file gm.crt -storetype PKCS12 -keystore trust.p12 -storepass rtpass1 ) >>"$LOG" 2>&1 || die "keytool failed"
-  java -cp "$BUILD/server:$SERVER_CP" RunthroughServer "$ip" "$RUN/gm.p12" "$SRV" "$IMAPS_PORT" "$SMTPS_PORT" >"$RUN/server.log" 2>&1 &
+  java -cp "$BUILD/server:$SERVER_CP" RunthroughServer "$ip" "$RUN/gm.p12" "$SRV" "$IMAPS_PORT" "$SMTPS_PORT" $RT_SERVER_SEED >"$RUN/server.log" 2>&1 &
   SRV_PID=$!
   wait_for 40 test -f "$SRV/ready" || die "test mail server did not start (see $RUN/server.log)"
   wait_for 10 test -s "$SRV/state.txt"
@@ -161,7 +169,7 @@ push_phone_files() {
 
 start_xvfb() {
   if ! DISPLAY=$XDISPLAY xdpyinfo >/dev/null 2>&1; then
-    Xvfb "$XDISPLAY" -screen 0 1280x1024x24 >/dev/null 2>&1 &
+    Xvfb "$XDISPLAY" -screen 0 "${XVFB_SCREEN}x24" >/dev/null 2>&1 &
     XVFB_PID=$!
     sleep 2
   fi

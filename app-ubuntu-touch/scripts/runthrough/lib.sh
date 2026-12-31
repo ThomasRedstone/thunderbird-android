@@ -16,7 +16,7 @@ xd() {
   if [ "$TARGET" = phone ]; then
     ph "DISPLAY=:0 $PH_R/xdrive -pid $APP_PID -need rt-mail -scale 2.5 run" <<<"$s"
   else
-    DISPLAY=$XDISPLAY "$XDRIVE_BIN" -pid "$APP_PID" -need rt-mail -scale 1 run <<<"$s"
+    DISPLAY=$XDISPLAY "$XDRIVE_BIN" -pid "$APP_PID" -need rt-mail -scale "$XD_SCALE" run <<<"$s"
   fi
 }
 
@@ -24,7 +24,7 @@ xd1() { # a single xdrive command with its output returned
   if [ "$TARGET" = phone ]; then
     ph "DISPLAY=:0 $PH_R/xdrive -pid $APP_PID -need rt-mail -scale 2.5 $*" 2>&1
   else
-    DISPLAY=$XDISPLAY "$XDRIVE_BIN" -pid "$APP_PID" -need rt-mail -scale 1 "$@" 2>&1
+    DISPLAY=$XDISPLAY "$XDRIVE_BIN" -pid "$APP_PID" -need rt-mail -scale "$XD_SCALE" "$@" 2>&1
   fi
 }
 
@@ -119,7 +119,11 @@ launch_app() {
     local R=$XROOT
     mkdir -p "$R/data" "$R/cache/tmp" "$R/home"
     sed -e "s/@HOST@/$SERVER_IP/g" -e "s|@ROOT@|$R|g" "$HERE/test-mode.env" >"$R/test-mode.env"
-    ( set -a; . "$R/test-mode.env"; [ -n "${MALIIT_ENV_FILE:-}" ] && . "$MALIIT_ENV_FILE"; set +a
+    # RT_PHONE_MODE=1 (the design capture, design/README.md) starts the PC build as the phone does: with an APP_ID, so the
+    # app takes its Ubuntu Touch paths, among them the phone's UI density and a window the size of the (Xvfb) screen.
+    ( set -a; . "$R/test-mode.env"; [ -n "${MALIIT_ENV_FILE:-}" ] && . "$MALIIT_ENV_FILE"
+      [ "${RT_PHONE_MODE:-0}" = 1 ] && APP_ID=mail-demo.thomasredstone_mail-demo_$VERSION
+      set +a
       DISPLAY=$XDISPLAY HOME=$R/home XDG_DATA_HOME=$R/data XDG_CACHE_HOME=$R/cache \
       JAVA_OPTS="-Djava.io.tmpdir=$R/cache/tmp ${RT_JAVA_OPTS:-}" \
       JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStore=$RUN/trust.p12 -Djavax.net.ssl.trustStorePassword=rtpass1 -Djavax.net.ssl.trustStoreType=PKCS12" \
@@ -129,14 +133,20 @@ launch_app() {
   fi
   # the guard needs a window; wait for it, then for it to paint past the splash
   local i
-  for i in $(seq 1 60); do xd1 status >/dev/null 2>&1 && break; sleep 2; done
-  xd1 status >/dev/null 2>&1 || { log "no window for pid $APP_PID"; return 1; }
   if [ "$TARGET" = xvfb ]; then
-    local wid
-    wid=$(xd1 status | sed -n 's/.*window=\([0-9]*\).*/\1/p')
-    DISPLAY=$XDISPLAY xdotool windowsize "$wid" 392 851 windowmove "$wid" 0 40
+    # size and place the window before xdrive looks at it: xdrive reads the window's picture, which fails while part of
+    # the window is off the screen (a window as large as the screen, as the design capture's is, opens offset by the WM gap)
+    local wid=
+    for i in $(seq 1 60); do
+      wid=$(DISPLAY=$XDISPLAY xdotool search --onlyvisible --pid "$APP_PID" 2>/dev/null | head -1)
+      [ -n "$wid" ] && break; sleep 2
+    done
+    [ -n "$wid" ] || { log "no window for pid $APP_PID"; return 1; }
+    DISPLAY=$XDISPLAY xdotool windowsize "$wid" "${RT_WINDOW%x*}" "${RT_WINDOW#*x}" windowmove "$wid" "$RT_WINDOW_X" "$RT_WINDOW_Y"
     sleep 1
   fi
+  for i in $(seq 1 60); do xd1 status >/dev/null 2>&1 && break; sleep 2; done
+  xd1 status >/dev/null 2>&1 || { log "no window for pid $APP_PID"; return 1; }
   for i in $(seq 1 45); do xd1 expect-painted >/dev/null 2>&1 && return 0; sleep 2; done
   return 4
 }

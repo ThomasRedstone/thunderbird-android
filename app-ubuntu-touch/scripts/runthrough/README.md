@@ -9,7 +9,9 @@ Failure screenshots are `FAIL-*.png` in the run dir; look, then delete them. Pas
 
 ## Steps
 
-account-setup (manual settings, every field typed), open-inbox, read-message, reply-send and compose-send
+account-setup (manual settings, every field typed), open-inbox, design-structure (the list, drawer, account page and
+Settings have the structure of Thunderbird for Android's screens, with known mismatches allowlisted; see
+[design/README.md](design/README.md)), read-message, reply-send and compose-send
 (checked at the server's SMTP), move-archive and delete (server folder counts), search, settings-text,
 restart-persists, kill-during-sync (killed mid-sync, relaunched, local and server converge, no duplicates),
 new-mail-while-open (relaunched with a 5 s test-mode check interval, `MAIL_TEST_CHECK_INTERVAL_SECONDS`; a message
@@ -62,6 +64,8 @@ and the server into `$RT_BUILD` (default `~/build/ut-runthrough`). `test/skip-pa
 drops it, which failed loaded syncs). `test/server-logins.sh` checks the server's `password` command and its login
 counts (`authAccepted` and `authRefused` in `state.txt`), which wrong-password relies on.
 Env overrides are listed at the top of `run.sh`.
+`design/capture-run.sh` reuses the harness to screenshot the main screens at the phone's window size and density, for
+the side-by-side comparison with Thunderbird for Android (design/README.md).
 
 ## Taps and screen state
 

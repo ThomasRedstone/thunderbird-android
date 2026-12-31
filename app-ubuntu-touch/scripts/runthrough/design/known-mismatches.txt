@@ -1,0 +1,8 @@
+# Known differences from Thunderbird for Android that the design-structure step (structure.sh) reports without failing.
+# One per line: the finding id, then why it is allowed and what removes it. Delete a line in the change that fixes it;
+# the step logs "STALE allowlist entry" for any line whose finding has gone.
+list-row-avatar               the message list rows have no avatar disc (Android: 40 dp monogram/contact avatar on every row); the list is our own Compose row, see the design comparison report
+plain-button-list:account-page  the account's folder page is a stand-in (Refresh folders + one text button per folder); being removed in favour of the drawer
+list-first-row-depth          the message list page stacks about eight controls (move/copy history, Back, Sync folder, Folder/Account/Search everywhere, Sort by, search field, Search/Clear, Mark All Read) above the rows, so the first row starts about 574 dp down (Android: about 64 dp, rows straight under the toolbar; search and sort live in the toolbar)
+plain-button-list:move-page   the Move panel lists folders as plain text buttons under "Move to..." (Android: a full-screen folder picker with a folder icon per row, special folders first); our own Compose page
+plain-button-list:account-settings  the account's settings page is a flat column of text rows (name, folders, reading, fetching, sending, search, servers, notifications) with no icons (Android: six categories with an icon each: General settings, Reading mail, Sync & notifications, Sending mail, Search, End-to-end encryption)

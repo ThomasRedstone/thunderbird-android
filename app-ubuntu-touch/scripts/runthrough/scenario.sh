@@ -4,6 +4,8 @@
 
 ACCOUNT=test@greenmail.test
 PW=rt-password-1
+# The account name the wizard is given (the design capture uses the Android reference's "Test Account").
+ACCOUNT_NAME=${RT_ACCOUNT_NAME:-RT Account}
 
 loc_is() { [ "$(loc_count "$1")" = "$2" ]; }
 db_is() { pull_db && [ "$(db_q "$1")" = "$2" ]; }
@@ -171,13 +173,13 @@ s_account_setup() {
   select_pick "Archive folder" Archive || return 1
   setup_next 'sem_find "Your name*" TextField' "the display options page" || return 1
   # display options (the account name is prefilled with the address)
-  field_set "Account name" "RT Account" || return 1
+  field_set "Account name" "$ACCOUNT_NAME" || return 1
   field_set "Your name*" "Test User" || return 1
   field_set "Email signature" Sig-RT || return 1
   setup_next 'sem_find "Check frequency" DropdownList' "the sync options page" || return 1
   # sync options keep their defaults; Next creates the account and opens its folder page
   setup_next 'sem_shown "Refresh folders" Button' "the new account's folder page" || return 1
-  wait_for 30 mdb_is "select count(*) from accounts where display_name='RT Account' and address='$ACCOUNT'" 1 || { fail_with "account row missing"; return 1; }
+  wait_for 30 mdb_is "select count(*) from accounts where display_name='$ACCOUNT_NAME' and address='$ACCOUNT'" 1 || { fail_with "account row missing"; return 1; }
   wait_for 30 mdb_is "select name||'|'||signature from account_identities" "Test User|Sig-RT" || { fail_with "identity name/signature not stored"; return 1; }
   # both servers stored (incoming and outgoing), each on the test host
   wait_for 30 eval '[ "$(mdb_q "select count(*) from servers")" -ge 2 ]' || { fail_with "the account's servers were not stored"; return 1; }
@@ -308,6 +310,7 @@ s_move_archive() {
   a0=$(st_count Archive)
   open_list_row 3 "message 6" || return 1
   reader_tool_move || return 1
+  ds_check_move_page || return 1  # design/structure.sh: the folder picker is not a stand-in list of text buttons
   # pick the Archive folder, then the Move button (disabled until a folder is picked; tap_label refuses a disabled control)
   tap_label Archive Button || return 1
   wait_label 10 "Selected: Archive" Button || return 1
@@ -375,7 +378,7 @@ s_search() {
 s_settings_text() {
   require_list || return 1
   open_settings || return 1
-  settings_open_account "RT Account" || return 1
+  settings_open_account "$ACCOUNT_NAME" || return 1
   tap_label "Name, colour and avatar" Button || return 1
   wait_label 15 "Account name*" Button || return 1
   tap_label "Account name*" Button || return 1
@@ -624,10 +627,12 @@ s_remove_account() {
 }
 
 . "$HERE/maliit-typing.sh"  # s_maliit_typing (on-screen keyboard path, fake Maliit)
+. "$HERE/design/structure.sh"  # s_design_structure (screens shaped like Thunderbird for Android's; design/README.md)
 
 run_scenario() {
   step account-setup s_account_setup
   step open-inbox s_open_inbox
+  step design-structure s_design_structure
   step read-message s_read_message
   step reply-send s_reply_send
   step compose-send s_compose_send

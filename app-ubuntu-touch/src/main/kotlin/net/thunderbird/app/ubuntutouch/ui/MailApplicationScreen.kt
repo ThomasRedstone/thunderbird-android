@@ -77,6 +77,8 @@ internal fun MailApplicationScreen(
     hasAccounts: () -> Boolean = { true },
     settings: (@Composable (onClose: () -> Unit, fixPasswordOf: AccountId?, outgoing: Boolean) -> Unit)? = null,
     messageListOptions: StateFlow<UtMessageListSettings> = DefaultMessageListOptions,
+    /** Called once the first message list shows with no sync running: start-up has settled. */
+    onIdle: () -> Unit = {},
 ) {
     val save = createSave?.let { loadOwnedMailModel(it)?.model }
     if (save != null) RegisterMailClose(save, lifecycle, save::flushForClose, {})
@@ -214,6 +216,7 @@ internal fun MailApplicationScreen(
                     canonicalState,
                     controller.eventHandlerFor(canonicalState),
                     messageListOptions.collectAsState().value,
+                    onIdle,
                 )
             }
         }
@@ -257,6 +260,7 @@ private fun MailboxDestination(
     canonicalState: MessageListState?,
     onCanonicalEvent: ((MessageListEvent) -> Unit)?,
     readerSettings: UtMessageListSettings,
+    onIdle: () -> Unit,
 ) {
     var saving by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf(false) }
@@ -269,6 +273,9 @@ private fun MailboxDestination(
     LaunchedEffect(state.composeRequest) { state.composeRequest?.let(navigation.compose) }
     if (canonicalState is MessageListState.LoadedMessages && canonicalState.messages.isNotEmpty()) {
         LaunchedEffect(Unit) { StartupTrace.mark("first-list-rows") }
+    }
+    if (canonicalState is MessageListState.LoadedMessages && canonicalState.messages.isNotEmpty() && !state.busy) {
+        LaunchedEffect(Unit) { onIdle() }
     }
     // Escape is back. It is caught inside the drawer, not around it, so that an open drawer sees it first and closes,
     // as Thunderbird's back closes an open drawer before anything else (MessageHomeActivity.handleOnBackPressed).

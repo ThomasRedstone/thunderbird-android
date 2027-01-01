@@ -160,19 +160,21 @@ Forty messages are delivered, then resident memory (VmRSS) and its peak (VmHWM) 
 scrolling the list, once the archive is written (`archived`), after opening two messages and going back (`opened`),
 and at two minutes (`t120`, when the phone's reading was taken). `synced` and `scrolled` are logged but not judged:
 they fall before the dump, and what the ceiling is for is what the dump leaves behind. The step fails when
-`archived`, `opened` or `t120` is over `RT_MEMORY_CEILING_MIB` (default 450), or the peak by two minutes is over
+`archived`, `opened` or `t120` is over `RT_MEMORY_CEILING_MIB` (default 470), or the peak by two minutes is over
 `RT_MEMORY_HWM_CEILING_MIB` (default 600).
 
 How they were set, on the fixed build (native heap trimmed after the dump): judged samples 360–398 MiB over four
-first launches (two of this step, two of the same sequence run by hand); peak 466–533 MiB, reached during the dump
-itself (about 3 s). Without the trim (0.1.98 to 0.1.101) the highest judged sample is 493 MiB in this step (0.1.101)
-and t120 506–520 MiB in the five first launches run by hand. The RSS ceiling is the fixed build's highest plus 52 MiB
-(13 %), about halfway to the regressed build's: a fixed run has to land further above the highest seen than the whole
-spread between runs (38 MiB) to fail, and the regressed build is 43 MiB over it. The peak cannot tell the
-two builds apart (the dump peaks the same with or without the trim); its ceiling, the highest seen plus 67 MiB,
-catches a larger transient.
-Mutation check: the 0.1.101 build (`RT_APP_BIN=...`) fails the step (resident memory 493 MiB at `opened`, over the ceiling of
-450 MiB).
+first launches with the step run alone or the sequence run by hand, and 386–433 MiB in three full runs, where the step
+comes after the others and the account holds more mail (433 once, in a run where wrong-password had failed before it);
+peak 466–533 MiB, reached during the dump itself (about 3 s). Without the trim (0.1.98 to 0.1.101) the highest judged
+sample is 493 MiB with the step run alone (0.1.101), and t120 506–520 MiB in the five first launches run by hand; in a
+full run it would be higher still, as the fixed build's is. The RSS ceiling is the fixed build's highest plus 37 MiB:
+a full run has to land further above the highest seen than the spread between full runs (23 MiB, 410–433 at
+`opened`) to fail, and the regressed build run alone is already 23 MiB over it. The peak cannot tell the two builds
+apart (the dump peaks the same with or without the trim); its ceiling, the highest seen plus 67 MiB, catches a larger
+transient.
+Mutation check: the 0.1.101 build (`RT_APP_BIN=...`) fails the step (resident memory 493 MiB at `opened`, over the
+ceiling; it was run against 450 MiB, and 493 is over 470 too).
 
 Then the lifecycle entries of `sync-diagnostics.log`, for the window signals Xvfb can give: focus moved to the root
 window (as Mir's Xwayland window manager does when another app takes the screen) must log `background

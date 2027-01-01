@@ -4,7 +4,7 @@
 # Sourced by scenario.sh. README.md, "memory-ceiling", says how the ceiling was set and why its margin holds.
 
 # Ceilings in MiB, from the fixed build's numbers in this step plus the stated margin (README.md).
-MEM_CEILING_MIB=${RT_MEMORY_CEILING_MIB:-450}
+MEM_CEILING_MIB=${RT_MEMORY_CEILING_MIB:-470}
 MEM_HWM_CEILING_MIB=${RT_MEMORY_HWM_CEILING_MIB:-600}
 # The phone's runtime is JDK 21 (a jlink image); the PC's default java may be newer, which uses memory differently.
 MEM_JAVA_HOME=${RT_MEMORY_JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}

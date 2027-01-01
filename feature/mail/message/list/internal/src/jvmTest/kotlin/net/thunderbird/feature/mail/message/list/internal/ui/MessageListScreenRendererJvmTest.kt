@@ -24,6 +24,7 @@ import net.thunderbird.core.preference.display.visualSettings.message.list.UiDen
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.mail.message.list.internal.ui.component.template.TEST_TAG_MESSAGE_LIST_ROOT
+import net.thunderbird.feature.mail.message.list.preferences.MessageListItemStyle
 import net.thunderbird.feature.mail.message.list.preferences.MessageListPreferences
 import net.thunderbird.feature.mail.message.list.ui.component.atom.MESSAGE_ITEM_FAVOURITE_ICON_BUTTON_TEST_TAG
 import net.thunderbird.feature.mail.message.list.ui.component.rememberMessageListScope
@@ -38,7 +39,13 @@ import net.thunderbird.feature.mail.message.list.ui.state.MessageListFooter
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListMetadata
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
 
-class MessageListScreenRendererJvmTest : ComposeUiTestHarness() {
+open class MessageListScreenRendererJvmTest : ComposeUiTestHarness() {
+    /** The row layout under test; [ClassicMessageListScreenRendererJvmTest] runs every test with the classic row. */
+    protected open val itemStyle: MessageListItemStyle = MessageListItemStyle.Default
+
+    /** Whether the first line is the sender; the classic row puts the subject inside the preview line then. */
+    protected open val senderAboveSubject: Boolean = true
+
     private val account = Account(AccountIdFactory.create(), Color.Blue)
 
     @Test
@@ -133,7 +140,7 @@ class MessageListScreenRendererJvmTest : ComposeUiTestHarness() {
         assertThat(events).containsExactly(MessageListEvent.OnFooterClick)
     }
 
-    private fun ComposeUiTestScope.setContent(
+    protected fun ComposeUiTestScope.setContent(
         state: MessageListState,
         events: MutableList<MessageListEvent>,
     ) {
@@ -158,7 +165,7 @@ class MessageListScreenRendererJvmTest : ComposeUiTestHarness() {
         onNodeWithText(message.subject).fetchSemanticsNode().config
             .getOrNull(SemanticsProperties.StateDescription)
 
-    private fun sampleMessages() = listOf(
+    protected fun sampleMessages() = listOf(
         message("read-1", "Read subject", MessageItemUi.State.Read),
         message("unread-1", "Unread subject", MessageItemUi.State.Unread, starred = true),
         message("selected-1", "Selected subject", MessageItemUi.State.Read, selected = true),
@@ -187,7 +194,7 @@ class MessageListScreenRendererJvmTest : ComposeUiTestHarness() {
         selected = selected,
     )
 
-    private fun state(
+    protected fun state(
         messages: List<MessageItemUi>,
         swipeActions: SwipeActions? = null,
         footer: MessageListFooter = MessageListFooter(),
@@ -205,9 +212,10 @@ class MessageListScreenRendererJvmTest : ComposeUiTestHarness() {
             showCorrespondentNames = true,
             showMessageAvatar = true,
             showFavouriteButton = true,
-            senderAboveSubject = true,
+            senderAboveSubject = senderAboveSubject,
             excerptLines = 1,
             dateTimeFormat = MessageListDateTimeFormat.Contextual,
+            itemStyle = itemStyle,
         ),
         messages = messages.toImmutableList(),
     )

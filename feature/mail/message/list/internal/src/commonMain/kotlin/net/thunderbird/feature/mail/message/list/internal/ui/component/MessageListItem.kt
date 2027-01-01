@@ -3,8 +3,10 @@ package net.thunderbird.feature.mail.message.list.internal.ui.component
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import net.thunderbird.feature.mail.message.list.preferences.MessageListItemStyle
 import net.thunderbird.feature.mail.message.list.preferences.MessageListPreferences
 import net.thunderbird.feature.mail.message.list.ui.component.config.MessageItemAccountIndicator
+import net.thunderbird.feature.mail.message.list.ui.component.organism.ClassicMessageItem
 import net.thunderbird.feature.mail.message.list.ui.component.organism.NewMessageItem
 import net.thunderbird.feature.mail.message.list.ui.component.organism.ReadMessageItem
 import net.thunderbird.feature.mail.message.list.ui.component.organism.UnreadMessageItem
@@ -21,15 +23,25 @@ internal fun MessageListItem(
     onAvatarClick: () -> Unit = {},
     onFavouriteClick: () -> Unit = {},
 ) {
+    val accountIndicator = MessageItemAccountIndicator(color = message.account.color).takeIf { showAccountIndicator }
+    if (preferences.itemStyle == MessageListItemStyle.Classic) {
+        ClassicMessageItem(
+            state = message,
+            preferences = preferences,
+            accountIndicator = accountIndicator,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            onAvatarClick = onAvatarClick,
+            onFavouriteChange = { onFavouriteClick() },
+            modifier = modifier.testTag(MessageListItemDefaults.rootTestTag(message.state)),
+        )
+        return
+    }
     when (message.state) {
         MessageItemUi.State.New -> NewMessageItem(
             state = message,
             preferences = preferences,
-            accountIndicator = if (showAccountIndicator) {
-                MessageItemAccountIndicator(color = message.account.color)
-            } else {
-                null
-            },
+            accountIndicator = accountIndicator,
             onClick = onClick,
             onLongClick = onLongClick,
             onAvatarClick = onAvatarClick,
@@ -40,11 +52,7 @@ internal fun MessageListItem(
         MessageItemUi.State.Read -> ReadMessageItem(
             state = message,
             preferences = preferences,
-            accountIndicator = if (showAccountIndicator) {
-                MessageItemAccountIndicator(color = message.account.color)
-            } else {
-                null
-            },
+            accountIndicator = accountIndicator,
             onClick = onClick,
             onLongClick = onLongClick,
             onAvatarClick = onAvatarClick,
@@ -55,11 +63,7 @@ internal fun MessageListItem(
         MessageItemUi.State.Unread -> UnreadMessageItem(
             state = message,
             preferences = preferences,
-            accountIndicator = if (showAccountIndicator) {
-                MessageItemAccountIndicator(color = message.account.color)
-            } else {
-                null
-            },
+            accountIndicator = accountIndicator,
             onClick = onClick,
             onLongClick = onLongClick,
             onAvatarClick = onAvatarClick,
@@ -73,4 +77,10 @@ internal object MessageListItemDefaults {
     const val NEW_MESSAGE_LIST_TEST_TAG = "NewMessageListItem_Root"
     const val READ_MESSAGE_LIST_TEST_TAG = "ReadMessageListItem_Root"
     const val UNREAD_MESSAGE_LIST_TEST_TAG = "UnreadMessageListItem_Root"
+
+    fun rootTestTag(state: MessageItemUi.State): String = when (state) {
+        MessageItemUi.State.New -> NEW_MESSAGE_LIST_TEST_TAG
+        MessageItemUi.State.Read -> READ_MESSAGE_LIST_TEST_TAG
+        MessageItemUi.State.Unread -> UNREAD_MESSAGE_LIST_TEST_TAG
+    }
 }

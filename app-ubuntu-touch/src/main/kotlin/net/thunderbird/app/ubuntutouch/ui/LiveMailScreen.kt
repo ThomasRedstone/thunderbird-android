@@ -89,7 +89,10 @@ internal fun LiveMailScreen(
     // the banner sits under the app bar, or under Thunderbird's selection bar at the top of the shared list
     val currentBanner by rememberUpdatedState(banner)
     val bannerSlot = remember { movableContentOf { currentBanner() } }
-    val bar = listBar(folderList, canonicalSelecting, state.selection.active && !canonicalShown, searching, state.query)
+    // The search button shows its pressed state before the search bar composes.
+    val searchShown = shownAfterPressFeedback(searching)
+    val selectingShown = state.selection.active && !canonicalShown
+    val bar = listBar(folderList, canonicalSelecting, selectingShown, searchShown, state.query)
     // As in Thunderbird, a message has its own app bar (up, delete, read toggle, menu), drawn by the reader itself.
     val content = state.content.takeIf { state.source == null }
     Column(Modifier.fillMaxSize()) {

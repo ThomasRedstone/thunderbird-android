@@ -41,18 +41,45 @@ settle_fast() {
   return 1
 }
 
-# tap_change X Y [SECONDS]: click, wait up to SECONDS (default 6) for the picture to change, then for it to settle.
-# Fails (non-zero) when the click changed nothing, i.e. it was swallowed or hit the wrong place.
+# tap_change X Y [SECONDS]: click, then wait for the tap's effect: the picture changes and the app answers a semantics dump
+# asked for after that change (its UI thread is free again, so the new screen has been composed), then for the picture to
+# settle. Sets TAP_CHANGE_MS (click to first change), TAP_MS (click to that answer) and, on failure, TAP_WHY. Returns:
+#   0  the screen changed and answered within TAP_SLOW_MS;
+#   1  NO-CHANGE: nothing changed within SECONDS (default 6): the tap was swallowed or hit the wrong place;
+#   2  SLOW: it changed, but the app answered only after TAP_SLOW_MS (or not within sem_dump's ~10 s): the tap worked, but
+#      the window sat unresponsive for seconds (a first open reading its classes from disk, for one).
+# Either failure's TAP_WHY ends with the top-layer controls dumped after the wait, not the ones before the tap.
+# The limit comes from measured taps on the PC (Xvfb, Jan 2027): of 280 that worked, half answered by 610 ms, 90 % by
+# 960 ms, 99 % by 1110 ms and the slowest at 1390 ms. The first-open pauses it is for took 1.9 to 3.1 s here and 2 to 8 s
+# when first reported. On the phone the harness adds an ssh round trip to each poll.
+TAP_SLOW_MS=${RT_TAP_SLOW_MS:-2000}
+# now_ms: milliseconds on a clock that never steps (boot time, 10 ms resolution; the wall clock moved during a tap once).
+now_ms() { local up; read -r up _ </proc/uptime; echo $((10#${up/./} * 10)); }
 tap_change() {
-  local h0 h1 i
+  local h0 h1 i t0 answered=1
+  TAP_CHANGE_MS= TAP_MS= TAP_WHY=
   h0=$(xd1 hash)
-  xd "click $1 $2" || return 1
-  for i in $(seq 1 $((${3:-6} * 5))); do
-    sleep 0.2
+  t0=$(now_ms)
+  xd "click $1 $2" || { TAP_WHY="the click was not delivered"; return 1; }
+  for i in $(seq 1 $((${3:-6} * 10))); do
+    sleep 0.1
     h1=$(xd1 hash)
-    [ "$h1" != "$h0" ] && { settle_fast; return 0; }
+    [ "$h1" != "$h0" ] && { TAP_CHANGE_MS=$(($(now_ms) - t0)); break; }
   done
-  return 1
+  if [ -z "$TAP_CHANGE_MS" ]; then
+    TAP_WHY="NO-CHANGE: nothing changed within ${3:-6} s of the tap; now on screen: $(sem_brief)"
+    return 1
+  fi
+  sem_dump >/dev/null || answered=0
+  TAP_MS=$(($(now_ms) - t0))
+  settle_fast
+  if [ "$answered" = 0 ] || [ "$TAP_MS" -gt "$TAP_SLOW_MS" ]; then
+    TAP_WHY="SLOW: the picture changed ${TAP_CHANGE_MS} ms after the tap, but the app answered only $([ "$answered" = 0 ] && echo "not at all" || echo "after ${TAP_MS} ms") (limit ${TAP_SLOW_MS} ms); now on screen: $(sem_brief)"
+    log "tap_change $1 $2: $TAP_WHY"
+    return 2
+  fi
+  log "tap_change $1 $2: changed ${TAP_CHANGE_MS} ms, answered ${TAP_MS} ms"
+  return 0
 }
 
 # drawer_is_open: the navigation drawer is out: its Settings entry (a Tab) is on screen. Closed, its entries have no box.
@@ -251,11 +278,23 @@ sem_find() {
   esac
 }
 
-# tap_label LABEL [ROLE]: tap the centre of the control labelled LABEL, checked like tap_change (the picture must change).
-# Fails, naming why, when the control is absent, hidden, disabled or ambiguous, or the tap changed nothing.
+# sem_brief: the visible labelled controls of the topmost layer, from a fresh dump, as "Label (Role), ..." (at most 15), for
+# failure lines that say what the screen shows now.
+sem_brief() {
+  local dump
+  dump=$(sem_dump) || { echo "(the app did not answer a semantics dump)"; return 0; }
+  awk -F'\t' 'NR > 1 && $6 > $4 && $7 > $5 && $11 != "" { n++; lay[n] = $1; txt[n] = $11 ($3 == "-" ? "" : " (" $3 ")"); if ($1 > top) top = $1 }
+    END { for (i = 1; i <= n; i++) if (lay[i] == top && k < 15) { printf "%s%s", (k ? ", " : ""), txt[i]; k++ }
+      if (k == 0) printf "(no labelled control)" }' <<<"$dump"
+}
+
+# tap_label LABEL [ROLE]: tap the centre of the control labelled LABEL, checked by tap_change (the picture must change and
+# the app answer within TAP_SLOW_MS). Fails, naming why, when the control is absent, hidden, disabled or ambiguous, or the
+# tap was NO-CHANGE or SLOW; the failure line gives what was tapped and the screen after the wait.
 tap_label() {
   sem_find "$@" || { fail_with "tap_label \"$1\": $SEM_WHY"; return 1; }
-  tap_change "$SEM_X" "$SEM_Y" || { fail_with "tap_label \"$1\": the tap at its centre changed nothing ($SEM_LINE)"; return 1; }
+  local tapped=$SEM_LINE
+  tap_change "$SEM_X" "$SEM_Y" || { fail_with "tap_label \"$1\" (tapped: $tapped): $TAP_WHY"; return 1; }
 }
 
 # wait_label SECONDS LABEL [ROLE]: wait until the control labelled LABEL is visible and enabled in the topmost layer.

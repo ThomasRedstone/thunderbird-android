@@ -77,8 +77,21 @@ the side-by-side comparison with Thunderbird for Android (design/README.md).
 
 ## Taps and screen state
 
-Navigation taps are state-checked: `tap_change X Y` (lib.sh) clicks, waits for the picture to change, then for it to
-stop changing, and fails when nothing changed; `open_drawer` waits for the drawer to finish sliding in (a tap during the
+Navigation taps are state-checked: `tap_change X Y` (lib.sh) clicks, waits for the picture to change, asks the app for a
+semantics dump (it answers only from a free UI thread, after composing a frame), then waits for the picture to stop
+changing. It fails in one of two ways, each with its own line:
+
+- `NO-CHANGE`: nothing changed within 6 s of the click. The tap was swallowed or hit the wrong place.
+- `SLOW`: the picture changed, but the app answered only after `TAP_SLOW_MS` (with the measured times: click to first
+  change, click to answer). The tap worked, but the window sat frozen, as when a first open read the new screen's classes
+  from a cold disk on the UI thread. The limit is 2000 ms: above the slowest of 280 working taps measured on the PC
+  (1390 ms), below the first-open pauses it is for (lib.sh has the numbers). `RT_TAP_SLOW_MS` changes it. Phone runs
+  add the ssh round trips of each poll.
+
+Both lines end with the top-layer controls from a dump taken after the wait ("now on screen: ..."), so they say what
+the screen shows, not what it showed before the tap. Each passing tap logs its two times (`tap_change X Y: changed A ms,
+answered B ms`). The harness never pre-reads the app's jars: a first open pays its real cost.
+`open_drawer` waits for the drawer to finish sliding in (a tap during the
 slide is swallowed, which once left the drawer open and failed the next three steps).
 
 Controls are found by label where the label is there to find. Compose Desktop on Linux publishes no accessibility tree,
@@ -90,7 +103,8 @@ sender shows) are written as `<text N chars>`, a field's own text never, and add
 
 - `tap_label LABEL [ROLE]` taps the centre of the one visible, enabled control labelled exactly LABEL in the topmost
   layer (a dialog covers the window under it), checked like `tap_change`; it fails naming why when the control is absent,
-  scrolled out of view, only under a dialog, disabled, or ambiguous (listing the matches).
+  scrolled out of view, only under a dialog, disabled, or ambiguous (listing the matches), and on `NO-CHANGE` or `SLOW`
+  names the control it tapped.
 - `wait_label SECS LABEL [ROLE]` waits for such a control (`sem_wait` is the quiet form for a caller that reports
   itself); `label_focused LABEL [ROLE]` checks it has keyboard focus. A LABEL ending in `*` matches by prefix, for
   labels that carry a value ("Inbox 7", "Theme Use system default", "Account name RT Account").
@@ -152,6 +166,22 @@ sub-pages (shared icon buttons with no content description; each is the one unla
 label ""); the reader's header taps; and maliit-typing's account setup, compose fields and field taps (the keyboard path
 checks each field through the keyboard probe).
 A failed run keeps the instance's `app.log` in the run directory.
+
+## first-open.sh: the first open of a screen
+
+The first time a screen opens in a process, Compose loads its classes on the UI thread, each read from the app's jars;
+with the jars out of the page cache and the disk busy that froze the window for seconds. The app now loads those classes
+on a background thread once start-up settles (FirstOpenWarmup.kt, list in `first-open-classes.txt`). `first-open.sh` is
+a scenario (`RT_SCENARIO=$PWD/first-open.sh`, Xvfb) that relaunches the app for each timed first open, drops its jars
+from the page cache, taps, and writes one line per tap to `first-open.tsv` (tap outcome, feedback, answer and open
+times, memory); its header lists the settings. To regenerate the class list after screens change, run it with
+`FO_CLASSLOG=1` over the screens and pass the `loaded-after-tap.txt` files to `scripts/first-open-classes.sh`.
+
+The account setup wizard has its own list, `account-setup-classes.txt`, loaded only while the app has no account (the
+welcome page, or the Mailboxes page offering "Set up account"): it opens once per account, so everyone else keeps that
+memory. `FO_SCREENS=setup` times its first open the way a full run reaches it in maliit-typing (Remove account, then
+"Set up account"), then goes through the wizard again so that the next round has an account; regenerate that list with
+`scripts/first-open-classes.sh --setup`.
 
 ## memory-ceiling: resident memory on a first launch
 

@@ -77,6 +77,10 @@ internal fun MailApplicationScreen(
     hasAccounts: () -> Boolean = { true },
     settings: (@Composable (onClose: () -> Unit, fixPasswordOf: AccountId?, outgoing: Boolean) -> Unit)? = null,
     messageListOptions: StateFlow<UtMessageListSettings> = DefaultMessageListOptions,
+    /** Called once the first message list shows with no sync running: start-up has settled. */
+    onIdle: () -> Unit = {},
+    /** Called when the welcome page shows, or the Mailboxes page with no account: the setup wizard is likely next. */
+    onNoAccount: () -> Unit = {},
 ) {
     val save = createSave?.let { loadOwnedMailModel(it)?.model }
     if (save != null) RegisterMailClose(save, lifecycle, save::flushForClose, {})
@@ -128,14 +132,18 @@ internal fun MailApplicationScreen(
             destination = MailDestination.COMPOSE
         }
     }
-    when (destination) {
+    // A tap that changes the destination shows its pressed state before the new destination composes.
+    when (shownAfterPressFeedback(destination)) {
         // Thundermail sign-in is Android-only, so its routes fall back to the generic account setup wizard.
-        MailDestination.ONBOARDING -> OnboardingNavHost(
-            onFinish = { route ->
-                destination =
-                    if (route is OnboardingRoute.Onboarding) MailDestination.MAILBOX else MailDestination.SETUP
-            },
-        )
+        MailDestination.ONBOARDING -> {
+            LaunchedEffect(Unit) { onNoAccount() }
+            OnboardingNavHost(
+                onFinish = { route ->
+                    destination =
+                        if (route is OnboardingRoute.Onboarding) MailDestination.MAILBOX else MailDestination.SETUP
+                },
+            )
+        }
 
         MailDestination.SETUP -> AccountSetupNavHost(
             onBack = { destination = MailDestination.MAILBOX },
@@ -189,6 +197,8 @@ internal fun MailApplicationScreen(
                     mailboxRequest = null
                 }
                 val state by mailbox.state.collectAsState()
+                val noAccount = state.accounts.isEmpty() && !state.busy
+                LaunchedEffect(noAccount) { if (noAccount && !hasAccounts()) onNoAccount() }
                 val canonicalState = controller?.state?.collectAsState()?.value
                 MailboxDestination(
                     state,
@@ -213,6 +223,7 @@ internal fun MailApplicationScreen(
                     canonicalState,
                     controller.eventHandlerFor(canonicalState),
                     messageListOptions.collectAsState().value,
+                    onIdle,
                 )
             }
         }
@@ -256,6 +267,7 @@ private fun MailboxDestination(
     canonicalState: MessageListState?,
     onCanonicalEvent: ((MessageListEvent) -> Unit)?,
     readerSettings: UtMessageListSettings,
+    onIdle: () -> Unit,
 ) {
     var saving by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf(false) }
@@ -269,6 +281,9 @@ private fun MailboxDestination(
     if (canonicalState is MessageListState.LoadedMessages && canonicalState.messages.isNotEmpty()) {
         LaunchedEffect(Unit) { StartupTrace.mark("first-list-rows") }
     }
+    if (canonicalState is MessageListState.LoadedMessages && canonicalState.messages.isNotEmpty() && !state.busy) {
+        LaunchedEffect(Unit) { onIdle() }
+    }
     // Escape is back. It is caught inside the drawer, not around it, so that an open drawer sees it first and closes,
     // as Thunderbird's back closes an open drawer before anything else (MessageHomeActivity.handleOnBackPressed).
     val back = Modifier.mailBack(!state.busy && moveState?.busy != true) {
@@ -278,14 +293,17 @@ private fun MailboxDestination(
             else -> onEvent(LiveMailEvent.Back)
         }
     }
+    // The tap that opens the move or save page shows its pressed state before the page composes.
+    val movingShown = shownAfterPressFeedback(moving)
+    val savingShown = shownAfterPressFeedback(saving)
     Column(Modifier.fillMaxSize()) {
         when {
-            moving && moveState != null -> Column(Modifier.fillMaxSize().then(back)) {
+            movingShown && moveState != null -> Column(Modifier.fillMaxSize().then(back)) {
                 ButtonText("Back to mailbox", exitMove, enabled = !moveState.busy)
                 MailMoveScreen(moveState, transfers.moveEvent)
             }
 
-            saving && saveState != null -> Column(back.verticalScroll(rememberScrollState())) {
+            savingShown && saveState != null -> Column(back.verticalScroll(rememberScrollState())) {
                 ButtonText("Back to mailbox", { saving = false })
                 MessageSaveControls(saveState, transfers.saveEvent)
             }

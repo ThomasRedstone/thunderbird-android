@@ -97,11 +97,12 @@ list_row_find() {
   esac
 }
 
-# open_list_row N WHAT: from the list page, open its Nth row (list_row_find) and check the tap changed the picture; WHAT
+# open_list_row N WHAT: from the list page, open its Nth row (list_row_find) and check the tap with tap_change; WHAT
 # names the message in the failure. The caller then waits for a control of the reader.
 open_list_row() {
   list_row_find "$1" || { fail_with "no list row $1 to open $2: $SEM_WHY"; return 1; }
-  tap_change "$SEM_X" "$SEM_Y" || { fail_with "the tap on list row $1 ($2) changed nothing ($SEM_LINE)"; return 1; }
+  local tapped=$SEM_LINE
+  tap_change "$SEM_X" "$SEM_Y" || { fail_with "the tap on list row $1 ($2, tapped: $tapped): $TAP_WHY"; return 1; }
 }
 
 # open_settings: from a hub page by its Settings link, otherwise from the drawer; Settings is up when its Theme row shows.
@@ -166,6 +167,10 @@ setup_next() {
 s_account_setup() {
   wait_label 60 "Get started" Button || return 1
   tap_label "Get started" Button || return 1
+  account_wizard
+}
+# account_wizard: from the wizard's first page (the email address) to the new account's Inbox, checking what was stored
+account_wizard() {
   wait_label 20 "Email address" TextField || return 1
   field_set "Email address" "$ACCOUNT" || return 1
   # auto-configuration lookup; the test domain has none, so it ends on "Configuration not found / Configure manually"
@@ -616,11 +621,11 @@ wrong_password_flow() {
 }
 
 # ---- 14. remove the test account through the app --------------------------------------------------------------------------------
-s_remove_account() {
+s_remove_account() {  # optional argument: the account's name (RT Renamed, as settings-text leaves it)
   # Where the previous step left the app varies (a list or the reader): open_settings handles both
   settle_fast
   open_settings || return 1
-  settings_open_account "RT Renamed" || return 1
+  settings_open_account "${1:-RT Renamed}" || return 1
   # Remove account is in the overflow menu of the account's sub-pages; Reading mail is one
   tap_label "Reading mail" Button || return 1
   wait_label 15 "Navigate up" Button || return 1

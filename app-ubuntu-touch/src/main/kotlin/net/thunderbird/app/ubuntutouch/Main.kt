@@ -51,6 +51,9 @@ import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 import org.koin.dsl.onClose
 
+/** How long the setup wizard's classes wait after the app shows it has no account. */
+private const val SETUP_SETTLE_MILLIS = 300L
+
 // The desktop entry point composes the platform window and app-specific Koin services.
 fun main(args: Array<String>) {
     StartupTrace.mark("main")
@@ -120,6 +123,13 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
     SuspendWatch.start(lifecycle)
     if (isUbuntuTouch && testMode == null) registerPushRelayInBackground(koin.get(), koin.get())
     val featureFlags = StartupWarmup.featureFlags(koin)
+    // Loads the classes that first opening a screen reads from the jars, once start-up has settled.
+    val firstOpen = FirstOpenWarmup().apply { start() }
+    // And the setup wizard's, once the app shows it has no account, just after the page it shows has drawn.
+    val setupClasses = FirstOpenWarmup(
+        classNames = { FirstOpenWarmup.listedClasses(FirstOpenWarmup.SETUP_CLASS_LIST) },
+        what = "account-setup",
+    )
     val keyboard = if (isUbuntuTouch || testMaliitRequested(testMode)) koin.get<MaliitKeyboard>() else null
     val keyboardProbe = keyboardProbeFromEnvironment(testMode)
     val semanticsDump = semanticsDumpFromEnvironment(testMode)
@@ -186,6 +196,11 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
                                 messageListStateMachineFactory =
                                 koin.get<MessageListContract.StateMachineFactory>(),
                                 messageListOptions = preferences.messageList,
+                                onIdle = firstOpen::idle,
+                                onNoAccount = {
+                                    setupClasses.idle()
+                                    setupClasses.start(settleMillis = SETUP_SETTLE_MILLIS)
+                                },
                                 importRuntime = importRuntime,
                                 hasAccounts = { koin.get<UtAccountManager>().findAll().isNotEmpty() },
                                 links = links,

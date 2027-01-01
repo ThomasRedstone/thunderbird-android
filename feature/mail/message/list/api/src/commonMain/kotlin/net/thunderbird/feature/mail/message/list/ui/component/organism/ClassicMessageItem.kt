@@ -50,6 +50,7 @@ const val CLASSIC_MESSAGE_ITEM_AVATAR_TEST_TAG = "ClassicMessageItem_Avatar"
 const val CLASSIC_MESSAGE_ITEM_ATTACHMENT_TEST_TAG = "ClassicMessageItem_Attachment"
 const val CLASSIC_MESSAGE_ITEM_DATE_TEST_TAG = "ClassicMessageItem_Date"
 const val CLASSIC_MESSAGE_ITEM_PREVIEW_TEST_TAG = "ClassicMessageItem_Preview"
+const val CLASSIC_MESSAGE_ITEM_FIRST_LINE_TEST_TAG = "ClassicMessageItem_FirstLine"
 
 /** The separator Thunderbird puts between the sender (or subject) and the preview on the row's second line. */
 const val CLASSIC_MESSAGE_ITEM_PREVIEW_SEPARATOR = " – "
@@ -129,24 +130,30 @@ fun ClassicMessageItem(
                             .background(accountIndicator.color, RoundedCornerShape(2.dp)),
                     )
                 }
-                ClassicStatusIcon(state, colors.foreground)
-                BasicText(
-                    text = firstLineText,
-                    style = bodyLarge.merge(
-                        TextStyle(color = colors.foreground, fontWeight = weight(unread)),
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp),
-                )
-                if (state.threadCount > 1) {
+                // the subject and thread count packed at the start, taking all the width the date leaves (the
+                // released layout's packed chain), so a long subject is cut only where the date begins
+                Row(Modifier.weight(1f).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ClassicStatusIcon(state, colors.foreground)
                     BasicText(
-                        text = state.threadCount.toString(),
-                        style = bodyMedium.merge(TextStyle(color = BoltTheme.colors.onSurfaceVariant)),
-                        modifier = Modifier.padding(end = 4.dp),
+                        text = firstLineText,
+                        style = bodyLarge.merge(
+                            TextStyle(color = colors.foreground, fontWeight = weight(unread)),
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .padding(end = 6.dp)
+                            .testTag(CLASSIC_MESSAGE_ITEM_FIRST_LINE_TEST_TAG),
                     )
+                    if (state.threadCount > 1) {
+                        BasicText(
+                            text = state.threadCount.toString(),
+                            style = bodyMedium.merge(TextStyle(color = BoltTheme.colors.onSurfaceVariant)),
+                            modifier = Modifier.padding(end = 4.dp),
+                        )
+                    }
                 }
-                Spacer(Modifier.weight(1f).width(8.dp))
                 if (state.hasAttachments) {
                     Icon(
                         imageVector = Icons.Outlined.Attachment,

@@ -343,9 +343,11 @@ private fun KeyboardWindowFocus(window: java.awt.Window, keyboard: MaliitKeyboar
         }
         val appFocus = focus.listener
         window.addWindowFocusListener(listener)
+        // WINDOW_ICONIFIED and WINDOW_DEICONIFIED come under WINDOW_EVENT_MASK; WINDOW_STATE_EVENT_MASK is only
+        // WINDOW_STATE_CHANGED, which AppFocus does not use.
         Toolkit.getDefaultToolkit().addAWTEventListener(
             appFocus,
-            AWTEvent.WINDOW_FOCUS_EVENT_MASK or AWTEvent.WINDOW_STATE_EVENT_MASK,
+            AWTEvent.WINDOW_FOCUS_EVENT_MASK or AWTEvent.WINDOW_EVENT_MASK,
         )
         onDispose {
             Toolkit.getDefaultToolkit().removeAWTEventListener(appFocus)

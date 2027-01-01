@@ -14,9 +14,8 @@ class MessageListDateFormatterTest {
 
     private fun at(iso: String) = Instant.parse(iso).toEpochMilliseconds()
 
-    private fun format(timestamp: Long, format: MessageListDateTimeFormat) =
-
-        formatMessageListDate(timestamp, format, now, zone, Locale.US).replace('\u202F', ' ')
+    private fun format(timestamp: Long, format: MessageListDateTimeFormat, locale: Locale = Locale.US) =
+        formatMessageListDate(timestamp, format, now, zone, locale).replace('\u202F', ' ')
 
     @Test
     fun `same day shows the time`() {
@@ -34,12 +33,44 @@ class MessageListDateFormatterTest {
     }
 
     @Test
-    fun `older shows a numeric date`() {
-        assertThat(format(at("2019-03-02T09:00:00Z"), MessageListDateTimeFormat.Contextual)).isEqualTo("3/2/19")
+    fun `older shows a numeric date with the full year, as DateUtils does`() {
+        assertThat(format(at("2019-03-02T09:00:00Z"), MessageListDateTimeFormat.Contextual)).isEqualTo("3/2/2019")
+    }
+
+    @Test
+    fun `full format shows the numeric date and the time`() {
+        assertThat(format(at("2020-05-17T13:41:00Z"), MessageListDateTimeFormat.Full)).isEqualTo("5/17/2020, 3:41 PM")
     }
 
     @Test
     fun `iso format is year month day and time`() {
         assertThat(format(at("2020-05-17T13:41:00Z"), MessageListDateTimeFormat.ISO)).isEqualTo("2020-05-17 15:41")
+    }
+
+    @Test
+    fun `en_GB uses a 24-hour time, day before month, and never a US numeric date`() {
+        val uk = Locale.UK
+        assertThat(format(at("2020-05-17T13:41:00Z"), MessageListDateTimeFormat.Contextual, uk)).isEqualTo("15:41")
+        assertThat(format(at("2020-05-15T09:00:00Z"), MessageListDateTimeFormat.Contextual, uk)).isEqualTo("Fri")
+        assertThat(format(at("2020-03-02T09:00:00Z"), MessageListDateTimeFormat.Contextual, uk)).isEqualTo("2 Mar")
+        assertThat(format(at("2019-03-02T09:00:00Z"), MessageListDateTimeFormat.Contextual, uk))
+            .isEqualTo("02/03/2019")
+        assertThat(format(at("2020-05-17T13:41:00Z"), MessageListDateTimeFormat.Full, uk))
+            .isEqualTo("17/05/2020, 15:41")
+    }
+
+    @Test
+    fun `the default locale is the format locale`() {
+        val display = Locale.getDefault(Locale.Category.DISPLAY)
+        val formatLocale = Locale.getDefault(Locale.Category.FORMAT)
+        try {
+            Locale.setDefault(Locale.Category.DISPLAY, Locale.US)
+            Locale.setDefault(Locale.Category.FORMAT, Locale.UK)
+            val formatted = formatMessageListDate(at("2020-03-02T09:00:00Z"), now = now, timeZone = zone)
+            assertThat(formatted).isEqualTo("2 Mar")
+        } finally {
+            Locale.setDefault(Locale.Category.DISPLAY, display)
+            Locale.setDefault(Locale.Category.FORMAT, formatLocale)
+        }
     }
 }

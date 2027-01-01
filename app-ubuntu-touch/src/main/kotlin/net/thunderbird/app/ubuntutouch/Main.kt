@@ -47,6 +47,7 @@ import net.thunderbird.core.preference.AppTheme
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.navigation.drawer.dropdown.featureNavigationDrawerDropdownDiModule
 import org.koin.core.context.startKoin
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 import org.koin.dsl.onClose
 
@@ -88,7 +89,9 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
     // D-Bus. Listen first, so a link that arrives while the app is starting is kept.
     val links = AppLinkInbox().apply { offer(args.toList()) }
     if (isUbuntuTouch) startLinkService(links, lock)
-    val lifecycle = MailWindowLifecycle(CoroutineScope(SupervisorJob() + Dispatchers.Main))
+    // A dark screen counts as the background, whatever the window says (see [ScreenState]).
+    val screen = screenStateFromEnvironment(testMode, isUbuntuTouch)
+    val lifecycle = MailWindowLifecycle(CoroutineScope(SupervisorJob() + Dispatchers.Main), screen)
     // The formatted-view helper reports its window, so that moving to it is not leaving the app.
     val appFocus = AppFocus(lifecycle)
     val koin = startApplicationKoin(isUbuntuTouch, testMode, appFocus.helper)
@@ -107,7 +110,10 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
         attach(lifecycle)
         startAlive()
     }
-    startForegroundChecks(koin.get(), lifecycle)
+    diagnostics.record("screen", "source" to screen.source(), "on" to (screen.isOn()?.toString() ?: "unknown"))
+    // A start with the screen off is in the background from the first moment, before any check is armed.
+    lifecycle.checkScreen()
+    startForegroundChecks(koin.get { parametersOf(lifecycle.inForeground) }, lifecycle)
     // Memory the app is not using goes back to the system when the window leaves the foreground.
     lifecycle.watchForeground(BackgroundMemoryRelease(diagnostics = diagnostics)::onForeground)
     // A suspend or freeze comes without notice; the first tick after it reports it (see [SuspendWatch]).

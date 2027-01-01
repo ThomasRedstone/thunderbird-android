@@ -74,11 +74,13 @@ package=$(find "$UT_OUTPUT/build" -name '*.click' -print -quit)
 # click-reviewers-tools (bundled and upstream master, Oct 2026) maps Qt 6.10 only to 26.04-1.x, though
 # 24.04-2.x ships Qt 6.10, so the viewer built on the framework's own SDK fails qt_version_framework.
 # The contacts policy group (address book suggestions in the composer) is reserved: OpenStore reviews it by hand,
-# while a sideloaded click installs with it. Those two errors are tolerated; anything else fails the build.
+# while a sideloaded click installs with it. read_path (the backlight, the one screen-off signal the confinement
+# lets the app read; see ScreenState.kt) is a redflagged field, reviewed by hand the same way.
+# Those three errors are tolerated; anything else fails the build.
 review=$(clickable review --arch arm64 2>&1) || {
     errors=$(sed -n '/^Errors/,/: FAIL/p' <<<"$review" | grep -E '^ - |^\t')
-    expected=$(printf ' - functional:qt_version_framework\n\tLinked Qt version too new for framework used: viewer/mail-html-viewer\n - security:policy_groups_safe:mail-demo:contacts\n\t(NEEDS REVIEW) reserved policy group '"'"'contacts'"'"': vetted applications only')
+    expected=$(printf ' - functional:qt_version_framework\n\tLinked Qt version too new for framework used: viewer/mail-html-viewer\n - security:policy_groups_safe:mail-demo:contacts\n\t(NEEDS REVIEW) reserved policy group '"'"'contacts'"'"': vetted applications only\n - security:redflag_fields:mail-demo.apparmor\n\t(NEEDS REVIEW) found redflagged fields: read_path')
     [[ "$errors" == "$expected" ]] || { printf '%s\n' "$review" >&2; exit 1; }
-    echo "click-review: only the known qt_version_framework and reserved contacts group findings"
+    echo "click-review: only the known qt_version_framework, reserved contacts group and read_path findings"
 }
 "$HERE/verify-click.sh" "$package"

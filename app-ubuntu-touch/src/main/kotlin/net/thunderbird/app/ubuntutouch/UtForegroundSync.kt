@@ -60,14 +60,16 @@ internal class UtForegroundSync(
     signIns: Flow<Map<AccountId, Any>> = emptyFlow(),
     private val diagnostics: SyncDiagnosticLog = SyncDiagnosticLog.None,
     private val residentBytes: () -> Long? = JvmMemoryControls::residentBytes,
+    initiallyForeground: Boolean = true,
 ) : AutoCloseable {
     private class State(val shown: Boolean, val ids: List<AccountId>, val stopped: Set<AccountId>, val resumes: Int)
 
     // The account list as last seen: an account is logged by its place in it, never by name.
     @Volatile private var order: List<AccountId> = emptyList()
 
-    // A freshly started app is in the foreground; the window reports only the changes after that.
-    private val foreground = MutableStateFlow(true)
+    // Where the app stands when this is created (a start with the screen off is not in the foreground); the window
+    // reports only the changes after that.
+    private val foreground = MutableStateFlow(initiallyForeground)
 
     // Counts resumes after a suspend or freeze: each one restarts every timer (see [resumed]).
     private val resumes = MutableStateFlow(0)

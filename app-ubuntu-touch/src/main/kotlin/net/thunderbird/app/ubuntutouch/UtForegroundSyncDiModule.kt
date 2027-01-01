@@ -27,7 +27,7 @@ internal fun utForegroundSyncDiModule(testMode: TestMode?) = module {
     single { MessageListScrollPolicy(followNewMessagesAtTop = true) }
     single { UtInboxChecks() }
     single<LiveMailRepository> { CheckTrackingMailRepository(get<PersistentLiveMailRepository>(), get()) }
-    single {
+    single { parameters ->
         val accounts = get<UtAccountManager>()
         val engine = get<UtSharedSync>()
         val repository = get<PersistentLiveMailRepository>()
@@ -41,6 +41,7 @@ internal fun utForegroundSyncDiModule(testMode: TestMode?) = module {
             period = checkPeriod(testMode),
             signIns = accounts.signIns(),
             diagnostics = get(),
+            initiallyForeground = parameters.getOrNull<Boolean>() ?: true,
         )
     } onClose { it?.close() }
 }

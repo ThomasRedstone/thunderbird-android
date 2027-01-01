@@ -1,4 +1,5 @@
 {
     "policy_groups": ["accounts", "contacts", "content_exchange", "content_exchange_source", "networking", "push-notification-client", "webview"],
+    "read_path": ["/sys/class/backlight/", "/sys/devices/**/backlight/*/bl_power", "/sys/devices/**/backlight/*/brightness"],
     "policy_version": 2404.2
 }

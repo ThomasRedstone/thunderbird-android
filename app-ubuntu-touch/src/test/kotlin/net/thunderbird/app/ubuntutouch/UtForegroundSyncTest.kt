@@ -51,6 +51,7 @@ class UtForegroundSyncTest {
         checks: UtInboxChecks = inboxChecks(),
         accounts: List<AccountId> = listOf(id),
         diagnostics: SyncDiagnosticLog = SyncDiagnosticLog.None,
+        initiallyForeground: Boolean = true,
     ): UtForegroundSync {
         val dispatcher = StandardTestDispatcher(testScheduler)
         return UtForegroundSync(
@@ -72,6 +73,7 @@ class UtForegroundSyncTest {
             signIns = signIns,
             diagnostics = diagnostics,
             residentBytes = { 300L * 1024 * 1024 },
+            initiallyForeground = initiallyForeground,
         )
     }
 
@@ -112,6 +114,35 @@ class UtForegroundSyncTest {
             testSubject.foreground()
             runCurrent()
             assertThat(checked).containsExactly(0L, 60L)
+        }
+    }
+
+    @Test
+    fun `a return once the interval has passed since the last check checks at once, then on the interval`() = runTest {
+        foregroundSync().use { testSubject ->
+            runCurrent()
+            wait(5)
+            testSubject.background()
+            wait(12)
+
+            testSubject.foreground()
+            runCurrent()
+            wait(15)
+
+            assertThat(checked).containsExactly(0L, 17L, 32L)
+        }
+    }
+
+    @Test
+    fun `an app started in the background, behind a dark screen, checks only once it is in the foreground`() = runTest {
+        foregroundSync(initiallyForeground = false).use { testSubject ->
+            wait(60)
+            assertThat(checked).containsExactly()
+
+            testSubject.foreground()
+            runCurrent()
+
+            assertThat(checked).containsExactly(60L)
         }
     }
 

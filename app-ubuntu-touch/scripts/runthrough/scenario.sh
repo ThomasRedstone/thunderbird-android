@@ -645,9 +645,10 @@ run_scenario() {
   step settings-text s_settings_text
   step restart-persists s_restart
   step kill-during-sync s_kill_during_sync
-  step memory-ceiling s_memory_ceiling
   step new-mail-while-open s_new_mail_while_open
   step wrong-password s_wrong_password
+  # after new-mail-while-open: its newsletter's preview is a row as long as that step's own message
+  step memory-ceiling s_memory_ceiling
   step remove-account s_remove_account
   step maliit-typing s_maliit_typing
 }

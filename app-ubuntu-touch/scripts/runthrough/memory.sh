@@ -32,43 +32,50 @@ mem_sample() {
   return 0
 }
 
-# mem_diag_has PATTERN: a line of the sync diagnostic log after the step began matches PATTERN (grep -E).
+# mem_diag_has PATTERN: a line of the sync diagnostic log after the mark matches PATTERN (grep -E). The mark is the
+# step's start, moved on by mem_mark before each window signal so that an entry from launch cannot answer for it.
 mem_diag_has() { [ -n "$MEM_DIAG" ] && tail -n +"$((MEM_DIAG_LINES + 1))" "$MEM_DIAG" | grep -qE "$1"; }
+mem_mark() { MEM_DIAG_LINES=$(wc -l <"$MEM_DIAG"); }
 
 mem_window() { DISPLAY=$XDISPLAY xdotool search --onlyvisible --pid "$APP_PID" 2>/dev/null | head -1; }
 
 # mem_lifecycle: the window signals Xvfb can give, each checked by the entry it must write. Focus goes to the root
 # window, as Mir's Xwayland window manager does when another app takes the screen (XWaylandWM::set_focus(false)), and
-# WM_STATE becomes Iconic without an unmap, as Mir writes it for a hidden surface. SIGSTOP and a system suspend are not
-# given here (the app's unit tests cover their handling; only the phone can show them arrive).
+# comes back as a window manager gives it (xdrive takefocus: WM_TAKE_FOCUS, which is what AWT reports focus from; a
+# bare X focus change is not). WM_STATE becomes Iconic without an unmap, as Mir writes it for a hidden surface. SIGSTOP
+# and a system suspend are not given here (the app's unit tests cover their handling; only the phone can show them).
 mem_lifecycle() {
-  local wid root
-  wid=$(mem_window); root=$(DISPLAY=$XDISPLAY xwininfo -root | awk '/Window id/{print $4}')
-  [ -n "$wid" ] || { fail_with "no app window for the lifecycle signals"; return 1; }
+  local root rel before after
+  [ -n "$(mem_window)" ] || { fail_with "no app window for the lifecycle signals"; return 1; }
+  [ -n "$MEM_DIAG" ] || { fail_with "no sync-diagnostics.log under $XROOT"; return 1; }
+  root=$(DISPLAY=$XDISPLAY xwininfo -root | awk '/Window id/{print $4}')
+  mem_mark
   DISPLAY=$XDISPLAY xdotool windowfocus "$root" 2>>"$LOG"
   wait_for 20 mem_diag_has '^[^ ]+ background cause=focus-lost rss=[0-9]+MiB' ||
     { fail_with "focus moved to the root window but no \"background cause=focus-lost\" entry was logged"; return 1; }
   wait_for 30 mem_diag_has 'background-release steps=[a-z,-]+ rss-before=[0-9]+MiB rss-after=[0-9]+MiB' ||
     { fail_with "no background-release entry within 30s of leaving the foreground"; return 1; }
-  local rel before after
   rel=$(tail -n +"$((MEM_DIAG_LINES + 1))" "$MEM_DIAG" | grep -E 'background-release' | tail -1)
   before=$(sed -n 's/.* rss-before=\([0-9]*\)MiB.*/\1/p' <<<"$rel"); after=$(sed -n 's/.* rss-after=\([0-9]*\)MiB.*/\1/p' <<<"$rel")
   sleep 1
   mem_sample background info || return 1
   log "release: $rel"
   [ "$after" -lt "$before" ] || { fail_with "the background release freed nothing ($before -> $after MiB)"; return 1; }
-  DISPLAY=$XDISPLAY xdotool windowfocus "$wid" 2>>"$LOG"
+  mem_mark
+  xd takefocus >/dev/null || { fail_with "xdrive could not give the app the focus back"; return 1; }
   wait_for 20 mem_diag_has '^[^ ]+ foreground cause=focus-gained' ||
     { fail_with "focus came back but no \"foreground cause=focus-gained\" entry was logged"; return 1; }
   # Iconic (3) and back to Normal (1), the window staying mapped. The property must have type WM_STATE, as Mir writes
   # it: AWT ignores a CARDINAL one, which is all xprop can set.
+  mem_mark
   xd "wmstate 3" >/dev/null || { fail_with "xdrive could not set WM_STATE Iconic"; return 1; }
   wait_for 20 mem_diag_has '^[^ ]+ background cause=iconified' ||
     { fail_with "WM_STATE Iconic was set but no \"background cause=iconified\" entry was logged"; return 1; }
+  mem_mark
   xd "wmstate 1" >/dev/null || { fail_with "xdrive could not set WM_STATE Normal"; return 1; }
   wait_for 20 mem_diag_has '^[^ ]+ foreground cause=deiconified' ||
     { fail_with "WM_STATE Normal was set but no \"foreground cause=deiconified\" entry was logged"; return 1; }
-  DISPLAY=$XDISPLAY xdotool windowfocus "$wid" 2>>"$LOG"
+  xd takefocus >/dev/null
   return 0
 }
 
@@ -83,6 +90,7 @@ s_memory_ceiling() {
   MEM_PEAK=0 MEM_PEAK_AT=
   MEM_DIAG=$(find "$XROOT" -name sync-diagnostics.log 2>/dev/null | head -1)
   MEM_DIAG_LINES=$( [ -n "$MEM_DIAG" ] && wc -l <"$MEM_DIAG" || echo 0)
+  MEM_DIAG_START=$MEM_DIAG_LINES
   MEM_LAUNCHED=$SECONDS
   JAVA_HOME=$MEM_JAVA_HOME MAIL_CDS_DUMP_TO=$archive_dir/mail-demo-rt.jsa \
     RT_JAVA_OPTS="${RT_JAVA_OPTS:-} $(mem_launch_opts) -XX:+RecordDynamicDumpInfo -Xshare:auto" launch_app ||
@@ -126,8 +134,10 @@ s_memory_ceiling() {
   echo "resident memory at most ${MEM_PEAK}MiB (at $MEM_PEAK_AT; ceiling ${MEM_CEILING_MIB}MiB), peak ${hwm}MiB (ceiling ${MEM_HWM_CEILING_MIB}MiB)" >&2
   [ -n "$MEM_DIAG" ] || MEM_DIAG=$(find "$XROOT" -name sync-diagnostics.log 2>/dev/null | head -1)
   mem_lifecycle || return 1
+  MEM_DIAG_LINES=$MEM_DIAG_START  # the alive entry written at launch
   mem_diag_has '^[^ ]+ alive rss=[0-9]+MiB heap=[0-9]+MiB foreground=(true|false) up=[0-9]+s' ||
     { fail_with "no \"alive\" entry was logged at launch"; return 1; }
+  mem_mark
   stop_app TERM
   wait_for 10 mem_diag_has '^[^ ]+ exit cause=sigterm rss=[0-9]+MiB up=[0-9]+s' ||
     { fail_with "the app was sent SIGTERM but logged no \"exit cause=sigterm\" entry"; return 1; }

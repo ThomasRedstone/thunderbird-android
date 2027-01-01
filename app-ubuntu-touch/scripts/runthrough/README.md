@@ -14,7 +14,6 @@ Settings have the structure of Thunderbird for Android's screens, with known mis
 [design/README.md](design/README.md)), read-message, reply-send and compose-send
 (checked at the server's SMTP), move-archive and delete (server folder counts), search, settings-text,
 restart-persists, kill-during-sync (killed mid-sync, relaunched, local and server converge, no duplicates),
-memory-ceiling (resident memory on a first launch against a ceiling, and the lifecycle log entries; below),
 new-mail-while-open (relaunched with a 5 s test-mode check interval, `MAIL_TEST_CHECK_INTERVAL_SECONDS`; a message
 delivered while the app sits on the Inbox must be on screen within 30 s with nothing tapped; the app is then
 relaunched without the override),
@@ -23,6 +22,7 @@ wrong-password (relaunched with the 5 s interval; the server's password is chang
 at all for six intervals after the refusal; the new password is then saved through the prompt's incoming server page and
 a message delivered after that must reach the app with nothing tapped; the outgoing server gets the new password too,
 later steps use it, and the app is relaunched without the override),
+memory-ceiling (resident memory on a first launch against a ceiling, and the lifecycle log entries; below),
 remove-account (through the app's own flow; reports signon identities left behind), and maliit-typing (below).
 
 ## Safety

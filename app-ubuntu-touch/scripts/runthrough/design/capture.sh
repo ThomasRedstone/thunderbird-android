@@ -75,7 +75,8 @@ c_list_overflow() {
   tap_label "More options" Button || return 1
   wait_label 5 "Mark All Read" Button || { fail_with "the overflow menu did not open: $SEM_WHY"; return 1; }
   cap 05b-list-overflow || return 1
-  back_key
+  # a tap outside the menu closes it, as on the phone (it has no Escape key; Escape does not reach the popup here)
+  xd "click 0.3 0.035" "sleep 800" >/dev/null; settle_fast
   goto_inbox_list
 }
 

@@ -79,6 +79,8 @@ internal fun MailApplicationScreen(
     messageListOptions: StateFlow<UtMessageListSettings> = DefaultMessageListOptions,
     /** Called once the first message list shows with no sync running: start-up has settled. */
     onIdle: () -> Unit = {},
+    /** Called when the welcome page shows, or the Mailboxes page with no account: the setup wizard is likely next. */
+    onNoAccount: () -> Unit = {},
 ) {
     val save = createSave?.let { loadOwnedMailModel(it)?.model }
     if (save != null) RegisterMailClose(save, lifecycle, save::flushForClose, {})
@@ -133,12 +135,15 @@ internal fun MailApplicationScreen(
     // A tap that changes the destination shows its pressed state before the new destination composes.
     when (shownAfterPressFeedback(destination)) {
         // Thundermail sign-in is Android-only, so its routes fall back to the generic account setup wizard.
-        MailDestination.ONBOARDING -> OnboardingNavHost(
-            onFinish = { route ->
-                destination =
-                    if (route is OnboardingRoute.Onboarding) MailDestination.MAILBOX else MailDestination.SETUP
-            },
-        )
+        MailDestination.ONBOARDING -> {
+            LaunchedEffect(Unit) { onNoAccount() }
+            OnboardingNavHost(
+                onFinish = { route ->
+                    destination =
+                        if (route is OnboardingRoute.Onboarding) MailDestination.MAILBOX else MailDestination.SETUP
+                },
+            )
+        }
 
         MailDestination.SETUP -> AccountSetupNavHost(
             onBack = { destination = MailDestination.MAILBOX },
@@ -192,6 +197,8 @@ internal fun MailApplicationScreen(
                     mailboxRequest = null
                 }
                 val state by mailbox.state.collectAsState()
+                val noAccount = state.accounts.isEmpty() && !state.busy
+                LaunchedEffect(noAccount) { if (noAccount && !hasAccounts()) onNoAccount() }
                 val canonicalState = controller?.state?.collectAsState()?.value
                 MailboxDestination(
                     state,

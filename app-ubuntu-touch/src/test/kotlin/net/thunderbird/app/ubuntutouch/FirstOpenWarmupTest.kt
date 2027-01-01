@@ -147,8 +147,13 @@ class FirstOpenWarmupTest {
     }
 
     @Test
-    fun `every listed class exists`() {
-        val names = FirstOpenWarmup.listedClasses()
+    fun `every listed class exists`() = assertEveryClassExists(FirstOpenWarmup.CLASS_LIST)
+
+    @Test
+    fun `every class listed for the setup wizard exists`() = assertEveryClassExists(FirstOpenWarmup.SETUP_CLASS_LIST)
+
+    private fun assertEveryClassExists(list: String) {
+        val names = FirstOpenWarmup.listedClasses(list)
         val loader = FirstOpenWarmup::class.java.classLoader
 
         val missing = names.filter { runCatching { Class.forName(it, false, loader) }.isFailure }
@@ -156,6 +161,21 @@ class FirstOpenWarmupTest {
         assertThat(names.size).isGreaterThan(MIN_LISTED)
         // Regenerate with scripts/first-open-classes.sh when a screen changes: see the list's header.
         assertThat(missing).isEmpty()
+    }
+
+    @Test
+    fun `the setup wizard's list holds its first page`() {
+        assertThat(FirstOpenWarmup.listedClasses(FirstOpenWarmup.SETUP_CLASS_LIST)).contains(
+            "app.k9mail.feature.account.setup.navigation.AccountSetupNavHostKt",
+        )
+    }
+
+    @Test
+    fun `its log lines name the list`() {
+        FirstOpenWarmup(classNames = { emptyList() }, availableBytes = { null }, log = { logged += it }, what = "setup")
+            .warm()
+
+        assertThat(logged.single()).contains("Mail: setup classes loaded: 0")
     }
 
     @Test

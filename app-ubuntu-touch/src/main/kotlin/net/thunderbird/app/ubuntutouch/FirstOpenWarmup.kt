@@ -27,6 +27,8 @@ import kotlin.concurrent.thread
  * (`MemAvailable`), where the memory the classes take is worth more than a faster first open. On the first run after an
  * install it usually runs before the class data archive is dumped ([ClassDataArchive], 45 s in), so the archive holds
  * these classes too.
+ *
+ * A second instance loads [SETUP_CLASS_LIST] when the app shows it has no account; see Main.kt.
  */
 internal class FirstOpenWarmup(
     private val classNames: () -> List<String> = ::listedClasses,
@@ -34,6 +36,8 @@ internal class FirstOpenWarmup(
     private val load: (String) -> Unit = { Class.forName(it, false, FirstOpenWarmup::class.java.classLoader) },
     private val log: (String) -> Unit = System.err::println,
     private val minimumAvailable: Long = MIN_AVAILABLE_BYTES,
+    /** Names the list in the log lines. */
+    private val what: String = "first-open",
 ) {
     private val idleSeen = CountDownLatch(1)
     private val started = AtomicBoolean(false)
@@ -71,7 +75,7 @@ internal class FirstOpenWarmup(
         val available = availableBytes()
         if (available != null && available < minimumAvailable) {
             val below = "below ${minimumAvailable / MIB}"
-            log("Mail: first-open classes not loaded: ${available / MIB} MiB available, $below")
+            log("Mail: $what classes not loaded: ${available / MIB} MiB available, $below")
             return Outcome.Skipped(available)
         }
         val began = System.nanoTime()
@@ -88,7 +92,7 @@ internal class FirstOpenWarmup(
             }
         }
         val millis = (System.nanoTime() - began) / NANOS_PER_MILLI
-        log("Mail: first-open classes loaded: $loaded in $millis ms ($missing missing)")
+        log("Mail: $what classes loaded: $loaded in $millis ms ($missing missing)")
         return Outcome.Warmed(loaded, missing)
     }
 
@@ -103,6 +107,12 @@ internal class FirstOpenWarmup(
         const val CLASS_LIST = "first-open-classes.txt"
 
         /**
+         * The account setup wizard's classes, in the same form. The wizard opens once per account, so these are
+         * loaded only while there is no account (the welcome page, or the Mailboxes page offering "Set up account").
+         */
+        const val SETUP_CLASS_LIST = "account-setup-classes.txt"
+
+        /**
          * The FP4 has about 3 GB available in normal use, and its low-memory guard starts closing background apps
          * below 1200 MB. Loading the list costs about 9 MB of metaspace and 15 to 35 MB of resident memory (measured on
          * the PC, 1650 classes); below 1 GiB that is better left free, and a first open may then pause as before.
@@ -113,9 +123,9 @@ internal class FirstOpenWarmup(
         private const val MIB = 1024 * 1024
         private const val NANOS_PER_MILLI = 1_000_000
 
-        /** The class names in [CLASS_LIST], in order, without comments, blank lines or repeats. */
-        fun listedClasses(): List<String> =
-            FirstOpenWarmup::class.java.getResourceAsStream(CLASS_LIST)?.bufferedReader()?.use { reader ->
+        /** The class names in [list] ([CLASS_LIST] by default), in order, without comments, blank lines or repeats. */
+        fun listedClasses(list: String = CLASS_LIST): List<String> =
+            FirstOpenWarmup::class.java.getResourceAsStream(list)?.bufferedReader()?.use { reader ->
                 parseClassList(reader.readLines())
             }.orEmpty()
 

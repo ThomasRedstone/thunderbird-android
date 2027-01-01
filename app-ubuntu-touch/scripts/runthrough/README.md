@@ -164,13 +164,13 @@ they fall before the dump, and what the ceiling is for is what the dump leaves b
 `RT_MEMORY_HWM_CEILING_MIB` (default 600).
 
 How they were set, on the fixed build (native heap trimmed after the dump): judged samples 360–398 MiB over four
-first launches with the step run alone or the sequence run by hand, and 386–433 MiB in three full runs, where the step
-comes after the others and the account holds more mail (433 once, in a run where wrong-password had failed before it);
-peak 466–533 MiB, reached during the dump itself (about 3 s). Without the trim (0.1.98 to 0.1.101) the highest judged
-sample is 493 MiB with the step run alone (0.1.101), and t120 506–520 MiB in the five first launches run by hand; in a
-full run it would be higher still, as the fixed build's is. The RSS ceiling is the fixed build's highest plus 37 MiB:
-a full run has to land further above the highest seen than the spread between full runs (23 MiB, 410–433 at
-`opened`) to fail, and the regressed build run alone is already 23 MiB over it. The peak cannot tell the two builds
+first launches with the step run alone or the sequence run by hand, and 383–439 MiB in five full runs, where the step
+comes after the others and the account holds more mail; peak 466–533 MiB, reached during the dump itself (about
+3 s). Without the trim (0.1.98 to 0.1.101) the highest judged sample is 493 MiB with the step run alone (0.1.101), and
+t120 506–520 MiB in the five first launches run by hand; in a full run it would be higher still, as the fixed build's
+is. The RSS ceiling (set at 470 MiB, the highest of the first three full runs plus 37) is 31 MiB over the highest:
+a full run has to land further above the highest seen than the spread between full runs (29 MiB, 410–439 at `opened`)
+to fail, and the regressed build run alone is already 23 MiB over it. The peak cannot tell the two builds
 apart (the dump peaks the same with or without the trim); its ceiling, the highest seen plus 67 MiB, catches a larger
 transient.
 Mutation check: the 0.1.101 build (`RT_APP_BIN=...`) fails the step (resident memory 493 MiB at `opened`, over the

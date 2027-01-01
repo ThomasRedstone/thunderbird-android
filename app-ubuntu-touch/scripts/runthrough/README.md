@@ -23,6 +23,13 @@ at all for six intervals after the refusal; the new password is then saved throu
 a message delivered after that must reach the app with nothing tapped; the outgoing server gets the new password too,
 later steps use it, and the app is relaunched without the override),
 memory-ceiling (resident memory on a first launch against a ceiling, and the lifecycle log entries; below),
+check-on-return (xvfb only; the account keeps the interval the setup wizard stored, its default of 15 minutes,
+which the step reads and never writes; relaunched with a 20 s test-mode interval, the focus leaves for the root window,
+a message is delivered and for two intervals no check starts and no login reaches the server; the focus comes back and a
+check must start within 8 s and bring the message in), screen-off (xvfb only; the screen is faked by the file named in
+`MAIL_TEST_SCREEN`, ScreenState.kt: launched with it off, the focused app logs `background cause=screen-off`, arms no
+timer and logs in nowhere for six 5 s intervals; lit, `foreground cause=screen-on` and a check; off under the running
+app, the timer is cancelled and six intervals pass quietly; lit again, a check brings the next message in),
 remove-account (through the app's own flow; reports signon identities left behind), and maliit-typing (below).
 
 ## Safety

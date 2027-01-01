@@ -74,6 +74,8 @@ cleanup() {
   [ -n "$LOCK_PID" ] && kill "$LOCK_PID" 2>/dev/null
   # keep the instance log when something failed: the data dir is deleted below
   { [ "$FAILED" != 0 ] || [ "$rc" != 0 ]; } && [ -f "$XROOT/app.log" ] && cp "$XROOT/app.log" "$RUN/app.log"
+  # and the sync diagnostic log, which says when the app went in and out of the foreground and what it checked
+  { [ "$FAILED" != 0 ] || [ "$rc" != 0 ]; } && find "$XROOT" -name sync-diagnostics.log -exec cp {} "$RUN/sync-diagnostics.log" \; 2>/dev/null
   rm -f "$RUN/why.txt" "$RUN"/*.p12 "$RUN"/*.crt "$RUN"/lock.*
   rm -rf "$RUN/db" "$RUN/rt-mail" "$SRV"
   exit "$rc"

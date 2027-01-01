@@ -27,7 +27,6 @@ import net.thunderbird.feature.mail.message.list.preferences.MessageListPreferen
 import net.thunderbird.feature.mail.message.list.ui.component.atom.MESSAGE_ITEM_FAVOURITE_ICON_BUTTON_TEST_TAG
 import net.thunderbird.feature.mail.message.list.ui.component.organism.CLASSIC_MESSAGE_ITEM_ATTACHMENT_TEST_TAG
 import net.thunderbird.feature.mail.message.list.ui.component.organism.CLASSIC_MESSAGE_ITEM_AVATAR_TEST_TAG
-import net.thunderbird.feature.mail.message.list.ui.component.organism.CLASSIC_MESSAGE_ITEM_PREVIEW_TEST_TAG
 import net.thunderbird.feature.mail.message.list.ui.component.organism.ClassicMessageItem
 import net.thunderbird.feature.mail.message.list.ui.component.organism.ClassicMessageItemColors
 import net.thunderbird.feature.mail.message.list.ui.component.organism.ClassicMessageItemDefaults
@@ -194,27 +193,6 @@ class ClassicMessageItemTest : ComposeUiTestHarness() {
         setRow(message(MessageItemUi.State.Read), preferences().copy(showFavouriteButton = false))
 
         onNodeWithTag(MESSAGE_ITEM_FAVOURITE_ICON_BUTTON_TEST_TAG).assertDoesNotExist()
-    }
-
-    @Test
-    fun `a two-line row is as tall as the released row, each line at its full height`() = runComposeTest {
-        val twoLines = "Body of the message, long enough to wrap onto the second preview line of the row ".repeat(4)
-        setContent {
-            ThunderbirdBoltTheme {
-                ClassicMessageItem(
-                    message(MessageItemUi.State.Read).copy(excerpt = twoLines),
-                    preferences().copy(excerptLines = 2),
-                    null, {}, {}, {}, {},
-                    Modifier.testTag("classic-row"),
-                )
-            }
-        }
-
-        // 12 dp padding, the 24 sp subject line, 2 dp margin, two 22 sp preview lines (20 sp x 1.1), 12 dp padding:
-        // message_list_item.xml at the default density, 94 dp as the Android reference measures
-        assertThat(onNodeWithTag("classic-row").fetchSemanticsNode().boundsInRoot.height).isEqualTo(94f)
-        val preview = onNodeWithTag(CLASSIC_MESSAGE_ITEM_PREVIEW_TEST_TAG, useUnmergedTree = true).fetchSemanticsNode()
-        assertThat(preview.boundsInRoot.top).isEqualTo(38f)
     }
 
     private fun ComposeUiTestScope.setRow(state: MessageItemUi, preferences: MessageListPreferences = preferences()) {

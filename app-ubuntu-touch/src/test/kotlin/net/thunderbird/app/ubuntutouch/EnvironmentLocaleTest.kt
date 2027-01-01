@@ -33,4 +33,35 @@ class EnvironmentLocaleTest {
         assertThat(environmentLocale(mapOf("LANG" to "C"))).isNull()
         assertThat(environmentLocale(emptyMap())).isNull()
     }
+
+    @Test
+    fun `dates follow LC_TIME over LANG, and LC_ALL over both`() {
+        assertThat(environmentFormatLocale(mapOf("LANG" to "en_US.UTF-8", "LC_TIME" to "en_GB.UTF-8")))
+            .isEqualTo(Locale.UK)
+        assertThat(environmentFormatLocale(mapOf("LC_ALL" to "de_DE.UTF-8", "LC_TIME" to "en_GB.UTF-8")))
+            .isEqualTo(Locale.GERMANY)
+        assertThat(environmentFormatLocale(mapOf("LANG" to "en_GB.UTF-8"))).isEqualTo(Locale.UK)
+    }
+
+    @Test
+    fun `LANGUAGE does not choose the date locale`() {
+        assertThat(environmentFormatLocale(mapOf("LANGUAGE" to "de", "LANG" to "en_GB.UTF-8"))).isEqualTo(Locale.UK)
+        assertThat(environmentFormatLocale(mapOf("LANGUAGE" to "de"))).isNull()
+    }
+
+    @Test
+    fun `applying sets messages from LANG and dates from LC_TIME`() {
+        val display = Locale.getDefault(Locale.Category.DISPLAY)
+        val format = Locale.getDefault(Locale.Category.FORMAT)
+        val default = Locale.getDefault()
+        try {
+            applyEnvironmentLocale(mapOf("LANG" to "en_US.UTF-8", "LC_TIME" to "en_GB.UTF-8"))
+            assertThat(Locale.getDefault(Locale.Category.DISPLAY)).isEqualTo(Locale.US)
+            assertThat(Locale.getDefault(Locale.Category.FORMAT)).isEqualTo(Locale.UK)
+        } finally {
+            Locale.setDefault(default)
+            Locale.setDefault(Locale.Category.DISPLAY, display)
+            Locale.setDefault(Locale.Category.FORMAT, format)
+        }
+    }
 }

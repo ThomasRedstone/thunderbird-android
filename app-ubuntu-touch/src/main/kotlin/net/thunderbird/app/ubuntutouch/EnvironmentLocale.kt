@@ -13,6 +13,15 @@ internal fun environmentLocale(variables: Map<String, String>): Locale? {
     return candidates.firstNotNullOfOrNull(::parsePosixLocale)
 }
 
+/**
+ * The locale for dates and times, following POSIX precedence: LC_ALL, then LC_TIME, then LANG. A phone set to
+ * English messages with British dates (LC_TIME=en_GB) then shows "2 Mar" and 02/03/2026, as Android does for a
+ * UK region. The JVM takes its format locale from LC_CTYPE, not LC_TIME, so this is read here. Returns null when
+ * none of them names a usable locale.
+ */
+internal fun environmentFormatLocale(variables: Map<String, String>): Locale? =
+    listOf("LC_ALL", "LC_TIME", "LANG").firstNotNullOfOrNull { variables[it]?.let(::parsePosixLocale) }
+
 private fun parsePosixLocale(value: String): Locale? {
     // "de_DE.UTF-8@euro" -> "de_DE"
     val name = value.trim().substringBefore('.').substringBefore('@')
@@ -26,4 +35,5 @@ private fun parsePosixLocale(value: String): Locale? {
 
 internal fun applyEnvironmentLocale(variables: Map<String, String> = System.getenv()) {
     environmentLocale(variables)?.let(Locale::setDefault)
+    environmentFormatLocale(variables)?.let { Locale.setDefault(Locale.Category.FORMAT, it) }
 }

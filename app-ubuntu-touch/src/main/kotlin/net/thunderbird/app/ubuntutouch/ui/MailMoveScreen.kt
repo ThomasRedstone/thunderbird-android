@@ -21,6 +21,8 @@ import net.thunderbird.app.ubuntutouch.MailMoveState
 import net.thunderbird.app.ubuntutouch.MailOperationStatus
 import net.thunderbird.app.ubuntutouch.MoveView
 import net.thunderbird.app.ubuntutouch.chooserTitle
+import net.thunderbird.app.ubuntutouch.displayName
+import net.thunderbird.app.ubuntutouch.folderDisplayName
 import net.thunderbird.app.ubuntutouch.operationTitle
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
@@ -85,11 +87,11 @@ private fun MoveSetup(state: MailMoveUiState, onEvent: (MailMoveEvent) -> Unit) 
     }
     TextTitleLarge(state.chooserTitle())
     TextBodyLarge(source.subject.ifBlank { "(No subject)" })
-    TextBodyLarge("From folder: ${source.key.folder}")
+    TextBodyLarge("From folder: ${folderDisplayName(source.key.folder, source.key.folder)}")
     FolderRoleControls(state, onEvent)
     ChooseFolderRows(
         folders = state.overview.destinations.map {
-            FolderChoice(it.folder.id, it.folder.name, isReady = it.ready, isHidden = it.folder.hidden)
+            FolderChoice(it.folder.id, it.folder.displayName, isReady = it.ready, isHidden = it.folder.hidden)
         }
             .toImmutableList(),
         onChoose = { onEvent(MailMoveEvent.Target(it.id)) },

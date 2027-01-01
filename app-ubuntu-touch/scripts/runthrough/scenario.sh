@@ -184,9 +184,13 @@ s_account_setup() {
   field_set "Username*" test || return 1
   field_set "Password*" "$PW" || return 1
   setup_next 'sem_find "Trash folder" DropdownList' "the special folders page" || return 1
-  # special folders: the test server has no SPECIAL-USE flags, so pick Trash and Archive by hand (Delete needs a Trash)
+  # special folders: the test server has no SPECIAL-USE flags, and Thunderbird types special folders only from those
+  # flags or the user's choice (no name guessing), so pick them by hand as the Android reference account did: Trash
+  # (Delete needs one), Archive, Drafts and Sent
   select_pick "Trash folder" Trash || return 1
   select_pick "Archive folder" Archive || return 1
+  select_pick "Drafts folder" Drafts || return 1
+  select_pick "Sent folder" Sent || return 1
   setup_next 'sem_find "Your name*" TextField' "the display options page" || return 1
   # display options (the account name is prefilled with the address)
   field_set "Account name" "$ACCOUNT_NAME" || return 1
@@ -254,13 +258,22 @@ compose_send() {
 # composer_closed: no Send icon on screen, enabled or not (it is disabled while the message is being sent).
 composer_closed() { ! sem_find Send Button && [ "$SEM_WHY" != "\"Send\" is disabled" ]; }
 
+# sent_copy_check N0 S0: after one send, the server holds exactly two new messages: the SMTP delivery and the copy the
+# app saved in the account's Sent folder (picked in setup, as the Android reference account has it). GreenMail's
+# received list counts every message in every mailbox, so the Sent copy is in it too.
+sent_copy_check() {
+  wait_for 30 st_count_is Sent "$(($2 + 1))" || { fail_with "the Sent folder went $2 -> $(st_count Sent), expected the sent copy (+1)"; return 1; }
+  [ "$(st_smtp)" = "$(($1 + 2))" ] || { fail_with "smtpReceived went $1 -> $(st_smtp), expected +2 (the delivery and the Sent copy)"; return 1; }
+}
+st_count_is() { [ "$(st_count "$1")" = "$2" ]; }
+
 # ---- 4. reply and send (checks SMTP at the server) ---------------------------------------------------------------------
 # Message 8 (the list's first row), the Reply icon in the reader's sender row (as Thunderbird's message header has it),
 # then the composer. Each tap waits for the next page's own control; the label "Reply" is exact, so it is not the sender
 # row's "Message actions" menu; the server check at the end ("Re: Run-through message 8") proves it was Reply on message 8.
 s_reply_send() {
-  local n0
-  n0=$(st_smtp)
+  local n0 s0
+  n0=$(st_smtp); s0=$(st_count Sent)
   on_inbox_list || { fail_with "not on the INBOX message list"; return 1; }
   open_list_row 1 "message 8" || return 1
   wait_label 20 Reply Button || { fail_with "message 8 did not open in the reader (no Reply icon): $SEM_WHY"; return 1; }
@@ -270,13 +283,13 @@ s_reply_send() {
   xd "key ctrl+Home" "type RT reply body 123" "sleep 1200" || return 1
   compose_send || return 1
   wait_for 40 st_smtp_has "Re: Run-through message 8" "RT reply body 123" || { fail_with "server never received the reply with the typed body"; return 1; }
-  [ "$(st_smtp)" = "$((n0 + 1))" ] || { fail_with "smtpReceived went $n0 -> $(st_smtp), expected +1"; return 1; }
+  sent_copy_check "$n0" "$s0" || return 1
 }
 
 # ---- 5. compose a new message and send -------------------------------------------------------------------------------
 s_compose_send() {
-  local n0
-  n0=$(st_smtp)
+  local n0 s0
+  n0=$(st_smtp); s0=$(st_count Sent)
   # the sent reply closed the composer back to the message list, whose Write message icon opens a new draft directly
   wait_label 60 "Write message" Button || return 1
   tap_label "Write message" Button || return 1
@@ -288,7 +301,7 @@ s_compose_send() {
   xd "type New body RT" "sleep 2500" || return 1
   compose_send || return 1
   wait_for 40 st_smtp_has "New subject RT" "New body RT" || { fail_with "server never received the new message"; return 1; }
-  [ "$(st_smtp)" = "$((n0 + 1))" ] || { fail_with "smtpReceived went $n0 -> $(st_smtp), expected +1"; return 1; }
+  sent_copy_check "$n0" "$s0" || return 1
   go_inbox_from_compose
 }
 

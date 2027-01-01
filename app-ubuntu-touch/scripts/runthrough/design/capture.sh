@@ -48,8 +48,11 @@ c_setup() {
   xd "key Tab" "sleep 400" >/dev/null
   cap setup-6-outgoing || return 1
   setup_next 'sem_find "Trash folder" DropdownList' "the special folders page" || return 1
+  # no SPECIAL-USE on the test server: choose the special folders the Android reference drawer shows typed
   select_pick "Trash folder" Trash || return 1
   select_pick "Archive folder" Archive || return 1
+  select_pick "Drafts folder" Drafts || return 1
+  select_pick "Sent folder" Sent || return 1
   cap setup-7-special-folders || return 1
   setup_next 'sem_find "Your name*" TextField' "the display options page" || return 1
   field_set "Account name" "$ACCOUNT_NAME" || return 1

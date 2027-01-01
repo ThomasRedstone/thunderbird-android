@@ -61,6 +61,23 @@ class MailRecipientsTest {
     }
 
     @Test
+    fun `header date follows the locale like the list, never a US date for a UK user`() {
+        val now = Instant.parse("2026-12-13T12:00:00Z")
+        fun at(iso: String, locale: Locale) = MailContent(
+            summary.copy(effectiveDate = Instant.parse(iso).toEpochMilliseconds()),
+            "Body",
+            true,
+        ).readerDate(now, TimeZone.UTC, locale)?.replace('\u202F', ' ')
+
+        assertThat(at("2026-12-13T09:05:00Z", Locale.UK)).isEqualTo("09:05")
+        assertThat(at("2026-12-13T09:05:00Z", Locale.US)).isEqualTo("9:05 AM")
+        assertThat(at("2026-03-02T09:00:00Z", Locale.UK)).isEqualTo("2 Mar")
+        assertThat(at("2026-03-02T09:00:00Z", Locale.US)).isEqualTo("Mar 2")
+        assertThat(at("2025-03-02T09:00:00Z", Locale.UK)).isEqualTo("02/03/2025")
+        assertThat(at("2025-03-02T09:00:00Z", Locale.US)).isEqualTo("3/2/2025")
+    }
+
+    @Test
     fun `expanded groups list each header`() {
         val groups = content(
             MailRecipients(to = listOf(ReaderAddress("me@example.org")), cc = listOf(ReaderAddress("a@example.org"))),

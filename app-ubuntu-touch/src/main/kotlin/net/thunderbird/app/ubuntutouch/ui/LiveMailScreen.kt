@@ -29,6 +29,7 @@ import net.thunderbird.app.ubuntutouch.MailSummary
 import net.thunderbird.app.ubuntutouch.RefileKind
 import net.thunderbird.app.ubuntutouch.ResponseMode
 import net.thunderbird.app.ubuntutouch.canonicalMessageList
+import net.thunderbird.app.ubuntutouch.displayName
 import net.thunderbird.app.ubuntutouch.readerSender
 import net.thunderbird.app.ubuntutouch.readerSenderAddress
 import net.thunderbird.app.ubuntutouch.rememberMailReaderHost
@@ -419,7 +420,7 @@ internal fun SearchResultButton(state: LiveMailState, hit: CachedMailHit, onEven
     ButtonText(
         selectionLabel(state, MailMessageKey(hit.account, hit.folder.id, hit.message.id)) +
             "${if (state.searchScope.spansAccounts) accountLabel(state, hit) else ""}" +
-            "${hit.folder.name}\n${messageLabel(hit.message)}",
+            "${hit.folder.displayName}\n${messageLabel(hit.message)}",
         {
             onEvent(
                 if (state.selection.active) {

@@ -8,6 +8,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import net.thunderbird.app.ubuntutouch.MailFolder
+import net.thunderbird.app.ubuntutouch.displayName
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_title_move_to
 import net.thunderbird.feature.mail.folder.picker.FolderChoice
@@ -43,7 +44,7 @@ internal fun MoveTargetPicker(
     ChooseFolderScreen(
         modifier = modifier,
         title = stringResource(Res.string.ut_title_move_to),
-        folders = targets.map { FolderChoice(it.id, it.name, isHidden = it.hidden) }.toImmutableList(),
+        folders = targets.map { FolderChoice(it.id, it.displayName, isHidden = it.hidden) }.toImmutableList(),
         onChoose = { onPick(it.id) },
         onCancel = onClose,
     )

@@ -24,6 +24,7 @@ import net.thunderbird.core.preference.interaction.InteractionSettings
  * @property dateTimeFormat The format for displaying the date and time of messages.
  * @property actionRequiringUserConfirmation A set of actions that require a confirmation dialog before execution.
  * @property colorizeBackgroundWhenRead Whether to colorize the background of read messages.
+ * @property itemStyle The row layout; [MessageListItemStyle.Default] unless a host asks for the released app's row.
  */
 @Immutable
 data class MessageListPreferences(
@@ -37,6 +38,7 @@ data class MessageListPreferences(
     val dateTimeFormat: MessageListDateTimeFormat,
     val actionRequiringUserConfirmation: ImmutableSet<ActionRequiringUserConfirmation> = persistentSetOf(),
     val colorizeBackgroundWhenRead: Boolean = false,
+    val itemStyle: MessageListItemStyle = MessageListItemStyle.Default,
 )
 
 /**

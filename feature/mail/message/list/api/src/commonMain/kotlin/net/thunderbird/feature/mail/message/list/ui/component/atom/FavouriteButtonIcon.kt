@@ -23,12 +23,13 @@ fun FavouriteButtonIcon(
     onFavouriteChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     size: Dp = BoltTheme.sizes.icon,
+    unstarredColor: Color = BoltTheme.colors.onSurface,
 ) {
     ButtonIcon(
         onClick = { onFavouriteChange(!favourite) },
         imageVector = if (favourite) Icons.Filled.Star else Icons.Outlined.Star,
         colors = ButtonIconDefaults.buttonIconColors(
-            contentColor = if (favourite) FAVOURITE_ICON_COLOR else BoltTheme.colors.onSurface,
+            contentColor = if (favourite) FAVOURITE_ICON_COLOR else unstarredColor,
         ),
         modifier = modifier
             .size(size)

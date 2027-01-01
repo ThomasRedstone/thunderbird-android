@@ -2,8 +2,6 @@ package net.thunderbird.app.ubuntutouch
 
 import com.fsck.k9.mail.Address
 import com.fsck.k9.mail.Message
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -14,14 +12,12 @@ import net.thunderbird.feature.mail.message.composer.response.NonAsciiEmailAddre
 import net.thunderbird.feature.mail.message.composer.response.ReplyToParser
 import net.thunderbird.feature.mail.message.composer.response.UserInputEmailAddressParser
 import net.thunderbird.feature.mail.message.composer.response.distinctByAddress
+import net.thunderbird.feature.mail.message.list.ui.format.formatMessageListDate
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderAddress
-import net.thunderbird.feature.mail.message.reader.api.domain.ReaderDateStyle
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRecipientFormatter
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
 import net.thunderbird.feature.mail.message.reader.api.domain.expandedRecipientGroups
 import net.thunderbird.feature.mail.message.reader.api.domain.extractDisplayRecipients
-import net.thunderbird.feature.mail.message.reader.api.domain.formatIsoDateTime
-import net.thunderbird.feature.mail.message.reader.api.domain.readerDateStyle
 import net.thunderbird.feature.mail.message.reader.api.domain.replyActionsFor
 import net.thunderbird.feature.mail.message.reader.api.domain.summary
 
@@ -78,23 +74,17 @@ internal fun MailContent.readerRecipientGroups(accountAddress: String?) = expand
     meText = ME_TEXT,
 )
 
-/** The sent date as Thunderbird's contextual message-view style, localized by the JVM. */
+/**
+ * The sent date in Thunderbird's contextual style, drawn by the same formatter as the message list, so the header
+ * and the list agree and both follow the format locale.
+ */
 internal fun MailContent.readerDate(
     now: Instant = Clock.System.now(),
     zone: TimeZone = TimeZone.currentSystemDefault(),
-    locale: Locale = Locale.getDefault(),
+    locale: Locale = Locale.getDefault(Locale.Category.FORMAT),
 ): String? {
     val timestamp = summary.effectiveDate ?: return null
-    val local = java.time.Instant.ofEpochMilli(timestamp).atZone(java.time.ZoneId.of(zone.id))
-    val formatter = when (readerDateStyle(timestamp, MessageListDateTimeFormat.Contextual, now, zone)) {
-        ReaderDateStyle.Time -> DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-        ReaderDateStyle.Weekday -> DateTimeFormatter.ofPattern("EEE")
-        ReaderDateStyle.MonthDay -> DateTimeFormatter.ofPattern("MMM d")
-        ReaderDateStyle.NumericDate -> DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
-        ReaderDateStyle.NumericDateTime -> DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
-        ReaderDateStyle.Iso -> null
-    }
-    return formatter?.withLocale(locale)?.format(local) ?: formatIsoDateTime(timestamp, zone)
+    return formatMessageListDate(timestamp, MessageListDateTimeFormat.Contextual, now, zone, locale)
 }
 
 /**

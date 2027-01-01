@@ -503,9 +503,9 @@ internal class ComposerViewModel(
             selected = selected,
             fields = selected?.let {
                 mapOf(
-                    ComposeField.TO to TextFieldValue(it.recipients),
-                    ComposeField.CC to TextFieldValue(it.cc),
-                    ComposeField.BCC to TextFieldValue(it.bcc),
+                    ComposeField.TO to TextFieldValue(committedRecipientText(it.recipients)),
+                    ComposeField.CC to TextFieldValue(committedRecipientText(it.cc)),
+                    ComposeField.BCC to TextFieldValue(committedRecipientText(it.bcc)),
                     ComposeField.SUBJECT to TextFieldValue(it.subject),
                     ComposeField.BODY to TextFieldValue(it.body),
                 )

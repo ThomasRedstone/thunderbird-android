@@ -13,6 +13,7 @@ import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.mail.message.list.domain.model.SortCriteria
 import net.thunderbird.feature.mail.message.list.extension.toSortType
+import net.thunderbird.feature.mail.message.list.preferences.MessageListItemStyle
 import net.thunderbird.feature.mail.message.list.preferences.MessageListPreferences
 import net.thunderbird.feature.mail.message.list.preferences.actionsRequiringUserConfirmation
 import net.thunderbird.feature.mail.message.list.ui.confirmation.canReportSpam
@@ -101,6 +102,8 @@ private fun UtMessageListSettings.toPreferences() = MessageListPreferences(
     dateTimeFormat = dateTimeFormat,
     actionRequiringUserConfirmation = toInteractionSettings().actionsRequiringUserConfirmation(),
     colorizeBackgroundWhenRead = backgroundAsUnreadIndicator,
+    // The released Android app draws the list with its View row, which ClassicMessageItem ports
+    itemStyle = MessageListItemStyle.Classic,
 )
 
 /**

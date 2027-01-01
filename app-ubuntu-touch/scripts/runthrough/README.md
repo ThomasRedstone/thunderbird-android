@@ -176,7 +176,8 @@ Mutation check: the 0.1.101 build (`RT_APP_BIN=...`) fails the step (resident me
 
 Then the lifecycle entries of `sync-diagnostics.log`, for the window signals Xvfb can give: focus moved to the root
 window (as Mir's Xwayland window manager does when another app takes the screen) must log `background
-cause=focus-lost` and a `background-release` entry that freed memory; focus back logs `foreground cause=focus-gained`;
+cause=focus-lost` and a `background-release` entry that freed memory; focus given back with `xdrive takefocus`
+(WM_TAKE_FOCUS, as a window manager gives it; AWT ignores a bare X focus change) logs `foreground cause=focus-gained`;
 `xdrive wmstate 3` and `wmstate 1` (WM_STATE Iconic and Normal, typed WM_STATE as Mir writes it, the window staying
 mapped) log `background cause=iconified` and `foreground cause=deiconified`. An `alive` entry must have been written
 at launch, and SIGTERM must log `exit cause=sigterm`. Only the phone can show what it really sends: whether the screen

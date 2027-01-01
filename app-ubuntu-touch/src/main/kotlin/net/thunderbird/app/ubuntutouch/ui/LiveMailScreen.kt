@@ -1,6 +1,5 @@
 package net.thunderbird.app.ubuntutouch.ui
 
-import net.thunderbird.app.ubuntutouch.displayName
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +29,7 @@ import net.thunderbird.app.ubuntutouch.MailSummary
 import net.thunderbird.app.ubuntutouch.RefileKind
 import net.thunderbird.app.ubuntutouch.ResponseMode
 import net.thunderbird.app.ubuntutouch.canonicalMessageList
+import net.thunderbird.app.ubuntutouch.displayName
 import net.thunderbird.app.ubuntutouch.readerSender
 import net.thunderbird.app.ubuntutouch.readerSenderAddress
 import net.thunderbird.app.ubuntutouch.rememberMailReaderHost

@@ -1,6 +1,5 @@
 package net.thunderbird.app.ubuntutouch.ui
 
-import net.thunderbird.app.ubuntutouch.displayName
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -10,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import kotlinx.collections.immutable.ImmutableList
+import net.thunderbird.app.ubuntutouch.displayName
 import net.thunderbird.components.ui.bolt.atom.DropdownMenuBox
 import net.thunderbird.components.ui.bolt.atom.button.ButtonIcon
 import net.thunderbird.components.ui.bolt.atom.icon.Icons

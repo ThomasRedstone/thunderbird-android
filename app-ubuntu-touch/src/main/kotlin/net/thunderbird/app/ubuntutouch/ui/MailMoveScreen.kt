@@ -1,7 +1,5 @@
 package net.thunderbird.app.ubuntutouch.ui
 
-import net.thunderbird.app.ubuntutouch.displayName
-import net.thunderbird.app.ubuntutouch.folderDisplayName
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +21,8 @@ import net.thunderbird.app.ubuntutouch.MailMoveState
 import net.thunderbird.app.ubuntutouch.MailOperationStatus
 import net.thunderbird.app.ubuntutouch.MoveView
 import net.thunderbird.app.ubuntutouch.chooserTitle
+import net.thunderbird.app.ubuntutouch.displayName
+import net.thunderbird.app.ubuntutouch.folderDisplayName
 import net.thunderbird.app.ubuntutouch.operationTitle
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge

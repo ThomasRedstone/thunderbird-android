@@ -1,6 +1,5 @@
 package net.thunderbird.app.ubuntutouch.ui
 
-import net.thunderbird.app.ubuntutouch.displayName
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.ImmutableList
@@ -9,6 +8,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import net.thunderbird.app.ubuntutouch.MailFolder
+import net.thunderbird.app.ubuntutouch.displayName
 import net.thunderbird.app.ubuntutouch.resources.Res
 import net.thunderbird.app.ubuntutouch.resources.ut_title_move_to
 import net.thunderbird.feature.mail.folder.picker.FolderChoice

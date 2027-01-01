@@ -30,14 +30,19 @@ fun formatMessageListDate(
 ): String {
     val formatter = when (readerDateStyle(timestamp, dateTimeFormat, now, timeZone)) {
         ReaderDateStyle.Time -> DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+
         // SHOW_WEEKDAY | ABBREV_WEEKDAY
         ReaderDateStyle.Weekday -> DateTimeFormatter.ofLocalizedPattern("EEE")
+
         // SHOW_DATE | ABBREV_MONTH
         ReaderDateStyle.MonthDay -> DateTimeFormatter.ofLocalizedPattern("MMMd")
+
         // SHOW_DATE | SHOW_YEAR | NUMERIC_DATE: a four-digit year, as DateUtils shows
         ReaderDateStyle.NumericDate -> DateTimeFormatter.ofLocalizedPattern("yMd")
+
         // the same with SHOW_TIME, in the locale's own clock
         ReaderDateStyle.NumericDateTime -> DateTimeFormatter.ofLocalizedPattern("yMdjm")
+
         ReaderDateStyle.Iso -> return formatIsoDateTime(timestamp, timeZone)
     }
     val local = java.time.Instant.ofEpochMilli(timestamp).atZone(ZoneId.of(timeZone.id))

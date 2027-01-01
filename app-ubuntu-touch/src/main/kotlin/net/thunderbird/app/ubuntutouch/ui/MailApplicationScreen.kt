@@ -128,7 +128,8 @@ internal fun MailApplicationScreen(
             destination = MailDestination.COMPOSE
         }
     }
-    when (destination) {
+    // A tap that changes the destination shows its pressed state before the new destination composes.
+    when (shownAfterPressFeedback(destination)) {
         // Thundermail sign-in is Android-only, so its routes fall back to the generic account setup wizard.
         MailDestination.ONBOARDING -> OnboardingNavHost(
             onFinish = { route ->
@@ -278,14 +279,17 @@ private fun MailboxDestination(
             else -> onEvent(LiveMailEvent.Back)
         }
     }
+    // The tap that opens the move or save page shows its pressed state before the page composes.
+    val movingShown = shownAfterPressFeedback(moving)
+    val savingShown = shownAfterPressFeedback(saving)
     Column(Modifier.fillMaxSize()) {
         when {
-            moving && moveState != null -> Column(Modifier.fillMaxSize().then(back)) {
+            movingShown && moveState != null -> Column(Modifier.fillMaxSize().then(back)) {
                 ButtonText("Back to mailbox", exitMove, enabled = !moveState.busy)
                 MailMoveScreen(moveState, transfers.moveEvent)
             }
 
-            saving && saveState != null -> Column(back.verticalScroll(rememberScrollState())) {
+            savingShown && saveState != null -> Column(back.verticalScroll(rememberScrollState())) {
                 ButtonText("Back to mailbox", { saving = false })
                 MessageSaveControls(saveState, transfers.saveEvent)
             }

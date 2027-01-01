@@ -138,7 +138,8 @@ internal fun UtSettingsScreen(
         scope.launch(Dispatchers.IO) { accounts.delete(id) }
     }
 
-    when (val current = page) {
+    // A tap that opens a page shows its pressed state before the page composes.
+    when (val current = shownAfterPressFeedback(page)) {
         SettingsPage.Root -> provider.SettingView(
             title = "Settings",
             settings = rootSettings(

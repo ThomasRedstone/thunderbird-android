@@ -108,14 +108,14 @@ back), `on_inbox_list` (the app bar's `Sort by…` and message rows, no reader `
 `open_settings` (a `Theme*` row), `settings_open_account NAME` (scrolls to the account row, then waits for
 `Name, colour and avatar`), `settings_leave`, and `sync_inbox` (once the list's `Sort by…` is enabled, the overflow's
 `Sync folder` by `list_overflow`; the sort button is disabled while an operation runs, so it is the list's idle signal, and
-the reader's `Sync` is in `reader_busy_over`). remove-account goes Settings, the account, `Reading mail`, its overflow
+the reader's `Navigate up` arrow is in `reader_busy_over`). remove-account goes Settings, the account, `Reading mail`, its overflow
 button, the menu's one item `Remove account` (checked to be in a popup), and `OK` (checked to be in a dialog). Buttons that are disabled while the app is busy are waited for,
 not tapped: a tap on them is dropped. The drawer's folder entries still do nothing while the app is busy, so
 `go_inbox_from_mailbox` checks the list arrived and opens the drawer again if not.
 
-By label as well: reader `Move message` (Tab until the dump says it has focus, then tap it; the Move panel is recognised
-by its `Find folder` field), the move panel's `Archive` and `Move`, the reader's `Delete`, `Mark read`, `Message actions`
-and `Sync queued changes` (on the local-changes banner), the list's search: the app bar's `Search`, the search bar's `Search` field (checked to
+By label as well: reader `Move message` (an entry of the app bar's `More options` menu; the Move panel is recognised
+by its `Find folder` field), the move panel's `Archive` and `Move`, the reader's app bar icons `Delete` and `Mark read`,
+the sender row's `Reply` icon, and `Sync queued changes` (on the local-changes banner), the list's search: the app bar's `Search`, the search bar's `Search` field (checked to
 have focus) and `Search` button, and the results page's `Clear search` arrow; the list's floating `Write message`,
 the app bar's `Send` (then the composer must close itself), the `To`, `Cc`, `Bcc`, `Subject` and `Message` fields and
 the To row's `Cc/Bcc`, the reply composer's `Remove quoted text`, the profile's `Account name*` row,
@@ -135,7 +135,7 @@ withheld; and it would merge sender, subject and date anyway): `list_row_find N`
 the app bar's `Sort by…`, wherever status lines have pushed the list. Menu items (bolt's `DropdownMenuBox`) are buttons
 labelled with their text, so the list overflow's `Sync folder` and `Mark All Read` and remove-account's `Remove account`
 are tapped by label. The reader's
-"Message actions" sheet rows are buttons, so reply-send taps `Reply` by label, checked to be in the sheet's dialog layer.
+app bar overflow is the same menu, so `Move message` is tapped by label in its popup layer.
 
 `on_message_list` finds a message row in the dump (`list_row_find 1`), not ink at a fixed height.
 

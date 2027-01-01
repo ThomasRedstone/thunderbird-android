@@ -417,10 +417,6 @@
     "reader_show_pictures": {
       "module": "legacy/ui/legacy",
       "name": "message_view_show_remote_images_action"
-    },
-    "reader_to_label": {
-      "module": "legacy/ui/legacy",
-      "name": "message_to_label"
     }
   }
 }

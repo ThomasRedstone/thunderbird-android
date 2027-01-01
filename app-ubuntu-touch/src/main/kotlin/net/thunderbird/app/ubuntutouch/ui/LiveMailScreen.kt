@@ -20,12 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableSet
 import net.thunderbird.app.ubuntutouch.CachedMailHit
 import net.thunderbird.app.ubuntutouch.MailContent
 import net.thunderbird.app.ubuntutouch.MailMessageKey
 import net.thunderbird.app.ubuntutouch.MailOperationStatus
-import net.thunderbird.app.ubuntutouch.MailReaderHost
 import net.thunderbird.app.ubuntutouch.MailSelectionAction
 import net.thunderbird.app.ubuntutouch.MailSummary
 import net.thunderbird.app.ubuntutouch.RefileKind
@@ -49,6 +47,7 @@ import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.mail.message.list.ui.MessageListContract
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.MessageListState
+import net.thunderbird.feature.mail.message.reader.api.domain.MessageReaderAction
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRemoteContent
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRemoteContentChoice
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPage
@@ -56,10 +55,9 @@ import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderPageActio
 import net.thunderbird.feature.mail.message.reader.api.ui.MessageReaderViewContract
 import net.thunderbird.feature.mail.message.reader.api.ui.adjacentMessage
 import net.thunderbird.feature.mail.message.reader.api.ui.readerActions
-import net.thunderbird.feature.mail.message.reader.impl.ui.molecule.DefaultMessageReaderBottomSheet
 
 @Composable
-@Suppress("LongMethod") // Routes the mailbox, folder, reader and source views within one screen.
+@Suppress("LongMethod", "CyclomaticComplexMethod") // Routes the mailbox, folder, reader and source views.
 internal fun LiveMailScreen(
     state: LiveMailState,
     openNavigation: (() -> Unit)? = null,
@@ -91,18 +89,22 @@ internal fun LiveMailScreen(
     val currentBanner by rememberUpdatedState(banner)
     val bannerSlot = remember { movableContentOf { currentBanner() } }
     val bar = listBar(folderList, canonicalSelecting, state.selection.active && !canonicalShown, searching, state.query)
+    // As in Thunderbird, a message has its own app bar (up, delete, read toggle, menu), drawn by the reader itself.
+    val content = state.content.takeIf { state.source == null }
     Column(Modifier.fillMaxSize()) {
-        MailListTopBar(
-            bar,
-            state,
-            openNavigation,
-            onCompose,
-            menu,
-            onSearchEnd = { searching = false },
-            listActions = listActions.takeIf { folderList },
-            onEvent = onEvent,
-        )
-        if (!canonicalSelecting) bannerSlot()
+        if (content == null) {
+            MailListTopBar(
+                bar,
+                state,
+                openNavigation,
+                onCompose,
+                menu,
+                onSearchEnd = { searching = false },
+                listActions = listActions.takeIf { folderList },
+                onEvent = onEvent,
+            )
+            if (!canonicalSelecting) bannerSlot()
+        }
         Box(Modifier.weight(1f)) {
             if (listShown) {
                 MailListPage(
@@ -122,8 +124,17 @@ internal fun LiveMailScreen(
                     },
                     onEvent = onEvent,
                 )
+            } else if (content != null) {
+                CachedReader(
+                    state,
+                    content,
+                    ReaderHostRoutes(onSave, onMove, onCompose, menu, onEvent),
+                    readerSettings,
+                    banner = { bannerSlot() },
+                    modifier = Modifier.fillMaxSize(),
+                )
             } else {
-                MailboxPage(state, onAddAccount, onSave, onMove, readerSettings, onEvent)
+                MailboxPage(state, onAddAccount, onEvent)
             }
             val listIdle = !state.selection.active && !searching
             if (folderList && onCompose != null && listIdle) {
@@ -143,14 +154,11 @@ private fun LiveMailState.showsCanonicalList(
     return renderer != null && onCanonicalEvent != null && canonicalState?.metadata?.folder == canonical.metadata.folder
 }
 
-/** A page that is not a list: the reader, the message source, or the mailbox before it has a folder. */
+/** A page that is neither a list nor a message: the message source, or the mailbox before it has a folder. */
 @Composable
 private fun MailboxPage(
     state: LiveMailState,
     onAddAccount: (() -> Unit)?,
-    onSave: ((MessageSaveEvent) -> Unit)?,
-    onMove: ((MailMoveEvent.Open) -> Unit)?,
-    readerSettings: UtMessageListSettings,
     onEvent: (LiveMailEvent) -> Unit,
 ) {
     Column(
@@ -158,20 +166,9 @@ private fun MailboxPage(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ReaderNavigationControls(state, onEvent)
-        val content = state.content
         when {
             state.source != null ->
                 MailSourceScreen(state.source, state.busy, onEvent, Modifier.weight(1f))
-
-            content != null -> CachedReader(
-                state,
-                content,
-                onSave,
-                onMove,
-                readerSettings,
-                onEvent,
-                Modifier.weight(1f),
-            )
 
             // An account opens on its Inbox; it has no folder only until its folder list was fetched once.
             state.account != null -> if (!state.busy) TextBodyLarge(NO_FOLDERS_YET)
@@ -185,17 +182,27 @@ private fun MailboxPage(
     }
 }
 
+/** The screen's routes the reader passes on: saving, the move panel, the composer, the mailbox menu, events. */
+private class ReaderHostRoutes(
+    val onSave: ((MessageSaveEvent) -> Unit)?,
+    val onMove: ((MailMoveEvent.Open) -> Unit)?,
+    val onCompose: (() -> Unit)?,
+    val menu: ImmutableList<MailMenuEntry>,
+    val onEvent: (LiveMailEvent) -> Unit,
+)
+
 @Composable
-@Suppress("LongMethod", "CyclomaticComplexMethod") // Hosts the reader page with its prompts and pickers.
+@Suppress("LongMethod", "CyclomaticComplexMethod") // Hosts the reader page with its app bar, prompts and pickers.
 private fun CachedReader(
     state: LiveMailState,
     content: MailContent,
-    onSave: ((MessageSaveEvent) -> Unit)?,
-    onMove: ((MailMoveEvent.Open) -> Unit)?,
+    routes: ReaderHostRoutes,
     settings: UtMessageListSettings,
-    onEvent: (LiveMailEvent) -> Unit,
+    banner: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val onEvent = routes.onEvent
+    val onSave = routes.onSave
     var confirmingDelete by remember(content.summary.id) { mutableStateOf(false) }
     var choosingMove by remember(content.summary.id) { mutableStateOf(false) }
     if (choosingMove) {
@@ -226,7 +233,7 @@ private fun CachedReader(
     val onEffect by rememberUpdatedState { effect: MessageReaderViewContract.Effect ->
         effect.toLiveMailEvent(content, previous, next)?.let(onEvent)
     }
-    val (host, hostedAttachments, showActions) = rememberMailReaderHost(content) { onEffect(it) }
+    val (host, hostedAttachments) = rememberMailReaderHost(content) { onEffect(it) }
     var remoteChoice by remember(content.summary.id) { mutableStateOf(ReaderRemoteContentChoice.Undecided) }
     val hasRemoteImages by rememberHasRemoteImages(content.html)
     val pageContent =
@@ -243,23 +250,45 @@ private fun CachedReader(
             fixedWidthFont = settings.fixedWidthFont,
             menu = state.readerMenu(settings.refileVisibility, canExport = onSave != null && saveRequest != null),
         )
+    val onAction: (MessageReaderPageAction) -> Unit = { action ->
+        when {
+            action == MessageReaderPageAction.MOVE -> choosingMove = true
+
+            action == MessageReaderPageAction.DELETE &&
+                settings.readerDeleteNeedsConfirmation(content.summary.starred) -> confirmingDelete = true
+
+            action == MessageReaderPageAction.EXPORT_EML -> if (saveRequest != null) onSave?.invoke(saveRequest)
+
+            else -> onReaderAction(action, content, onEvent) { remoteChoice = it }
+        }
+    }
+    // Thunderbird pages by swiping; here the neighbours are menu entries, offered only where the list has one.
+    val paging = pageContent.readerActions()
+    val overflow = readerOverflow(
+        state,
+        pageContent,
+        remoteChoice,
+        routes.menu,
+        ReaderOverflowRoutes(
+            onAction = onAction,
+            onEvent = onEvent,
+            onSave = onSave,
+            onMove = routes.onMove,
+            onCompose = routes.onCompose,
+            onPrevious = { host.click(MessageReaderAction.Previous) }.takeIf { MessageReaderAction.Previous in paging },
+            onNext = { host.click(MessageReaderAction.Next) }.takeIf { MessageReaderAction.Next in paging },
+        ),
+    )
     Column(modifier) {
-        ReaderTools(state, onSave, onMove, onEvent, remoteChoice)
+        ReaderTopBar(pageContent, overflow, onAction, onBack = { onEvent(LiveMailEvent.Back) })
+        banner()
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MailboxStatus(state, onEvent)
+        }
         MessageReaderPage(
             pageContent,
             Modifier.weight(1f),
-            onAction = { action ->
-                when {
-                    action == MessageReaderPageAction.MOVE -> choosingMove = true
-
-                    action == MessageReaderPageAction.DELETE &&
-                        settings.readerDeleteNeedsConfirmation(content.summary.starred) -> confirmingDelete = true
-
-                    action == MessageReaderPageAction.EXPORT_EML -> saveRequest?.let { onSave?.invoke(it) }
-
-                    else -> onReaderAction(action, content, host, onEvent) { remoteChoice = it }
-                }
-            },
+            onAction = onAction,
             onAttachment = onSave?.let { save ->
                 { index ->
                     val attachment = content.attachments.getOrNull(index)
@@ -276,21 +305,19 @@ private fun CachedReader(
                 }
             },
         )
-        if (showActions) {
-            DefaultMessageReaderBottomSheet.Content(
-                actions = pageContent.readerActions().toImmutableSet(),
-                onClick = host::click,
-                onDismiss = host::closeActions,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
     }
+}
+
+/** The composer mode of the reader's reply, reply-all and forward actions. */
+private fun MessageReaderPageAction.responseMode(): ResponseMode = when (this) {
+    MessageReaderPageAction.REPLY_ALL -> ResponseMode.REPLY_ALL
+    MessageReaderPageAction.FORWARD -> ResponseMode.FORWARD
+    else -> ResponseMode.REPLY
 }
 
 private fun onReaderAction(
     action: MessageReaderPageAction,
     content: MailContent,
-    host: MailReaderHost,
     onEvent: (LiveMailEvent) -> Unit,
     onRemoteImages: (ReaderRemoteContentChoice) -> Unit,
 ) {
@@ -305,12 +332,16 @@ private fun onReaderAction(
             LiveMailEvent.ChangeFlag(Flag.SEEN, content.summary.unread, returnToList = !content.summary.unread),
         )
 
-        MessageReaderPageAction.OPEN_ACTIONS -> host.openActions()
+        MessageReaderPageAction.REPLY,
+        MessageReaderPageAction.REPLY_ALL,
+        MessageReaderPageAction.FORWARD,
+        -> onEvent(LiveMailEvent.Respond(action.responseMode()))
 
         MessageReaderPageAction.DELETE -> onEvent(LiveMailEvent.RefileOpen(RefileKind.DELETE))
 
         MessageReaderPageAction.ARCHIVE -> onEvent(LiveMailEvent.RefileOpen(RefileKind.ARCHIVE))
 
+        // The screen shows the folder picker before this is reached.
         MessageReaderPageAction.MOVE -> Unit
 
         MessageReaderPageAction.UNSUBSCRIBE -> onEvent(LiveMailEvent.Unsubscribe)
@@ -320,9 +351,9 @@ private fun onReaderAction(
 
         MessageReaderPageAction.EDIT_AS_NEW -> onEvent(LiveMailEvent.Respond(ResponseMode.EDIT_AS_NEW))
 
+        // The screen saves the message before this is reached.
         MessageReaderPageAction.EXPORT_EML -> Unit
 
-        // The screen shows the folder picker before this is reached.
         MessageReaderPageAction.SHOW_REMOTE_IMAGES -> onRemoteImages(ReaderRemoteContentChoice.Allowed)
 
         MessageReaderPageAction.KEEP_REMOTE_IMAGES_BLOCKED -> onRemoteImages(ReaderRemoteContentChoice.Blocked)

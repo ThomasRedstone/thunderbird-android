@@ -1,11 +1,15 @@
 package net.thunderbird.feature.mail.message.reader.api.ui
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -13,15 +17,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import net.thunderbird.components.ui.bolt.atom.button.ButtonIcon
+import net.thunderbird.components.ui.bolt.atom.button.ButtonIconDefaults
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
+import net.thunderbird.components.ui.bolt.atom.icon.Icons
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
+import net.thunderbird.components.ui.bolt.atom.text.TextLabelMedium
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
+import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.feature.mail.message.reader.api.domain.MessageReaderAction
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderCryptoStatus
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderHeaderState
@@ -29,6 +43,7 @@ import net.thunderbird.feature.mail.message.reader.api.domain.ReaderMenu
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderMenuAction
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRecipientGroup
 import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRemoteContent
+import net.thunderbird.feature.mail.message.reader.api.domain.ReaderSenderActions
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions
 import net.thunderbird.feature.mail.message.reader.api.domain.availableReaderActions
 import net.thunderbird.feature.mail.message.reader.api.domain.contactLetter
@@ -36,24 +51,10 @@ import net.thunderbird.feature.mail.message.reader.api.ui.attachment.AttachmentU
 import net.thunderbird.feature.mail.message.reader.api.ui.component.organism.AttachmentCardContent
 import org.jetbrains.compose.resources.stringResource
 import tfa.feature.mail.message.reader.api.generated.resources.Res
-import tfa.feature.mail.message.reader.api.generated.resources.reader_account_label
 import tfa.feature.mail.message.reader.api.generated.resources.reader_attachments_count
 import tfa.feature.mail.message.reader.api.generated.resources.reader_download_full_message
 import tfa.feature.mail.message.reader.api.generated.resources.reader_download_to_list_attachments
 import tfa.feature.mail.message.reader.api.generated.resources.reader_keep_blocked
-import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_archive
-import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_delete
-import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_edit_as_new
-import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_export_eml
-import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_mark_read
-import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_mark_unread
-import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_message_actions
-import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_more
-import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_move
-import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_show_headers
-import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_star
-import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_unstar
-import tfa.feature.mail.message.reader.api.generated.resources.reader_menu_unsubscribe
 import tfa.feature.mail.message.reader.api.generated.resources.reader_plain_text_required
 import tfa.feature.mail.message.reader.api.generated.resources.reader_preview_only
 import tfa.feature.mail.message.reader.api.generated.resources.reader_remote_images_prompt
@@ -63,11 +64,15 @@ import tfa.feature.mail.message.reader.api.generated.resources.reader_show_pictu
 data class MessageReaderPageContent(
     val subject: String,
     val sender: String,
-    /** Bare address of the sender, shown under the name when it differs. */
+    /** Bare address of the sender, shown in the header details when it differs from the name. */
     val senderAddress: String? = null,
     /** URL of the sender's contact picture (Thunderbird's "show contact pictures"); null when there is none. */
     val senderPhotoUrl: String? = null,
     val body: String,
+    /**
+     * The account chip above the subject. Thunderbird shows it only where messages of several accounts can appear
+     * (the unified inbox, or more than one account), so a host sets it only then.
+     */
     val accountName: String? = null,
     /** Collapsed recipient line such as "me, Alice, +2"; null when the host has no recipients to show. */
     val recipients: String? = null,
@@ -125,8 +130,14 @@ enum class MessageReaderPageAction {
     /** The host saves the message as an .eml file. */
     EXPORT_EML,
 
-    /** The host shows its action sheet: [MessageReaderPageContent.readerActions] says what to offer. */
-    OPEN_ACTIONS,
+    /** The host opens the composer with a reply to the sender (the header's reply icon or its popup). */
+    REPLY,
+
+    /** The host opens the composer with a reply to everyone. */
+    REPLY_ALL,
+
+    /** The host opens the composer with the message forwarded. */
+    FORWARD,
 
     /** The reader allowed remote pictures for this message. */
     SHOW_REMOTE_IMAGES,
@@ -135,7 +146,19 @@ enum class MessageReaderPageAction {
     KEEP_REMOTE_IMAGES_BLOCKED,
 }
 
-/** Reader content shared by mobile hosts; actions and message loading stay with the host. */
+/** Thunderbird's `message_view_header.xml` margins. */
+private val PAGE_MARGIN = 16.dp
+
+/** Thunderbird's star colour, as the message list's star uses. */
+@Suppress("MagicNumber")
+private val STAR_COLOR = Color(0xFFF4C430)
+
+/**
+ * Reader content shared by mobile hosts, laid out as Thunderbird's message view below its app bar: the account chip
+ * (when the host sets one), the subject with the star beside it, the sender row ([ReaderMessageHeader]) and the body.
+ * The app bar (back, delete, read toggle and the menu) belongs to the host; [readerMenuLabel] and [pageAction] give
+ * it the entries of [MessageReaderPageContent.menu]. Actions and message loading stay with the host.
+ */
 @Composable
 fun MessageReaderPage(
     content: MessageReaderPageContent,
@@ -143,25 +166,68 @@ fun MessageReaderPage(
     onAction: ((MessageReaderPageAction) -> Unit)? = null,
     onAttachment: ((Int) -> Unit)? = null,
 ) {
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
-        if (!content.complete) {
-            TextBodyLarge(stringResource(Res.string.reader_preview_only))
-            if (onAction != null) {
-                ButtonText(stringResource(Res.string.reader_download_full_message), {
-                    onAction(MessageReaderPageAction.DOWNLOAD)
-                }, enabled = !content.busy)
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        content.accountName?.let { ReaderAccountChip(it) }
+        ReaderSubjectRow(content, onAction, topMargin = if (content.accountName == null) PAGE_MARGIN else 8.dp)
+        ReaderHeaderDetails(content, onAction)
+        Column(Modifier.fillMaxWidth().padding(horizontal = PAGE_MARGIN), Arrangement.spacedBy(12.dp)) {
+            if (!content.complete) {
+                TextBodyLarge(stringResource(Res.string.reader_preview_only))
+                if (onAction != null) {
+                    ButtonText(stringResource(Res.string.reader_download_full_message), {
+                        onAction(MessageReaderPageAction.DOWNLOAD)
+                    }, enabled = !content.busy)
+                }
             }
+            ReaderRemoteContentPrompt(content.remoteContent, onAction)
+            if (onAction != null && !content.plainText) {
+                TextBodyLarge(stringResource(Res.string.reader_plain_text_required))
+            }
+            SelectionContainer { ReaderPlainBody(content) }
+            ReaderAttachments(content, onAttachment)
         }
-        TextTitleLarge(content.subject)
-        ReaderHeaderDetails(content)
-        ReaderRemoteContentPrompt(content.remoteContent, onAction)
-        content.accountName?.let { TextBodyLarge(stringResource(Res.string.reader_account_label, it)) }
-        if (onAction != null) {
-            ReaderMenuRows(content, onAction)
-            if (!content.plainText) TextBodyLarge(stringResource(Res.string.reader_plain_text_required))
+    }
+}
+
+@Composable
+private fun ReaderAccountChip(name: String) {
+    Box(
+        Modifier.padding(start = PAGE_MARGIN, top = PAGE_MARGIN)
+            .clip(RoundedCornerShape(8.dp))
+            .background(BoltTheme.colors.secondaryContainer)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    ) {
+        TextLabelMedium(name, color = BoltTheme.colors.onSecondaryContainer, maxLines = 1)
+    }
+}
+
+/** Thunderbird's subject line: Title Large, up to three lines, with the header star at its end. */
+@Composable
+private fun ReaderSubjectRow(
+    content: MessageReaderPageContent,
+    onAction: ((MessageReaderPageAction) -> Unit)?,
+    topMargin: Dp,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        TextTitleLarge(
+            content.subject,
+            Modifier.weight(1f).padding(start = PAGE_MARGIN, top = topMargin, end = 8.dp, bottom = PAGE_MARGIN),
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val canStar = onAction != null && ReaderMenuAction.TOGGLE_STAR in content.menu
+        if (canStar || content.starred) {
+            ButtonIcon(
+                onClick = { onAction?.invoke(MessageReaderPageAction.TOGGLE_STAR) },
+                imageVector = if (content.starred) Icons.Filled.Star else Icons.Outlined.Star,
+                modifier = Modifier.padding(bottom = 8.dp),
+                enabled = canStar && !content.busy,
+                contentDescription = readerMenuLabel(ReaderMenuAction.TOGGLE_STAR, content),
+                colors = ButtonIconDefaults.buttonIconColors(
+                    contentColor = if (content.starred) STAR_COLOR else BoltTheme.colors.onSurface,
+                ),
+            )
         }
-        SelectionContainer { ReaderPlainBody(content) }
-        ReaderAttachments(content, onAttachment)
     }
 }
 
@@ -179,85 +245,15 @@ private fun ReaderPlainBody(content: MessageReaderPageContent) {
 }
 
 @Composable
-private fun ReaderMenuRows(content: MessageReaderPageContent, onAction: (MessageReaderPageAction) -> Unit) {
-    var moreShown by remember(content.subject) { mutableStateOf(false) }
-    Column {
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
-            content.menu.bar.forEach { ReaderMenuButton(it, content, onAction) }
-            if (content.menu.overflow.isNotEmpty()) {
-                ButtonText(stringResource(Res.string.reader_menu_more), {
-                    moreShown =
-                        !moreShown
-                })
-            }
-            if (content.readerActions().isNotEmpty()) {
-                ButtonText(stringResource(Res.string.reader_menu_message_actions), {
-                    onAction(MessageReaderPageAction.OPEN_ACTIONS)
-                })
-            }
-        }
-        if (moreShown && content.menu.overflow.isNotEmpty()) {
-            Row(Modifier.horizontalScroll(rememberScrollState())) {
-                content.menu.overflow.forEach {
-                    ReaderMenuButton(it, content) { action ->
-                        moreShown = false
-                        onAction(action)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-@Suppress("CyclomaticComplexMethod") // One label and one page action per menu entry.
-private fun ReaderMenuButton(
-    action: ReaderMenuAction,
-    content: MessageReaderPageContent,
-    onAction: (MessageReaderPageAction) -> Unit,
-) {
-    val label = when (action) {
-        ReaderMenuAction.TOGGLE_STAR -> stringResource(
-            if (content.starred) Res.string.reader_menu_unstar else Res.string.reader_menu_star,
-        )
-
-        ReaderMenuAction.DELETE -> stringResource(Res.string.reader_menu_delete)
-
-        ReaderMenuAction.TOGGLE_READ -> stringResource(
-            if (content.unread) Res.string.reader_menu_mark_read else Res.string.reader_menu_mark_unread,
-        )
-
-        ReaderMenuAction.ARCHIVE -> stringResource(Res.string.reader_menu_archive)
-
-        ReaderMenuAction.MOVE -> stringResource(Res.string.reader_menu_move)
-
-        ReaderMenuAction.EDIT_AS_NEW -> stringResource(Res.string.reader_menu_edit_as_new)
-
-        ReaderMenuAction.UNSUBSCRIBE -> stringResource(Res.string.reader_menu_unsubscribe)
-
-        ReaderMenuAction.SHOW_HEADERS -> stringResource(Res.string.reader_menu_show_headers)
-
-        ReaderMenuAction.EXPORT_EML -> stringResource(Res.string.reader_menu_export_eml)
-    }
-    val pageAction = when (action) {
-        ReaderMenuAction.TOGGLE_STAR -> MessageReaderPageAction.TOGGLE_STAR
-        ReaderMenuAction.DELETE -> MessageReaderPageAction.DELETE
-        ReaderMenuAction.TOGGLE_READ -> MessageReaderPageAction.TOGGLE_READ
-        ReaderMenuAction.ARCHIVE -> MessageReaderPageAction.ARCHIVE
-        ReaderMenuAction.MOVE -> MessageReaderPageAction.MOVE
-        ReaderMenuAction.EDIT_AS_NEW -> MessageReaderPageAction.EDIT_AS_NEW
-        ReaderMenuAction.UNSUBSCRIBE -> MessageReaderPageAction.UNSUBSCRIBE
-        ReaderMenuAction.SHOW_HEADERS -> MessageReaderPageAction.SHOW_HEADERS
-        ReaderMenuAction.EXPORT_EML -> MessageReaderPageAction.EXPORT_EML
-    }
-    ButtonText(label, { onAction(pageAction) }, enabled = !content.busy)
-}
-
-@Composable
-private fun ReaderHeaderDetails(content: MessageReaderPageContent) {
+private fun ReaderHeaderDetails(content: MessageReaderPageContent, onAction: ((MessageReaderPageAction) -> Unit)?) {
     var expanded by remember(content.sender, content.subject) { mutableStateOf(false) }
     val header = content.headerState(expanded)
-    ReaderMessageHeader(header, { expanded = header.toggled().expanded })
+    ReaderMessageHeader(
+        header = header,
+        onToggle = { expanded = header.toggled().expanded },
+        senderActions = if (onAction == null) ReaderSenderActions() else content.senderActions(),
+        onSenderAction = { onAction?.invoke(it.pageAction()) },
+    )
 }
 
 /** The shared header state for this content; [expanded] is the host's view state. */
@@ -304,10 +300,11 @@ private fun ReaderAttachments(content: MessageReaderPageContent, onAttachment: (
     }
 }
 
-private val MessageReaderPageContent.canRespond: Boolean
+/** Whether the message can be answered: it is loaded in full, as plain text, and nothing else is running. */
+internal val MessageReaderPageContent.canRespond: Boolean
     get() = !busy && complete && plainText
 
-/** What the action sheet offers for this message, by Thunderbird's reply rules. */
+/** Reply, forward and paging actions for this message, by Thunderbird's reply rules. */
 fun MessageReaderPageContent.readerActions(): Set<MessageReaderAction> =
     availableReaderActions(replyActions, canRespond, previousAvailable, nextAvailable, busy)
 

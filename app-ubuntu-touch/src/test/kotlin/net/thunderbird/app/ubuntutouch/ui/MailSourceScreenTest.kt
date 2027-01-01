@@ -24,6 +24,7 @@ class MailSourceScreenTest : ComposeUiTestHarness() {
         setContent {
             ThunderbirdBoltTheme { Surface { LiveMailScreen(reader(), onEvent = events::add) } }
         }
+        onNodeWithContentDescription("More options").performClick()
         onNodeWithText("View source").assertIsEnabled().performClick()
         assertThat(events).isEqualTo(listOf(LiveMailEvent.Source()))
     }

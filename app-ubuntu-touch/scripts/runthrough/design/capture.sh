@@ -14,8 +14,11 @@ cap() {
   shot "$1" || { fail_with "no screenshot for $1"; return 1; }
   sem_dump >"$RUN/$1.sem" || { fail_with "no semantics dump for $1"; return 1; }
 }
-# back_key: Escape (closes a sheet, dialog or menu), then settle.
+# back_key: Escape (closes a sheet or dialog), then settle.
 back_key() { xd "key Escape" "sleep 800" >/dev/null; settle_fast; }
+# close_menu: a tap on the app bar left of its actions, outside any menu (Escape does not reach a menu's popup on
+# Xvfb, so a menu closed with back_key stayed open). Under it is only the title, so a tap that gets through is harmless.
+close_menu() { xd "click 0.23 0.035" "sleep 800" >/dev/null; settle_fast; }
 # close_composer: the composer's app-bar Back (Escape does not leave it).
 close_composer() { tap_label Back Button && wait_for 20 composer_closed; }
 
@@ -69,14 +72,13 @@ c_list() {
   cap 01-message-list
 }
 
-# the list's overflow menu (Thunderbird: Select all, Mark all as read); Escape closes it
+# the list's overflow menu (Thunderbird: Select all, Mark all as read); a tap outside closes it
 c_list_overflow() {
   goto_inbox_list || return 1
   tap_label "More options" Button || return 1
   wait_label 5 "Mark All Read" Button || { fail_with "the overflow menu did not open: $SEM_WHY"; return 1; }
   cap 05b-list-overflow || return 1
-  # a tap outside the menu closes it, as on the phone (it has no Escape key; Escape does not reach the popup here)
-  xd "click 0.3 0.035" "sleep 800" >/dev/null; settle_fast
+  close_menu
   goto_inbox_list
 }
 
@@ -130,7 +132,7 @@ c_drawer() {
 open_row_shot() {
   goto_inbox_list || return 1
   open_list_row "$1" "$2" || return 1
-  wait_label 20 "Message actions" Button || { fail_with "row $1 did not open in the reader: $SEM_WHY"; return 1; }
+  wait_label 20 "Navigate up" Button || { fail_with "row $1 did not open in the reader: $SEM_WHY"; return 1; }
   sleep 2
   cap "$2"
 }
@@ -142,9 +144,18 @@ c_reader_html() { open_row_shot 3 04-reader-html; }
 
 c_reader_actions() {
   open_row_shot 2 03-reader-plain-again >/dev/null || return 1
+  # the sender row's ⋮ opens Thunderbird's popup (Reply all, Forward, Edit as new message); a tap outside closes it
   tap_label "Message actions" Button || return 1
-  wait_label 10 Reply Button || { fail_with "the Message actions sheet did not open: $SEM_WHY"; return 1; }
+  wait_label 10 Forward Button || { fail_with "the sender row's popup did not open: $SEM_WHY"; return 1; }
   cap 06-reader-actions || return 1
+  close_menu
+  # the app bar's ⋮ (Thunderbird's 06b toolbar overflow)
+  wait_label 10 "More options" Button || { fail_with "the popup did not close: $SEM_WHY"; return 1; }
+  tap_label "More options" Button || return 1
+  wait_label 10 "View source" Button || { fail_with "the reader's overflow menu did not open: $SEM_WHY"; return 1; }
+  cap 06b-reader-toolbar-more || return 1
+  close_menu
+  wait_label 10 Reply Button || { fail_with "the overflow menu did not close: $SEM_WHY"; return 1; }
   tap_label Reply Button || return 1
   wait_label 20 "Remove quoted text" Button || { fail_with "the reply did not open in the composer: $SEM_WHY"; return 1; }
   cap 08-composer-reply || return 1

@@ -66,14 +66,6 @@ internal fun MessageSaveControls(state: MessageSaveState, onEvent: (MessageSaveE
     }
 }
 
-@Composable
-internal fun ReaderSaveAction(state: LiveMailState, onSave: ((MessageSaveEvent) -> Unit)?) {
-    val request = state.saveRequest()
-    if (onSave != null && request != null) {
-        ButtonText("Save message (.eml)", { onSave(request) }, enabled = !state.busy)
-    }
-}
-
 internal fun LiveMailState.saveRequest(): MessageSaveEvent.Prepare? {
     val message = content
     return if (message?.complete == true && account != null && folder != null) {
@@ -114,23 +106,5 @@ private fun AttachmentChoices(state: MessageSaveState, onEvent: (MessageSaveEven
             }, enabled = !state.busy)
             TextBodyLarge(attachment.mimeType)
         }
-    }
-}
-
-@Composable
-internal fun ReaderAttachmentAction(state: LiveMailState, onSave: ((MessageSaveEvent) -> Unit)?) {
-    val request = state.saveRequest()
-    if (onSave != null && request != null && state.content?.attachments?.isNotEmpty() == true) {
-        ButtonText("Save attachments", {
-            onSave(MessageSaveEvent.Attachments(MailMessageKey(request.account, request.folder, request.uid)))
-        }, enabled = !state.busy)
-        ButtonText("Open attachments", {
-            onSave(
-                MessageSaveEvent.Attachments(
-                    MailMessageKey(request.account, request.folder, request.uid),
-                    open = true,
-                ),
-            )
-        }, enabled = !state.busy)
     }
 }

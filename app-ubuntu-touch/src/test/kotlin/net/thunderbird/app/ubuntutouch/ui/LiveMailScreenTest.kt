@@ -183,8 +183,9 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
         onNodeWithContentDescription("Search").assertIsNotEnabled()
         onNodeWithContentDescription("Sort by…").assertIsNotEnabled()
         state.value = list.copy(content = MailContent(MailSummary("1", "Fixture", "Sender", true), "Body", true))
-        onNodeWithContentDescription("Sync").assertIsNotEnabled()
         onNodeWithContentDescription("Navigate up").assertIsNotEnabled()
+        onNodeWithContentDescription("More options").performClick()
+        onNodeWithText("Sync").assertIsNotEnabled()
     }
 
     @Test
@@ -199,15 +200,15 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
         )
         var event: LiveMailEvent? = null
         setContent { ThunderbirdBoltTheme { LiveMailScreen(state.value) { event = it } } }
-        onNodeWithText("Mark read").performClick()
+        onNodeWithContentDescription("Mark read").performClick()
         assertThat(event).isEqualTo(LiveMailEvent.ChangeFlag(Flag.SEEN, true))
-        onNodeWithText("Add star").performClick()
+        onNodeWithContentDescription("Add star").performClick()
         assertThat(event).isEqualTo(LiveMailEvent.ChangeFlag(Flag.FLAGGED, true))
-        onNodeWithText("Message actions").performClick()
+        onNodeWithContentDescription("Message actions").performClick()
         onNodeWithText("Star message").assertDoesNotExist()
         state.value = state.value.copy(busy = true)
-        onNodeWithText("Mark read").assertIsNotEnabled()
-        onNodeWithText("Add star").assertIsNotEnabled()
+        onNodeWithContentDescription("Mark read").assertIsNotEnabled()
+        onNodeWithContentDescription("Add star").assertIsNotEnabled()
     }
 
     @Test
@@ -226,7 +227,7 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
                 ) { event = it }
             }
         }
-        onNodeWithText("Mark unread").performClick()
+        onNodeWithContentDescription("Mark unread").performClick()
         assertThat(event).isEqualTo(LiveMailEvent.ChangeFlag(Flag.SEEN, false, returnToList = true))
     }
 
@@ -242,22 +243,21 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
         )
         var event: LiveMailEvent? = null
         setContent { ThunderbirdBoltTheme { LiveMailScreen(state.value) { event = it } } }
-        onNodeWithText("Message actions").performClick()
-        onNodeWithText("Reply").performClick()
+        onNodeWithContentDescription("Reply").performClick()
         waitForIdle()
         assertThat(event).isEqualTo(LiveMailEvent.Respond(ResponseMode.REPLY))
         event = null
-        onNodeWithText("Message actions").performClick()
+        onNodeWithContentDescription("Message actions").performClick()
         onNodeWithText("Reply all").performClick()
         waitForIdle()
         assertThat(event).isEqualTo(LiveMailEvent.Respond(ResponseMode.REPLY_ALL))
-        onNodeWithText("Message actions").performClick()
+        onNodeWithContentDescription("Message actions").performClick()
         onNodeWithText("Forward").performClick()
         waitForIdle()
         assertThat(event).isEqualTo(LiveMailEvent.Respond(ResponseMode.FORWARD))
         state.value = state.value.copy(content = checkNotNull(state.value.content).copy(complete = false))
-        onNodeWithText("Message actions").assertDoesNotExist()
-        onNodeWithText("Reply").assertDoesNotExist()
+        onNodeWithContentDescription("Message actions").assertDoesNotExist()
+        onNodeWithContentDescription("Reply").assertDoesNotExist()
         state.value =
             state.value.copy(content = checkNotNull(state.value.content).copy(complete = true, plainText = false))
         onNodeWithText("Forward").assertDoesNotExist()
@@ -280,17 +280,17 @@ class LiveMailScreenTest : ComposeUiTestHarness() {
         var event: LiveMailEvent? = null
         setContent { ThunderbirdBoltTheme { LiveMailScreen(state.value) { event = it } } }
 
-        onNodeWithText("Message actions").performClick()
+        onNodeWithContentDescription("More options").performClick()
         onNodeWithText("Previous message").performClick()
         waitForIdle()
         assertThat(event).isEqualTo(LiveMailEvent.OpenMessage(first.id))
-        onNodeWithText("Message actions").performClick()
+        onNodeWithContentDescription("More options").performClick()
         onNodeWithText("Next message").performClick()
         waitForIdle()
         assertThat(event).isEqualTo(LiveMailEvent.OpenMessage(last.id))
 
         state.value = state.value.copy(searchScope = CachedSearchScope.ACCOUNT)
-        onNodeWithText("Message actions").performClick()
+        onNodeWithContentDescription("More options").performClick()
         onNodeWithText("Previous message").assertDoesNotExist()
         onNodeWithText("Next message").assertDoesNotExist()
     }

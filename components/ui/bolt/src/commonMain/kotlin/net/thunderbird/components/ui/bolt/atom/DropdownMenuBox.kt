@@ -23,6 +23,7 @@ fun <T> DropdownMenuBox(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     optionToString: (T) -> String = { it.toString() },
+    optionEnabled: (T) -> Boolean = { true },
     anchorContent: @Composable (expanded: Boolean) -> Unit,
 ) {
     Material3ExposedDropdownMenuBox(
@@ -49,6 +50,7 @@ fun <T> DropdownMenuBox(
                         onItemSelected(option)
                     },
                     modifier = Modifier.semantics { role = Role.Button },
+                    enabled = optionEnabled(option),
                     contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
                 )
             }

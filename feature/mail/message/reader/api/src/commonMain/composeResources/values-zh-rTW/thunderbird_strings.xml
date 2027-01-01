@@ -14,5 +14,4 @@
     <string name="reader_menu_unstar">移除星號</string>
     <string name="reader_menu_unsubscribe">取消訂閱</string>
     <string name="reader_show_pictures">顯示遠端圖片</string>
-    <string name="reader_to_label">收件者：</string>
 </resources>

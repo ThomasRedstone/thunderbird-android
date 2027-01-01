@@ -8,6 +8,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isPopup
@@ -47,5 +49,23 @@ class DropdownMenuBoxTest : ComposeUiTestHarness() {
         waitForIdle()
 
         assertThat(picked).isEqualTo("Sync folder")
+    }
+
+    @Test
+    fun `an option can be shown disabled`() = runComposeTest {
+        setContentWithTheme {
+            DropdownMenuBox(
+                expanded = true,
+                onExpandedChange = {},
+                options = persistentListOf("Delete", "Sync folder"),
+                onItemSelected = {},
+                optionEnabled = { it != "Delete" },
+            ) {
+                TextBodyLarge("anchor")
+            }
+        }
+
+        onNodeWithText("Delete").assertIsNotEnabled()
+        onNodeWithText("Sync folder").assertIsEnabled()
     }
 }

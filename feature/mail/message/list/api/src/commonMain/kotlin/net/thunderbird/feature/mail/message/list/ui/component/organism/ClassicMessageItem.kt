@@ -28,6 +28,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
@@ -93,8 +94,8 @@ fun ClassicMessageItem(
     val keyline = if (showAvatar) START_KEYLINE else HORIZONTAL_PADDING
     val firstLineText = if (preferences.senderAboveSubject) state.senders.displayName else state.subject
     val beforePreview = if (preferences.senderAboveSubject) state.subject else state.senders.displayName
-    val bodyLarge = BoltTheme.typography.bodyLarge
-    val bodyMedium = BoltTheme.typography.bodyMedium
+    val bodyLarge = classicTextStyle(BoltTheme.typography.bodyLarge)
+    val bodyMedium = classicTextStyle(BoltTheme.typography.bodyMedium)
 
     Row(
         modifier = modifier
@@ -203,6 +204,15 @@ fun ClassicMessageItem(
         }
     }
 }
+
+/**
+ * [base] laid out as the released row's TextViews lay out their text appearance: every line, the first and last
+ * included, takes the full line height. Compose trims the space above the first line and below the last by default,
+ * which made the row shorter than Android's and moved the avatar off its place against the text.
+ */
+internal fun classicTextStyle(base: TextStyle): TextStyle = base.copy(
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
 
 /**
  * The second line's text: [beforePreview] (bold when [unread]) then, when there is an excerpt, Thunderbird's

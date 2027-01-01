@@ -1,5 +1,6 @@
 package net.thunderbird.app.ubuntutouch.ui
 
+import net.thunderbird.app.ubuntutouch.displayName
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,7 +25,7 @@ internal fun MailTopAppBar(
     onEvent: (LiveMailEvent) -> Unit,
     listActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    val title = state.folder?.name
+    val title = state.folder?.displayName
         ?: state.accounts.firstOrNull { it.id == state.account }?.displayName
         ?: "Mailboxes"
     // The folder list brings its own actions (search, sort, overflow); the compose button floats over it.

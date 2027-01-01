@@ -68,7 +68,7 @@ internal fun LiveMailState.canonicalMessageList(
     val criteria = sort.toCanonicalCriteria()
     return MessageListState.LoadedMessages(
         metadata = MessageListMetadata(
-            folder = Folder(mailFolder.id, owner, mailFolder.name, FolderType.REGULAR),
+            folder = Folder(mailFolder.id, owner, mailFolder.displayName, FolderType.REGULAR),
             swipeActions = persistentMapOf(
                 accountId to utSwipeActions(
                     accountId,

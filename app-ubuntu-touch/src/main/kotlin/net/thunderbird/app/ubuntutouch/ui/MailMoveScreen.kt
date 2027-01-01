@@ -1,5 +1,7 @@
 package net.thunderbird.app.ubuntutouch.ui
 
+import net.thunderbird.app.ubuntutouch.displayName
+import net.thunderbird.app.ubuntutouch.folderDisplayName
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -85,11 +87,11 @@ private fun MoveSetup(state: MailMoveUiState, onEvent: (MailMoveEvent) -> Unit) 
     }
     TextTitleLarge(state.chooserTitle())
     TextBodyLarge(source.subject.ifBlank { "(No subject)" })
-    TextBodyLarge("From folder: ${source.key.folder}")
+    TextBodyLarge("From folder: ${folderDisplayName(source.key.folder, source.key.folder)}")
     FolderRoleControls(state, onEvent)
     ChooseFolderRows(
         folders = state.overview.destinations.map {
-            FolderChoice(it.folder.id, it.folder.name, isReady = it.ready, isHidden = it.folder.hidden)
+            FolderChoice(it.folder.id, it.folder.displayName, isReady = it.ready, isHidden = it.folder.hidden)
         }
             .toImmutableList(),
         onChoose = { onEvent(MailMoveEvent.Target(it.id)) },

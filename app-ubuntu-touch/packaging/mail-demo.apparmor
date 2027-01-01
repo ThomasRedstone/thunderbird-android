@@ -1,5 +1,11 @@
 {
     "policy_groups": ["accounts", "contacts", "content_exchange", "content_exchange_source", "networking", "push-notification-client", "webview"],
-    "read_path": ["/sys/class/backlight/", "/sys/devices/**/backlight/*/bl_power", "/sys/devices/**/backlight/*/brightness"],
+    "read_path": [
+        "/sys/class/backlight/",
+        "/sys/devices/platform/soc/*/spmi-0/spmi0-05/*/backlight/backlight/brightness",
+        "/sys/devices/platform/soc/*/spmi-0/spmi0-05/*/backlight/backlight/bl_power",
+        "/sys/devices/platform/soc/*/backlight/panel0-backlight/brightness",
+        "/sys/devices/platform/soc/*/backlight/panel0-backlight/bl_power"
+    ],
     "policy_version": 2404.2
 }

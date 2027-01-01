@@ -184,9 +184,13 @@ s_account_setup() {
   field_set "Username*" test || return 1
   field_set "Password*" "$PW" || return 1
   setup_next 'sem_find "Trash folder" DropdownList' "the special folders page" || return 1
-  # special folders: the test server has no SPECIAL-USE flags, so pick Trash and Archive by hand (Delete needs a Trash)
+  # special folders: the test server has no SPECIAL-USE flags, and Thunderbird types special folders only from those
+  # flags or the user's choice (no name guessing), so pick them by hand as the Android reference account did: Trash
+  # (Delete needs one), Archive, Drafts and Sent
   select_pick "Trash folder" Trash || return 1
   select_pick "Archive folder" Archive || return 1
+  select_pick "Drafts folder" Drafts || return 1
+  select_pick "Sent folder" Sent || return 1
   setup_next 'sem_find "Your name*" TextField' "the display options page" || return 1
   # display options (the account name is prefilled with the address)
   field_set "Account name" "$ACCOUNT_NAME" || return 1

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.thunderbird.core.android.account.LegacyAccount
@@ -51,6 +52,9 @@ internal class UtForegroundSync(
 ) : AutoCloseable {
     // A freshly started app is in the foreground; the window reports only the changes after that.
     private val foreground = MutableStateFlow(true)
+
+    // Counts resumes after a suspend or freeze: each one restarts every timer (see [resumed]).
+    private val resumes = MutableStateFlow(0)
     private val operations = ConcurrentHashMap.newKeySet<MailOperation>()
     private val scheduler = UtSyncScheduler(
         scope,
@@ -66,9 +70,16 @@ internal class UtForegroundSync(
         scope.launch {
             // Only what a timer depends on: an unrelated account edit, or another account stopping, restarts nothing.
             val timers = mutableMapOf<AccountId, Pair<Duration, LegacyAccount>>()
-            combine(foreground, accounts, settingsChanged, checks.stopped) { visible, ids, _, stopped ->
-                if (visible) ids.filterNot(stopped::containsKey).mapNotNull(account) else emptyList()
-            }.collect { wanted ->
+            var resumesSeen = 0
+            combine(foreground, accounts, settingsChanged, checks.stopped, resumes) { shown, ids, _, stopped, resumed ->
+                val wanted = if (shown) ids.filterNot(stopped::containsKey).mapNotNull(account) else emptyList()
+                wanted to resumed
+            }.collect { (wanted, resumed) ->
+                if (resumed != resumesSeen) {
+                    resumesSeen = resumed
+                    timers.values.forEach { scheduler.cancelMailSync(it.second) }
+                    timers.clear()
+                }
                 val ids = wanted.map { it.id }.toSet()
                 timers.keys.filterNot(ids::contains).forEach { id ->
                     timers.remove(id)?.let { scheduler.cancelMailSync(it.second) }
@@ -96,6 +107,17 @@ internal class UtForegroundSync(
     fun background() {
         foreground.value = false
         operations.forEach { it.cancelIn(scope) }
+    }
+
+    /**
+     * The process ran again after it stood still without notice (a system suspend with the window focused, or a freeze
+     * that came before the window was told it had left). A check in flight then holds a connection the server has
+     * long dropped: it is cancelled, and every timer starts again from the last successful check, so an account
+     * whose check is stale is checked at once.
+     */
+    fun resumed() {
+        operations.forEach { it.cancelIn(scope) }
+        resumes.update { it + 1 }
     }
 
     override fun close() {

@@ -41,6 +41,9 @@ class UtForegroundSyncTest {
     private val signIns = MutableStateFlow(mapOf<AccountId, Any>(id to "first password"))
     private val others = mutableListOf<Long>()
 
+    // How far the wall clock has run past the test scheduler: a system suspend, which monotonic time does not see.
+    private var suspended = 0L
+
     private fun TestScope.foregroundSync(
         checks: UtInboxChecks = inboxChecks(),
         accounts: List<AccountId> = listOf(id),
@@ -61,7 +64,7 @@ class UtForegroundSyncTest {
                 }
             },
             io = dispatcher,
-            now = { EPOCH + testScheduler.currentTime },
+            now = { EPOCH + testScheduler.currentTime + suspended },
             signIns = signIns,
         )
     }
@@ -76,7 +79,7 @@ class UtForegroundSyncTest {
         return refused
     }
 
-    private fun TestScope.inboxChecks() = UtInboxChecks { EPOCH + testScheduler.currentTime }
+    private fun TestScope.inboxChecks() = UtInboxChecks { EPOCH + testScheduler.currentTime + suspended }
 
     private fun TestScope.wait(minutes: Int) {
         advanceTimeBy(minutes * MINUTE)
@@ -117,6 +120,47 @@ class UtForegroundSyncTest {
             assertThat(checked).containsExactly(0L)
             wait(14)
             assertThat(checked).containsExactly(0L, 15L)
+        }
+    }
+
+    @Test
+    fun `a resume after a suspend checks a stale account at once, and the timer runs from that check`() = runTest {
+        foregroundSync().use { testSubject ->
+            runCurrent()
+            wait(5)
+            // An hour asleep: the wall clock moved, the timer's clock did not.
+            suspended = 60 * MINUTE
+            testSubject.resumed()
+            runCurrent()
+            assertThat(checked).containsExactly(0L, 5L)
+            wait(14)
+            assertThat(checked).containsExactly(0L, 5L)
+            wait(1)
+            assertThat(checked).containsExactly(0L, 5L, 20L)
+        }
+    }
+
+    @Test
+    fun `a resume soon after a check does not check again`() = runTest {
+        foregroundSync().use { testSubject ->
+            runCurrent()
+            // A minute since the last check: under FOREGROUND_STALE_AFTER, as on a quick return.
+            suspended = MINUTE
+            testSubject.resumed()
+            runCurrent()
+            assertThat(checked).containsExactly(0L)
+        }
+    }
+
+    @Test
+    fun `a resume in the background starts no check`() = runTest {
+        foregroundSync().use { testSubject ->
+            runCurrent()
+            testSubject.background()
+            suspended = 60 * MINUTE
+            testSubject.resumed()
+            wait(30)
+            assertThat(checked).containsExactly(0L)
         }
     }
 

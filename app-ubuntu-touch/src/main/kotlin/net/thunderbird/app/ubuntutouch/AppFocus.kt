@@ -36,6 +36,10 @@ internal interface HelperWindowFocus {
  * active is, unless the mail window has focus again by then or the reader tapped the helper's Close. Every decision
  * is taken on the AWT thread: [helper] passes the helper's reports there through [post]. No timer is involved, since
  * Lomiri suspends the app once it has left.
+ *
+ * [listener] also hears window state changes. Mir's X window manager sets WM_STATE Iconic when it minimises or hides
+ * the window, which AWT reports as WINDOW_ICONIFIED: that is leaving too, once, if focus has not already said so.
+ * Leaving the app sets the X input focus to None (AWT's WINDOW_LOST_FOCUS with no opposite window).
  */
 internal class AppFocus(
     private val lifecycle: MailWindowLifecycle,
@@ -48,6 +52,9 @@ internal class AppFocus(
     private var helperStartedAt = 0L
     private var ownFocused = false
 
+    // What this class last told the lifecycle; a window state change repeats nothing focus has already said.
+    private var inForeground = true
+
     val listener = AWTEventListener { event ->
         if (event !is WindowEvent) return@AWTEventListener
         when (event.id) {
@@ -55,19 +62,24 @@ internal class AppFocus(
 
             // AWT names the other window only when it is one of this application's.
             WindowEvent.WINDOW_LOST_FOCUS -> if (event.oppositeWindow == null) focusLeftOurWindows()
+
+            // Mir sets WM_STATE Iconic when it minimises or hides the window; Normal when it shows it again.
+            WindowEvent.WINDOW_ICONIFIED -> if (inForeground) leave(LifecycleCause.ICONIFIED)
+
+            WindowEvent.WINDOW_DEICONIFIED -> if (!inForeground) enter(LifecycleCause.DEICONIFIED)
         }
     }
 
     /** One of our windows has focus. */
     fun windowGainedFocus() {
         ownFocused = true
-        lifecycle.foreground()
+        enter(LifecycleCause.FOCUS_GAINED)
     }
 
     /** Focus has gone from our windows to something that is not one of them. */
     fun focusLeftOurWindows() {
         ownFocused = false
-        if (!focusGoingToHelper()) lifecycle.background()
+        if (!focusGoingToHelper()) leave(LifecycleCause.FOCUS_LOST)
     }
 
     val helper: HelperWindowFocus = object : HelperWindowFocus {
@@ -75,6 +87,16 @@ internal class AppFocus(
         override fun active(active: Boolean) = post(Runnable { helperActive(active) })
         override fun closing() = post(Runnable { helperState = Helper.CLOSING })
         override fun ended() = post(Runnable { helperState = Helper.NONE })
+    }
+
+    private fun enter(cause: LifecycleCause) {
+        inForeground = true
+        lifecycle.foreground(cause)
+    }
+
+    private fun leave(cause: LifecycleCause) {
+        inForeground = false
+        lifecycle.background(cause)
     }
 
     private fun focusGoingToHelper() = when (helperState) {
@@ -94,12 +116,12 @@ internal class AppFocus(
     private fun helperActive(active: Boolean) {
         if (active) {
             helperState = Helper.ACTIVE
-            lifecycle.foreground()
+            enter(LifecycleCause.HELPER_ACTIVE)
             return
         }
         val closing = helperState == Helper.CLOSING
         helperState = Helper.INACTIVE
-        if (!ownFocused && !closing) lifecycle.background()
+        if (!ownFocused && !closing) leave(LifecycleCause.HELPER_INACTIVE)
     }
 
     private companion object {

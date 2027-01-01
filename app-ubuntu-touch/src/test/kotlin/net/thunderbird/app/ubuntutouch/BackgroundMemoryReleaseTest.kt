@@ -72,6 +72,21 @@ class BackgroundMemoryReleaseTest {
     }
 
     @Test
+    fun `the release is recorded in the diagnostic log`() {
+        val file = kotlin.io.path.createTempFile("release", ".log")
+        try {
+            val testSubject =
+                BackgroundMemoryRelease(controls, log::add, SyncDiagnosticLog(file), start = { pending += it })
+            testSubject.onForeground(false)
+            runPending()
+            assertThat(java.nio.file.Files.readString(file).substringAfter(' ').substringBefore(" ms="))
+                .isEqualTo("background-release steps=heap,render-caches,native-heap rss-before=100MiB rss-after=100MiB")
+        } finally {
+            java.nio.file.Files.deleteIfExists(file)
+        }
+    }
+
+    @Test
     fun `returning to the foreground does nothing`() {
         release.onForeground(true)
         runPending()

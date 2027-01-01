@@ -95,9 +95,14 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
     // SIGTERM (stop-running.sh before an install, the session ending) saves open editors, then closes the stores.
     AppShutdown(lifecycle, closeStores = koin::close, lock = lock).install()
     initializeMailRuntime(koin.get())
+    val diagnostics = koin.get<SyncDiagnosticLog>()
+    // Which lifecycle signals arrive, and what the release does, go to the sync diagnostic log (content-free).
+    LifecycleDiagnostics(diagnostics).attach(lifecycle)
     startForegroundChecks(koin.get(), lifecycle)
     // Memory the app is not using goes back to the system when the window leaves the foreground.
-    lifecycle.watchForeground(BackgroundMemoryRelease()::onForeground)
+    lifecycle.watchForeground(BackgroundMemoryRelease(diagnostics = diagnostics)::onForeground)
+    // A suspend or freeze comes without notice; the first tick after it reports it (see [SuspendWatch]).
+    SuspendWatch.start(lifecycle)
     if (isUbuntuTouch && testMode == null) registerPushRelayInBackground(koin.get(), koin.get())
     val featureFlags = StartupWarmup.featureFlags(koin)
     val keyboard = if (isUbuntuTouch || testMaliitRequested(testMode)) koin.get<MaliitKeyboard>() else null
@@ -196,6 +201,7 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
 /** Mail is checked while the window has focus; see [UtForegroundSync]. */
 private fun startForegroundChecks(checks: UtForegroundSync, lifecycle: MailWindowLifecycle) {
     lifecycle.watchForeground { if (it) checks.foreground() else checks.background() }
+    lifecycle.watchResume { checks.resumed() }
 }
 
 /** Best effort: without the service the app still opens, and a link then only works as a launch argument. */
@@ -323,7 +329,10 @@ private fun KeyboardWindowFocus(window: java.awt.Window, keyboard: MaliitKeyboar
         }
         val appFocus = focus.listener
         window.addWindowFocusListener(listener)
-        Toolkit.getDefaultToolkit().addAWTEventListener(appFocus, AWTEvent.WINDOW_FOCUS_EVENT_MASK)
+        Toolkit.getDefaultToolkit().addAWTEventListener(
+            appFocus,
+            AWTEvent.WINDOW_FOCUS_EVENT_MASK or AWTEvent.WINDOW_STATE_EVENT_MASK,
+        )
         onDispose {
             Toolkit.getDefaultToolkit().removeAWTEventListener(appFocus)
             window.removeWindowFocusListener(listener)

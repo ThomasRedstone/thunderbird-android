@@ -42,6 +42,32 @@ internal class SyncDiagnosticLog(private val file: Path?) {
         ) + " error=${failure.classChain()}",
     )
 
+    /**
+     * The window came to the foreground ([foreground] true) or left it, because of [cause]; [residentMib] is the
+     * process's resident memory then (before any release, on leaving).
+     */
+    fun transition(foreground: Boolean, cause: LifecycleCause, residentMib: Long?) = write(
+        listOfNotNull(
+            if (foreground) "foreground" else "background",
+            "cause=${cause.label}",
+            residentMib?.let { "rss=${it}MiB" },
+        ).joinToString(" "),
+    )
+
+    /**
+     * The background memory release ran [steps] (fewer than all when the window returned first), taking the resident
+     * memory from [beforeMib] to [afterMib]. Its time against the `background` entry's shows whether Lomiri froze the
+     * process before it finished.
+     */
+    fun memoryReleased(steps: List<String>, beforeMib: Long, afterMib: Long, millis: Long) = write(
+        "background-release steps=${steps.joinToString(",").ifEmpty { "none" }} " +
+            "rss-before=${beforeMib}MiB rss-after=${afterMib}MiB ms=$millis",
+    )
+
+    /** The process ran again after [gap]; [inForeground] is whether its window still counted as in the foreground. */
+    fun resumed(gap: ClockGap, inForeground: Boolean) =
+        write("resumed after=${gap.kind.label} secs=${gap.seconds} foreground=$inForeground")
+
     private fun line(event: String, step: String, folder: String?, vararg counts: Pair<String, Any?>): String {
         val parts = mutableListOf(event, "step=$step")
         folder?.let { parts += "folder=${folderLabel(it)}" }

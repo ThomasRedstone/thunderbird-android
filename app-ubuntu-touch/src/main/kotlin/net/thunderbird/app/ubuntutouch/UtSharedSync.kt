@@ -1070,6 +1070,8 @@ private const val SYNC_DIAGNOSTICS_FILE = "sync-diagnostics.log"
 
 /** The engine and the Outbox, built once for the app. */
 internal fun utSharedSyncDiModule() = module {
+    // One writer for the file: the engine and the window lifecycle (see [LifecycleDiagnostics]) both record to it.
+    single { SyncDiagnosticLog(mailDatabasePath().resolveSibling(SYNC_DIAGNOSTICS_FILE)) }
     single {
         buildUtSharedSync(
             ut = get(),
@@ -1085,7 +1087,7 @@ internal fun utSharedSyncDiModule() = module {
             notifications = get(),
             identities = get(),
             privacy = { getOrNull<UtGeneralPreferences>()?.privacy?.value ?: UtPrivacySettings() },
-            diagnostics = SyncDiagnosticLog(mailDatabasePath().resolveSibling(SYNC_DIAGNOSTICS_FILE)).apply {
+            diagnostics = get<SyncDiagnosticLog>().apply {
                 StartupTrace.mark("engine-built")
                 engineStarted(UtAboutInfo.load().version)
             },

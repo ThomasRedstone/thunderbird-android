@@ -165,13 +165,14 @@ they fall before the dump, and what the ceiling is for is what the dump leaves b
 
 How they were set, on the fixed build (native heap trimmed after the dump): judged samples 360–398 MiB over four
 first launches (two of this step, two of the same sequence run by hand); peak 466–533 MiB, reached during the dump
-itself (about 3 s). Without the trim (0.1.98 to 0.1.101) t120 is 506–520 MiB in every first launch measured. The RSS
-ceiling is the fixed build's highest plus 52 MiB (13 %): a run has to land further above the highest seen than the
-whole spread between runs (38 MiB) to fail, and a regressed build is still 56 MiB over it. The peak cannot tell the
+itself (about 3 s). Without the trim (0.1.98 to 0.1.101) the highest judged sample is 493 MiB in this step (0.1.101)
+and t120 506–520 MiB in the five first launches run by hand. The RSS ceiling is the fixed build's highest plus 52 MiB
+(13 %), about halfway to the regressed build's: a fixed run has to land further above the highest seen than the whole
+spread between runs (38 MiB) to fail, and the regressed build is 43 MiB over it. The peak cannot tell the
 two builds apart (the dump peaks the same with or without the trim); its ceiling, the highest seen plus 67 MiB,
 catches a larger transient.
-Mutation check: the 0.1.101 build (`RT_APP_BIN=...`) fails the step on memory; lowering the ceiling below the fixed
-build's numbers fails it too.
+Mutation check: the 0.1.101 build (`RT_APP_BIN=...`) fails the step (resident memory 493 MiB at `opened`, over the ceiling of
+450 MiB).
 
 Then the lifecycle entries of `sync-diagnostics.log`, for the window signals Xvfb can give: focus moved to the root
 window (as Mir's Xwayland window manager does when another app takes the screen) must log `background

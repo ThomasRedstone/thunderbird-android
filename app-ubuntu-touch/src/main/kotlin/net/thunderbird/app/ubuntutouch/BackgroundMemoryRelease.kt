@@ -149,11 +149,23 @@ internal object JvmMemoryControls : MemoryControls {
         )
     }
 
-    /** The kernel's page size on the PC and on the FP4; only the log line uses this. */
-    private const val PAGE_SIZE = 4096L
-
-    /** From /proc/self/statm, in pages. */
+    /**
+     * VmRSS from /proc/self/status. Not statm: the click's AppArmor profile allows a process its own `status` but not
+     * its `statm`, so on the phone statm reads failed and every memory figure (and the release's log entry) was lost.
+     */
     override fun residentBytes(): Long? = runCatching {
-        Files.readString(Path.of("/proc/self/statm")).trim().split(' ')[1].toLong() * PAGE_SIZE
+        residentBytesFromStatus(Files.readString(Path.of("/proc/self/status")))
     }.getOrNull()
 }
+
+private const val KIB = 1024L
+
+/** The VmRSS line of a /proc/<pid>/status [text], in bytes; null when there is none. */
+internal fun residentBytesFromStatus(text: String): Long? = text.lineSequence()
+    .firstOrNull { it.startsWith("VmRSS:") }
+    ?.removePrefix("VmRSS:")
+    ?.trim()
+    ?.removeSuffix("kB")
+    ?.trim()
+    ?.toLongOrNull()
+    ?.times(KIB)

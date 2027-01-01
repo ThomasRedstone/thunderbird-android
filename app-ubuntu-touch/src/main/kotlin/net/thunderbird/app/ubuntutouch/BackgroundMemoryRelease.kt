@@ -25,6 +25,7 @@ import kotlin.concurrent.thread
 internal class BackgroundMemoryRelease(
     private val controls: MemoryControls = JvmMemoryControls,
     private val log: (String) -> Unit = System.err::println,
+    private val diagnostics: SyncDiagnosticLog = SyncDiagnosticLog.None,
     private val start: (() -> Unit) -> Unit = { thread(isDaemon = true, name = "memory-release", block = it) },
 ) {
     private val running = AtomicBoolean(false)
@@ -58,6 +59,7 @@ internal class BackgroundMemoryRelease(
     }
 
     private fun release() {
+        val startedAt = System.nanoTime()
         val before = controls.residentBytes()
         val steps = listOf(
             "heap" to ::shrinkHeap,
@@ -78,6 +80,12 @@ internal class BackgroundMemoryRelease(
         if (before != null && after != null) {
             val names = done.joinToString { it.first }
             log("Mail: background memory release ($names): resident ${before / MIB} -> ${after / MIB} MiB")
+            diagnostics.memoryReleased(
+                done.map { it.first.replace(' ', '-') },
+                before / MIB,
+                after / MIB,
+                (System.nanoTime() - startedAt) / NANOS_PER_MILLI,
+            )
         }
     }
 
@@ -102,6 +110,7 @@ internal class BackgroundMemoryRelease(
         /** Leaves a tenth free after the collection, so the first allocations on return do not force a grow at once. */
         const val SHRINK_MAX_FREE = "10"
         private const val MIB = 1024 * 1024
+        private const val NANOS_PER_MILLI = 1_000_000L
     }
 }
 

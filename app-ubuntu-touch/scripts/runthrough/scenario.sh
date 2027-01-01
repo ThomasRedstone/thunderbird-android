@@ -643,6 +643,7 @@ s_remove_account() {
 
 . "$HERE/maliit-typing.sh"  # s_maliit_typing (on-screen keyboard path, fake Maliit)
 . "$HERE/design/structure.sh"  # s_design_structure (screens shaped like Thunderbird for Android's; design/README.md)
+. "$HERE/memory.sh"  # s_memory_ceiling (resident memory against a ceiling; lifecycle entries)
 
 run_scenario() {
   step account-setup s_account_setup
@@ -659,6 +660,8 @@ run_scenario() {
   step kill-during-sync s_kill_during_sync
   step new-mail-while-open s_new_mail_while_open
   step wrong-password s_wrong_password
+  # after new-mail-while-open: its newsletter's preview is a row as long as that step's own message
+  step memory-ceiling s_memory_ceiling
   step remove-account s_remove_account
   step maliit-typing s_maliit_typing
 }

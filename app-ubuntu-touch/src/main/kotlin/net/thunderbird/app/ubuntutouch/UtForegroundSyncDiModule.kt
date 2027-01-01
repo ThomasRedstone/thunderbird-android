@@ -40,6 +40,7 @@ internal fun utForegroundSyncDiModule(testMode: TestMode?) = module {
             check = repository::refreshStartup,
             period = checkPeriod(testMode),
             signIns = accounts.signIns(),
+            diagnostics = get(),
         )
     } onClose { it?.close() }
 }

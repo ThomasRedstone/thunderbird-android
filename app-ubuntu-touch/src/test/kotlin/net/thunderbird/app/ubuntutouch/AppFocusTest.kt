@@ -42,4 +42,36 @@ class AppFocusTest {
             main.dispose()
         }
     }
+
+    @Test
+    fun `minimising leaves the foreground once, whether or not focus said so first`() = runTest {
+        assumeFalse(GraphicsEnvironment.isHeadless())
+        val main = Frame()
+        try {
+            val heard = mutableListOf<Pair<Boolean, LifecycleCause>>()
+            val lifecycle = MailWindowLifecycle(backgroundScope)
+            lifecycle.watchTransitions { foreground, cause -> heard += foreground to cause }
+            val testSubject = AppFocus(lifecycle).listener
+            fun send(id: Int) = testSubject.eventDispatched(WindowEvent(main, id, null))
+
+            // Mir sets WM_STATE Iconic with no focus change: the state change alone is leaving.
+            send(WindowEvent.WINDOW_ICONIFIED)
+            send(WindowEvent.WINDOW_DEICONIFIED)
+            send(WindowEvent.WINDOW_GAINED_FOCUS)
+            // Focus goes first, then the window is minimised: one departure, not two.
+            send(WindowEvent.WINDOW_LOST_FOCUS)
+            send(WindowEvent.WINDOW_ICONIFIED)
+            send(WindowEvent.WINDOW_DEICONIFIED)
+
+            assertThat(heard).containsExactly(
+                false to LifecycleCause.ICONIFIED,
+                true to LifecycleCause.DEICONIFIED,
+                true to LifecycleCause.FOCUS_GAINED,
+                false to LifecycleCause.FOCUS_LOST,
+                true to LifecycleCause.DEICONIFIED,
+            )
+        } finally {
+            main.dispose()
+        }
+    }
 }

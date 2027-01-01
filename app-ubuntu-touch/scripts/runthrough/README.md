@@ -22,6 +22,7 @@ wrong-password (relaunched with the 5 s interval; the server's password is chang
 at all for six intervals after the refusal; the new password is then saved through the prompt's incoming server page and
 a message delivered after that must reach the app with nothing tapped; the outgoing server gets the new password too,
 later steps use it, and the app is relaunched without the override),
+memory-ceiling (resident memory on a first launch against a ceiling, and the lifecycle log entries; below),
 remove-account (through the app's own flow; reports signon identities left behind), and maliit-typing (below).
 
 ## Safety
@@ -144,6 +145,46 @@ sub-pages (shared icon buttons with no content description; each is the one unla
 label ""); the reader's header taps; and maliit-typing's account setup, compose fields and field taps (the keyboard path
 checks each field through the keyboard probe).
 A failed run keeps the instance's `app.log` in the run directory.
+
+## memory-ceiling: resident memory on a first launch
+
+Xvfb only (it skips on the phone). The app is stopped and relaunched as a first launch after an install: the phone's
+JVM options are read from `packaging/launch.sh` (`-XX:+UseSerialGC -XX:-ShrinkHeapInSteps`) and given with
+`-XX:+RecordDynamicDumpInfo -Xshare:auto` and `MAIL_CDS_DUMP_TO`, so the app dumps its class data archive 45 s after
+launch as it does on the phone; `-XX:MaxRAM=5632m -XX:ActiveProcessorCount=8` size the heap and thread pools as on the
+FP4; java is JDK 21 (`RT_MEMORY_JAVA_HOME`), the phone's version. Not mirrored: the phone's jlink arm64 runtime and
+its hybris GL (on Xvfb Skiko draws in software and maps Mesa, about 50 MiB of file-backed pages the phone does not
+have), so the PC's numbers are not the phone's; they move together.
+
+Forty messages are delivered, then resident memory (VmRSS) and its peak (VmHWM) are sampled after the sync, after
+scrolling the list, once the archive is written (`archived`), after opening two messages and going back (`opened`),
+and at two minutes (`t120`, when the phone's reading was taken). `synced` and `scrolled` are logged but not judged:
+they fall before the dump, and what the ceiling is for is what the dump leaves behind. The step fails when
+`archived`, `opened` or `t120` is over `RT_MEMORY_CEILING_MIB` (default 470), or the peak by two minutes is over
+`RT_MEMORY_HWM_CEILING_MIB` (default 600).
+
+How they were set, on the fixed build (native heap trimmed after the dump): judged samples 360–398 MiB over four
+first launches with the step run alone or the sequence run by hand, and 383–439 MiB in five full runs, where the step
+comes after the others and the account holds more mail; peak 466–533 MiB, reached during the dump itself (about
+3 s). Without the trim (0.1.98 to 0.1.101) the highest judged sample is 493 MiB with the step run alone (0.1.101), and
+t120 506–520 MiB in the five first launches run by hand; in a full run it would be higher still, as the fixed build's
+is. The RSS ceiling (set at 470 MiB, the highest of the first three full runs plus 37) is 31 MiB over the highest:
+a full run has to land further above the highest seen than the spread between full runs (29 MiB, 410–439 at `opened`)
+to fail, and the regressed build run alone is already 23 MiB over it. The peak cannot tell the two builds
+apart (the dump peaks the same with or without the trim); its ceiling, the highest seen plus 67 MiB, catches a larger
+transient.
+Mutation check: the 0.1.101 build (`RT_APP_BIN=...`) fails the step (resident memory 493 MiB at `opened`, over the
+ceiling; it was run against 450 MiB, and 493 is over 470 too).
+
+Then the lifecycle entries of `sync-diagnostics.log`, for the window signals Xvfb can give: focus moved to the root
+window (as Mir's Xwayland window manager does when another app takes the screen) must log `background
+cause=focus-lost` and a `background-release` entry that freed memory; focus given back with `xdrive takefocus`
+(WM_TAKE_FOCUS, as a window manager gives it; AWT ignores a bare X focus change) logs `foreground cause=focus-gained`;
+`xdrive wmstate 3` and `wmstate 1` (WM_STATE Iconic and Normal, typed WM_STATE as Mir writes it, the window staying
+mapped) log `background cause=iconified` and `foreground cause=deiconified`. An `alive` entry must have been written
+at launch, and SIGTERM must log `exit cause=sigterm`. Only the phone can show what it really sends: whether the screen
+going off moves focus, the SIGSTOP lomiri-app-launch sends 1.5 s after an app leaves the screen, and a system suspend
+(the app's unit tests cover its handling of the last two).
 
 ## maliit-typing: the on-screen keyboard path
 

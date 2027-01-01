@@ -20,17 +20,41 @@ internal object ClassDataArchive {
     const val DUMP_TO = "MAIL_CDS_DUMP_TO"
     private const val SETTLE_MILLIS = 45_000L
     private const val ARCHIVE_PREFIX = "mail-demo"
+    private const val MIB = 1024 * 1024
 
     /** Starts the delayed dump when the launcher asked for one; otherwise does nothing. */
     fun dumpLaterIfRequested(
         environment: (String) -> String? = System::getenv,
         settleMillis: Long = SETTLE_MILLIS,
         log: (String) -> Unit = System.err::println,
+        controls: MemoryControls = JvmMemoryControls,
     ) {
         val target = environment(DUMP_TO)?.takeIf { it.isNotBlank() }?.let(Path::of) ?: return
         thread(isDaemon = true, name = "cds-dump", priority = Thread.MIN_PRIORITY) {
             Thread.sleep(settleMillis)
             dump(target, log)
+            releaseAfterDump(controls, log)
+        }
+    }
+
+    /**
+     * Hands back the native memory the dump used. HotSpot builds the archive in malloc'd memory (tables of every class
+     * and symbol it copies) and frees it afterwards, but glibc keeps freed memory mapped: on the PC with the phone's
+     * options, about 100 MiB that stayed resident until the window next left the foreground, which on the phone is
+     * after the first two minutes of the first run after an install. Run whether or not the dump succeeded: a
+     * failed one may have built most of its tables.
+     */
+    internal fun releaseAfterDump(controls: MemoryControls, log: (String) -> Unit) {
+        val before = controls.residentBytes()
+        try {
+            controls.trimNativeHeap()
+        } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) {
+            log("Mail: native heap not trimmed after the archive dump: $failure")
+            return
+        }
+        val after = controls.residentBytes()
+        if (before != null && after != null) {
+            log("Mail: native heap trimmed after the archive dump: resident ${before / MIB} -> ${after / MIB} MiB")
         }
     }
 

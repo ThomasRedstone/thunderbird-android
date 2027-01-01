@@ -1,7 +1,9 @@
 package net.thunderbird.app.ubuntutouch
 
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.containsExactly
+import assertk.assertions.doesNotContain
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEqualTo
 import assertk.assertions.isTrue
@@ -10,6 +12,7 @@ import com.fsck.k9.mail.AuthenticationFailedException
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
 import java.io.IOException
+import java.nio.file.Files
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,9 +44,13 @@ class UtForegroundSyncTest {
     private val signIns = MutableStateFlow(mapOf<AccountId, Any>(id to "first password"))
     private val others = mutableListOf<Long>()
 
+    // How far the wall clock has run past the test scheduler: a system suspend, which monotonic time does not see.
+    private var suspended = 0L
+
     private fun TestScope.foregroundSync(
         checks: UtInboxChecks = inboxChecks(),
         accounts: List<AccountId> = listOf(id),
+        diagnostics: SyncDiagnosticLog = SyncDiagnosticLog.None,
     ): UtForegroundSync {
         val dispatcher = StandardTestDispatcher(testScheduler)
         return UtForegroundSync(
@@ -61,8 +68,10 @@ class UtForegroundSyncTest {
                 }
             },
             io = dispatcher,
-            now = { EPOCH + testScheduler.currentTime },
+            now = { EPOCH + testScheduler.currentTime + suspended },
             signIns = signIns,
+            diagnostics = diagnostics,
+            residentBytes = { 300L * 1024 * 1024 },
         )
     }
 
@@ -76,7 +85,7 @@ class UtForegroundSyncTest {
         return refused
     }
 
-    private fun TestScope.inboxChecks() = UtInboxChecks { EPOCH + testScheduler.currentTime }
+    private fun TestScope.inboxChecks() = UtInboxChecks { EPOCH + testScheduler.currentTime + suspended }
 
     private fun TestScope.wait(minutes: Int) {
         advanceTimeBy(minutes * MINUTE)
@@ -117,6 +126,47 @@ class UtForegroundSyncTest {
             assertThat(checked).containsExactly(0L)
             wait(14)
             assertThat(checked).containsExactly(0L, 15L)
+        }
+    }
+
+    @Test
+    fun `a resume after a suspend checks a stale account at once, and the timer runs from that check`() = runTest {
+        foregroundSync().use { testSubject ->
+            runCurrent()
+            wait(5)
+            // An hour asleep: the wall clock moved, the timer's clock did not.
+            suspended = 60 * MINUTE
+            testSubject.resumed()
+            runCurrent()
+            assertThat(checked).containsExactly(0L, 5L)
+            wait(14)
+            assertThat(checked).containsExactly(0L, 5L)
+            wait(1)
+            assertThat(checked).containsExactly(0L, 5L, 20L)
+        }
+    }
+
+    @Test
+    fun `a resume soon after a check does not check again`() = runTest {
+        foregroundSync().use { testSubject ->
+            runCurrent()
+            // A minute since the last check: under FOREGROUND_STALE_AFTER, as on a quick return.
+            suspended = MINUTE
+            testSubject.resumed()
+            runCurrent()
+            assertThat(checked).containsExactly(0L)
+        }
+    }
+
+    @Test
+    fun `a resume in the background starts no check`() = runTest {
+        foregroundSync().use { testSubject ->
+            runCurrent()
+            testSubject.background()
+            suspended = 60 * MINUTE
+            testSubject.resumed()
+            wait(30)
+            assertThat(checked).containsExactly(0L)
         }
     }
 
@@ -367,6 +417,55 @@ class UtForegroundSyncTest {
             }
         }
         assertThat(refused).containsExactly()
+    }
+
+    @Test
+    fun `every timer change and every check is logged, by account number and without content`() = runTest {
+        val file = directory.root.toPath().resolve("sync-diagnostics.log")
+        val other = AccountIdFactory.create()
+        foregroundSync(accounts = listOf(other, id), diagnostics = SyncDiagnosticLog(file)).use { testSubject ->
+            runCurrent()
+            testSubject.background()
+            runCurrent()
+            wait(60)
+            onCheck = { throw IOException("unreachable") }
+            testSubject.foreground()
+            runCurrent()
+            refusePassword()
+            wait(1)
+        }
+        val entries = Files.readAllLines(file).map { it.substringAfter(' ').replace(Regex(" ms=\\d+"), " ms=N") }
+        val mine = entries.filter { " acct=2" in it }
+        assertThat(mine).containsExactly(
+            "check-timer state=armed acct=2 period=15m",
+            "check phase=start acct=2",
+            "check phase=end acct=2 outcome=ok ms=N rss=300MiB",
+            "check-timer state=cancelled acct=2 reason=background",
+            "check-timer state=armed acct=2 period=15m",
+            "check phase=start acct=2",
+            "check phase=end acct=2 outcome=failed error=IOException ms=N rss=300MiB",
+            "check phase=start acct=2",
+            "check phase=end acct=2 outcome=failed error=AuthenticationFailedException ms=N rss=300MiB",
+            "check-timer state=cancelled acct=2 reason=stopped",
+        )
+        assertThat(entries.filter { " acct=1" in it }).contains("check-timer state=cancelled acct=1 reason=background")
+        assertThat(Files.readString(file)).doesNotContain(id.toString())
+    }
+
+    @Test
+    fun `an account that checks never says so, and an account stopped at launch says it has no timer`() = runTest {
+        val file = directory.root.toPath().resolve("sync-diagnostics.log")
+        val checks = inboxChecks()
+        runCatching { checks.manual(id) { throw AuthenticationFailedException("rejected") } }
+        val other = AccountIdFactory.create()
+        interval = 0
+        foregroundSync(checks, accounts = listOf(id, other), diagnostics = SyncDiagnosticLog(file)).use {
+            runCurrent()
+        }
+        assertThat(Files.readAllLines(file).map { it.substringAfter(' ') }).containsExactly(
+            "check-timer state=none acct=1 reason=stopped",
+            "check-timer state=none acct=2 reason=never",
+        )
     }
 
     private companion object {

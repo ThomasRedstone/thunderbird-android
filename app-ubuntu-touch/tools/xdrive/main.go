@@ -11,7 +11,7 @@
 //	xdrive -pid P -need rt-mail run < script         one command per line (the guard runs before each)
 //
 // Commands: status, hash, pixel X Y, click X Y, dclick X Y, down X Y, up X Y, move X Y, drag X1 Y1 X2 Y2, scroll N,
-// type TEXT, key NAME[+NAME...] ..., shot FILE.png, sleep MS, settle MS, expect-painted.
+// type TEXT, key NAME[+NAME...] ..., shot FILE.png, sleep MS, settle MS, expect-painted, wmstate 1|3, takefocus.
 // X and Y are window-relative pixels, or fractions of the window size when written with a decimal point.
 package main
 
@@ -388,6 +388,31 @@ func (d *driver) exec(f []string) {
 			d.fake(xproto.ButtonPress, btn, 0, 0)
 			d.fake(xproto.ButtonRelease, btn, 0, 0)
 		}
+		d.c.Sync()
+	case "wmstate": // wmstate 1|3: sets WM_STATE Normal or Iconic, as a window manager does, leaving the window mapped
+		need(1)
+		w := d.guard()
+		n, err := strconv.Atoi(f[1])
+		state := d.atom("WM_STATE")
+		if err != nil || (n != 1 && n != 3) || state == 0 {
+			fail(2, "wmstate takes 1 (Normal) or 3 (Iconic)")
+		}
+		// the property's type is WM_STATE itself (ICCCM 4.1.3.1); toolkits ignore a CARDINAL one
+		data := make([]byte, 8)
+		xgb.Put32(data, uint32(n))
+		xproto.ChangeProperty(d.c, xproto.PropModeReplace, w, state, state, 32, 2, data)
+		d.c.Sync()
+	case "takefocus": // gives the window the input focus as a window manager does: SetInputFocus and WM_TAKE_FOCUS
+		w := d.guard()
+		protocols, take := d.atom("WM_PROTOCOLS"), d.atom("WM_TAKE_FOCUS")
+		if protocols == 0 || take == 0 {
+			fail(1, "the server has no WM_PROTOCOLS or WM_TAKE_FOCUS atom")
+		}
+		xproto.SetInputFocus(d.c, xproto.InputFocusParent, w, xproto.TimeCurrentTime)
+		// AWT reports focus to its windows from the WM_TAKE_FOCUS message, not from the X focus change alone
+		msg := xproto.ClientMessageEvent{Format: 32, Window: w, Type: protocols,
+			Data: xproto.ClientMessageDataUnionData32New([]uint32{uint32(take), uint32(xproto.TimeCurrentTime), 0, 0, 0})}
+		xproto.SendEvent(d.c, false, w, xproto.EventMaskNoEvent, string(msg.Bytes()))
 		d.c.Sync()
 	case "type":
 		d.guardFocus()

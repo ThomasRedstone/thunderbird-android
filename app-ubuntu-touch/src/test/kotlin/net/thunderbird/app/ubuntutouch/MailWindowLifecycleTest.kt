@@ -40,6 +40,20 @@ class MailWindowLifecycleTest {
     }
 
     @Test
+    fun `transition watchers hear the cause, and resume watchers the gap`() = runTest {
+        val heard = mutableListOf<Pair<Boolean, LifecycleCause>>()
+        val gaps = mutableListOf<ClockGap>()
+        val testSubject = MailWindowLifecycle(backgroundScope)
+        testSubject.watchTransitions { foreground, cause -> heard += foreground to cause }
+        testSubject.watchResume { gaps += it }
+        testSubject.background(LifecycleCause.ICONIFIED)
+        testSubject.foreground()
+        testSubject.resumed(ClockGap(ClockGap.Kind.SUSPEND, 60))
+        assertThat(heard).containsExactly(false to LifecycleCause.ICONIFIED, true to LifecycleCause.FOCUS_GAINED)
+        assertThat(gaps).containsExactly(ClockGap(ClockGap.Kind.SUSPEND, 60))
+    }
+
+    @Test
     fun `failed save prevents exit and allows retry while removed editors are ignored`() = runTest {
         var saved = false
         var exits = 0

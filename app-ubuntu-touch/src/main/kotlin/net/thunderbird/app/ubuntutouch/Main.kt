@@ -22,6 +22,7 @@ import java.awt.Toolkit
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -93,11 +94,19 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
     val koin = startApplicationKoin(isUbuntuTouch, testMode, appFocus.helper)
     StartupTrace.mark("koin-started")
     // SIGTERM (stop-running.sh before an install, the session ending) saves open editors, then closes the stores.
-    AppShutdown(lifecycle, closeStores = koin::close, lock = lock).install()
+    // Its first act is the exit entry of the diagnostic log, once that log is open.
+    val processExit = AtomicReference<ProcessExit?>()
+    AppShutdown(lifecycle, closeStores = koin::close, lock = lock, beforeSaves = { processExit.get()?.write() })
+        .install()
     initializeMailRuntime(koin.get())
     val diagnostics = koin.get<SyncDiagnosticLog>()
-    // Which lifecycle signals arrive, and what the release does, go to the sync diagnostic log (content-free).
-    LifecycleDiagnostics(diagnostics).attach(lifecycle)
+    processExit.set(ProcessExit(diagnostics).apply { installSignalNotes() })
+    // Which lifecycle signals arrive, and what the release does, go to the sync diagnostic log (content-free), with an
+    // alive entry every few minutes so that a later reading shows when the process stopped.
+    LifecycleDiagnostics(diagnostics).apply {
+        attach(lifecycle)
+        startAlive()
+    }
     startForegroundChecks(koin.get(), lifecycle)
     // Memory the app is not using goes back to the system when the window leaves the foreground.
     lifecycle.watchForeground(BackgroundMemoryRelease(diagnostics = diagnostics)::onForeground)
@@ -118,7 +127,12 @@ private fun runMail(args: Array<String>, testMode: TestMode?, lock: InstanceLock
     application {
         StartupTrace.mark("application-entered")
         Window(
-            onCloseRequest = { lifecycle.requestClose(::exitApplication) },
+            onCloseRequest = {
+                lifecycle.requestClose {
+                    processExit.get()?.windowClosed()
+                    exitApplication()
+                }
+            },
             title = "Mail — Ubuntu Touch",
             // No decorations where the window fills the screen. Mir under Lomiri is a WM AWT does not know, and AWT
             // guesses a decorated frame's insets as 25/5/5/5 px until the WM sets _NET_FRAME_EXTENTS, which Mir, not

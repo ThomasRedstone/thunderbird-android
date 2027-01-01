@@ -24,7 +24,7 @@ internal class SyncDiagnosticLog(private val file: Path?) {
         write(line("start", step, folder, "local" to localCount))
 
     fun stepFinished(step: String, startedAt: Long, folder: String? = null, localCount: Int? = null) =
-        write(line("end", step, folder, "local" to localCount, "ms" to elapsed(startedAt)))
+        write(line("end", step, folder, "local" to localCount, "ms" to System.currentTimeMillis() - startedAt))
 
     fun stepFailed(
         step: String,
@@ -38,7 +38,7 @@ internal class SyncDiagnosticLog(private val file: Path?) {
             step,
             folder,
             "local" to localCount,
-            "ms" to elapsed(startedAt),
+            "ms" to System.currentTimeMillis() - startedAt,
         ) + " error=${failure.classChain()}",
     )
 
@@ -68,14 +68,19 @@ internal class SyncDiagnosticLog(private val file: Path?) {
     fun resumed(gap: ClockGap, inForeground: Boolean) =
         write("resumed after=${gap.kind.label} secs=${gap.seconds} foreground=$inForeground")
 
+    /**
+     * An entry of [event] and its [fields] (those with a null value left out), for the entries [DiagnosticEntries]
+     * builds. Callers pass only counts, durations, labels of their own and class names: never content.
+     */
+    fun record(event: String, vararg fields: Pair<String, Any?>) =
+        write((listOf(event) + fields.mapNotNull { (key, value) -> value?.let { "$key=$it" } }).joinToString(" "))
+
     private fun line(event: String, step: String, folder: String?, vararg counts: Pair<String, Any?>): String {
         val parts = mutableListOf(event, "step=$step")
         folder?.let { parts += "folder=${folderLabel(it)}" }
         counts.forEach { (key, value) -> if (value != null) parts += "$key=$value" }
         return parts.joinToString(" ")
     }
-
-    private fun elapsed(startedAt: Long) = System.currentTimeMillis() - startedAt
 
     @Synchronized
     private fun write(entry: String) {
@@ -109,11 +114,18 @@ internal class SyncDiagnosticLog(private val file: Path?) {
         internal fun folderLabel(serverId: String): String =
             if (serverId.equals("INBOX", ignoreCase = true)) "inbox" else "other"
 
-        /** The error's class and its causes' classes, never their messages (they can name servers or accounts). */
+        /**
+         * The error's class and its causes' classes, never their messages (they can name servers or accounts). A cause
+         * of the same class as the error it caused is left out: kotlinx.coroutines' stack-trace recovery wraps an
+         * exception in a copy of itself when it crosses a dispatcher.
+         */
         internal fun Throwable.classChain(): String = generateSequence(this) {
             it.cause?.takeIf { cause -> cause !== it }
         }
+            .take(MAX_CAUSES * 2)
+            .map { it.javaClass.simpleName.ifEmpty { it.javaClass.name } }
+            .fold(emptyList<String>()) { chain, name -> if (chain.lastOrNull() == name) chain else chain + name }
             .take(MAX_CAUSES)
-            .joinToString("<") { it.javaClass.simpleName.ifEmpty { it.javaClass.name } }
+            .joinToString("<")
     }
 }

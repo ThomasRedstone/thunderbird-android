@@ -5,10 +5,12 @@ import assertk.assertions.contains
 import assertk.assertions.doesNotContain
 import assertk.assertions.endsWith
 import assertk.assertions.hasSize
+import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import java.io.IOException
 import java.nio.file.Files
+import net.thunderbird.app.ubuntutouch.SyncDiagnosticLog.Companion.classChain
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -64,5 +66,12 @@ class SyncDiagnosticLogTest {
         testSubject.stepStarted("sync", "INBOX", 1)
 
         assertThat(Files.isRegularFile(file)).isFalse()
+    }
+
+    @Test
+    fun `an error wrapped in a copy of itself is named once`() {
+        val recovered = IOException("copy", IOException("original", IllegalStateException("cause")))
+
+        assertThat(recovered.classChain()).isEqualTo("IOException<IllegalStateException")
     }
 }

@@ -55,4 +55,27 @@ class LifecycleDiagnosticsTest {
         )
         assertThat(Files.readString(file)).doesNotContain("@")
     }
+
+    @Test
+    fun `an alive entry gives resident memory, heap in use, the foreground state and uptime`() = runTest {
+        val lifecycle = MailWindowLifecycle(backgroundScope)
+        val testSubject = LifecycleDiagnostics(
+            SyncDiagnosticLog(file),
+            residentBytes = { 390L * 1024 * 1024 },
+            heapUsedBytes = { 61L * 1024 * 1024 },
+            upMillis = { 301_200 },
+            io = Runnable::run,
+        )
+        testSubject.attach(lifecycle)
+
+        testSubject.alive()
+        lifecycle.background(LifecycleCause.ICONIFIED)
+        testSubject.alive()
+
+        assertThat(entries()).containsExactly(
+            "alive rss=390MiB heap=61MiB foreground=true up=301s",
+            "background cause=iconified rss=390MiB",
+            "alive rss=390MiB heap=61MiB foreground=false up=301s",
+        )
+    }
 }

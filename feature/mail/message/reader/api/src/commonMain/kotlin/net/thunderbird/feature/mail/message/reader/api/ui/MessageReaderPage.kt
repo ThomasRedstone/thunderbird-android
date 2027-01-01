@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -22,12 +23,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import net.thunderbird.components.ui.bolt.atom.button.ButtonIcon
 import net.thunderbird.components.ui.bolt.atom.button.ButtonIconDefaults
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
@@ -233,16 +237,31 @@ private fun ReaderSubjectRow(
 
 @Composable
 private fun ReaderPlainBody(content: MessageReaderPageContent) {
+    val style = readerPlainBodyStyle(BoltTheme.typography.bodyLarge).copy(color = BoltTheme.colors.onSurface)
     if (content.fixedWidthFont) {
-        TextBodyLarge(
+        BasicText(
             buildAnnotatedString {
                 withStyle(SpanStyle(fontFamily = FontFamily.Monospace)) { append(content.body) }
             },
+            style = style,
         )
     } else {
-        TextBodyLarge(content.body)
+        BasicText(content.body, style = style)
     }
 }
+
+/**
+ * The plain-text body as Android's reader draws it: in its WebView, at the 16px default font size
+ * (`textZoom` 100%), with normal tracking and `line-height: normal`, which is the font's own line spacing.
+ * Only size, tracking and line height change; the rest of [base] is kept.
+ */
+internal fun readerPlainBodyStyle(base: TextStyle): TextStyle = base.copy(
+    fontSize = READER_PLAIN_BODY_FONT_SIZE,
+    letterSpacing = 0.sp,
+    lineHeight = TextUnit.Unspecified,
+)
+
+private val READER_PLAIN_BODY_FONT_SIZE = 16.sp
 
 @Composable
 private fun ReaderHeaderDetails(content: MessageReaderPageContent, onAction: ((MessageReaderPageAction) -> Unit)?) {

@@ -89,12 +89,19 @@ class ClassDataArchiveTest {
 
     /**
      * The child runs from jars only, as the app does (-jar): JDK 21 will not record dump information with a class
-     * directory on the class path. One jar holds the two classes under test; the Kotlin standard library is the other.
+     * directory on the class path. One jar holds the classes under test (the archive, its child main, and the memory
+     * controls the archive trims with); the Kotlin standard library is the other.
      */
     private fun jarClasspath(): String {
         val jar = directory.root.toPath().resolve("classes.jar")
         JarOutputStream(Files.newOutputStream(jar)).use { out ->
-            for (type in listOf(ClassDataArchive::class.java, ClassDataDumpMain::class.java)) {
+            val types = listOf(
+                ClassDataArchive::class.java,
+                ClassDataDumpMain::class.java,
+                MemoryControls::class.java,
+                JvmMemoryControls::class.java,
+            )
+            for (type in types) {
                 val root = Path.of(type.protectionDomain.codeSource.location.toURI())
                 val prefix = type.name.replace(".", "/")
                 Files.walk(root).use { paths ->
@@ -112,6 +119,45 @@ class ClassDataArchiveTest {
         return listOf(jar, stdlib).joinToString(File.pathSeparator)
     }
 
+    @Test
+    fun `after the dump the native heap is trimmed, and the resident memory it gave back is logged`() {
+        val calls = mutableListOf<String>()
+        val resident = ArrayDeque(listOf(MIB * 513, MIB * 415))
+        val controls = object : MemoryControls {
+            override fun vmOption(name: String) = error("not asked")
+            override fun setVmOption(name: String, value: String) = error("not asked")
+            override fun collect() = error("not asked")
+            override fun purgeRenderCaches() = error("not asked")
+            override fun trimNativeHeap() {
+                calls += "trim"
+            }
+            override fun residentBytes(): Long = resident.removeFirst()
+        }
+        val logged = mutableListOf<String>()
+
+        ClassDataArchive.releaseAfterDump(controls, logged::add)
+
+        assertThat(calls).containsExactly("trim")
+        assertThat(logged).containsExactly("Mail: native heap trimmed after the archive dump: resident 513 -> 415 MiB")
+    }
+
+    @Test
+    fun `a trim that fails is logged and stops nothing`() {
+        val controls = object : MemoryControls {
+            override fun vmOption(name: String) = error("not asked")
+            override fun setVmOption(name: String, value: String) = error("not asked")
+            override fun collect() = error("not asked")
+            override fun purgeRenderCaches() = error("not asked")
+            override fun trimNativeHeap() = throw UnsupportedOperationException("no glibc")
+            override fun residentBytes(): Long? = null
+        }
+        val logged = mutableListOf<String>()
+
+        ClassDataArchive.releaseAfterDump(controls, logged::add)
+
+        assertThat(logged.single()).contains("native heap not trimmed")
+    }
+
     private fun awaitFile() {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
         while (!Files.exists(target)) {
@@ -124,6 +170,7 @@ class ClassDataArchiveTest {
         const val RECORD = "-XX:+RecordDynamicDumpInfo"
         const val STALE_SIZE = 5L
         const val POLL_MS = 50L
+        const val MIB = 1024L * 1024
         const val QUIET_MS = 3_000L
     }
 }

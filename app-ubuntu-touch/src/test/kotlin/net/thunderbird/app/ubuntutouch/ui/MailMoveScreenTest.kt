@@ -3,7 +3,6 @@ package net.thunderbird.app.ubuntutouch.ui
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import net.thunderbird.app.ubuntutouch.MailContent
@@ -32,7 +31,8 @@ class MailMoveScreenTest : ComposeUiTestHarness() {
         )
         val events = mutableListOf<MailMoveEvent.Open>()
         setContent { ThunderbirdBoltTheme { LiveMailScreen(state, onMove = events::add, onEvent = {}) } }
-        onNodeWithText("Copy message").performScrollTo().performClick()
+        onNodeWithContentDescription("More options").performClick()
+        onNodeWithText("Copy message").performClick()
         assertThat(events).isEqualTo(listOf(MailMoveEvent.Open(key, kind = MailMoveKind.COPY)))
     }
 
@@ -69,7 +69,8 @@ class MailMoveScreenTest : ComposeUiTestHarness() {
         )
         val events = mutableListOf<MailMoveEvent.Open>()
         setContent { ThunderbirdBoltTheme { LiveMailScreen(state, onMove = events::add, onEvent = {}) } }
-        onNodeWithText("Move message").performScrollTo().performClick()
+        onNodeWithContentDescription("More options").performClick()
+        onNodeWithText("Move message").performClick()
         assertThat(events).isEqualTo(listOf(MailMoveEvent.Open(MailMessageKey(account, "Archive", "42"))))
     }
 }

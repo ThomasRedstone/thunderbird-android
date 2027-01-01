@@ -1,9 +1,7 @@
 package net.thunderbird.app.ubuntutouch.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,10 +20,6 @@ import net.thunderbird.app.ubuntutouch.MailMove
 import net.thunderbird.app.ubuntutouch.MailMoveState
 import net.thunderbird.app.ubuntutouch.MailOperationStatus
 import net.thunderbird.app.ubuntutouch.MoveView
-import net.thunderbird.app.ubuntutouch.ReaderAttachmentAction
-import net.thunderbird.app.ubuntutouch.ReaderCopyAction
-import net.thunderbird.app.ubuntutouch.ReaderFolderRoleActions
-import net.thunderbird.app.ubuntutouch.ReaderSaveAction
 import net.thunderbird.app.ubuntutouch.chooserTitle
 import net.thunderbird.app.ubuntutouch.operationTitle
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
@@ -33,7 +27,6 @@ import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
 import net.thunderbird.feature.mail.folder.picker.FolderChoice
 import net.thunderbird.feature.mail.folder.picker.ui.ChooseFolderRows
-import net.thunderbird.feature.mail.message.reader.api.domain.ReaderRemoteContentChoice
 
 @Composable
 internal fun MailMoveScreen(state: MailMoveUiState, onEvent: (MailMoveEvent) -> Unit) {
@@ -142,40 +135,11 @@ private fun MoveDetails(state: MailMoveUiState, view: MoveView, onEvent: (MailMo
     }
 }
 
-@Composable
-internal fun ReaderMoveAction(state: LiveMailState, onMove: ((MailMoveEvent.Open) -> Unit)?) {
-    val request = state.moveRequest()
-    if (onMove != null && request != null) {
-        ButtonText("Move message", { onMove(MailMoveEvent.Open(request)) }, enabled = !state.busy)
-    }
-}
-
 internal fun LiveMailState.moveRequest(): MailMessageKey? {
     val message = content ?: return null
     val owner = account
     val source = folder
     return if (owner != null && source != null) MailMessageKey(owner, source.id, message.summary.id) else null
-}
-
-@Composable
-internal fun ReaderTools(
-    state: LiveMailState,
-    onSave: ((MessageSaveEvent) -> Unit)?,
-    onMove: ((MailMoveEvent.Open) -> Unit)?,
-    onEvent: (LiveMailEvent) -> Unit,
-    remoteImages: ReaderRemoteContentChoice = ReaderRemoteContentChoice.Undecided,
-) {
-    Row(Modifier.horizontalScroll(rememberScrollState())) {
-        if (state.content?.html != null) {
-            ButtonText("Formatted view", { onEvent(LiveMailEvent.ShowFormatted(remoteImages)) }, enabled = !state.busy)
-        }
-        ButtonText("View source", { onEvent(LiveMailEvent.Source()) }, enabled = !state.busy)
-        ReaderSaveAction(state, onSave)
-        ReaderAttachmentAction(state, onSave)
-        ReaderMoveAction(state, onMove)
-        ReaderCopyAction(state, onMove)
-        ReaderFolderRoleActions(state, onMove)
-    }
 }
 
 private fun MailMoveState.displayName(): String = when (this) {

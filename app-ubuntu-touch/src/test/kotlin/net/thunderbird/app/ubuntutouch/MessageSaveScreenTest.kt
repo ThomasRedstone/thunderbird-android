@@ -60,9 +60,10 @@ class MessageSaveScreenTest : ComposeUiTestHarness() {
         val events = mutableListOf<MessageSaveEvent>()
         setContent {
             ThunderbirdBoltTheme {
-                androidx.compose.foundation.layout.Column { ReaderAttachmentAction(current, events::add) }
+                Surface { LiveMailScreen(current, onSave = events::add, onEvent = {}) }
             }
         }
+        onNodeWithContentDescription("More options").performClick()
         onNodeWithText("Save attachments").performClick()
         assertThat(events).isEqualTo(listOf(MessageSaveEvent.Attachments(MailMessageKey(account, "Archive", "42"))))
     }
@@ -84,9 +85,10 @@ class MessageSaveScreenTest : ComposeUiTestHarness() {
         val events = mutableListOf<MessageSaveEvent>()
         setContent {
             ThunderbirdBoltTheme {
-                androidx.compose.foundation.layout.Column { ReaderAttachmentAction(current, events::add) }
+                Surface { LiveMailScreen(current, onSave = events::add, onEvent = {}) }
             }
         }
+        onNodeWithContentDescription("More options").performClick()
         onNodeWithText("Open attachments").performClick()
         assertThat(events).isEqualTo(
             listOf(MessageSaveEvent.Attachments(MailMessageKey(account, "Archive", "42"), open = true)),
@@ -156,9 +158,11 @@ class MessageSaveScreenTest : ComposeUiTestHarness() {
                 Surface { LiveMailScreen(current.value, onSave = events::add, onEvent = {}) }
             }
         }
+        onNodeWithContentDescription("More options").performClick()
         onNodeWithText("Save message (.eml)").performClick()
         assertThat(events).isEqualTo(listOf(MessageSaveEvent.Prepare(account, "Archive", "42")))
         current.value = current.value.copy(busy = true)
+        onNodeWithContentDescription("More options").performClick()
         onNodeWithText("Save message (.eml)").assertIsNotEnabled()
         current.value = current.value.copy(content = current.value.content?.copy(complete = false))
         onNodeWithText("Save message (.eml)").assertDoesNotExist()

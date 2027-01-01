@@ -57,7 +57,8 @@ class MailTopBarActionsTest : ComposeUiTestHarness() {
         val reader = list.copy(content = MailContent(list.messages.single(), "Body", true))
         setContent { ThunderbirdBoltTheme { LiveMailScreen(reader, openNavigation = {}, onEvent = events::add) } }
         onNodeWithContentDescription("Navigate up").assertIsEnabled().performClick()
-        onNodeWithContentDescription("Sync").performClick()
+        onNodeWithContentDescription("More options").performClick()
+        onNodeWithText("Sync").performClick()
         onNodeWithContentDescription("Search").assertDoesNotExist()
         assertThat(events).isEqualTo(listOf(LiveMailEvent.Back, LiveMailEvent.Refresh))
     }

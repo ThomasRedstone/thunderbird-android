@@ -1,10 +1,8 @@
 package net.thunderbird.app.ubuntutouch
 
 import androidx.compose.runtime.Composable
-import net.thunderbird.app.ubuntutouch.ui.LiveMailState
 import net.thunderbird.app.ubuntutouch.ui.MailMoveEvent
 import net.thunderbird.app.ubuntutouch.ui.MailMoveUiState
-import net.thunderbird.app.ubuntutouch.ui.moveRequest
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
 
@@ -29,17 +27,3 @@ internal fun FolderRoleControls(state: MailMoveUiState, onEvent: (MailMoveEvent)
 }
 
 internal fun MailMoveUiState.roleMatchesTarget(): Boolean = role == null || overview.roles[role] == target
-
-@Composable
-internal fun ReaderFolderRoleActions(
-    state: LiveMailState,
-    onMove: ((MailMoveEvent.Open) -> Unit)?,
-) {
-    val key = state.moveRequest() ?: return
-    if (onMove == null) return
-    MailFolderRole.entries.filter { it.isMoveDestination }.forEach { role ->
-        ButtonText(if (role == MailFolderRole.TRASH) "Move to Trash" else role.title, {
-            onMove(MailMoveEvent.Open(key, role))
-        }, enabled = !state.busy)
-    }
-}

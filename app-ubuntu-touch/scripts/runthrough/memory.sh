@@ -114,7 +114,8 @@ s_memory_ceiling() {
   mem_sample archived || return 1
   for n in 1 2; do
     open_list_row "$n" "list row $n" || return 1
-    wait_label 20 Delete Button || { fail_with "the reader did not open for list row $n"; return 1; }
+    # the reader's up arrow, as the scenario looks for it: its Delete button is not always in the app bar
+    wait_label 20 "Navigate up" Button || { fail_with "the reader did not open for list row $n: $SEM_WHY"; return 1; }
     sleep 2
     leave_reader || return 1
   done

@@ -6,6 +6,7 @@ import app.k9mail.feature.account.common.domain.entity.SpecialFolderOption
 import app.k9mail.feature.account.common.domain.entity.SpecialFolderSettings
 import app.k9mail.feature.account.setup.AccountSetupExternalContract.AccountCreator
 import app.k9mail.feature.account.setup.AccountSetupExternalContract.AccountCreator.AccountCreatorResult
+import app.k9mail.feature.account.setup.domain.entity.EmailCheckFrequency
 import app.k9mail.feature.onboarding.migration.api.OnboardingMigrationManager
 import assertk.assertThat
 import assertk.assertions.isEqualTo
@@ -98,6 +99,35 @@ class UtAccountSetupDiModuleTest {
         assertThat(saved.outgoing.password).isNull()
         assertThat(manager.passwords(id).incoming).isEqualTo("incoming-secret")
         assertThat(manager.passwords(id).outgoing).isEqualTo("outgoing-secret")
+    }
+
+    @Test
+    fun `the check frequency chosen in the wizard is stored, whether the default or manual`() = runBlocking<Unit> {
+        val koin = koin()
+        val chosen = listOf(EmailCheckFrequency.DEFAULT, EmailCheckFrequency.MANUAL).associateBy {
+            AccountIdFactory.create()
+        }
+
+        chosen.forEach { (id, frequency) ->
+            val result = koin.get<AccountCreator>().createAccount(
+                Account(
+                    id = id,
+                    emailAddress = "user@example.invalid",
+                    incomingServerSettings = server("imap", 993, "incoming-secret"),
+                    outgoingServerSettings = server("smtp", 465, "outgoing-secret"),
+                    authorizationState = null,
+                    specialFolderSettings = null,
+                    options = AccountOptions("Work", "User", null, frequency.minutes, 25, false),
+                ),
+            )
+            assertThat(result).isEqualTo(AccountCreatorResult.Success(id))
+        }
+
+        val stored = koin.get<MailDatabase>().query("SELECT account,interval_minutes FROM account_sync", read = {
+            getText(0) to getLong(1).toInt()
+        }).toMap()
+        assertThat(stored).isEqualTo(chosen.entries.associate { (id, frequency) -> id.toString() to frequency.minutes })
+        assertThat(stored.values.sorted()).isEqualTo(listOf(-1, 15))
     }
 
     @Test

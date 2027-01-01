@@ -80,7 +80,8 @@ UT adapters: `UtLegacyAccountRepository` serves the view models' `LegacyAccountR
 and `UtAccountLegacySettings` keeps the changed fields in the `account_legacy_settings` side table (schema version
 unchanged). `UtLegacyAccounts` applies the same stored values for the shared sync engine, so a saved setting reaches
 the engine; unchanged fields keep the engine defaults. The fetching interval is the old `account_sync` value, so
-existing stored intervals carry over. `UtAccountCapabilities` says uploads are supported (all UT accounts are IMAP).
+existing stored intervals carry over; an account without one checks every 15 minutes, Android's default (it used to be
+never). `UtAccountCapabilities` says uploads are supported (all UT accounts are IMAP).
 Account removal from the shared dialog calls `UtAccountManager.delete`; the side tables are not cleaned yet.
 
 `UtMessageListPreferencesManager` and `UtNotificationPreferenceManager` implement Thunderbird's preference managers

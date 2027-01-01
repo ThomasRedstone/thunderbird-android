@@ -24,6 +24,7 @@ import net.thunderbird.components.core.logging.LogEvent
 import net.thunderbird.components.core.logging.LogLevel
 import net.thunderbird.components.core.logging.LogSink
 import net.thunderbird.components.core.logging.Logger
+import net.thunderbird.core.android.account.AccountDefaultsProvider
 import net.thunderbird.core.preference.AppTheme
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat
 import net.thunderbird.core.preference.display.visualSettings.message.list.UiDensity
@@ -194,12 +195,34 @@ class UtMessageListSettingsTest {
     }
 
     @Test
-    fun `sync interval defaults to never and survives reopening the database`() {
+    fun `an account without a stored interval checks on the default interval of Thunderbird for Android`() {
+        MailDatabase(directory.root.toPath().resolve("mail.sqlite")).use { database ->
+            val testSubject = UtAccountSyncSettings(database)
+
+            val minutes = testSubject.intervalMinutes(AccountIdFactory.create())
+
+            assertThat(minutes).isEqualTo(AccountDefaultsProvider.DEFAULT_SYNC_INTERVAL)
+            assertThat(minutes).isEqualTo(15)
+        }
+    }
+
+    @Test
+    fun `an interval stored as never stays never`() {
+        val path = directory.root.toPath().resolve("mail.sqlite")
+        val id = AccountIdFactory.create()
+        MailDatabase(path).use { database -> UtAccountSyncSettings(database).setIntervalMinutes(id, -1) }
+
+        MailDatabase(path).use { database ->
+            assertThat(UtAccountSyncSettings(database).intervalMinutes(id)).isEqualTo(-1)
+        }
+    }
+
+    @Test
+    fun `a stored sync interval survives reopening the database`() {
         val path = directory.root.toPath().resolve("mail.sqlite")
         val id = AccountIdFactory.create()
         MailDatabase(path).use { database ->
             val settings = UtAccountSyncSettings(database)
-            assertThat(settings.intervalMinutes(id)).isEqualTo(UtAccountSyncSettings.NEVER)
             settings.setIntervalMinutes(id, 30)
             settings.setIntervalMinutes(id, 60)
         }

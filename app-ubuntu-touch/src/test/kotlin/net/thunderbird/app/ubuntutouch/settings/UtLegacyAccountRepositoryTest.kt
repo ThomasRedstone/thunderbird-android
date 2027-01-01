@@ -61,6 +61,13 @@ class UtLegacyAccountRepositoryTest {
     }
 
     @Test
+    fun `an account without a stored interval checks on the default interval`() = session { accounts, settings, _ ->
+        val engine = UtLegacyAccounts(accounts, settings).findById(account.id)!!
+
+        assertThat(engine.automaticCheckIntervalMinutes).isEqualTo(15)
+    }
+
+    @Test
     fun `reading fetching sending and search settings survive a restart`() {
         session { _, _, repository ->
             runBlocking {
